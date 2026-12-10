@@ -62,9 +62,13 @@
       position: absolute; top: 16px; right: 18px; text-align: right; font-variant-numeric: tabular-nums;
       text-shadow: 0 2px 8px #000; font-size: 14px;
     }
-    #minimap {
+    #minimap-wrap {
       position: absolute; left: 16px; bottom: 16px; width: 168px; height: 168px;
+    }
+    #minimap {
+      width: 168px; height: 168px;
       border: 1px solid var(--line); border-radius: 12px; background: rgba(6,10,14,.72);
+      display: block;
     }
     #speedo {
       position: absolute; right: 22px; bottom: 18px; width: 140px; height: 140px;
@@ -156,7 +160,7 @@
         <div id="loc-area">Vienna – 16th District</div>
       </div>
       <div id="top-right"><div id="tod">14:00</div><div id="fps">0 FPS</div></div>
-      <canvas id="minimap" width="168" height="168"></canvas>
+      <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas></div>
       <div id="speedo"><div id="speed-num">0</div><small>KM/H</small></div>
       <div id="stream-ind" hidden>Loading world…</div>
     </div>
@@ -164,6 +168,7 @@
       <h1 style="font-size:28px">Paused</h1>
       <div class="stack" style="margin-top:22px">
         <button class="primary" id="btn-resume">Resume</button>
+        <button id="btn-reset">Reset Vehicle</button>
         <button id="btn-pause-settings">Settings</button>
         <button id="btn-menu">Return to Main Menu</button>
       </div>
@@ -459,6 +464,11 @@ if (!kinematic && physWorld) {
 const drive = { speed: 0, steer: 0, heading: 0, x: 0, y: 1, z: 0, roll: 0, pitch: 0, vx: 0, vz: 0 };
 window.__WD_DRIVE = drive;
 let shotCam = null;
+const camRig = {
+  pos: new THREE.Vector3(0, 8, 12),
+  look: new THREE.Vector3(0, 1, 0),
+  yaw: 0
+};
 const headlights = { on: false, auto: true, spots: car.spots };
 let camMode = 0;
 let timeOfDay = 14;
@@ -1434,18 +1444,8 @@ function pickSpawn() {
 function placeCarOnRoad() {
   drive.x = spawnXZ.x;
   drive.z = spawnXZ.z;
-  drive.y = 1.05;
-  drive.speed = 0;
-  drive.vx = 0;
-  drive.vz = 0;
-  drive.steer = 0;
-  if (chassis) {
-    chassis.position.set(drive.x, drive.y, drive.z);
-    chassis.velocity.set(0, 0, 0);
-    chassis.angularVelocity.set(0, 0, 0);
-    chassis.quaternion.setFromEuler(0, drive.heading, 0);
-  }
-  syncCarMesh();
+  drive.heading = finite(drive.heading);
+  resetDrive(false);
 }
 
 function chunkKeysAround(x, z, radius) {
@@ -1930,28 +1930,42 @@ function onCarriageway(x, z) {
   return false;
 }
 
+function finite(v, fb) {
+  return Number.isFinite(v) ? v : (fb || 0);
+}
+
 function collideKinematic(nx, nz) {
+  if (!Number.isFinite(nx) || !Number.isFinite(nz)) return { x: finite(drive.x), z: finite(drive.z) };
   if (onCarriageway(nx, nz)) return { x: nx, z: nz };
   const r = 1.2;
+  let hit = false;
   for (const key of chunkKeysAround(nx, nz, 50)) {
     const data = chunkIndex.get(key);
     if (!data) continue;
     for (const row of data.b) {
       let minx = Infinity, maxx = -Infinity, minz = Infinity, maxz = -Infinity;
       for (let i = 3; i < row.length; i += 2) {
-        minx = Math.min(minx, row[i]); maxx = Math.max(maxx, row[i]);
-        minz = Math.min(minz, row[i + 1]); maxz = Math.max(maxz, row[i + 1]);
+        const x = row[i], z = row[i + 1];
+        if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+        minx = Math.min(minx, x); maxx = Math.max(maxx, x);
+        minz = Math.min(minz, z); maxz = Math.max(maxz, z);
       }
+      if (!Number.isFinite(minx) || maxx - minx < 0.5 || maxz - minz < 0.5) continue;
       if (nx + r > minx && nx - r < maxx && nz + r > minz && nz - r < maxz) {
         const cx = (minx + maxx) / 2, cz = (minz + maxz) / 2;
         const dx = nx - cx, dz = nz - cz;
-        if (Math.abs(dx) / (maxx - minx + 0.01) > Math.abs(dz) / (maxz - minz + 0.01)) nx += Math.sign(dx) * 0.6;
-        else nz += Math.sign(dz) * 0.6;
-        drive.speed *= 0.35;
+        if (Math.abs(dx) / (maxx - minx + 0.01) > Math.abs(dz) / (maxz - minz + 0.01)) nx += (dx === 0 ? 1 : Math.sign(dx)) * 0.8;
+        else nz += (dz === 0 ? 1 : Math.sign(dz)) * 0.8;
+        hit = true;
       }
     }
   }
-  return { x: nx, z: nz };
+  if (hit) {
+    drive.speed *= 0.4;
+    drive.vx *= 0.4;
+    drive.vz *= 0.4;
+  }
+  return { x: finite(nx, drive.x), z: finite(nz, drive.z) };
 }
 
 function updateDrive(dt) {
@@ -1981,10 +1995,11 @@ function updateDrive(dt) {
   const grip = hb ? 2.4 : (12 + Math.min(6, Math.abs(lon) * 0.12));
   const gdec = Math.exp(-grip * dt);
   latx *= gdec; latz *= gdec;
-  const steerMax = THREE.MathUtils.lerp(0.52, 0.09, Math.min(Math.abs(lon) / 28, 1));
-  const want = (left ? 1 : 0) + (right ? -1 : 0);
-  drive.steer = THREE.MathUtils.damp(drive.steer, want * steerMax, 8, dt);
+  const steerMax = THREE.MathUtils.lerp(0.42, 0.08, Math.min(Math.abs(lon) / 28, 1));
+  const want = (left ? -1 : 0) + (right ? 1 : 0);
+  drive.steer = THREE.MathUtils.clamp(THREE.MathUtils.damp(finite(drive.steer), want * steerMax, 7, dt), -0.5, 0.5);
   if (Math.abs(lon) > 0.12) drive.heading += (lon / GOLF.wheelbase) * Math.tan(drive.steer) * dt;
+  drive.heading = finite(drive.heading);
   const nfx = Math.sin(drive.heading), nfz = -Math.cos(drive.heading);
   drive.vx = nfx * lon + latx;
   drive.vz = nfz * lon + latz;
@@ -2004,13 +2019,17 @@ function updateDrive(dt) {
     window.__WD_T0100 = drive.t0100;
   }
 
+  if (!Number.isFinite(drive.heading) || !Number.isFinite(lon) || !Number.isFinite(drive.x)) {
+    resetDrive(true);
+    return;
+  }
   const nx = drive.x + drive.vx * dt, nz = drive.z + drive.vz * dt;
   const n = collideKinematic(nx, nz);
   drive.x = n.x; drive.z = n.z; drive.y = 1.05;
   if (chassis) {
     chassis.position.set(drive.x, drive.y, drive.z);
     chassis.velocity.set(drive.vx, 0, drive.vz);
-    chassis.quaternion.setFromEuler(0, drive.heading, 0);
+    chassis.quaternion.setFromEuler(0, -drive.heading, 0);
   }
   for (const ai of traffic) {
     if (Math.hypot(ai.x - drive.x, ai.z - drive.z) < 2.6) {
@@ -2027,46 +2046,113 @@ function updateDrive(dt) {
 }
 
 function syncCarMesh() {
-  car.group.position.set(drive.x, 0, drive.z);
-  car.group.rotation.y = drive.heading;
-  car.bodyPivot.rotation.z = drive.roll;
-  car.bodyPivot.rotation.x = drive.pitch;
+  car.group.position.set(finite(drive.x), 0, finite(drive.z));
+  car.group.rotation.y = -finite(drive.heading);
+  car.bodyPivot.rotation.z = finite(drive.roll);
+  car.bodyPivot.rotation.x = finite(drive.pitch);
   for (const s of car.spots) {
     s.target.position.set(s.position.x, 0.15, s.position.z - 18);
   }
 }
 
+function shortestAngle(a, b) {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+function snapCamera() {
+  camRig.yaw = finite(drive.heading);
+  const fx = Math.sin(camRig.yaw), fz = -Math.cos(camRig.yaw);
+  camRig.pos.set(drive.x - fx * 7.6, drive.y + 2.5, drive.z - fz * 7.6);
+  camRig.look.set(drive.x + fx * 8, drive.y + 0.85, drive.z + fz * 8);
+  camera.position.copy(camRig.pos);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(camRig.look);
+  camera.fov = 58;
+  camera.near = 0.4;
+  camera.far = 6000;
+  camera.updateProjectionMatrix();
+}
+
+function resetDrive(toNearest) {
+  shotCam = null;
+  let x = finite(drive.x), z = finite(drive.z), h = finite(drive.heading);
+  if (toNearest) {
+    const n = nearestRoad(x, z);
+    x = finite(n.x, x); z = finite(n.z, z); h = finite(n.heading, h);
+  }
+  drive.x = x; drive.z = z; drive.y = 1.05;
+  drive.vx = 0; drive.vz = 0; drive.speed = 0; drive.steer = 0;
+  drive.roll = 0; drive.pitch = 0; drive.heading = h;
+  drive.accelHold = false;
+  if (chassis) {
+    chassis.position.set(x, 1.05, z);
+    chassis.velocity.set(0, 0, 0);
+    chassis.angularVelocity.set(0, 0, 0);
+    chassis.quaternion.setFromEuler(0, -h, 0);
+    if (chassis.wakeUp) chassis.wakeUp();
+  }
+  renderer.toneMappingExposure = 1.05;
+  if (scene.fog) { scene.fog.near = 180; scene.fog.far = 1400; scene.fog.color.setHex(0x87a0c0); }
+  scene.background.setHex(0x87a0c0);
+  camera.up.set(0, 1, 0);
+  syncCarMesh();
+  snapCamera();
+}
+
 function updateCamera(dt) {
   if (shotCam) {
     camera.position.set(shotCam.x, shotCam.y, shotCam.z);
+    camera.up.set(0, 1, 0);
     camera.lookAt(shotCam.lx, shotCam.ly, shotCam.lz);
     camera.fov = shotCam.fov || 50;
     camera.updateProjectionMatrix();
     return;
   }
-  const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
-  const px = drive.x, py = drive.y, pz = drive.z;
-  let tx, ty, tz, lx, ly, lz;
+  if (!Number.isFinite(drive.x) || !Number.isFinite(drive.heading) || !Number.isFinite(camRig.pos.x)) {
+    resetDrive(true);
+    return;
+  }
+  const px = drive.x, py = finite(drive.y, 1.05), pz = drive.z;
+  camRig.yaw += shortestAngle(camRig.yaw, drive.heading) * (1 - Math.exp(-dt * (camMode === 1 ? 10 : 2.35)));
+  const fx = Math.sin(camRig.yaw), fz = -Math.cos(camRig.yaw);
+  const hx = Math.sin(drive.heading), hz = -Math.cos(drive.heading);
+  let tx, ty, tz, lx, ly, lz, fov;
   if (camMode === 1) {
-    tx = px + fx * 0.35; ty = py + 1.15; tz = pz + fz * 0.35;
-    lx = px + fx * 18; ly = py + 0.8; lz = pz + fz * 18;
-    camera.fov = 68;
+    tx = px + hx * 0.35; ty = py + 1.15; tz = pz + hz * 0.35;
+    lx = px + hx * 16; ly = py + 0.75; lz = pz + hz * 16;
+    fov = 68;
   } else if (camMode === 2) {
     const t = performance.now() * 0.00018;
     tx = px + Math.cos(t) * 12; ty = py + 5.5; tz = pz + Math.sin(t) * 12;
     lx = px; ly = py + 0.6; lz = pz;
-    camera.fov = 55;
+    fov = 55;
   } else {
-    tx = px - fx * 7.4; ty = py + 2.4; tz = pz - fz * 7.4;
-    lx = px + fx * 7; ly = py + 0.85; lz = pz + fz * 7;
-    camera.fov = 60;
+    const reversing = drive.speed < -0.6;
+    const dist = reversing ? 9.4 : 7.6;
+    tx = px - fx * dist; ty = py + (reversing ? 2.8 : 2.5); tz = pz - fz * dist;
+    lx = px + hx * (reversing ? -3.5 : 7.5); ly = py + 0.9; lz = pz + hz * (reversing ? -3.5 : 7.5);
+    fov = reversing ? 62 : 58;
   }
-  camera.position.lerp(new THREE.Vector3(tx, ty, tz), 1 - Math.exp(-dt * (camMode === 1 ? 12 : 4.2)));
-  const look = new THREE.Vector3(lx, ly, lz);
-  camera.lookAt(look);
+  const kPos = 1 - Math.exp(-dt * (camMode === 1 ? 9 : (drive.speed < -0.6 ? 5.4 : 3.1)));
+  const kLook = 1 - Math.exp(-dt * (camMode === 1 ? 10 : 3.6));
+  camRig.pos.x += (tx - camRig.pos.x) * kPos;
+  camRig.pos.y += (ty - camRig.pos.y) * kPos;
+  camRig.pos.z += (tz - camRig.pos.z) * kPos;
+  camRig.look.x += (lx - camRig.look.x) * kLook;
+  camRig.look.y += (ly - camRig.look.y) * kLook;
+  camRig.look.z += (lz - camRig.look.z) * kLook;
+  if (!Number.isFinite(camRig.pos.x) || !Number.isFinite(camRig.look.x)) { snapCamera(); return; }
+  camera.position.copy(camRig.pos);
+  camera.up.set(0, 1, 0);
+  camera.lookAt(camRig.look);
+  camera.fov = fov;
   camera.updateProjectionMatrix();
+  const sx = finite(sun.userData.dir.x, 0.4), sy = finite(sun.userData.dir.y, 1), sz = finite(sun.userData.dir.z, 0.25);
   sun.target.position.set(px, 0, pz);
-  sun.position.set(px + sun.userData.dir.x * 90, sun.userData.dir.y * 90, pz + sun.userData.dir.z * 90);
+  sun.position.set(px + sx * 90, sy * 90, pz + sz * 90);
 }
 
 sun.userData.dir = new THREE.Vector3(0.4, 1, 0.25).normalize();
@@ -2185,21 +2271,24 @@ function updateTraffic(dt) {
       acc += segs[i];
     }
     ai.mesh.position.set(ai.x, 0.7, ai.z);
-    ai.mesh.rotation.y = ai.heading;
+    ai.mesh.rotation.y = -ai.heading;
   }
 }
 
 function drawMinimap() {
-  if (!showMinimap) { ui.minimap.style.display = 'none'; return; }
+  const wrap = $('minimap-wrap') || ui.minimap;
+  if (!showMinimap) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
   ui.minimap.style.display = 'block';
   const ctx = ui.minimap.getContext('2d');
   const W = 168, sc = 0.55;
+  const hdg = finite(drive.heading);
   ctx.fillStyle = '#0c1210';
   ctx.fillRect(0, 0, W, W);
   ctx.save();
   ctx.translate(W / 2, W / 2);
-  ctx.rotate(-drive.heading);
-  ctx.translate(-drive.x * sc, -drive.z * sc);
+  ctx.rotate(-hdg);
+  ctx.translate(-finite(drive.x) * sc, -finite(drive.z) * sc);
   ctx.strokeStyle = '#9aa3ad';
   ctx.lineWidth = 1.4;
   for (const key of chunks.keys()) {
@@ -2207,18 +2296,22 @@ function drawMinimap() {
     if (!data) continue;
     for (const row of data.r) {
       ctx.beginPath();
-      for (let i = 2; i < row.length; i += 2) {
+      let first = true;
+      for (let i = ROAD_PTS; i < row.length; i += 2) {
         const x = row[i] * sc, z = row[i + 1] * sc;
-        if (i === 2) ctx.moveTo(x, z); else ctx.lineTo(x, z);
+        if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+        if (first) { ctx.moveTo(x, z); first = false; } else ctx.lineTo(x, z);
       }
       ctx.stroke();
     }
     ctx.fillStyle = '#6b5a4a';
     for (const row of data.b) {
       ctx.beginPath();
-      for (let i = 2; i < row.length; i += 2) {
+      let first = true;
+      for (let i = BLD_PTS; i < row.length; i += 2) {
         const x = row[i] * sc, z = row[i + 1] * sc;
-        if (i === 2) ctx.moveTo(x, z); else ctx.lineTo(x, z);
+        if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+        if (first) { ctx.moveTo(x, z); first = false; } else ctx.lineTo(x, z);
       }
       ctx.closePath(); ctx.fill();
     }
@@ -2226,9 +2319,32 @@ function drawMinimap() {
   ctx.restore();
   ctx.fillStyle = '#e7c56a';
   ctx.beginPath();
-  ctx.moveTo(W / 2, 18); ctx.lineTo(W / 2 - 7, 36); ctx.lineTo(W / 2 + 7, 36);
+  ctx.moveTo(W / 2, W / 2 - 14); ctx.lineTo(W / 2 - 6, W / 2 + 8); ctx.lineTo(W / 2 + 6, W / 2 + 8);
   ctx.closePath(); ctx.fill();
+  // Geographic north is −Z. After rotate(-heading) that direction sits at
+  // (−sin h, −cos h) from centre. If the map is ever north-up (mapYaw = 0)
+  // the same formula parks N at the top.
+  const mapYaw = hdg;
+  const nr = 62;
+  const nax = W / 2 - Math.sin(mapYaw) * nr;
+  const nay = W / 2 - Math.cos(mapYaw) * nr;
+  ctx.beginPath();
+  ctx.arc(nax, nay, 12, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(8,10,16,.88)';
+  ctx.fill();
+  ctx.strokeStyle = '#f3d78a';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.font = 'bold 14px Trebuchet MS, Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#0a0c12';
+  ctx.strokeText('N', nax, nay + 0.5);
+  ctx.fillStyle = '#f3d78a';
+  ctx.fillText('N', nax, nay + 0.5);
   ctx.strokeStyle = 'rgba(231,197,106,.4)';
+  ctx.lineWidth = 1;
   ctx.strokeRect(1, 1, W - 2, W - 2);
 }
 
@@ -2246,7 +2362,7 @@ function nearestStreetName(x, z) {
 }
 
 function updateHUD(dt) {
-  ui.speed.textContent = String(Math.abs(Math.round(drive.speed * 3.6)));
+  ui.speed.textContent = String(Math.round(finite(drive.speed) * 3.6));
   fpsAcc += 1 / Math.max(dt, 1 / 200);
   fpsN++; fpsT += dt;
   if (fpsT >= 0.4) {
@@ -2373,6 +2489,7 @@ function enterPlay() {
   startAudio();
   applyGraphics();
   refreshColliders();
+  resetDrive(false);
 }
 
 function returnToMenu() {
@@ -2443,6 +2560,7 @@ function loop() {
     updateHUD(dt);
     updateAudio();
   }
+  if (!Number.isFinite(camera.position.x) || !Number.isFinite(camera.position.y)) snapCamera();
   renderer.render(scene, camera);
 }
 loop();
@@ -2462,16 +2580,12 @@ window.addEventListener('keydown', (e) => {
     else if (mode === 'play' && paused) { paused = false; ui.pause.hidden = true; }
     else if (mode === 'settings') { ui.settings.hidden = true; show(settingsFrom === 'pause' ? ui.pause : ui.menu); mode = settingsFrom === 'pause' ? 'play' : 'menu'; if (mode === 'play') paused = true; }
   }
+  if (e.code === 'KeyR' && mode === 'play') { resetDrive(true); return; }
   if (mode !== 'play' || paused) return;
-  if (e.code === 'KeyC') camMode = (camMode + 1) % 3;
+  if (e.code === 'KeyC') { camMode = (camMode + 1) % 3; snapCamera(); }
   if (e.code === 'KeyL') { headlights.auto = false; setHeadlights(!headlights.on); }
   if (e.code === 'KeyN') timeOfDay = (timeOfDay >= 7 && timeOfDay < 19) ? 21.5 : 14;
   if (e.code === 'KeyM') showMinimap = !showMinimap;
-  if (e.code === 'KeyR') {
-    const n = nearestRoad(drive.x, drive.z);
-    drive.x = n.x; drive.z = n.z; drive.heading = n.heading; drive.speed = 0; drive.vx = 0; drive.vz = 0;
-    if (chassis) { chassis.position.set(n.x, 1.05, n.z); chassis.velocity.set(0, 0, 0); }
-  }
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
@@ -2481,7 +2595,12 @@ function bootPlay(fn) {
   startAudio();
   fn();
 }
-$('btn-play').onclick = () => bootPlay(startStreamMode);
+$('btn-play').onclick = () => bootPlay(() => {
+  startStreamMode().catch((err) => {
+    console.error(err);
+    $('load-msg').textContent = String(err && err.message ? err.message : err);
+  });
+});
 $('btn-stream-drive').onclick = () => enterPlay();
 $('btn-about').onclick = () => { mode = 'about'; show(ui.about); };
 $('btn-about-back').onclick = () => { mode = 'menu'; show(ui.menu); };
@@ -2495,7 +2614,8 @@ $('btn-settings-back').onclick = () => {
   else { show(ui.menu); mode = 'menu'; }
 };
 $('btn-resume').onclick = () => { paused = false; ui.pause.hidden = true; };
-$('btn-menu').onclick = () => { ui.pause.hidden = true; returnToMenu(); demoBuildings(); };
+$('btn-reset').onclick = () => { resetDrive(true); paused = false; ui.pause.hidden = true; };
+$('btn-menu').onclick = () => { ui.pause.hidden = true; resetDrive(true); returnToMenu(); demoBuildings(); };
 $('btn-drive').onclick = () => enterPlay();
 $('btn-cancel').onclick = () => { if (abortGen) abortGen.abort(); };
 $('set-graphics').onchange = (e) => { settings.graphics = e.target.value; applyGraphics(); };
@@ -2520,9 +2640,9 @@ window.__WD_GOTO_STREET = function (q) {
   if (chassis) {
     chassis.position.set(drive.x, drive.y, drive.z);
     chassis.velocity.set(0, 0, 0);
-    chassis.quaternion.setFromEuler(0, drive.heading, 0);
+    chassis.quaternion.setFromEuler(0, -drive.heading, 0);
   }
-  syncCarMesh();
+  resetDrive(false);
   if (playMode === 'stream') streamTick();
   else refreshStreaming();
   return roadName(row);
@@ -2545,7 +2665,7 @@ window.__WD_AERIAL_NORTH = function (h) {
 window.__WD_GOTO_XZ = function (x, z) {
   drive.x = x; drive.z = z; drive.y = 1.05; drive.speed = 0; drive.vx = 0; drive.vz = 0;
   if (chassis) { chassis.position.set(x, 1.05, z); chassis.velocity.set(0, 0, 0); }
-  syncCarMesh();
+  snapCamera();
   if (playMode === 'stream') streamTick();
   return { x, z };
 };
@@ -2560,6 +2680,47 @@ window.__WD_NEAREST_LIGHT = function () {
   return best;
 };
 window.__WD_KEYS = keys;
+window.__WD_RESET = function (toNearest) { resetDrive(!!toNearest); };
+window.__WD_STATE = function () {
+  const W = 168, nr = 62, hdg = finite(drive.heading);
+  return {
+    kmh: Math.round(finite(drive.speed) * 3.6),
+    speedTxt: ui.speed.textContent,
+    street: $('street-name').textContent,
+    x: +finite(drive.x).toFixed(2),
+    z: +finite(drive.z).toFixed(2),
+    heading: +finite(drive.heading).toFixed(4),
+    cam: {
+      x: +finite(camera.position.x).toFixed(2),
+      y: +finite(camera.position.y).toFixed(2),
+      z: +finite(camera.position.z).toFixed(2),
+      yaw: +finite(camRig.yaw).toFixed(4)
+    },
+    finite: Number.isFinite(drive.x) && Number.isFinite(drive.heading) && Number.isFinite(camera.position.x) && Number.isFinite(camRig.pos.x),
+    bg: scene.background.getHexString(),
+    north: { x: +(W / 2 - Math.sin(hdg) * nr).toFixed(1), y: +(W / 2 - Math.cos(hdg) * nr).toFixed(1) }
+  };
+};
+window.__WD_AIM_BUILDING = function () {
+  let bestD = 1e9, bx = null, bz = null;
+  for (const data of chunkIndex.values()) {
+    for (const row of data.b) {
+      let sx = 0, sz = 0, n = 0;
+      for (let i = BLD_PTS; i < row.length; i += 2) {
+        if (!Number.isFinite(row[i]) || !Number.isFinite(row[i + 1])) continue;
+        sx += row[i]; sz += row[i + 1]; n++;
+      }
+      if (!n) continue;
+      const cx = sx / n, cz = sz / n;
+      const d = Math.hypot(cx - drive.x, cz - drive.z);
+      if (d > 8 && d < 55 && d < bestD) { bestD = d; bx = cx; bz = cz; }
+    }
+  }
+  if (bx == null) return null;
+  drive.heading = Math.atan2(bx - drive.x, -(bz - drive.z));
+  snapCamera();
+  return { d: +bestD.toFixed(1), bx: +bx.toFixed(1), bz: +bz.toFixed(1) };
+};
 window.__WD_COUNT_LIGHTS = function () {
   let n = 0;
   for (const g of chunks.values()) n += (g.userData.signals || []).length;
@@ -2579,6 +2740,17 @@ window.__WD_ROAD_INFO = function () {
   return best;
 };
 window.addEventListener('unhandledrejection', (e) => console.warn(e.reason));
+window.__WD_BOOT = true;
+window.__WD_TICK = function (n, dt) {
+  const steps = Math.max(1, n | 0);
+  const step = dt || 0.05;
+  for (let i = 0; i < steps; i++) {
+    updateDrive(step);
+    updateCamera(step);
+  }
+  updateHUD(step);
+  return window.__WD_STATE();
+};
   </script>
 </body>
 </html>
