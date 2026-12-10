@@ -109,6 +109,9 @@
     #place-results li { padding: 6px 8px; cursor: pointer; color: var(--muted); font-size: 13px; border-radius: 6px; }
     #place-results li:hover { background: rgba(231,197,106,.12); color: var(--ink); }
     #place-pin { color: var(--gold); font-size: 13px; margin: 0 0 10px; }
+    #drive-map { z-index: 8; }
+    #drive-map .card { width: min(920px, 96vw); padding: 16px 18px 14px; }
+    #drive-map-el { height: min(62vh, 560px); width: 100%; border-radius: 12px; border: 1px solid var(--line); background: #1a1e28; }
     .leaflet-container { background: #1a1e28; font: inherit; }
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
@@ -195,6 +198,14 @@
         <button id="place-cancel">Cancel</button>
       </div>
     </div></div>
+    <div id="drive-map" class="screen" hidden><div class="card">
+      <h1 style="font-size:20px;letter-spacing:.12em">MAP</h1>
+      <p class="muted" style="margin:8px 0 10px">OpenStreetMap · game paused. M or Close resumes.</p>
+      <div id="drive-map-el"></div>
+      <div class="stack" style="margin-top:12px">
+        <button class="primary" id="drive-map-close">Close</button>
+      </div>
+    </div></div>
     <div id="hud" hidden>
       <div id="loc">
         <div id="street-name">Locating street…</div>
@@ -213,7 +224,7 @@
         <button id="btn-pause-settings">Settings</button>
         <button id="btn-menu">Return to Main Menu</button>
       </div>
-      <p class="help">W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M minimap · ESC pause</p>
+      <p class="help">W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M map · ESC pause</p>
     </div></div>
     <div id="settings" class="screen" hidden><div class="card">
       <h1 style="font-size:24px">Settings</h1>
@@ -328,7 +339,7 @@ function roadName(row) { return String(row[4] || ''); }
 const $ = (id) => document.getElementById(id);
 const ui = {
   menu: $('menu'), about: $('about'), loading: $('loading'), bench: $('benchmark'),
-  streamReady: $('stream-ready'), picker: $('place-picker'),
+  streamReady: $('stream-ready'), picker: $('place-picker'), driveMap: $('drive-map'),
   hud: $('hud'), pause: $('pause'), settings: $('settings'),
   fill: $('load-fill'), msg: $('load-msg'), warn: $('load-warn'), cancel: $('btn-cancel'),
   bmB: $('bm-buildings'), bmR: $('bm-roads'), bmT: $('bm-time'),
@@ -917,6 +928,7 @@ let camMode = 0;
 let timeOfDay = 14;
 let showMinimap = true;
 let paused = false;
+let mapOpen = false;
 let fps = 60;
 let fpsAcc = 0;
 let fpsN = 0;
@@ -1007,16 +1019,31 @@ function createCar() {
     group.add(hub);
     wheels.push(hub);
   }
-  const sL = new THREE.SpotLight(0xfff1c8, 0, 38, 0.55, 0.4, 1.1);
+  const sL = new THREE.SpotLight(0xfff1c8, 0, 52, 0.42, 0.38, 1.25);
   const sR = sL.clone();
-  sL.position.set(-0.5, 0.7, -2.0);
-  sR.position.set(0.5, 0.7, -2.0);
-  group.add(sL, sR, sL.target, sR.target);
-  return { group, bodyPivot, wheels, spots: [sL, sR], lamps: [lL, lR] };
+  sL.position.set(-0.48, 0.62, -2.05);
+  sR.position.set(0.48, 0.62, -2.05);
+  sL.target.position.set(-0.35, 0.05, -22);
+  sR.target.position.set(0.35, 0.05, -22);
+  const fill = new THREE.PointLight(0xffe4b0, 0, 16, 1.4);
+  fill.position.set(0, 0.7, -1.7);
+  const coneGeo = new THREE.ConeGeometry(2.6, 14, 18, 1, true);
+  coneGeo.rotateX(-Math.PI / 2);
+  coneGeo.translate(0, 0, -8.2);
+  const coneMat = new THREE.MeshBasicMaterial({
+    color: 0xffe9b8, transparent: true, opacity: 0, depthWrite: false,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false
+  });
+  const coneL = new THREE.Mesh(coneGeo, coneMat);
+  const coneR = new THREE.Mesh(coneGeo, coneMat.clone());
+  coneL.position.set(-0.48, 0.55, -2.0);
+  coneR.position.set(0.48, 0.55, -2.0);
+  group.add(sL, sR, sL.target, sR.target, fill, coneL, coneR);
+  return { group, bodyPivot, wheels, spots: [sL, sR], lamps: [lL, lR], fill, cones: [coneL, coneR] };
 }
 
 function show(el) {
-  for (const s of [ui.menu, ui.about, ui.loading, ui.bench, ui.streamReady, ui.pause, ui.settings, ui.picker]) s.hidden = true;
+  for (const s of [ui.menu, ui.about, ui.loading, ui.bench, ui.streamReady, ui.pause, ui.settings, ui.picker, ui.driveMap]) s.hidden = true;
   if (el) el.hidden = false;
 }
 
@@ -1652,7 +1679,7 @@ function injectStreamChunk(msg) {
       dummy.position.set(msg.lamps[i * 2], 0, msg.lamps[i * 2 + 1]);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
-      if (group.userData.lamps.length < 2) group.userData.lamps.push(new THREE.Vector3(msg.lamps[i * 2], 5.1, msg.lamps[i * 2 + 1]));
+      if (group.userData.lamps.length < 12) group.userData.lamps.push(new THREE.Vector3(msg.lamps[i * 2], 5.1, msg.lamps[i * 2 + 1]));
     }
     group.add(mesh);
   }
@@ -2819,16 +2846,44 @@ function lampGeom() {
 const TREE_G = treeGeom();
 const LAMP_G = lampGeom();
 
+function treeBlocked(x, z, data) {
+  const nearSpawn = spawnXZ && Math.hypot(x - spawnXZ.x, z - spawnXZ.z) < 22;
+  const extra = nearSpawn ? 6.5 : 2.8;
+  const rows = [];
+  if (data && data.r) rows.push(...data.r);
+  for (const row of roadIndex) if (rows.indexOf(row) < 0) rows.push(row);
+  for (const row of rows) {
+    const w = row[0];
+    for (let i = 7; i < row.length; i += 2) {
+      const d = distToSeg(x, z, row[i - 2], row[i - 1], row[i], row[i + 1]);
+      if (d.d < w * 0.5 + extra) return true;
+    }
+  }
+  const trams = (data && data.tr) || [];
+  for (const pts of trams) {
+    for (let i = 2; i < pts.length; i += 2) {
+      if (distToSeg(x, z, pts[i - 2], pts[i - 1], pts[i], pts[i + 1]).d < 3.6) return true;
+    }
+  }
+  if (nearSpawn) return true;
+  return false;
+}
+
 function scatterDecor(group, data) {
   const treePos = [];
   const lampPos = [];
+  const pushTree = (x, z) => {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+    if (treeBlocked(x, z, data)) return;
+    treePos.push(x, 0, z);
+  };
   for (const park of data.p) {
     let sx = 0, sz = 0, n = 0;
     for (let i = 0; i < park.length; i += 2) { sx += park[i]; sz += park[i + 1]; n++; }
     const cx = sx / n, cz = sz / n;
     const count = settings.graphics === 'Low' ? 3 : 6;
     for (let k = 0; k < count; k++) {
-      treePos.push(cx + (k * 13 % 17) - 8, 0, cz + (k * 9 % 15) - 7);
+      pushTree(cx + (k * 13 % 17) - 8, cz + (k * 9 % 15) - 7);
     }
   }
   for (const row of data.r) {
@@ -2851,7 +2906,7 @@ function scatterDecor(group, data) {
           accT -= 26;
           const t = 1 - accT / seg;
           if ((Math.floor(dist / 26) + i) % 3 !== 0) {
-            treePos.push(x0 + ux * t * seg - px * (w * 0.5 + 1.6), 0, z0 + uz * t * seg - pz * (w * 0.5 + 1.6));
+            pushTree(x0 + ux * t * seg - px * (w * 0.5 + 2.4), z0 + uz * t * seg - pz * (w * 0.5 + 2.4));
           }
         }
       }
@@ -2900,7 +2955,7 @@ function scatterDecor(group, data) {
     }
     group.add(mesh);
     group.userData.lamps = [];
-    for (let i = 0; i < lampPos.length && group.userData.lamps.length < 2; i += 3) {
+    for (let i = 0; i < lampPos.length && group.userData.lamps.length < 12; i += 3) {
       group.userData.lamps.push(new THREE.Vector3(lampPos[i], 5.1, lampPos[i + 2]));
     }
   }
@@ -3246,46 +3301,82 @@ sun.userData.dir = new THREE.Vector3(0.4, 1, 0.25).normalize();
 
 function setHeadlights(on) {
   headlights.on = on;
-  const intensity = on ? 4.8 : 0;
-  for (const s of car.spots) s.intensity = intensity;
+  const night = skyMat.uniforms.uT.value < 0.18;
+  const intensity = on ? (night ? 72 : 28) : 0;
+  for (const s of car.spots) {
+    s.intensity = intensity;
+    s.distance = night ? 58 : 38;
+    s.angle = 0.46;
+    s.penumbra = 0.42;
+    s.decay = 1.2;
+  }
+  if (car.fill) car.fill.intensity = on ? (night ? 18 : 4) : 0;
   for (const l of car.lamps) {
-    l.material.emissive = new THREE.Color(on ? 0xfff1c8 : 0x000000);
-    l.material.emissiveIntensity = on ? 2.2 : 0;
+    l.material.emissive = new THREE.Color(on ? 0xfff6d0 : 0x000000);
+    l.material.emissiveIntensity = on ? (night ? 6 : 2.2) : 0;
+  }
+  for (const c of (car.cones || [])) {
+    c.material.opacity = on && night ? 0.16 : (on ? 0.05 : 0);
+    c.visible = on;
   }
 }
 
 function updateDayNight(dt) {
-  if (settings.cycle > 0 && mode === 'play') timeOfDay = (timeOfDay + settings.cycle * dt * 0.12) % 24;
+  if (settings.cycle > 0 && mode === 'play' && !paused) timeOfDay = (timeOfDay + settings.cycle * dt * 0.12) % 24;
   const hour = timeOfDay;
   const elev = Math.sin(((hour - 6) / 12) * Math.PI);
   const t = Math.max(0, elev);
   skyMat.uniforms.uT.value = t;
-  sun.intensity = 0.15 + t * 2.15;
-  hemi.intensity = 0.18 + t * 0.45;
-  amb.intensity = 0.12 + t * 0.2;
-  const fogCol = t > 0.25 ? 0x87a0c0 : (t > 0.05 ? 0x6a4a58 : 0x0b1020);
-  scene.fog.color.setHex(fogCol);
-  scene.background.setHex(fogCol);
-  sun.color.setHSL(0.12 - t * 0.04, 0.35, 0.92);
-  sun.userData.dir.set(Math.cos((hour / 24) * Math.PI * 2), Math.max(0.08, elev), Math.sin((hour / 24) * Math.PI * 2) * 0.4).normalize();
-  const dusk = t < 0.18;
+  const night = t < 0.08;
+  const dusk = t < 0.22;
+  if (night) {
+    sun.intensity = 0.12;
+    sun.color.setHex(0xc5d4f0);
+    hemi.intensity = 0.42;
+    hemi.color.setHex(0x7a8bb8);
+    hemi.groundColor.setHex(0x1c1824);
+    amb.intensity = 0.28;
+    amb.color.setHex(0x3a4460);
+    renderer.toneMappingExposure = 1.22;
+    scene.fog.color.setHex(0x141c2e);
+    scene.fog.near = 70;
+    scene.fog.far = 780;
+    scene.background.setHex(0x141c2e);
+    sun.userData.dir.set(0.25, 0.55, 0.2).normalize();
+  } else {
+    sun.intensity = 0.35 + t * 1.95;
+    sun.color.setHSL(0.12 - t * 0.04, 0.35, 0.92);
+    hemi.intensity = 0.55 + t * 0.6;
+    hemi.color.setHex(0x9ec5ff);
+    hemi.groundColor.setHex(0x3a3028);
+    amb.intensity = 0.32 + t * 0.3;
+    amb.color.setHex(0x8a909c);
+    renderer.toneMappingExposure = 1.05;
+    const fogCol = t > 0.25 ? 0x87a0c0 : 0x6a4a58;
+    scene.fog.color.setHex(fogCol);
+    scene.fog.near = 180;
+    scene.fog.far = settings.graphics === 'Low' ? 900 : (settings.graphics === 'High' ? 1800 : 1400);
+    scene.background.setHex(fogCol);
+    sun.userData.dir.set(Math.cos((hour / 24) * Math.PI * 2), Math.max(0.18, elev), Math.sin((hour / 24) * Math.PI * 2) * 0.4).normalize();
+  }
   mats.lamp.emissive = new THREE.Color(dusk ? 0xffe7a3 : 0x000000);
-  mats.lamp.emissiveIntensity = dusk ? 1.6 : 0;
+  mats.lamp.emissiveIntensity = dusk ? (night ? 3.4 : 1.8) : 0;
   const nextMap = dusk ? winNight : winDay;
   if (mats.res.map !== nextMap) {
     mats.res.map = mats.com.map = mats.ind.map = nextMap;
     mats.res.needsUpdate = mats.com.needsUpdate = mats.ind.needsUpdate = true;
   }
   if (headlights.auto) setHeadlights(dusk);
+  else if (headlights.on) setHeadlights(true);
   const hh = String(Math.floor(hour) % 24).padStart(2, '0');
   const mm = String(Math.floor((hour % 1) * 60)).padStart(2, '0');
   ui.tod.textContent = hh + ':' + mm;
-  updateStreetLights(dusk);
+  updateStreetLights(dusk, night);
 }
 
-function updateStreetLights(dusk) {
-  while (lightsPool.length < 6) {
-    const l = new THREE.PointLight(0xffdca0, 0, 28, 1.6);
+function updateStreetLights(dusk, night) {
+  while (lightsPool.length < 16) {
+    const l = new THREE.PointLight(0xffd89a, 0, 34, 1.35);
     scene.add(l);
     lightsPool.push(l);
   }
@@ -3297,8 +3388,10 @@ function updateStreetLights(dusk) {
   for (let i = 0; i < lightsPool.length; i++) {
     const l = lightsPool[i];
     if (dusk && pts[i]) {
-      l.position.copy(pts[i]);
-      l.intensity = 3.2;
+      l.position.set(pts[i].x, groundY(pts[i].x, pts[i].z) + 5.15, pts[i].z);
+      l.intensity = night ? 42 : 18;
+      l.distance = night ? 36 : 26;
+      l.color.setHex(0xffd89a);
     } else l.intensity = 0;
   }
 }
@@ -3591,6 +3684,7 @@ function enterPlay() {
 }
 
 function returnToMenu() {
+  closeDriveMap();
   mode = 'menu';
   paused = false;
   ui.hud.hidden = true;
@@ -3673,7 +3767,14 @@ window.addEventListener('resize', () => {
 window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if (e.code === 'KeyM' && mode === 'play') {
+    e.preventDefault();
+    if (mapOpen) closeDriveMap();
+    else openDriveMap();
+    return;
+  }
   if (e.code === 'Escape') {
+    if (mapOpen) { closeDriveMap(); return; }
     if (mode === 'picker') { mode = 'menu'; show(ui.menu); return; }
     if (mode === 'play' && !paused) { paused = true; ui.pause.hidden = false; }
     else if (mode === 'play' && paused && !ui.settings.hidden) { ui.settings.hidden = true; ui.pause.hidden = false; }
@@ -3685,7 +3786,6 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyC') { camMode = (camMode + 1) % 3; snapCamera(); }
   if (e.code === 'KeyL') { headlights.auto = false; setHeadlights(!headlights.on); }
   if (e.code === 'KeyN') timeOfDay = (timeOfDay >= 7 && timeOfDay < 19) ? 21.5 : 14;
-  if (e.code === 'KeyM') showMinimap = !showMinimap;
 });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
@@ -3787,6 +3887,55 @@ function openPlacePicker() {
   });
 }
 
+let driveLeaflet = null, driveCarMarker = null;
+
+function ensureDriveMap() {
+  if (driveLeaflet || typeof L === 'undefined') return driveLeaflet;
+  driveLeaflet = L.map('drive-map-el', { zoomControl: true, attributionControl: true });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(driveLeaflet);
+  driveCarMarker = L.circleMarker([PLACE_DEFAULT.lat, PLACE_DEFAULT.lon], {
+    radius: 8, color: '#1a1408', weight: 2, fillColor: '#e7c56a', fillOpacity: 1
+  }).addTo(driveLeaflet);
+  return driveLeaflet;
+}
+
+function syncDriveMapMarker() {
+  if (!driveLeaflet || !driveCarMarker) return;
+  const ll = worldToLatLon(drive.x, drive.z);
+  driveCarMarker.setLatLng([ll.lat, ll.lon]);
+  driveLeaflet.setView([ll.lat, ll.lon], driveLeaflet.getZoom() > 2 ? driveLeaflet.getZoom() : 17);
+}
+
+function openDriveMap() {
+  mapOpen = true;
+  paused = true;
+  ui.pause.hidden = true;
+  ui.settings.hidden = true;
+  ui.hud.hidden = true;
+  ui.driveMap.hidden = false;
+  requestAnimationFrame(() => {
+    ensureDriveMap();
+    if (driveLeaflet) {
+      driveLeaflet.invalidateSize();
+      const ll = worldToLatLon(drive.x, drive.z);
+      driveLeaflet.setView([ll.lat, ll.lon], 17);
+      syncDriveMapMarker();
+    }
+  });
+}
+
+function closeDriveMap() {
+  if (!mapOpen) return;
+  mapOpen = false;
+  paused = false;
+  ui.driveMap.hidden = true;
+  ui.hud.hidden = false;
+}
+
+$('drive-map-close').onclick = () => closeDriveMap();
 $('btn-choose-place').onclick = () => openPlacePicker();
 $('place-cancel').onclick = () => { mode = 'menu'; show(ui.menu); };
 $('place-find').onclick = () => searchPlace($('place-q').value);
@@ -3994,6 +4143,12 @@ window.__WD_TRAM_CHUNKS = function () {
   }
   return { loaded, withTram, segs, far: far.slice(0, 8), ways: (window.__WD_TRAM && window.__WD_TRAM.ways) || 0, source: window.__WD_TRAM && window.__WD_TRAM.source };
 };
+window.__WD_NIGHT = function (on) {
+  timeOfDay = on === false ? 14 : 21.5;
+  headlights.auto = true;
+};
+window.__WD_OPEN_MAP = function () { if (mode === 'play') openDriveMap(); };
+window.__WD_CLOSE_MAP = function () { closeDriveMap(); };
 window.__WD_BOOT = true;
 window.__WD_HEIGHT = function (x, z) {
   const xx = x == null ? drive.x : x, zz = z == null ? drive.z : z;
