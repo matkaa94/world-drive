@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>World Drive — Drive anywhere on Earth</title>
   <style>
     :root {
@@ -128,6 +128,77 @@
       text-shadow: 0 2px 10px #000;
     }
     .leaflet-container { background: #1a1e28; font: inherit; }
+    #touch-ui {
+      position: absolute; inset: 0; z-index: 6; pointer-events: none;
+    }
+    #touch-ui[hidden] { display: none !important; }
+    #touch-bar {
+      position: absolute; top: max(10px, env(safe-area-inset-top));
+      left: max(8px, env(safe-area-inset-left));
+      display: flex; gap: 8px; pointer-events: auto; z-index: 7;
+    }
+    #touch-bar button { min-width: 72px; min-height: 48px; padding: 10px 12px; font-size: 12px; letter-spacing: .06em; }
+    #touch-steer {
+      position: absolute; left: max(12px, env(safe-area-inset-left));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      width: 148px; height: 76px; border-radius: 38px;
+      background: rgba(8,10,16,.58); border: 1px solid var(--line);
+      pointer-events: auto; touch-action: none; user-select: none;
+    }
+    #touch-steer-knob {
+      position: absolute; left: 50%; top: 50%; width: 54px; height: 54px;
+      margin: -27px 0 0 -27px; border-radius: 50%;
+      background: var(--gold); box-shadow: 0 4px 12px rgba(0,0,0,.35);
+      pointer-events: none;
+    }
+    #touch-pedals {
+      position: absolute; right: max(10px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
+      pointer-events: auto;
+    }
+    #touch-pedals button {
+      min-width: 96px; min-height: 62px; touch-action: none; user-select: none;
+      font-size: 13px; letter-spacing: .08em;
+    }
+    #touch-pedals button#touch-accel { min-height: 84px; }
+    #touch-pedals button.active, #touch-bar button.active {
+      background: var(--gold); color: #1a1408; border-color: var(--gold);
+    }
+    body.phone { touch-action: manipulation; }
+    body.phone button { min-height: 48px; }
+    body.phone .card { width: min(560px, 96vw); padding: 22px 16px 18px; }
+    body.phone h1 { font-size: 28px; letter-spacing: .1em; }
+    body.phone .tag { margin: 6px 0 18px; }
+    body.phone #place-search { flex-direction: column; }
+    body.phone #place-q, body.phone #place-find { font-size: 16px; min-height: 48px; }
+    body.phone select { min-height: 48px; font-size: 16px; }
+    body.phone #place-results li { padding: 12px 10px; font-size: 15px; }
+    body.phone #place-map { height: min(40vh, 320px); }
+    body.phone #drive-map-el { height: min(46vh, 360px); }
+    body.phone #hud #loc { top: 58px; min-width: 0; width: 64%; }
+    body.phone #street-name { font-size: 15px; }
+    body.phone #minimap-wrap {
+      width: 92px; height: 92px; left: max(12px, env(safe-area-inset-left));
+      bottom: 108px; pointer-events: auto; cursor: pointer;
+    }
+    body.phone #minimap { width: 92px; height: 92px; }
+    body.phone #minimap-n { width: 18px; height: 18px; font-size: 10px; top: 6px; right: 6px; }
+    body.phone #speedo {
+      width: 86px; height: 86px; right: max(12px, env(safe-area-inset-right));
+      bottom: 258px;
+    }
+    body.phone #speed-num { font-size: 22px; }
+    body.phone #stream-ind { bottom: auto; top: 102px; font-size: 11px; }
+    body.phone #pause .help { font-size: 12px; }
+    @media (orientation: landscape) and (max-height: 500px) {
+      body.phone #touch-steer { width: 128px; height: 64px; }
+      body.phone #touch-pedals button { min-width: 80px; min-height: 52px; }
+      body.phone #touch-pedals button#touch-accel { min-height: 64px; }
+      body.phone #speedo { width: 72px; height: 72px; bottom: 196px; }
+      body.phone #minimap-wrap { width: 76px; height: 76px; bottom: 92px; }
+      body.phone #minimap { width: 76px; height: 76px; }
+    }
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -234,6 +305,21 @@
       <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span></div>
       <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small>KM/H</small></div>
       <div id="stream-ind" hidden>Loading world…</div>
+      <div id="touch-ui" hidden>
+        <div id="touch-bar">
+          <button type="button" id="touch-pause">Pause</button>
+          <button type="button" id="touch-map">Map</button>
+          <button type="button" id="touch-traffic">Traffic</button>
+        </div>
+        <div id="touch-steer" aria-label="Steer">
+          <div id="touch-steer-knob"></div>
+        </div>
+        <div id="touch-pedals">
+          <button type="button" id="touch-hb">Handbrake</button>
+          <button type="button" id="touch-brake">Brake</button>
+          <button type="button" id="touch-accel">Gas</button>
+        </div>
+      </div>
     </div>
     <div id="pause" class="screen" hidden><div class="card">
       <h1 style="font-size:28px">Paused</h1>
@@ -407,6 +493,54 @@ const settings = {
 let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 
 const keys = Object.create(null);
+const touchCtl = { steer: 0, fwd: false, back: false, hb: false };
+const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M map · ESC pause';
+const PAUSE_HELP_PHONE = 'On-screen Gas, Brake, Handbrake and steer. Tap Pause, Map, or Traffic.';
+
+function detectPhone() {
+  if (/(?:^|[?&])phone=1(?:&|$)/.test(location.search)) return true;
+  if (/(?:^|[?&])phone=0(?:&|$)/.test(location.search)) return false;
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  const noHover = window.matchMedia('(hover: none)').matches;
+  const ua = /Android|webOS|iPhone|iPad|iPod|Mobile|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+  return (coarse && noHover) || (ua && (navigator.maxTouchPoints || 0) > 0);
+}
+
+let phoneUi = detectPhone();
+
+function clearTouchCtl() {
+  touchCtl.steer = 0;
+  touchCtl.fwd = false;
+  touchCtl.back = false;
+  touchCtl.hb = false;
+  ['touch-accel', 'touch-brake', 'touch-hb'].forEach((id) => {
+    const el = $(id);
+    if (el) el.classList.remove('active');
+  });
+  const knob = $('touch-steer-knob');
+  if (knob) knob.style.transform = '';
+}
+
+function syncPhoneUi() {
+  phoneUi = detectPhone();
+  document.body.classList.toggle('phone', phoneUi);
+  const driveOn = phoneUi && mode === 'play' && !paused && !mapOpen;
+  const bar = $('touch-ui');
+  if (bar) bar.hidden = !driveOn;
+  if (!driveOn) clearTouchCtl();
+  const help = document.querySelector('#pause .help');
+  if (help) {
+    if (phoneUi) help.textContent = PAUSE_HELP_PHONE;
+    else help.innerHTML = PAUSE_HELP_DESKTOP;
+  }
+  const tbtn = $('touch-traffic');
+  if (tbtn) tbtn.textContent = settings.traffic === 'Off' ? 'Traffic off' : 'Traffic';
+  const mapHint = document.querySelector('#drive-map .muted');
+  if (mapHint) mapHint.textContent = phoneUi
+    ? 'Tap the map to drop a destination pin. Game paused. Close resumes.'
+    : 'Click the map to drop a destination pin. Game paused. M or Close resumes.';
+}
+
 let mode = 'menu';
 let settingsFrom = 'menu';
 let abortGen = null;
@@ -1241,6 +1375,7 @@ function createCar() {
 function show(el) {
   for (const s of [ui.menu, ui.about, ui.loading, ui.bench, ui.streamReady, ui.pause, ui.settings, ui.picker, ui.driveMap]) s.hidden = true;
   if (el) el.hidden = false;
+  syncPhoneUi();
 }
 
 function setLoad(p, msg) {
@@ -3914,11 +4049,11 @@ function collideKinematic(nx, nz) {
 
 function updateDrive(dt) {
   dt = Math.min(dt, 0.05);
-  const fwd = keys.KeyW || keys.ArrowUp;
-  const back = keys.KeyS || keys.ArrowDown;
+  const fwd = keys.KeyW || keys.ArrowUp || touchCtl.fwd;
+  const back = keys.KeyS || keys.ArrowDown || touchCtl.back;
   const left = keys.KeyA || keys.ArrowLeft;
   const right = keys.KeyD || keys.ArrowRight;
-  const hb = keys.Space;
+  const hb = keys.Space || touchCtl.hb;
   const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
   let lon = drive.vx * fx + drive.vz * fz;
   drive.throttle = !!fwd;
@@ -3943,7 +4078,8 @@ function updateDrive(dt) {
   const gdec = Math.exp(-grip * dt);
   latx *= gdec; latz *= gdec;
   const steerMax = THREE.MathUtils.lerp(0.42, 0.08, Math.min(Math.abs(lon) / 28, 1));
-  const want = (left ? -1 : 0) + (right ? 1 : 0);
+  let want = (left ? -1 : 0) + (right ? 1 : 0);
+  if (Math.abs(touchCtl.steer) > 0.02) want = THREE.MathUtils.clamp(want + touchCtl.steer, -1, 1);
   drive.steer = THREE.MathUtils.clamp(THREE.MathUtils.damp(finite(drive.steer), want * steerMax, 7, dt), -0.5, 0.5);
   if (Math.abs(lon) > 0.12) drive.heading += (lon / GOLF.wheelbase) * Math.tan(drive.steer) * dt;
   drive.heading = finite(drive.heading);
@@ -4280,6 +4416,8 @@ function setTrafficMode(v) {
   if (sel && sel.value !== v) sel.value = v;
   const btn = $('btn-pause-traffic');
   if (btn) btn.textContent = v === 'Off' ? 'Traffic: Off' : 'Traffic: On';
+  const tbtn = $('touch-traffic');
+  if (tbtn) tbtn.textContent = v === 'Off' ? 'Traffic off' : 'Traffic';
   try { localStorage.setItem(TRAFFIC_STORE, v); } catch { /* private mode */ }
   syncTrafficHud();
   if (mode === 'play') spawnTraffic();
@@ -4996,12 +5134,14 @@ async function startGeneration() {
 function enterPlay() {
   mode = 'play';
   paused = false;
+  mapOpen = false;
   show(null);
   ui.hud.hidden = false;
   startAudio();
   applyGraphics();
   refreshColliders();
   resetDrive(false);
+  syncPhoneUi();
 }
 
 function returnToMenu() {
@@ -5088,6 +5228,7 @@ window.addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
   ssaoPass.setSize(innerWidth, innerHeight);
+  syncPhoneUi();
 });
 
 function typingInField(e) {
@@ -5111,10 +5252,10 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (mapOpen) { closeDriveMap(); return; }
     if (mode === 'picker') { mode = 'menu'; show(ui.menu); return; }
-    if (mode === 'play' && !paused) { paused = true; ui.pause.hidden = false; }
-    else if (mode === 'play' && paused && !ui.settings.hidden) { ui.settings.hidden = true; ui.pause.hidden = false; }
-    else if (mode === 'play' && paused) { paused = false; ui.pause.hidden = true; }
-    else if (mode === 'settings') { ui.settings.hidden = true; show(settingsFrom === 'pause' ? ui.pause : ui.menu); mode = settingsFrom === 'pause' ? 'play' : 'menu'; if (mode === 'play') paused = true; }
+    if (mode === 'play' && !paused) { paused = true; ui.pause.hidden = false; syncPhoneUi(); }
+    else if (mode === 'play' && paused && !ui.settings.hidden) { ui.settings.hidden = true; ui.pause.hidden = false; syncPhoneUi(); }
+    else if (mode === 'play' && paused) { paused = false; ui.pause.hidden = true; syncPhoneUi(); }
+    else if (mode === 'settings') { ui.settings.hidden = true; show(settingsFrom === 'pause' ? ui.pause : ui.menu); mode = settingsFrom === 'pause' ? 'play' : 'menu'; if (mode === 'play') paused = true; syncPhoneUi(); }
   }
   if (e.code === 'KeyR' && mode === 'play') { resetDrive(true); return; }
   if (mode !== 'play' || paused) return;
@@ -5302,6 +5443,7 @@ function openDriveMap() {
       if (!(gps.dest && gps.path && gps.path.length > 1)) driveLeaflet.setView([ll.lat, ll.lon], 17);
     }
   });
+  syncPhoneUi();
 }
 
 function closeDriveMap() {
@@ -5310,6 +5452,7 @@ function closeDriveMap() {
   paused = false;
   ui.driveMap.hidden = true;
   ui.hud.hidden = false;
+  syncPhoneUi();
 }
 
 $('drive-map-close').onclick = () => closeDriveMap();
@@ -5335,16 +5478,17 @@ $('btn-stream-drive').onclick = () => enterPlay();
 $('btn-about').onclick = () => { mode = 'about'; show(ui.about); };
 $('btn-about-back').onclick = () => { mode = 'menu'; show(ui.menu); };
 $('btn-settings').onclick = () => { settingsFrom = 'menu'; mode = 'settings'; show(ui.settings); };
-$('btn-pause-settings').onclick = () => { settingsFrom = 'pause'; ui.pause.hidden = true; ui.settings.hidden = false; };
+$('btn-pause-settings').onclick = () => { settingsFrom = 'pause'; ui.pause.hidden = true; ui.settings.hidden = false; syncPhoneUi(); };
 $('btn-settings-back').onclick = () => {
   applyGraphics();
   spawnTraffic();
   ui.settings.hidden = true;
   if (settingsFrom === 'pause') { ui.pause.hidden = false; mode = 'play'; paused = true; }
   else { show(ui.menu); mode = 'menu'; }
+  syncPhoneUi();
 };
-$('btn-resume').onclick = () => { paused = false; ui.pause.hidden = true; };
-$('btn-reset').onclick = () => { resetDrive(true); paused = false; ui.pause.hidden = true; };
+$('btn-resume').onclick = () => { paused = false; ui.pause.hidden = true; syncPhoneUi(); };
+$('btn-reset').onclick = () => { resetDrive(true); paused = false; ui.pause.hidden = true; syncPhoneUi(); };
 $('btn-menu').onclick = () => { ui.pause.hidden = true; resetDrive(true); returnToMenu(); demoBuildings(); };
 $('btn-drive').onclick = () => enterPlay();
 $('btn-cancel').onclick = () => { if (abortGen) abortGen.abort(); };
@@ -5355,6 +5499,112 @@ $('btn-pause-traffic').onclick = () => setTrafficMode(settings.traffic === 'Off'
 setTrafficMode(settings.traffic);
 $('set-cycle').oninput = (e) => { settings.cycle = parseFloat(e.target.value); };
 $('set-vol').oninput = (e) => { settings.volume = parseFloat(e.target.value); };
+
+function bindSteer(el) {
+  if (!el) return;
+  let pid = null;
+  const knob = $('touch-steer-knob');
+  function apply(clientX) {
+    const r = el.getBoundingClientRect();
+    const nx = r.width > 1 ? (clientX - r.left) / r.width : 0.5;
+    const steer = Math.max(-1, Math.min(1, (nx - 0.5) * 2));
+    touchCtl.steer = steer;
+    if (knob) knob.style.transform = 'translateX(' + (steer * (r.width * 0.5 - 28)).toFixed(1) + 'px)';
+  }
+  function down(e) {
+    if (pid != null && e.pointerId !== pid) return;
+    pid = e.pointerId;
+    try { el.setPointerCapture(e.pointerId); } catch { /* older */ }
+    apply(e.clientX);
+    e.preventDefault();
+  }
+  function move(e) {
+    if (e.pointerId !== pid) return;
+    apply(e.clientX);
+    e.preventDefault();
+  }
+  function up(e) {
+    if (pid != null && e.pointerId !== pid) return;
+    pid = null;
+    touchCtl.steer = 0;
+    if (knob) knob.style.transform = '';
+    try { el.releasePointerCapture(e.pointerId); } catch { /* older */ }
+    e.preventDefault();
+  }
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('lostpointercapture', () => {
+    pid = null;
+    touchCtl.steer = 0;
+    if (knob) knob.style.transform = '';
+  });
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+function bindHold(el, key) {
+  if (!el) return;
+  let pid = null;
+  function setOn(on) {
+    touchCtl[key] = on;
+    el.classList.toggle('active', on);
+  }
+  function down(e) {
+    if (pid != null && e.pointerId !== pid) return;
+    pid = e.pointerId;
+    try { el.setPointerCapture(e.pointerId); } catch { /* older */ }
+    setOn(true);
+    e.preventDefault();
+  }
+  function up(e) {
+    if (pid != null && e.pointerId !== pid) return;
+    pid = null;
+    setOn(false);
+    try { el.releasePointerCapture(e.pointerId); } catch { /* older */ }
+    e.preventDefault();
+  }
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('lostpointercapture', () => { pid = null; setOn(false); });
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+bindSteer($('touch-steer'));
+bindHold($('touch-accel'), 'fwd');
+bindHold($('touch-brake'), 'back');
+bindHold($('touch-hb'), 'hb');
+
+$('touch-pause').onclick = () => {
+  if (mode !== 'play') return;
+  paused = true;
+  ui.pause.hidden = false;
+  syncPhoneUi();
+};
+$('touch-map').onclick = () => {
+  if (mode === 'play' && !mapOpen) openDriveMap();
+};
+$('touch-traffic').onclick = () => setTrafficMode(settings.traffic === 'Off' ? trafficOnMode : 'Off');
+$('minimap-wrap').addEventListener('click', () => {
+  if (phoneUi && mode === 'play' && !mapOpen) openDriveMap();
+});
+try {
+  window.matchMedia('(pointer: coarse)').addEventListener('change', syncPhoneUi);
+  window.matchMedia('(hover: none)').addEventListener('change', syncPhoneUi);
+} catch { /* Safari < 14 */ }
+syncPhoneUi();
+window.__WD_PHONE = function () {
+  return {
+    phone: phoneUi,
+    steer: +touchCtl.steer.toFixed(3),
+    fwd: !!touchCtl.fwd,
+    back: !!touchCtl.back,
+    hb: !!touchCtl.hb,
+    overlay: !$('touch-ui').hidden,
+    class: document.body.classList.contains('phone')
+  };
+};
 
 window.__WD_GOTO_STREET = function (q) {
   const needle = String(q || '').toLowerCase();
