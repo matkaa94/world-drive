@@ -228,6 +228,21 @@ const OVERPASS = [
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter'
 ];
+// AWS Terrain / Mapzen Terrarium (nextzen encoding): height = R*256 + G + B/256 - 32768 metres.
+// Tiles are Web Mercator XYZ; OSM is equirectangular from ORIGIN, so we sample via lat/lon.
+const TERRAIN_Z = 15;
+const TERRAIN_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium';
+// Later (do not enable): ESRI World Imagery draping on this mesh
+//   https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
+// Satellite without height/OSM alignment looks worse than the current mesh; wait until roads sit on this terrain.
+const terrainTiles = new Map();
+const terrainInflight = new Set();
+const terrainChunks = new Map();
+const terrainQueue = [];
+let terrainActive = 0;
+let terrainDirty = false;
+let terrainBase = 225;
+let terrainReadyN = 0;
 
 function parseColour(raw, fallback) {
   if (!raw) return fallback;
@@ -363,7 +378,7 @@ scene.add(clouds);
   for (let i = 0; i < 22; i++) {
     const m = new THREE.Mesh(new THREE.SphereGeometry(40 + Math.random() * 50, 8, 6), mat);
     m.scale.set(1.8 + Math.random(), 0.28, 1.1 + Math.random());
-    m.position.set((Math.random() - 0.5) * 2800, 180 + Math.random() * 80, (Math.random() - 0.5) * 2800);
+    m.position.set((Math.random() - 0.5) * 2800, 320 + Math.random() * 80, (Math.random() - 0.5) * 2800);
     clouds.add(m);
   }
 }
@@ -425,11 +440,251 @@ function makeWindowTex(night) {
   return t;
 }
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.MeshLambertMaterial({ color: 0x3a4a36 }));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.MeshLambertMaterial({ color: 0x2a3828 }));
 ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.04;
+ground.position.y = -80;
 ground.receiveShadow = true;
 scene.add(ground);
+const terrainMat = new THREE.MeshLambertMaterial({ color: 0x4a5c3a, side: THREE.DoubleSide });
+const terrainRoot = new THREE.Group();
+terrainRoot.name = 'terrain';
+scene.add(terrainRoot);
+
+function worldToLatLon(x, z) {
+  const mLat = 111320, mLon = 111320 * Math.cos(ORIGIN.lat * Math.PI / 180);
+  return { lat: ORIGIN.lat - z / mLat, lon: ORIGIN.lon + x / mLon };
+}
+
+function lonLatToTile(lon, lat, z) {
+  const n = 2 ** z;
+  const xf = (lon + 180) / 360 * n;
+  const latRad = lat * Math.PI / 180;
+  const yf = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
+  return { xf, yf, tx: Math.floor(xf), ty: Math.floor(yf) };
+}
+
+function terrainPixel(tx, ty, px, py) {
+  const t = terrainTiles.get(tx + ',' + ty);
+  if (!t) return null;
+  const x = Math.max(0, Math.min(255, px | 0));
+  const y = Math.max(0, Math.min(255, py | 0));
+  return t[y * 256 + x];
+}
+
+function heightMSL(lat, lon) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return terrainBase;
+  const t = lonLatToTile(lon, lat, TERRAIN_Z);
+  const gx = t.xf * 256, gy = t.yf * 256;
+  const ix = Math.floor(gx), iy = Math.floor(gy);
+  const fx = gx - ix, fy = gy - iy;
+  const sample = (gx0, gy0) => {
+    const tx = Math.floor(gx0 / 256), ty = Math.floor(gy0 / 256);
+    const px = ((gx0 % 256) + 256) % 256, py = ((gy0 % 256) + 256) % 256;
+    const key = tx + ',' + ty;
+    if (!terrainTiles.has(key)) requestTerrainTile(tx, ty);
+    return terrainPixel(tx, ty, px, py);
+  };
+  const h00 = sample(ix, iy), h10 = sample(ix + 1, iy), h01 = sample(ix, iy + 1), h11 = sample(ix + 1, iy + 1);
+  const used = [h00, h10, h01, h11].filter((h) => h != null);
+  if (!used.length) return terrainBase;
+  const a = h00 == null ? used[0] : h00;
+  const b = h10 == null ? a : h10;
+  const c = h01 == null ? a : h01;
+  const d = h11 == null ? b : h11;
+  return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+}
+
+function heightAt(x, z) {
+  const ll = worldToLatLon(x, z);
+  return heightMSL(ll.lat, ll.lon) - terrainBase;
+}
+
+function groundY(x, z) {
+  const h = heightAt(x, z);
+  return Number.isFinite(h) ? h : 0;
+}
+
+function requestTerrainTile(tx, ty) {
+  const key = tx + ',' + ty;
+  if (terrainTiles.has(key) || terrainInflight.has(key)) return;
+  terrainInflight.add(key);
+  terrainQueue.push([tx, ty]);
+  pumpTerrainQueue();
+}
+
+function pumpTerrainQueue() {
+  while (terrainActive < 6 && terrainQueue.length) {
+    const [tx, ty] = terrainQueue.shift();
+    terrainActive++;
+    loadTerrainTile(tx, ty).finally(() => { terrainActive--; pumpTerrainQueue(); });
+  }
+}
+
+async function loadTerrainTile(tx, ty) {
+  const key = tx + ',' + ty;
+  try {
+    const url = TERRAIN_URL + '/' + TERRAIN_Z + '/' + tx + '/' + ty + '.png';
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const blob = await res.blob();
+    const bmp = await createImageBitmap(blob);
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0);
+    const rgba = ctx.getImageData(0, 0, 256, 256).data;
+    const h = new Float32Array(256 * 256);
+    for (let i = 0; i < 65536; i++) {
+      const o = i * 4;
+      h[i] = rgba[o] * 256 + rgba[o + 1] + rgba[o + 2] / 256 - 32768;
+    }
+    bmp.close();
+    terrainTiles.set(key, h);
+    terrainReadyN++;
+    if (terrainReadyN === 1) {
+      const originH = heightMSL(ORIGIN.lat, ORIGIN.lon);
+      if (Number.isFinite(originH)) terrainBase = originH;
+    }
+    terrainDirty = true;
+  } catch (err) {
+    console.warn('terrain tile', key, err);
+    terrainInflight.delete(key);
+    return;
+  }
+  terrainInflight.delete(key);
+}
+
+function tilesCoveringBBox(bbox) {
+  const nw = lonLatToTile(bbox.w, bbox.n, TERRAIN_Z);
+  const se = lonLatToTile(bbox.e, bbox.s, TERRAIN_Z);
+  const x0 = Math.min(nw.tx, se.tx) - 1, x1 = Math.max(nw.tx, se.tx) + 1;
+  const y0 = Math.min(nw.ty, se.ty) - 1, y1 = Math.max(nw.ty, se.ty) + 1;
+  const out = [];
+  for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) out.push([tx, ty]);
+  return out;
+}
+
+async function preloadTerrainBBox(bbox, waitMs) {
+  const tiles = tilesCoveringBBox(bbox);
+  for (const [tx, ty] of tiles) requestTerrainTile(tx, ty);
+  const t0 = performance.now();
+  while (performance.now() - t0 < (waitMs || 2500)) {
+    if (tiles.every(([tx, ty]) => terrainTiles.has(tx + ',' + ty))) break;
+    await new Promise((r) => setTimeout(r, 40));
+  }
+  if (terrainTiles.size) {
+    const originH = heightMSL(ORIGIN.lat, ORIGIN.lon);
+    if (Number.isFinite(originH)) terrainBase = originH;
+    terrainDirty = true;
+    refreshAllTerrain();
+  }
+}
+
+function ensureTerrainChunk(ix, iz) {
+  const key = ix + ',' + iz;
+  let mesh = terrainChunks.get(key);
+  const segs = 16;
+  const verts = segs + 1;
+  if (!mesh) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts * verts * 3), 3));
+    const idx = [];
+    for (let j = 0; j < segs; j++) {
+      for (let i = 0; i < segs; i++) {
+        const a = j * verts + i, b = a + 1, c = a + verts, d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
+    }
+    geo.setIndex(idx);
+    mesh = new THREE.Mesh(geo, terrainMat);
+    mesh.receiveShadow = true;
+    mesh.userData.skipDrape = true;
+    mesh.userData.terrainKey = key;
+    terrainRoot.add(mesh);
+    terrainChunks.set(key, mesh);
+  }
+  const pos = mesh.geometry.attributes.position;
+  for (let j = 0; j < verts; j++) {
+    for (let i = 0; i < verts; i++) {
+      const x = ix * CHUNK + (i / segs) * CHUNK;
+      const z = iz * CHUNK + (j / segs) * CHUNK;
+      const o = j * verts + i;
+      pos.setXYZ(o, x, groundY(x, z), z);
+    }
+  }
+  pos.needsUpdate = true;
+  mesh.geometry.computeVertexNormals();
+  return mesh;
+}
+
+function ensureTerrainAround(x, z, radius) {
+  const i0 = Math.floor((x - radius) / CHUNK), i1 = Math.floor((x + radius) / CHUNK);
+  const j0 = Math.floor((z - radius) / CHUNK), j1 = Math.floor((z + radius) / CHUNK);
+  for (let ix = i0; ix <= i1; ix++) for (let iz = j0; iz <= j1; iz++) ensureTerrainChunk(ix, iz);
+  const ll = worldToLatLon(x, z);
+  const t = lonLatToTile(ll.lon, ll.lat, TERRAIN_Z);
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) requestTerrainTile(t.tx + dx, t.ty + dy);
+}
+
+function dropFarTerrain(x, z) {
+  for (const [key, mesh] of [...terrainChunks]) {
+    const [ix, iz] = key.split(',').map(Number);
+    const cx = (ix + 0.5) * CHUNK, cz = (iz + 0.5) * CHUNK;
+    if (Math.hypot(cx - x, cz - z) > DROP_R + 500) {
+      terrainRoot.remove(mesh);
+      mesh.geometry.dispose();
+      terrainChunks.delete(key);
+    }
+  }
+}
+
+function drapeGeometry(geo) {
+  const pos = geo.attributes.position;
+  if (!pos) return;
+  if (!geo.userData.baseY) {
+    const by = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) by[i] = pos.getY(i);
+    geo.userData.baseY = by;
+  }
+  const by = geo.userData.baseY;
+  for (let i = 0; i < pos.count; i++) {
+    pos.setY(i, by[i] + groundY(pos.getX(i), pos.getZ(i)));
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+}
+
+function drapeInstanced(mesh) {
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, dummy.matrix);
+    dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
+    dummy.position.y = groundY(dummy.position.x, dummy.position.z);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
+function drapeObject(root) {
+  if (!root || root.userData.placeholder) return;
+  root.traverse((o) => {
+    if (o.userData && o.userData.sig) o.position.y = groundY(o.position.x, o.position.z);
+  });
+  for (const o of root.children) {
+    if (o.userData && o.userData.skipDrape) continue;
+    if (o.isInstancedMesh) drapeInstanced(o);
+    else if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) drapeGeometry(o.geometry);
+  }
+}
+
+function refreshAllTerrain() {
+  for (const key of terrainChunks.keys()) {
+    const [ix, iz] = key.split(',').map(Number);
+    ensureTerrainChunk(ix, iz);
+  }
+  for (const g of chunks.values()) drapeObject(g);
+}
 
 let physWorld = null;
 let kinematic = false;
@@ -1055,21 +1310,19 @@ function chunkBBox(key) {
 function makePlaceholder(key) {
   const [ix, iz] = key.split(',').map(Number);
   const cx = (ix + 0.5) * CHUNK, cz = (iz + 0.5) * CHUNK;
+  ensureTerrainChunk(ix, iz);
   const g = new THREE.Group();
   g.userData.key = key;
   g.userData.placeholder = true;
   g.userData.ready = false;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(CHUNK, CHUNK), phMat);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set(cx, 0.01, cz);
-  ground.receiveShadow = true;
+  const gy = groundY(cx, cz);
   const rx = new THREE.Mesh(new THREE.PlaneGeometry(7, CHUNK), phRoadMat);
   rx.rotation.x = -Math.PI / 2;
-  rx.position.set(cx, 0.03, cz);
+  rx.position.set(cx, gy + 0.04, cz);
   const rz = new THREE.Mesh(new THREE.PlaneGeometry(CHUNK, 7), phRoadMat);
   rz.rotation.x = -Math.PI / 2;
-  rz.position.set(cx, 0.032, cz);
-  g.add(ground, rx, rz);
+  rz.position.set(cx, gy + 0.045, cz);
+  g.add(rx, rz);
   scene.add(g);
   chunks.set(key, g);
   return g;
@@ -1138,6 +1391,9 @@ function injectStreamChunk(msg) {
     }
     group.add(mesh);
   }
+  drapeObject(group);
+  const [tix, tiz] = String(msg.key).split(',').map(Number);
+  if (Number.isFinite(tix) && Number.isFinite(tiz)) ensureTerrainChunk(tix, tiz);
   scene.add(group);
   chunks.set(msg.key, group);
   if (msg.data) {
@@ -1183,6 +1439,8 @@ function lookaheadKeys() {
 }
 
 function streamTick() {
+  ensureTerrainAround(drive.x, drive.z, 700);
+  dropFarTerrain(drive.x, drive.z);
   const look = lookaheadKeys();
   const needed = new Set(look.keys);
   let queued = 0;
@@ -1260,6 +1518,8 @@ async function startStreamMode() {
   }
   indexChunks(compact);
   pickSpawn();
+  setLoad(40, 'Fetching AWS Terrarium tiles…');
+  await preloadTerrainBBox(BBOX, 2800);
   placeCarOnRoad();
   ensureGeoWorker().postMessage({ type: 'init', data: compact });
   const ix = Math.floor(spawnXZ.x / CHUNK), iz = Math.floor(spawnXZ.z / CHUNK);
@@ -1389,6 +1649,8 @@ async function generateWorld() {
   worldData = compact;
   indexChunks(compact);
   pickSpawn();
+  setLoad(72, 'Fetching AWS Terrarium tiles…');
+  await preloadTerrainBBox(BBOX, 2500);
   setLoad(78, 'Extruding nearby city…');
   await buildAround(spawnXZ.x, spawnXZ.z, LOAD_R, true);
   placeCarOnRoad();
@@ -1489,6 +1751,9 @@ function ensureChunk(key) {
   } catch (err) {
     console.warn('chunk', key, err);
   }
+  drapeObject(group);
+  const [eix, eiz] = key.split(',').map(Number);
+  if (Number.isFinite(eix) && Number.isFinite(eiz)) ensureTerrainChunk(eix, eiz);
   scene.add(group);
   chunks.set(key, group);
 }
@@ -1681,7 +1946,7 @@ function meshTrafficLights(group, rows) {
     a.position.set(0, 4.35, 1.40);
     gn.position.set(0, 4.08, 1.40);
     g.add(pole, arm, box, r, a, gn);
-    g.position.set(x, 0, z);
+    g.position.set(x, groundY(x, z), z);
     g.userData.sig = { r, a, g: gn, phase: Math.abs((x * 12.9898 + z * 78.233) % 8) };
     group.add(g);
     signals.push(g);
@@ -1835,6 +2100,8 @@ function scatterDecor(group, data) {
 function refreshStreaming() {
   if (playMode === 'stream') { streamTick(); return; }
   const x = drive.x, z = drive.z;
+  ensureTerrainAround(x, z, 700);
+  dropFarTerrain(x, z);
   const keep = new Set(chunkKeysAround(x, z, LOAD_R));
   let loading = false;
   let built = 0;
@@ -1886,7 +2153,7 @@ function refreshColliders() {
       const body = new CANNON.Body({
         mass: 0,
         shape: new CANNON.Box(new CANNON.Vec3(hx, row[0] / 2, hz)),
-        position: new CANNON.Vec3(cx, row[0] / 2, cz)
+        position: new CANNON.Vec3(cx, groundY(cx, cz) + row[0] / 2, cz)
       });
       physWorld.addBody(body);
       colliders.push(body);
@@ -2004,9 +2271,19 @@ function updateDrive(dt) {
   drive.vx = nfx * lon + latx;
   drive.vz = nfz * lon + latz;
   drive.speed = lon;
-  drive.roll = THREE.MathUtils.damp(drive.roll, -drive.steer * Math.min(Math.abs(lon) / 16, 1) * 0.22, 6, dt);
+  const sfx = Math.sin(drive.heading), sfz = -Math.cos(drive.heading);
+  const srx = Math.cos(drive.heading), srz = Math.sin(drive.heading);
+  const slopeP = Math.atan2(
+    groundY(drive.x - sfx * 3.2, drive.z - sfz * 3.2) - groundY(drive.x + sfx * 3.2, drive.z + sfz * 3.2),
+    6.4
+  );
+  const slopeR = Math.atan2(
+    groundY(drive.x, drive.z) - groundY(drive.x + srx * 2.2, drive.z + srz * 2.2),
+    2.2
+  );
+  drive.roll = THREE.MathUtils.damp(drive.roll, slopeR - drive.steer * Math.min(Math.abs(lon) / 16, 1) * 0.22, 6, dt);
   const nose = fwd ? 0.035 : ((back && lon > 0.6) ? -0.05 : 0);
-  drive.pitch = THREE.MathUtils.damp(drive.pitch, -nose, 5, dt);
+  drive.pitch = THREE.MathUtils.damp(drive.pitch, slopeP - nose, 5, dt);
   if (fwd) {
     if (!drive.accelHold) {
       drive.accelHold = true;
@@ -2025,7 +2302,8 @@ function updateDrive(dt) {
   }
   const nx = drive.x + drive.vx * dt, nz = drive.z + drive.vz * dt;
   const n = collideKinematic(nx, nz);
-  drive.x = n.x; drive.z = n.z; drive.y = 1.05;
+  drive.x = n.x; drive.z = n.z;
+  drive.y = groundY(drive.x, drive.z) + 1.05;
   if (chassis) {
     chassis.position.set(drive.x, drive.y, drive.z);
     chassis.velocity.set(drive.vx, 0, drive.vz);
@@ -2046,7 +2324,7 @@ function updateDrive(dt) {
 }
 
 function syncCarMesh() {
-  car.group.position.set(finite(drive.x), 0, finite(drive.z));
+  car.group.position.set(finite(drive.x), groundY(drive.x, drive.z), finite(drive.z));
   car.group.rotation.y = -finite(drive.heading);
   car.bodyPivot.rotation.z = finite(drive.roll);
   car.bodyPivot.rotation.x = finite(drive.pitch);
@@ -2083,12 +2361,12 @@ function resetDrive(toNearest) {
     const n = nearestRoad(x, z);
     x = finite(n.x, x); z = finite(n.z, z); h = finite(n.heading, h);
   }
-  drive.x = x; drive.z = z; drive.y = 1.05;
+  drive.x = x; drive.z = z; drive.y = groundY(x, z) + 1.05;
   drive.vx = 0; drive.vz = 0; drive.speed = 0; drive.steer = 0;
   drive.roll = 0; drive.pitch = 0; drive.heading = h;
   drive.accelHold = false;
   if (chassis) {
-    chassis.position.set(x, 1.05, z);
+    chassis.position.set(x, drive.y, z);
     chassis.velocity.set(0, 0, 0);
     chassis.angularVelocity.set(0, 0, 0);
     chassis.quaternion.setFromEuler(0, -h, 0);
@@ -2151,8 +2429,8 @@ function updateCamera(dt) {
   camera.fov = fov;
   camera.updateProjectionMatrix();
   const sx = finite(sun.userData.dir.x, 0.4), sy = finite(sun.userData.dir.y, 1), sz = finite(sun.userData.dir.z, 0.25);
-  sun.target.position.set(px, 0, pz);
-  sun.position.set(px + sx * 90, sy * 90, pz + sz * 90);
+  sun.target.position.set(px, py, pz);
+  sun.position.set(px + sx * 90, py + sy * 90, pz + sz * 90);
 }
 
 sun.userData.dir = new THREE.Vector3(0.4, 1, 0.25).normalize();
@@ -2270,7 +2548,7 @@ function updateTraffic(dt) {
       }
       acc += segs[i];
     }
-    ai.mesh.position.set(ai.x, 0.7, ai.z);
+    ai.mesh.position.set(ai.x, groundY(ai.x, ai.z) + 0.7, ai.z);
     ai.mesh.rotation.y = -ai.heading;
   }
 }
@@ -2432,6 +2710,11 @@ function clearWorldMeshes() {
     for (const b of colliders) physWorld.removeBody(b);
     colliders.length = 0;
   }
+  for (const mesh of terrainChunks.values()) {
+    terrainRoot.remove(mesh);
+    mesh.geometry.dispose();
+  }
+  terrainChunks.clear();
 }
 
 async function startGeneration() {
@@ -2533,6 +2816,7 @@ function updateSignals() {
 
 function loop() {
   requestAnimationFrame(loop);
+  if (terrainDirty) { terrainDirty = false; refreshAllTerrain(); }
   const dt = Math.min(0.05, clock.getDelta());
   mats.water.uniforms.uTime.value += dt;
   clouds.rotation.y += dt * 0.004;
@@ -2632,7 +2916,7 @@ window.__WD_GOTO_STREET = function (q) {
   }
   if (!row) return null;
   const x0 = row[5], z0 = row[6], x1 = row[7], z1 = row[8];
-  drive.x = x0; drive.z = z0; drive.y = 1.05;
+  drive.x = x0; drive.z = z0; drive.y = groundY(x0, z0) + 1.05;
   drive.heading = Math.atan2(x1 - x0, -(z1 - z0));
   const snap = nearestRoad(drive.x, drive.z);
   drive.x = snap.x; drive.z = snap.z; drive.heading = snap.heading;
@@ -2663,8 +2947,8 @@ window.__WD_AERIAL_NORTH = function (h) {
   shotCam = { x: drive.x, y: h || 72, z: drive.z + 8, lx: drive.x, ly: 0, lz: drive.z, fov: 48 };
 };
 window.__WD_GOTO_XZ = function (x, z) {
-  drive.x = x; drive.z = z; drive.y = 1.05; drive.speed = 0; drive.vx = 0; drive.vz = 0;
-  if (chassis) { chassis.position.set(x, 1.05, z); chassis.velocity.set(0, 0, 0); }
+  drive.x = x; drive.z = z; drive.y = groundY(x, z) + 1.05; drive.speed = 0; drive.vx = 0; drive.vz = 0;
+  if (chassis) { chassis.position.set(x, drive.y, z); chassis.velocity.set(0, 0, 0); }
   snapCamera();
   if (playMode === 'stream') streamTick();
   return { x, z };
@@ -2697,6 +2981,9 @@ window.__WD_STATE = function () {
       yaw: +finite(camRig.yaw).toFixed(4)
     },
     finite: Number.isFinite(drive.x) && Number.isFinite(drive.heading) && Number.isFinite(camera.position.x) && Number.isFinite(camRig.pos.x),
+    elev: +groundY(drive.x, drive.z).toFixed(1),
+    msl: +(groundY(drive.x, drive.z) + terrainBase).toFixed(1),
+    terrainTiles: terrainTiles.size,
     bg: scene.background.getHexString(),
     north: { x: +(W / 2 - Math.sin(hdg) * nr).toFixed(1), y: +(W / 2 - Math.cos(hdg) * nr).toFixed(1) }
   };
@@ -2741,6 +3028,10 @@ window.__WD_ROAD_INFO = function () {
 };
 window.addEventListener('unhandledrejection', (e) => console.warn(e.reason));
 window.__WD_BOOT = true;
+window.__WD_HEIGHT = function (x, z) {
+  const xx = x == null ? drive.x : x, zz = z == null ? drive.z : z;
+  return { y: groundY(xx, zz), msl: groundY(xx, zz) + terrainBase, base: terrainBase, tiles: terrainTiles.size };
+};
 window.__WD_TICK = function (n, dt) {
   const steps = Math.max(1, n | 0);
   const step = dt || 0.05;
