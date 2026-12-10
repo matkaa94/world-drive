@@ -64,11 +64,23 @@
     }
     #minimap-wrap {
       position: absolute; left: 16px; bottom: 16px; width: 168px; height: 168px;
+      border-radius: 50%; overflow: visible;
+      border: 2px solid var(--line);
+      box-shadow: 0 4px 18px rgba(0,0,0,.45);
     }
     #minimap {
       width: 168px; height: 168px;
-      border: 1px solid var(--line); border-radius: 12px; background: rgba(6,10,14,.72);
+      border: none; border-radius: 50%; background: rgba(6,10,14,.82);
       display: block;
+      overflow: hidden;
+    }
+    #minimap-n {
+      position: absolute; top: 10px; right: 10px; width: 22px; height: 22px;
+      border-radius: 50%; border: 1.5px solid var(--gold);
+      background: rgba(8,10,16,.92); color: #f3d78a;
+      font: 700 12px "Trebuchet MS", "Segoe UI", sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none; letter-spacing: 0;
     }
     #speedo {
       position: absolute; right: 22px; bottom: 18px; width: 140px; height: 140px;
@@ -160,7 +172,7 @@
         <div id="loc-area">Vienna – 16th District</div>
       </div>
       <div id="top-right"><div id="tod">14:00</div><div id="fps">0 FPS</div></div>
-      <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas></div>
+      <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span></div>
       <div id="speedo"><div id="speed-num">0</div><small>KM/H</small></div>
       <div id="stream-ind" hidden>Loading world…</div>
     </div>
@@ -210,6 +222,8 @@ import * as CANNON from 'cannon-es';
 const BBOX = { s: 48.195, w: 16.285, n: 48.230, e: 16.330 };
 const ORIGIN = { lat: (48.195 + 48.230) / 2, lon: (16.285 + 16.330) / 2 };
 const CHUNK = 200;
+const OSM_TRAM_OTTAKRINGER = [[371.9, -125.6, 359.6, -126.5, 335.4, -128.2, 285.1, -131.3, 272.3, -131.9, 261.3, -132.3, 237.9, -134.0], [382.4, -120.0, 384.3, -120.2, 386.0, -120.2, 387.7, -120.1, 389.4, -120.0, 392.3, -119.6, 395.6, -119.0, 409.6, -116.2, 423.4, -113.3, 450.1, -107.4, 452.5, -106.9, 509.8, -94.4, 518.9, -92.5, 524.1, -91.6, 528.2, -90.8, 530.8, -90.5, 535.9, -89.7, 541.0, -89.0, 548.5, -88.0, 556.2, -87.3, 582.6, -84.6, 608.8, -82.1, 614.7, -81.8, 620.1, -81.9, 625.4, -82.1, 630.6, -82.7, 641.9, -84.5, 665.0, -87.9, 700.2, -93.0, 710.8, -94.5, 771.4, -103.5, 782.2, -105.0, 799.2, -107.1, 804.9, -107.4, 817.8, -108.5, 824.2, -108.9, 829.9, -109.1, 834.6, -109.2, 843.8, -109.4, 845.9, -109.4, 856.8, -109.5, 878.0, -109.6, 902.4, -109.6, 947.9, -109.7, 967.9, -109.8, 1021.1, -110.1, 1062.2, -110.4, 1068.7, -110.4, 1106.1, -110.6, 1126.1, -110.2, 1136.2, -109.9, 1146.0, -109.2, 1168.0, -107.2, 1190.5, -104.3, 1204.1, -102.2, 1218.2, -99.6, 1246.1, -93.8], [1246.1, -93.8, 1268.9, -88.6, 1272.3, -87.9, 1294.7, -83.2, 1305.4, -80.2, 1321.0, -74.7], [1310.0, -82.1, 1304.8, -83.7, 1300.7, -84.8, 1293.9, -86.4, 1273.2, -91.0, 1268.5, -92.0, 1246.3, -96.8, 1240.4, -98.1, 1210.2, -104.2, 1191.9, -107.4, 1175.2, -109.4, 1157.7, -111.4, 1146.4, -112.2, 1137.2, -112.8, 1126.7, -113.3, 1105.7, -113.8], [1105.7, -113.8, 1063.9, -113.5, 995.4, -113.1, 969.1, -113.0, 952.0, -112.9, 907.9, -112.6, 900.8, -112.8, 856.6, -112.6, 846.0, -112.5, 834.5, -112.3, 831.0, -112.2, 816.1, -111.4, 810.7, -111.0, 805.3, -110.5, 795.0, -109.5, 784.9, -108.3, 775.2, -107.0, 765.0, -105.4, 734.4, -101.0, 700.2, -96.1, 631.0, -85.8, 625.1, -85.3, 620.0, -85.0, 618.8, -84.9, 611.0, -85.2, 603.1, -85.8, 555.2, -90.5, 536.2, -93.0, 531.3, -93.7, 524.6, -94.7, 521.6, -95.2, 511.1, -97.3, 490.5, -101.8, 450.8, -110.5, 449.9, -110.7, 420.5, -116.9, 405.7, -120.2, 391.0, -122.9, 380.8, -124.5, 371.9, -125.6], [366.5, -106.1, 367.2, -108.1, 368.0, -109.7, 369.2, -111.5, 370.5, -113.2, 371.5, -114.4, 372.7, -115.5, 373.9, -116.5, 375.2, -117.5, 376.4, -118.3, 377.6, -118.9, 379.1, -119.4, 380.9, -119.8, 382.4, -120.0]];
+const OSM_TRAM_TAGS = [{"id": 24001702, "tags": {"electrified": "contact_line", "frequency": "0", "gauge": "1435", "railway": "tram", "voltage": "600"}}, {"id": 138770062, "tags": {"electrified": "contact_line", "frequency": "0", "gauge": "1435", "railway": "tram", "voltage": "600"}}, {"id": 219433279, "tags": {"electrified": "contact_line", "frequency": "0", "gauge": "1435", "railway": "tram", "voltage": "600"}}, {"id": 219433282, "tags": {"electrified": "contact_line", "frequency": "0", "gauge": "1435", "railway": "tram", "voltage": "600"}}, {"id": 219647098, "tags": {"electrified": "contact_line", "frequency": "0", "gauge": "1435", "railway": "tram", "voltage": "600"}}, {"id": 219647099, "tags": {"electrified": "contact_line", "frequency": "0", "gauge": "1435", "railway": "tram", "voltage": "600"}}];
 const LOAD_R = 600;
 const DROP_R = 1200;
 const CACHE_MAX = 64;
@@ -219,7 +233,7 @@ const BLD_PTS = 3;
 const HW_OK = { motorway:1, motorway_link:1, trunk:1, trunk_link:1, primary:1, primary_link:1, secondary:1, secondary_link:1, tertiary:1, tertiary_link:1, residential:1, unclassified:1, living_street:1, service:1 };
 const LANE_W = { motorway:3.5, motorway_link:3.3, trunk:3.5, trunk_link:3.3, primary:3.4, primary_link:3.3, secondary:3.35, secondary_link:3.25, tertiary:3.3, tertiary_link:3.2, residential:3.25, unclassified:3.25, living_street:3.05, service:2.75 };
 const GOLF = { mass: 1200, wheelbase: 2.51, vmax: 185 / 3.6, a0: 3.15, brake: 8.5, reverse: 3.2 };
-// LATER: tram tracks from railway=tram / highway=tram
+// Tram: OSM railway=tram (gauge 1435) drawn as two rails; Ottakringer also has embedded_rails=tram.
 // LATER: POIs (shop, amenity) as signs
 // LATER: crossings and stop signs from highway=crossing / highway=stop
 // LATER: park detail (paths, benches)
@@ -393,6 +407,8 @@ const mats = {
   road: new THREE.MeshLambertMaterial({ color: 0x35363c, side: THREE.DoubleSide }),
   pave: new THREE.MeshLambertMaterial({ color: 0x9b9890, side: THREE.DoubleSide }),
   mark: new THREE.MeshBasicMaterial({ color: 0xf3f3f3, side: THREE.DoubleSide, depthWrite: true }),
+  rail: new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.78, roughness: 0.28, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  groove: new THREE.MeshLambertMaterial({ color: 0x1c1e22, side: THREE.DoubleSide }),
   park: new THREE.MeshStandardMaterial({ color: 0x3f7a45, roughness: 1 }),
   water: new THREE.ShaderMaterial({
     transparent: true,
@@ -896,8 +912,19 @@ function roadMeta(tags){
   var ms=parseInt(String(tags.maxspeed||'').replace(/[^0-9]/g,''),10); if(!(ms>0)) ms=0;
   return {w:w,lanes:lanes,ow:ow?1:0,ms:ms};
 }
+function keepRoadPts(pts){
+  if (!pts || pts.length<4) return pts||[];
+  var sp=[pts[0],pts[1]];
+  for (var i=2;i<pts.length-2;i+=2){
+    var dx=pts[i]-sp[sp.length-2], dz=pts[i+1]-sp[sp.length-1];
+    if (dx*dx+dz*dz>=8) sp.push(pts[i], pts[i+1]);
+  }
+  var lx=pts[pts.length-2], lz=pts[pts.length-1];
+  if (sp[sp.length-2]!==lx || sp[sp.length-1]!==lz) sp.push(lx, lz);
+  return sp;
+}
 function fromOverpass(json, o){
-  var b=[], r=[], w=[], p=[], t=[];
+  var b=[], r=[], w=[], p=[], t=[], tr=[];
   var els = (json && json.elements) || [];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
@@ -907,11 +934,11 @@ function fromOverpass(json, o){
     if(!el.geometry || el.geometry.length<2) continue;
     var pts=[];
     for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon, o); pts.push(q[0], q[1]); }
-    classify(tags, pts, b,r,w,p);
+    classify(tags, pts, b,r,w,p,tr);
   }
-  return finalize({b:b,r:r,w:w,p:p,t:t});
+  return finalize({b:b,r:r,w:w,p:p,t:t,tr:tr});
 }
-function classify(tags, pts, b,r,w,p){
+function classify(tags, pts, b,r,w,p,tr){
   if (tags.building){
     if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]) pts=pts.slice(0,-2);
     pts=simp(pts,1.15,36); if(pts.length<6 || area(pts)<16) return;
@@ -926,12 +953,10 @@ function classify(tags, pts, b,r,w,p){
     var col=parseColour(tags['building:colour']||tags['building:color']||tags.colour, fb);
     var roof=((tags['roof:shape']||'')==='gabled'||(tags['roof:shape']||'')==='hipped')?1:0;
     b.push([+h.toFixed(1), col, roof].concat(pts));
+  } else if (tags.railway==='tram' || tags.railway==='light_rail'){
+    if (tr && pts.length>=4) tr.push(pts);
   } else if (HW_OK[tags.highway]){
-    var sp=[pts[0],pts[1]];
-    for(var i=2;i<pts.length;i+=2){
-      var dx=pts[i]-sp[sp.length-2], dz=pts[i+1]-sp[sp.length-1];
-      if (dx*dx+dz*dz>=12) sp.push(pts[i], pts[i+1]);
-    }
+    var sp=keepRoadPts(pts);
     if (sp.length>=4){
       var m=roadMeta(tags);
       r.push([m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp));
@@ -953,7 +978,7 @@ function finalize(d){
       km += Math.hypot(dx,dz);
     }
   }
-  return { b:d.b||[], r:d.r||[], w:d.w||[], p:d.p||[], t:d.t||[], stats:{ buildings:(d.b||[]).length, roadKm: km/1000 } };
+  return { b:d.b||[], r:d.r||[], w:d.w||[], p:d.p||[], t:d.t||[], tr:d.tr||[], stats:{ buildings:(d.b||[]).length, roadKm: km/1000 } };
 }
 `;
 }
@@ -992,7 +1017,7 @@ function indexCompact(d){
     for (var i=off;i<row.length;i+=2){ sx+=row[i]; sz+=row[i+1]; n++; }
     if (!n) return;
     var k = Math.floor(sx/n/CHUNK)+','+Math.floor(sz/n/CHUNK);
-    if (!index[k]) index[k] = {b:[],r:[],w:[],p:[],t:[]};
+    if (!index[k]) index[k] = {b:[],r:[],w:[],p:[],t:[],tr:[]};
     index[k][kind].push(row);
   }
   (d.b||[]).forEach(function(row){ add('b', row, 3); });
@@ -1000,14 +1025,22 @@ function indexCompact(d){
   (d.w||[]).forEach(function(row){ add('w', row, 0); });
   (d.p||[]).forEach(function(row){ add('p', row, 0); });
   (d.t||[]).forEach(function(row){ add('t', row, 0); });
+  (d.tr||[]).forEach(function(row){
+    for (var i=2;i<row.length;i+=2){
+      var mx=(row[i-2]+row[i])/2, mz=(row[i-1]+row[i+1])/2;
+      var k=Math.floor(mx/CHUNK)+','+Math.floor(mz/CHUNK);
+      if (!index[k]) index[k] = {b:[],r:[],w:[],p:[],t:[],tr:[]};
+      index[k].tr.push([row[i-2],row[i-1],row[i],row[i+1]]);
+    }
+  });
 }
-function sliceHas(k){ var s=index[k]; return s && (s.b.length||s.r.length||s.w.length||s.p.length||(s.t&&s.t.length)); }
+function sliceHas(k){ var s=index[k]; return s && (s.b.length||s.r.length||s.w.length||s.p.length||(s.t&&s.t.length)||(s.tr&&s.tr.length)); }
 function buildKey(key, bbox){
   var data = index[key];
   if (sliceHas(key)) { postChunk(key, data, 'snapshot'); return; }
   fetchTile(bbox).then(function(json){
     var packed = fromOverpass(json);
-    var built = {b:packed.b,r:packed.r,w:packed.w,p:packed.p,t:packed.t};
+    var built = {b:packed.b,r:packed.r,w:packed.w,p:packed.p,t:packed.t,tr:packed.tr||[]};
     if (!built.b.length && !built.r.length) built = proceduralChunk(key);
     index[key] = built;
     postChunk(key, built, 'live');
@@ -1018,7 +1051,7 @@ function buildKey(key, bbox){
   });
 }
 function fetchTile(bbox){
-  var q = '[out:json][timeout:18][bbox:'+bbox.s+','+bbox.w+','+bbox.n+','+bbox.e+'];(way["building"];way["highway"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];);out geom;';
+  var q = '[out:json][timeout:18][bbox:'+bbox.s+','+bbox.w+','+bbox.n+','+bbox.e+'];(way["building"];way["highway"];way["railway"="tram"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];);out geom;';
   var body = 'data='+encodeURIComponent(q);
   var i = 0;
   function tryNext(){
@@ -1079,8 +1112,19 @@ function roadMeta(tags){
   var ms=parseInt(String(tags.maxspeed||'').replace(/[^0-9]/g,''),10); if(!(ms>0)) ms=0;
   return {w:w,lanes:lanes,ow:ow?1:0,ms:ms};
 }
+function keepRoadPts(pts){
+  if (!pts || pts.length<4) return pts||[];
+  var sp=[pts[0],pts[1]];
+  for (var i=2;i<pts.length-2;i+=2){
+    var dx=pts[i]-sp[sp.length-2], dz=pts[i+1]-sp[sp.length-1];
+    if (dx*dx+dz*dz>=8) sp.push(pts[i], pts[i+1]);
+  }
+  var lx=pts[pts.length-2], lz=pts[pts.length-1];
+  if (sp[sp.length-2]!==lx || sp[sp.length-1]!==lz) sp.push(lx, lz);
+  return sp;
+}
 function fromOverpass(json){
-  var b=[], r=[], w=[], p=[], t=[], els=(json&&json.elements)||[];
+  var b=[], r=[], w=[], p=[], t=[], tr=[], els=(json&&json.elements)||[];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
     if ((el.type==='node'||el.lat!=null) && tags.highway==='traffic_signals' && el.lat!=null){
@@ -1103,12 +1147,10 @@ function fromOverpass(json){
       var col=parseColour(tags['building:colour']||tags['building:color']||tags.colour, fb);
       var roof=((tags['roof:shape']||'')==='gabled'||(tags['roof:shape']||'')==='hipped')?1:0;
       b.push([+h.toFixed(1), col, roof].concat(pts));
+    } else if (tags.railway==='tram' || tags.railway==='light_rail'){
+      if (pts.length>=4) tr.push(pts);
     } else if (HW_OK[tags.highway]){
-      var sp=[pts[0],pts[1]];
-      for(var i2=2;i2<pts.length;i2+=2){
-        var dx=pts[i2]-sp[sp.length-2], dz=pts[i2+1]-sp[sp.length-1];
-        if (dx*dx+dz*dz>=12) sp.push(pts[i2], pts[i2+1]);
-      }
+      var sp=keepRoadPts(pts);
       if (sp.length>=4){ var m=roadMeta(tags); r.push([m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp)); }
     } else if (tags.natural==='water' || tags.waterway){
       if (pts.length>=6 && pts[0]===pts[pts.length-2]) pts=pts.slice(0,-2);
@@ -1118,7 +1160,7 @@ function fromOverpass(json){
       pts=simp(pts,2.0,20); if(pts.length>=6 && area(pts)>=200) p.push(pts);
     }
   }
-  return {b:b,r:r,w:w,p:p,t:t};
+  return {b:b,r:r,w:w,p:p,t:t,tr:tr};
 }
 function proceduralChunk(key){
   var p = key.split(','); var ix=+p[0], iz=+p[1];
@@ -1198,26 +1240,37 @@ function dashedOffset(pts, y, off, pos, idx){
     }
   }
 }
-function arrows(pts, y, pos, idx){
-  var acc=0;
+function arrows(pts, y, pos, idx, off){
+  var acc=0; off=off||0;
   for (var i=2;i<pts.length;i+=2){
     var x0=pts[i-2], z0=pts[i-1], x1=pts[i], z1=pts[i+1];
     var seg=Math.hypot(x1-x0,z1-z0)||1;
     var ux=(x1-x0)/seg, uz=(z1-z0)/seg, px=-uz, pz=ux;
+    var ox=px*off, oz=pz*off;
     var t=0;
     while(t<seg){
       acc+=Math.min(1, seg-t);
-      if(acc>=12){
+      if(acc>=14){
         acc=0;
-        var cx=x0+ux*t, cz=z0+uz*t;
-        var tipx=cx+ux*1.4, tipz=cz+uz*1.4;
+        var cx=x0+ux*t+ox, cz=z0+uz*t+oz;
+        var tipx=cx+ux*1.15, tipz=cz+uz*1.15;
         var v=pos.length/3;
-        pos.push(tipx,y,tipz, cx+px*0.55,y,cz+pz*0.55, cx-px*0.55,y,cz-pz*0.55);
+        pos.push(tipx,y,tipz, cx+px*0.38,y,cz+pz*0.38, cx-px*0.38,y,cz-pz*0.38);
         idx.push(v,v+1,v+2);
       }
       t+=1;
     }
   }
+}
+function offsetLine(pts, off){
+  var out=[], n=pts.length/2;
+  for (var i=0;i<n;i++){
+    var i0=Math.max(0,i-1), i1=Math.min(n-1,i+1);
+    var dx=pts[i1*2]-pts[i0*2], dz=pts[i1*2+1]-pts[i0*2+1];
+    var len=Math.hypot(dx,dz)||1;
+    out.push(pts[i*2]+(-dz/len)*off, pts[i*2+1]+(dx/len)*off);
+  }
+  return out;
 }
 function fan(row, y, pos, idx){
   if (row.length<6) return;
@@ -1254,9 +1307,20 @@ function postChunk(key, data, source){
       var laneW=w/lanes;
       for (var li=1; li<lanes; li++) dashedOffset(pts, 0.24, -w/2 + li*laneW, mp, mi);
     }
-    if (ow) arrows(pts, 0.25, mp, mi);
+    if (ow) {
+      var nL=Math.max(1, lanes), laneW=w/nL;
+      for (var li=0; li<nL; li++) arrows(pts, 0.26, mp, mi, -w/2 + (li+0.5)*laneW);
+    }
   });
   addPart('road', rp, ri); addPart('pave', pp, pi); addPart('mark', mp, mi);
+  var railp=[], raili=[], grv=[], gri=[];
+  (data.tr||[]).forEach(function(pts){
+    ribbon(pts, 1.7, 0.28, grv, gri);
+    ribbon(offsetLine(pts, 0.7175), 0.22, 0.36, railp, raili);
+    ribbon(offsetLine(pts, -0.7175), 0.22, 0.36, railp, raili);
+  });
+  addPart('groove', grv, gri);
+  addPart('rail', railp, raili);
   var gp=[], gi=[], wp=[], wi=[];
   (data.p||[]).forEach(function(row){ fan(row, 0.03, gp, gi); });
   (data.w||[]).forEach(function(row){ fan(row, 0.02, wp, wi); });
@@ -1347,7 +1411,7 @@ function injectStreamChunk(msg) {
   group.userData.placeholder = false;
   group.userData.ready = true;
   group.userData.coll = msg.coll || [];
-  const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, park: mats.park, water: mats.water };
+  const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, park: mats.park, water: mats.water, rail: mats.rail, groove: mats.groove };
   for (const part of msg.parts || []) {
     if (!part.pos || !part.pos.length) continue;
     const geo = new THREE.BufferGeometry();
@@ -1360,7 +1424,7 @@ function injectStreamChunk(msg) {
     const isBld = String(part.kind).indexOf('bc') === 0;
     mesh.castShadow = isBld;
     mesh.receiveShadow = isBld;
-    mesh.renderOrder = isBld ? 0 : (part.kind === 'mark' ? 3 : 2);
+    mesh.renderOrder = isBld ? 0 : (part.kind === 'rail' ? 4 : (part.kind === 'mark' ? 3 : 2));
     group.add(mesh);
   }
   meshTrafficLights(group, (msg.data && msg.data.t) || []);
@@ -1516,6 +1580,8 @@ async function startStreamMode() {
     }
     worldData = compact;
   }
+  setLoad(32, 'Loading tram rails…');
+  compact.tr = await fetchTramRails(compact);
   indexChunks(compact);
   pickSpawn();
   setLoad(40, 'Fetching AWS Terrarium tiles…');
@@ -1555,7 +1621,7 @@ async function inflateFallback() {
 }
 
 function overpassQuery() {
-  return `[out:json][timeout:90][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["building"];way["highway"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];);out geom;`;
+  return `[out:json][timeout:90][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["building"];way["highway"];way["railway"="tram"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];);out geom;`;
 }
 
 async function fetchOverpass(signal) {
@@ -1647,6 +1713,7 @@ async function generateWorld() {
   }
   setLoad(68, 'Indexing streets and buildings…');
   worldData = compact;
+  compact.tr = await fetchTramRails(compact);
   indexChunks(compact);
   pickSpawn();
   setLoad(72, 'Fetching AWS Terrarium tiles…');
@@ -1665,13 +1732,145 @@ async function generateWorld() {
   return lastBenchmark;
 }
 
+function stitchRoads(roads) {
+  if (!roads || roads.length < 2) return;
+  const ends = [];
+  for (let ri = 0; ri < roads.length; ri++) {
+    const row = roads[ri];
+    if (row.length < 9) continue;
+    ends.push({ ri, i: 5, x: row[5], z: row[6] });
+    ends.push({ ri, i: row.length - 2, x: row[row.length - 2], z: row[row.length - 1] });
+  }
+  const SNAP = 7.2;
+  for (let a = 0; a < ends.length; a++) {
+    for (let b = a + 1; b < ends.length; b++) {
+      if (ends[a].ri === ends[b].ri) continue;
+      const d = Math.hypot(ends[a].x - ends[b].x, ends[a].z - ends[b].z);
+      if (d > 0.04 && d < SNAP) {
+        const mx = (ends[a].x + ends[b].x) / 2, mz = (ends[a].z + ends[b].z) / 2;
+        roads[ends[a].ri][ends[a].i] = mx;
+        roads[ends[a].ri][ends[a].i + 1] = mz;
+        roads[ends[b].ri][ends[b].i] = mx;
+        roads[ends[b].ri][ends[b].i + 1] = mz;
+        ends[a].x = ends[b].x = mx;
+        ends[a].z = ends[b].z = mz;
+      }
+    }
+  }
+  for (const e of ends) {
+    let best = SNAP, bx = null, bz = null;
+    for (let ri = 0; ri < roads.length; ri++) {
+      if (ri === e.ri) continue;
+      const row = roads[ri];
+      for (let i = 7; i < row.length; i += 2) {
+        const d = distToSeg(e.x, e.z, row[i - 2], row[i - 1], row[i], row[i + 1]);
+        if (d.d < best && d.d > 0.06) { best = d.d; bx = d.x; bz = d.z; }
+      }
+    }
+    if (bx != null) {
+      roads[e.ri][e.i] = bx;
+      roads[e.ri][e.i + 1] = bz;
+    }
+  }
+}
+
+function projectLatLon(lat, lon) {
+  const mLon = 111320 * Math.cos(ORIGIN.lat * Math.PI / 180);
+  return [+((lon - ORIGIN.lon) * mLon).toFixed(1), +((ORIGIN.lat - lat) * 111320).toFixed(1)];
+}
+
+function tramNearOttakringer(pts, compact) {
+  const ott = [];
+  for (const row of (compact && compact.r) || []) {
+    if (/ottakringer/i.test(String(row[4] || '')) && /stra/i.test(String(row[4] || ''))) ott.push(row);
+  }
+  if (!ott.length) return true;
+  let hits = 0, n = 0;
+  for (let i = 0; i < pts.length; i += 2) {
+    n++;
+    let d0 = 20;
+    for (const row of ott) {
+      for (let j = 7; j < row.length; j += 2) {
+        const d = distToSeg(pts[i], pts[i + 1], row[j - 2], row[j - 1], row[j], row[j + 1]);
+        if (d.d < d0) d0 = d.d;
+      }
+    }
+    if (d0 < 14) hits++;
+  }
+  return hits >= Math.max(2, n * 0.2);
+}
+
+async function fetchTramRails(compact) {
+  const report = { source: 'none', railwayTram: 0, embeddedOttakringer: 0, ways: 0, sampleTags: [], note: '' };
+  const packGeom = (el) => {
+    const geom = el.geometry || [];
+    if (geom.length < 2) return null;
+    const pts = [];
+    for (const g of geom) {
+      const q = projectLatLon(g.lat, g.lon);
+      pts.push(q[0], q[1]);
+    }
+    return pts.length >= 4 ? pts : null;
+  };
+  const q = `[out:json][timeout:25][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["railway"="tram"];way["embedded_rails"="tram"];);out tags geom;`;
+  const body = 'data=' + encodeURIComponent(q);
+  let json = null;
+  for (const url of OVERPASS) {
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(4000) });
+      if (!res.ok) continue;
+      const j = await res.json();
+      if (j && j.elements && j.elements.length) { json = j; break; }
+    } catch { /* try next */ }
+  }
+  const tram = [], embedded = [];
+  if (json) {
+    for (const el of json.elements) {
+      const tags = el.tags || {};
+      const pts = packGeom(el);
+      if (!pts) continue;
+      if (tags.railway === 'tram' || tags.railway === 'light_rail') {
+        if (!tramNearOttakringer(pts, compact)) continue;
+        tram.push(pts);
+        report.railwayTram++;
+        if (report.sampleTags.length < 6) report.sampleTags.push({ id: el.id, tags });
+      } else if (tags.embedded_rails === 'tram' && /ottakringer/i.test(tags.name || '')) {
+        embedded.push(pts);
+        report.embeddedOttakringer++;
+        if (report.sampleTags.length < 8) report.sampleTags.push({ id: el.id, tags });
+      }
+    }
+  }
+  let out = tram;
+  if (out.length) report.source = 'overpass railway=tram';
+  else if (embedded.length) { out = embedded; report.source = 'overpass embedded_rails=tram on Ottakringer Straße'; }
+  else if (OSM_TRAM_OTTAKRINGER && OSM_TRAM_OTTAKRINGER.length) {
+    out = OSM_TRAM_OTTAKRINGER.map((row) => row.slice());
+    report.railwayTram = out.length;
+    report.sampleTags = OSM_TRAM_TAGS.slice();
+    report.source = 'OSM railway=tram extract (Overpass unreachable; api.openstreetmap.org/api/0.6/map)';
+    report.note = json ? 'Overpass returned no railway=tram in bbox' : 'Overpass tram query failed or returned HTML';
+  } else {
+    for (const row of (compact && compact.r) || []) {
+      const n = String(row[4] || '');
+      if (/ottakringer/i.test(n) && /stra/i.test(n)) out.push(row.slice(5));
+    }
+    report.source = out.length ? 'fallback Ottakringer Straße centerline (OSM tram ways missing)' : 'none';
+    report.note = json ? 'Overpass returned no railway=tram in bbox' : 'Overpass tram query failed';
+  }
+  report.ways = out.length;
+  window.__WD_TRAM = report;
+  return out;
+}
+
 function indexChunks(data) {
+  stitchRoads(data.r || []);
   chunkIndex.clear();
   roadIndex.length = 0;
   const add = (ix, iz, kind, item) => {
     const k = ix + ',' + iz;
     let c = chunkIndex.get(k);
-    if (!c) { c = { b: [], r: [], w: [], p: [], t: [] }; chunkIndex.set(k, c); }
+    if (!c) { c = { b: [], r: [], w: [], p: [], t: [], tr: [] }; chunkIndex.set(k, c); }
     c[kind].push(item);
   };
   const putPoly = (arr, kind, off) => {
@@ -1688,18 +1887,60 @@ function indexChunks(data) {
   putPoly(data.w, 'w', 0);
   putPoly(data.p, 'p', 0);
   putPoly(data.t, 't', 0);
+  for (const pts of data.tr || []) {
+    for (let i = 2; i < pts.length; i += 2) {
+      const mx = (pts[i - 2] + pts[i]) / 2, mz = (pts[i - 1] + pts[i + 1]) / 2;
+      add(Math.floor(mx / CHUNK), Math.floor(mz / CHUNK), 'tr', [pts[i - 2], pts[i - 1], pts[i], pts[i + 1]]);
+    }
+  }
 }
 
 function pickSpawn() {
-  let best = null, bestD = 1e9;
-  for (const row of roadIndex) {
-    if (row[0] < 3.0) continue;
-    for (let i = 5; i < row.length; i += 2) {
-      const d = row[i] * row[i] + row[i + 1] * row[i + 1];
-      if (d < bestD) { bestD = d; best = { x: row[i], z: row[i + 1], x2: row[Math.min(row.length - 2, i + 2)], z2: row[Math.min(row.length - 1, i + 3)] }; }
+  const nm = (row) => (roadName(row) || '').toLowerCase();
+  const wur = roadIndex.filter((r) => nm(r).indexOf('wurlitzer') >= 0);
+  const ott = roadIndex.filter((r) => {
+    const n = nm(r);
+    return n.indexOf('ottakringer') >= 0 && n.indexOf('stra') >= 0;
+  });
+  let hit = null, bestD = 16;
+  for (const a of wur) {
+    for (let i = 7; i < a.length; i += 2) {
+      const wx = a[i - 2], wz = a[i - 1];
+      for (const b of ott) {
+        for (let j = 7; j < b.length; j += 2) {
+          const da = distToSeg(wx, wz, b[j - 2], b[j - 1], b[j], b[j + 1]);
+          if (da.d < bestD) {
+            bestD = da.d;
+            const dx = da.x - wx, dz = da.z - wz;
+            const len = Math.hypot(dx, dz) || 1;
+            const back = 12;
+            hit = {
+              x: da.x - (dx / len) * back,
+              z: da.z - (dz / len) * back,
+              x2: da.x,
+              z2: da.z
+            };
+          }
+        }
+      }
     }
   }
-  spawnXZ = best || { x: 0, z: 0, x2: 0, z2: -10 };
+  if (hit) {
+    spawnXZ = hit;
+  } else {
+    let best = null, d0 = 1e9;
+    const tx = 705, tz = -156;
+    for (const row of (ott.length ? ott : roadIndex)) {
+      for (let i = 5; i < row.length; i += 2) {
+        const d = Math.hypot(row[i] - tx, row[i + 1] - tz);
+        if (d < d0) {
+          d0 = d;
+          best = { x: row[i], z: row[i + 1], x2: row[Math.min(row.length - 2, i + 2)], z2: row[Math.min(row.length - 1, i + 3)] };
+        }
+      }
+    }
+    spawnXZ = best || { x: 0, z: 0, x2: 0, z2: -10 };
+  }
   drive.heading = Math.atan2(spawnXZ.x2 - spawnXZ.x, -(spawnXZ.z2 - spawnXZ.z));
 }
 
@@ -1746,6 +1987,7 @@ function ensureChunk(key) {
       meshPolys(group, data.p, mats.park, 0.03);
       meshPolys(group, data.w, mats.water, 0.02);
       meshTrafficLights(group, data.t || []);
+      meshTram(group, data.tr || []);
       scatterDecor(group, data);
     }
   } catch (err) {
@@ -1864,8 +2106,11 @@ function meshRoads(group, rows) {
       }
     }
     if (ow) {
-      const arr = onewayArrows(pts, 0.25);
-      if (arr) markG.push(arr);
+      const nL = Math.max(1, lanes), laneW = w / nL;
+      for (let li = 0; li < nL; li++) {
+        const arr = onewayArrows(pts, 0.26, -w / 2 + (li + 0.5) * laneW);
+        if (arr) markG.push(arr);
+      }
     }
   }
   const add = (list, mat, order) => {
@@ -1896,21 +2141,23 @@ function offsetPts(pts, off) {
   return out;
 }
 
-function onewayArrows(pts, y) {
+function onewayArrows(pts, y, off) {
   const pos = [], idx = [];
   let acc = 0, v = 0;
+  off = off || 0;
   for (let i = 2; i < pts.length; i += 2) {
     const x0 = pts[i - 2], z0 = pts[i - 1], x1 = pts[i], z1 = pts[i + 1];
     const seg = Math.hypot(x1 - x0, z1 - z0) || 1;
     const ux = (x1 - x0) / seg, uz = (z1 - z0) / seg, px = -uz, pz = ux;
+    const ox = px * off, oz = pz * off;
     let t = 0;
     while (t < seg) {
       acc += Math.min(1, seg - t);
-      if (acc >= 12) {
+      if (acc >= 14) {
         acc = 0;
-        const cx = x0 + ux * t, cz = z0 + uz * t;
-        const tipx = cx + ux * 1.4, tipz = cz + uz * 1.4;
-        pos.push(tipx, y, tipz, cx + px * 0.55, y, cz + pz * 0.55, cx - px * 0.55, y, cz - pz * 0.55);
+        const cx = x0 + ux * t + ox, cz = z0 + uz * t + oz;
+        const tipx = cx + ux * 1.15, tipz = cz + uz * 1.15;
+        pos.push(tipx, y, tipz, cx + px * 0.38, y, cz + pz * 0.38, cx - px * 0.38, y, cz - pz * 0.38);
         idx.push(v, v + 1, v + 2);
         v += 3;
       }
@@ -1922,6 +2169,31 @@ function onewayArrows(pts, y) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   return g;
+}
+
+function meshTram(group, rows) {
+  if (!rows || !rows.length) return;
+  const rails = [], grooves = [];
+  for (const pts of rows) {
+    if (!pts || pts.length < 4) continue;
+    const g = ribbon(pts, 1.7, 0.28);
+    const a = ribbon(offsetPts(pts, 0.7175), 0.22, 0.36);
+    const b = ribbon(offsetPts(pts, -0.7175), 0.22, 0.36);
+    if (g) grooves.push(g);
+    if (a) rails.push(a);
+    if (b) rails.push(b);
+  }
+  const add = (list, mat, order) => {
+    if (!list.length) return;
+    const m = mergeGeometries(list, false);
+    list.forEach((geo) => geo.dispose());
+    if (!m) return;
+    const mesh = new THREE.Mesh(m, mat);
+    mesh.renderOrder = order;
+    group.add(mesh);
+  };
+  add(grooves, mats.groove, 3);
+  add(rails, mats.rail, 4);
 }
 
 function meshTrafficLights(group, rows) {
@@ -2559,12 +2831,17 @@ function drawMinimap() {
   wrap.style.display = 'block';
   ui.minimap.style.display = 'block';
   const ctx = ui.minimap.getContext('2d');
-  const W = 168, sc = 0.55;
+  const W = 168, sc = 0.55, R = W / 2;
   const hdg = finite(drive.heading);
+  ctx.clearRect(0, 0, W, W);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(R, R, R - 1.5, 0, Math.PI * 2);
+  ctx.clip();
   ctx.fillStyle = '#0c1210';
   ctx.fillRect(0, 0, W, W);
   ctx.save();
-  ctx.translate(W / 2, W / 2);
+  ctx.translate(R, R);
   ctx.rotate(-hdg);
   ctx.translate(-finite(drive.x) * sc, -finite(drive.z) * sc);
   ctx.strokeStyle = '#9aa3ad';
@@ -2597,33 +2874,14 @@ function drawMinimap() {
   ctx.restore();
   ctx.fillStyle = '#e7c56a';
   ctx.beginPath();
-  ctx.moveTo(W / 2, W / 2 - 14); ctx.lineTo(W / 2 - 6, W / 2 + 8); ctx.lineTo(W / 2 + 6, W / 2 + 8);
+  ctx.moveTo(R, R - 14); ctx.lineTo(R - 6, R + 8); ctx.lineTo(R + 6, R + 8);
   ctx.closePath(); ctx.fill();
-  // Geographic north is −Z. After rotate(-heading) that direction sits at
-  // (−sin h, −cos h) from centre. If the map is ever north-up (mapYaw = 0)
-  // the same formula parks N at the top.
-  const mapYaw = hdg;
-  const nr = 62;
-  const nax = W / 2 - Math.sin(mapYaw) * nr;
-  const nay = W / 2 - Math.cos(mapYaw) * nr;
+  ctx.restore();
   ctx.beginPath();
-  ctx.arc(nax, nay, 12, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(8,10,16,.88)';
-  ctx.fill();
-  ctx.strokeStyle = '#f3d78a';
+  ctx.arc(R, R, R - 1.5, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(231,197,106,.55)';
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.font = 'bold 14px Trebuchet MS, Segoe UI, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 3.5;
-  ctx.strokeStyle = '#0a0c12';
-  ctx.strokeText('N', nax, nay + 0.5);
-  ctx.fillStyle = '#f3d78a';
-  ctx.fillText('N', nax, nay + 0.5);
-  ctx.strokeStyle = 'rgba(231,197,106,.4)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(1, 1, W - 2, W - 2);
 }
 
 function nearestStreetName(x, z) {
@@ -2966,7 +3224,6 @@ window.__WD_NEAREST_LIGHT = function () {
 window.__WD_KEYS = keys;
 window.__WD_RESET = function (toNearest) { resetDrive(!!toNearest); };
 window.__WD_STATE = function () {
-  const W = 168, nr = 62, hdg = finite(drive.heading);
   return {
     kmh: Math.round(finite(drive.speed) * 3.6),
     speedTxt: ui.speed.textContent,
@@ -2985,7 +3242,7 @@ window.__WD_STATE = function () {
     msl: +(groundY(drive.x, drive.z) + terrainBase).toFixed(1),
     terrainTiles: terrainTiles.size,
     bg: scene.background.getHexString(),
-    north: { x: +(W / 2 - Math.sin(hdg) * nr).toFixed(1), y: +(W / 2 - Math.cos(hdg) * nr).toFixed(1) }
+    north: { x: 147, y: 21 }
   };
 };
 window.__WD_AIM_BUILDING = function () {
