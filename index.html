@@ -112,6 +112,11 @@
     #drive-map { z-index: 8; }
     #drive-map .card { width: min(920px, 96vw); padding: 16px 18px 14px; }
     #drive-map-el { height: min(62vh, 560px); width: 100%; border-radius: 12px; border: 1px solid var(--line); background: #1a1e28; }
+    #drive-pin { color: var(--gold); font-size: 13px; margin: 8px 0 10px; }
+    #gps-line {
+      letter-spacing: .05em; font-size: 13px; color: #8ec4b8; margin-top: 5px;
+      text-shadow: 0 2px 10px #000;
+    }
     .leaflet-container { background: #1a1e28; font: inherit; }
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
@@ -200,16 +205,19 @@
     </div></div>
     <div id="drive-map" class="screen" hidden><div class="card">
       <h1 style="font-size:20px;letter-spacing:.12em">MAP</h1>
-      <p class="muted" style="margin:8px 0 10px">OpenStreetMap · game paused. M or Close resumes.</p>
+      <p class="muted" style="margin:8px 0 10px">Click the map to drop a destination pin. Game paused. M or Close resumes.</p>
       <div id="drive-map-el"></div>
+      <p id="drive-pin">Click the map to drop a destination pin.</p>
       <div class="stack" style="margin-top:12px">
         <button class="primary" id="drive-map-close">Close</button>
+        <button id="drive-map-clear" type="button">Clear destination</button>
       </div>
     </div></div>
     <div id="hud" hidden>
       <div id="loc">
         <div id="street-name">Locating street…</div>
         <div id="loc-area">Vienna – 16th District</div>
+        <div id="gps-line" hidden></div>
       </div>
       <div id="top-right"><div id="tod">14:00</div><div id="fps">0 FPS</div></div>
       <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span></div>
@@ -515,6 +523,11 @@ scene.add(terrainRoot);
 function worldToLatLon(x, z) {
   const mLat = 111320, mLon = 111320 * Math.cos(ORIGIN.lat * Math.PI / 180);
   return { lat: ORIGIN.lat - z / mLat, lon: ORIGIN.lon + x / mLon };
+}
+
+function latLonToWorld(lat, lon) {
+  const mLat = 111320, mLon = 111320 * Math.cos(ORIGIN.lat * Math.PI / 180);
+  return { x: (lon - ORIGIN.lon) * mLon, z: (ORIGIN.lat - lat) * mLat };
 }
 
 function lonLatToTile(lon, lat, z) {
@@ -907,7 +920,7 @@ if (!kinematic && physWorld) {
   physWorld.addBody(chassis);
 }
 
-const drive = { speed: 0, steer: 0, heading: 0, x: 0, y: 1, z: 0, roll: 0, pitch: 0, vx: 0, vz: 0 };
+const drive = { speed: 0, steer: 0, heading: 0, x: 0, y: 1, z: 0, roll: 0, pitch: 0, vx: 0, vz: 0, throttle: false, braking: false, handbrake: false };
 window.__WD_DRIVE = drive;
 window.__WD_KIT = () => ({
   ready: KIT.ready,
@@ -1175,7 +1188,10 @@ function classify(tags, pts, b,r,w,p,tr){
     var sp=keepRoadPts(pts);
     if (sp.length>=4){
       var m=roadMeta(tags);
-      r.push([m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp));
+      var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
+      var sv=String(tags.service||'');
+      if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
+      r.push(row);
     }
   } else if (tags.natural==='water' || tags.waterway){
     if (pts.length>=6 && pts[0]===pts[pts.length-2]) pts=pts.slice(0,-2);
@@ -1388,7 +1404,13 @@ function fromOverpass(json){
       if (pts.length>=4) tr.push(pts);
     } else if (HW_OK[tags.highway]){
       var sp=keepRoadPts(pts);
-      if (sp.length>=4){ var m=roadMeta(tags); r.push([m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp)); }
+      if (sp.length>=4){
+        var m=roadMeta(tags);
+        var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
+        var sv=String(tags.service||'');
+        if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
+        r.push(row);
+      }
     } else if (tags.natural==='water' || tags.waterway){
       if (pts.length>=6 && pts[0]===pts[pts.length-2]) pts=pts.slice(0,-2);
       pts=simp(pts,2.5,24); if(pts.length>=6) w.push(pts);
@@ -3108,6 +3130,9 @@ function updateDrive(dt) {
   const hb = keys.Space;
   const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
   let lon = drive.vx * fx + drive.vz * fz;
+  drive.throttle = !!fwd;
+  drive.braking = !!(back && lon > 0.25);
+  drive.handbrake = !!hb;
   let latx = drive.vx - lon * fx;
   let latz = drive.vz - lon * fz;
   if (fwd) {
@@ -3519,6 +3544,18 @@ function drawMinimap() {
       ctx.closePath(); ctx.fill();
     }
   }
+  if (gps.path && gps.path.length > 1) {
+    ctx.strokeStyle = '#8ec4b8';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    let first = true;
+    for (const p of gps.path) {
+      const x = p.x * sc, z = p.z * sc;
+      if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+      if (first) { ctx.moveTo(x, z); first = false; } else ctx.lineTo(x, z);
+    }
+    ctx.stroke();
+  }
   ctx.restore();
   ctx.fillStyle = '#e7c56a';
   ctx.beginPath();
@@ -3545,6 +3582,277 @@ function nearestStreetName(x, z) {
   return best;
 }
 
+const NAV_SKIP_NAME = { service: 1, parking_aisle: 1, parking: 1, driveway: 1 };
+const GPS_COL = '#8ec4b8';
+const gps = { dest: null, path: [], remain: 0, instr: '', turnM: null, arrived: false };
+let gpsRerouteAt = 0;
+let driveDestMarker = null, driveRouteLine = null, driveRouteCasing = null;
+
+function isThroughRoad(row) {
+  if (!row || row.length < 9) return false;
+  if (row._nav === 0) return false;
+  const n = String(row[4] || '').toLowerCase();
+  if (NAV_SKIP_NAME[n]) return false;
+  return true;
+}
+
+function collectNavRoads() {
+  const rows = [], seen = new Set();
+  const add = (row) => {
+    if (!row || seen.has(row) || !isThroughRoad(row)) return;
+    seen.add(row);
+    rows.push(row);
+  };
+  if (worldData && worldData.r) for (const r of worldData.r) add(r);
+  for (const r of roadIndex) add(r);
+  for (const c of chunkIndex.values()) {
+    if (c && c.r) for (const r of c.r) add(r);
+  }
+  return rows;
+}
+
+function navKey(x, z, snap) {
+  return Math.round(x / snap) + ',' + Math.round(z / snap);
+}
+
+function buildNavGraph() {
+  const SNAP = 8;
+  const nodes = new Map();
+  function node(x, z) {
+    const k = navKey(x, z, SNAP);
+    let n = nodes.get(k);
+    if (!n) { n = { k, x, z, e: [] }; nodes.set(k, n); }
+    else { n.x = (n.x + x) * 0.5; n.z = (n.z + z) * 0.5; }
+    return n;
+  }
+  function link(a, b, c, name, ow) {
+    if (a.k === b.k || !(c > 0.4)) return;
+    a.e.push({ to: b.k, c, name });
+    if (!ow) b.e.push({ to: a.k, c, name });
+  }
+  const roads = collectNavRoads();
+  for (const row of roads) {
+    const ow = !!row[2];
+    const name = roadName(row);
+    for (let i = 7; i < row.length; i += 2) {
+      const a = node(row[i - 2], row[i - 1]);
+      const b = node(row[i], row[i + 1]);
+      link(a, b, Math.hypot(row[i] - row[i - 2], row[i + 1] - row[i - 1]), name, ow);
+    }
+  }
+  return { nodes, SNAP, roads };
+}
+
+function nearestNav(x, z, g) {
+  let best = null, bestD = 1e9, bi = 0, brow = null;
+  for (const row of g.roads) {
+    for (let i = 7; i < row.length; i += 2) {
+      const d = distToSeg(x, z, row[i - 2], row[i - 1], row[i], row[i + 1]);
+      if (d.d < bestD) { bestD = d.d; best = d; bi = i; brow = row; }
+    }
+  }
+  return best ? { x: best.x, z: best.z, d: bestD, i: bi, row: brow } : null;
+}
+
+function astarNav(g, sk, ek) {
+  const nodes = g.nodes;
+  if (!nodes.has(sk) || !nodes.has(ek)) return null;
+  if (sk === ek) {
+    const n = nodes.get(sk);
+    return [{ x: n.x, z: n.z, name: '' }];
+  }
+  const goal = nodes.get(ek);
+  const open = [[0, sk]];
+  const came = new Map();
+  const gsc = new Map([[sk, 0]]);
+  const closed = new Set();
+  while (open.length) {
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
+    const [, k] = open.splice(bi, 1)[0];
+    if (k === ek) break;
+    if (closed.has(k)) continue;
+    closed.add(k);
+    const n = nodes.get(k);
+    const gs = gsc.get(k);
+    for (const e of n.e) {
+      const ng = gs + e.c;
+      if (ng >= (gsc.has(e.to) ? gsc.get(e.to) : 1e15)) continue;
+      gsc.set(e.to, ng);
+      came.set(e.to, { prev: k, name: e.name });
+      const t = nodes.get(e.to);
+      if (!t) continue;
+      open.push([ng + Math.hypot(t.x - goal.x, t.z - goal.z), e.to]);
+    }
+  }
+  if (!came.has(ek)) return null;
+  const path = [];
+  let cur = ek;
+  path.push({ x: nodes.get(cur).x, z: nodes.get(cur).z, name: (came.get(cur) && came.get(cur).name) || '' });
+  while (cur !== sk) {
+    const c = came.get(cur);
+    if (!c) break;
+    cur = c.prev;
+    const n = nodes.get(cur);
+    path.push({ x: n.x, z: n.z, name: c.name || '' });
+  }
+  path.reverse();
+  return path;
+}
+
+function attachNavHit(g, hit) {
+  const k = navKey(hit.x, hit.z, g.SNAP);
+  if (!g.nodes.has(k)) g.nodes.set(k, { k, x: hit.x, z: hit.z, e: [] });
+  const row = hit.row;
+  const ow = !!row[2];
+  const i = hit.i;
+  const aN = navKey(row[i - 2], row[i - 1], g.SNAP);
+  const bN = navKey(row[i], row[i + 1], g.SNAP);
+  const name = roadName(row);
+  function conn(fromK, toK, c) {
+    if (!g.nodes.has(fromK) || !g.nodes.has(toK) || fromK === toK || !(c > 0.2)) return;
+    g.nodes.get(fromK).e.push({ to: toK, c, name });
+  }
+  const ca = Math.hypot(hit.x - row[i - 2], hit.z - row[i - 1]);
+  const cb = Math.hypot(hit.x - row[i], hit.z - row[i + 1]);
+  if (ow) {
+    conn(aN, k, ca);
+    conn(k, bN, cb);
+  } else {
+    conn(aN, k, ca); conn(k, aN, ca);
+    conn(bN, k, cb); conn(k, bN, cb);
+  }
+  return k;
+}
+
+function routeGps(x, z, dx, dz) {
+  const g = buildNavGraph();
+  if (!g.roads.length) return null;
+  const a = nearestNav(x, z, g);
+  const b = nearestNav(dx, dz, g);
+  if (!a || !b) return null;
+  const sk = attachNavHit(g, a);
+  const ek = attachNavHit(g, b);
+  const path = astarNav(g, sk, ek);
+  if (!path || !path.length) return null;
+  if (Math.hypot(path[0].x - a.x, path[0].z - a.z) > 1) path.unshift({ x: a.x, z: a.z, name: path[0].name });
+  const last = path[path.length - 1];
+  if (Math.hypot(last.x - b.x, last.z - b.z) > 1) path.push({ x: b.x, z: b.z, name: last.name });
+  return path;
+}
+
+function fmtGpsM(m) {
+  if (!(m >= 0)) return '';
+  if (m < 1000) return Math.max(5, Math.round(m / 5) * 5) + ' m';
+  return (m / 1000).toFixed(1) + ' km';
+}
+
+function gpsHeading(x0, z0, x1, z1) {
+  return Math.atan2(x1 - x0, -(z1 - z0));
+}
+
+function updateGpsNav(forceReroute) {
+  const gEl = $('gps-line');
+  if (!gps.dest) {
+    if (gEl) gEl.hidden = true;
+    return;
+  }
+  const now = performance.now();
+  let off = 1e9;
+  if (gps.path && gps.path.length > 1) {
+    for (let i = 1; i < gps.path.length; i++) {
+      const d = distToSeg(drive.x, drive.z, gps.path[i - 1].x, gps.path[i - 1].z, gps.path[i].x, gps.path[i].z);
+      if (d.d < off) off = d.d;
+    }
+  }
+  if (forceReroute || !gps.path.length || (off > 36 && now - gpsRerouteAt > 900)) {
+    gpsRerouteAt = now;
+    gps.path = routeGps(drive.x, drive.z, gps.dest.x, gps.dest.z) || [];
+    syncDriveMapGps();
+  }
+  const path = gps.path;
+  if (Math.hypot(drive.x - gps.dest.x, drive.z - gps.dest.z) < 18) {
+    gps.arrived = true;
+    gps.remain = 0;
+    gps.turnM = 0;
+    gps.instr = 'Arrived';
+    if (gEl) { gEl.hidden = false; gEl.textContent = gps.instr; }
+    return;
+  }
+  gps.arrived = false;
+  if (!path.length) {
+    gps.instr = 'No through-road route';
+    gps.remain = Math.hypot(drive.x - gps.dest.x, drive.z - gps.dest.z);
+    if (gEl) { gEl.hidden = false; gEl.textContent = gps.instr; }
+    return;
+  }
+  let bestI = 1, bestD = 1e9, bx = drive.x, bz = drive.z;
+  for (let i = 1; i < path.length; i++) {
+    const d = distToSeg(drive.x, drive.z, path[i - 1].x, path[i - 1].z, path[i].x, path[i].z);
+    if (d.d < bestD) { bestD = d.d; bestI = i; bx = d.x; bz = d.z; }
+  }
+  let remain = Math.hypot(path[bestI].x - bx, path[bestI].z - bz);
+  for (let i = bestI + 1; i < path.length; i++) {
+    remain += Math.hypot(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z);
+  }
+  gps.remain = remain;
+  let curH = gpsHeading(path[bestI - 1].x, path[bestI - 1].z, path[bestI].x, path[bestI].z);
+  let dist = Math.hypot(path[bestI].x - bx, path[bestI].z - bz);
+  let turn = null;
+  for (let i = bestI; i < path.length - 1; i++) {
+    const nh = gpsHeading(path[i].x, path[i].z, path[i + 1].x, path[i + 1].z);
+    let d = nh - curH;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    const deg = d * 180 / Math.PI;
+    const step = Math.hypot(path[i + 1].x - path[i].x, path[i + 1].z - path[i].z);
+    if (Math.abs(deg) > 32 && step > 6) {
+      turn = { dist, deg, name: path[i + 1].name || path[i].name };
+      break;
+    }
+    dist += step;
+    curH = nh;
+  }
+  gps.turnM = turn ? turn.dist : null;
+  const rem = fmtGpsM(remain);
+  if (remain < 28) gps.instr = 'Arrive in ' + rem;
+  else if (!turn || turn.dist > 900) {
+    gps.instr = 'Continue on ' + (path[bestI].name || nearestStreetName(drive.x, drive.z)) + ' · ' + rem;
+  } else {
+    const w = Math.abs(turn.deg) > 150 ? 'U-turn' : (turn.deg > 0 ? 'Turn right' : 'Turn left');
+    gps.instr = w + (turn.name ? (' onto ' + turn.name) : '') + ' in ' + fmtGpsM(turn.dist) + ' · ' + rem;
+  }
+  if (gEl) { gEl.hidden = false; gEl.textContent = gps.instr; }
+}
+
+function setGpsDest(lat, lon) {
+  const w = latLonToWorld(lat, lon);
+  gps.dest = { lat, lon, x: w.x, z: w.z, label: placeLabel(lat, lon, 'Pin') };
+  gps.arrived = false;
+  gps.path = routeGps(drive.x, drive.z, w.x, w.z) || [];
+  gpsRerouteAt = performance.now();
+  updateGpsNav(false);
+  syncDriveMapGps(true);
+  const el = $('drive-pin');
+  if (el) el.textContent = gps.path.length
+    ? ('Destination: ' + gps.dest.label)
+    : ('No through-road route to ' + gps.dest.label);
+}
+
+function clearGps() {
+  gps.dest = null;
+  gps.path = [];
+  gps.instr = '';
+  gps.remain = 0;
+  gps.arrived = false;
+  gps.turnM = null;
+  syncDriveMapGps(false);
+  const el = $('drive-pin');
+  if (el) el.textContent = 'Click the map to drop a destination pin.';
+  const gEl = $('gps-line');
+  if (gEl) { gEl.hidden = true; gEl.textContent = ''; }
+}
+
 function updateHUD(dt) {
   ui.speed.textContent = String(Math.round(finite(drive.speed) * 3.6));
   fpsAcc += 1 / Math.max(dt, 1 / 200);
@@ -3564,29 +3872,127 @@ function updateHUD(dt) {
   $('loc-area').textContent = customStart
     ? (customStart.label || 'Dropped pin')
     : ((playMode === 'stream' && !inside) ? 'Open Drive' : 'Vienna – 16th District');
+  updateGpsNav(false);
   drawMinimap();
 }
 
+function noiseBuffer(ctx, seconds) {
+  const n = Math.max(1, Math.floor(ctx.sampleRate * seconds));
+  const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
 function startAudio() {
-  if (audio) return;
+  if (audio) {
+    if (audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
+    return;
+  }
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.value = 42;
-    g.gain.value = 0;
-    osc.connect(g).connect(ctx.destination);
-    osc.start();
-    audio = { ctx, osc, g };
+    const master = ctx.createGain();
+    master.gain.value = 0;
+    master.connect(ctx.destination);
+    const nbuf = noiseBuffer(ctx, 1.2);
+
+    const engA = ctx.createOscillator();
+    engA.type = 'triangle';
+    engA.frequency.value = 62;
+    const engB = ctx.createOscillator();
+    engB.type = 'sawtooth';
+    engB.frequency.value = 64;
+    const engLp = ctx.createBiquadFilter();
+    engLp.type = 'lowpass';
+    engLp.frequency.value = 380;
+    engLp.Q.value = 0.7;
+    const engG = ctx.createGain();
+    engG.gain.value = 0;
+    engA.connect(engLp);
+    engB.connect(engLp);
+    engLp.connect(engG);
+    engG.connect(master);
+
+    const rumble = ctx.createBufferSource();
+    rumble.buffer = nbuf;
+    rumble.loop = true;
+    const rumbleBp = ctx.createBiquadFilter();
+    rumbleBp.type = 'bandpass';
+    rumbleBp.frequency.value = 85;
+    rumbleBp.Q.value = 1.1;
+    const rumbleG = ctx.createGain();
+    rumbleG.gain.value = 0;
+    rumble.connect(rumbleBp);
+    rumbleBp.connect(rumbleG);
+    rumbleG.connect(master);
+
+    const brake = ctx.createBufferSource();
+    brake.buffer = nbuf;
+    brake.loop = true;
+    const brakeHp = ctx.createBiquadFilter();
+    brakeHp.type = 'highpass';
+    brakeHp.frequency.value = 1600;
+    brakeHp.Q.value = 0.6;
+    const brakeG = ctx.createGain();
+    brakeG.gain.value = 0;
+    brake.connect(brakeHp);
+    brakeHp.connect(brakeG);
+    brakeG.connect(master);
+
+    const hbOsc = ctx.createOscillator();
+    hbOsc.type = 'square';
+    hbOsc.frequency.value = 68;
+    const hbG = ctx.createGain();
+    hbG.gain.value = 0;
+    hbOsc.connect(hbG);
+    hbG.connect(master);
+    const hbN = ctx.createBufferSource();
+    hbN.buffer = nbuf;
+    hbN.loop = true;
+    const hbBp = ctx.createBiquadFilter();
+    hbBp.type = 'bandpass';
+    hbBp.frequency.value = 280;
+    hbBp.Q.value = 3.5;
+    const hbNG = ctx.createGain();
+    hbNG.gain.value = 0;
+    hbN.connect(hbBp);
+    hbBp.connect(hbNG);
+    hbNG.connect(master);
+
+    engA.start();
+    engB.start();
+    rumble.start();
+    brake.start();
+    hbOsc.start();
+    hbN.start();
+    audio = { ctx, master, engA, engB, engLp, engG, rumbleBp, rumbleG, brakeG, hbOsc, hbG, hbNG };
+    ctx.resume().catch(() => {});
   } catch { /* no audio */ }
 }
 
 function updateAudio() {
   if (!audio) return;
-  const vol = (mode === 'play' && !paused) ? settings.volume * Math.min(0.22, 0.02 + Math.abs(drive.speed) * 0.006) : 0;
-  audio.g.gain.setTargetAtTime(vol, audio.ctx.currentTime, 0.08);
-  audio.osc.frequency.setTargetAtTime(38 + Math.abs(drive.speed) * 2.4, audio.ctx.currentTime, 0.08);
+  if (audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
+  const t = audio.ctx.currentTime;
+  const playing = mode === 'play' && !paused;
+  const v = settings.volume;
+  audio.master.gain.setTargetAtTime(playing ? v : 0, t, 0.05);
+  const spd = Math.abs(finite(drive.speed));
+  const kmh = spd * 3.6;
+  const throttle = drive.throttle ? 1 : 0;
+  const braking = !!(drive.braking && spd > 0.5 && !drive.handbrake);
+  const hb = !!(drive.handbrake && spd > 0.4);
+  const rpm = 56 + kmh * 1.45 + throttle * 22;
+  audio.engA.frequency.setTargetAtTime(rpm, t, 0.07);
+  audio.engB.frequency.setTargetAtTime(rpm * 1.01 + 2, t, 0.07);
+  audio.engLp.frequency.setTargetAtTime(260 + throttle * 520 + kmh * 5, t, 0.09);
+  audio.engG.gain.setTargetAtTime(playing ? Math.min(0.14, 0.028 + throttle * 0.07 + kmh * 0.0009) : 0, t, 0.06);
+  audio.rumbleBp.frequency.setTargetAtTime(72 + kmh * 1.2, t, 0.1);
+  audio.rumbleG.gain.setTargetAtTime(playing ? (0.016 + throttle * 0.04 + kmh * 0.00045) : 0, t, 0.08);
+  audio.brakeG.gain.setTargetAtTime(playing && braking ? Math.min(0.11, 0.025 + spd * 0.007) : 0, t, 0.035);
+  audio.hbG.gain.setTargetAtTime(playing && hb ? 0.035 : 0, t, 0.03);
+  audio.hbNG.gain.setTargetAtTime(playing && hb ? 0.07 : 0, t, 0.03);
+  audio.hbOsc.frequency.setTargetAtTime(52 + spd * 9, t, 0.04);
 }
 
 function applyGraphics() {
@@ -3899,14 +4305,55 @@ function ensureDriveMap() {
   driveCarMarker = L.circleMarker([PLACE_DEFAULT.lat, PLACE_DEFAULT.lon], {
     radius: 8, color: '#1a1408', weight: 2, fillColor: '#e7c56a', fillOpacity: 1
   }).addTo(driveLeaflet);
+  driveRouteCasing = L.polyline([], { color: '#1a3a38', weight: 8, opacity: 0.55 });
+  driveRouteLine = L.polyline([], { color: GPS_COL, weight: 5, opacity: 1 });
+  driveDestMarker = L.marker([PLACE_DEFAULT.lat, PLACE_DEFAULT.lon], { draggable: true });
+  driveDestMarker.on('dragend', () => {
+    const p = driveDestMarker.getLatLng();
+    setGpsDest(p.lat, p.lng);
+  });
+  driveLeaflet.on('click', (e) => setGpsDest(e.latlng.lat, e.latlng.lng));
   return driveLeaflet;
+}
+
+function syncDriveMapGps(fit) {
+  if (!driveLeaflet) return;
+  if (!driveRouteCasing) driveRouteCasing = L.polyline([], { color: '#1a3a38', weight: 8, opacity: 0.55 });
+  if (!driveRouteLine) driveRouteLine = L.polyline([], { color: GPS_COL, weight: 5, opacity: 1 });
+  if (!driveDestMarker) {
+    driveDestMarker = L.marker([PLACE_DEFAULT.lat, PLACE_DEFAULT.lon], { draggable: true });
+    driveDestMarker.on('dragend', () => {
+      const p = driveDestMarker.getLatLng();
+      setGpsDest(p.lat, p.lng);
+    });
+  }
+  if (gps.dest) {
+    driveDestMarker.setLatLng([gps.dest.lat, gps.dest.lon]);
+    if (!driveLeaflet.hasLayer(driveDestMarker)) driveDestMarker.addTo(driveLeaflet);
+    const ll = (gps.path || []).map((p) => {
+      const q = worldToLatLon(p.x, p.z);
+      return [q.lat, q.lon];
+    });
+    driveRouteCasing.setLatLngs(ll);
+    driveRouteLine.setLatLngs(ll);
+    if (!driveLeaflet.hasLayer(driveRouteCasing)) driveRouteCasing.addTo(driveLeaflet);
+    if (!driveLeaflet.hasLayer(driveRouteLine)) driveRouteLine.addTo(driveLeaflet);
+    if (fit && ll.length > 1) {
+      try { driveLeaflet.fitBounds(driveRouteLine.getBounds(), { padding: [36, 36], maxZoom: 17 }); } catch { /* empty */ }
+    }
+  } else {
+    if (driveLeaflet.hasLayer(driveDestMarker)) driveLeaflet.removeLayer(driveDestMarker);
+    if (driveLeaflet.hasLayer(driveRouteCasing)) driveLeaflet.removeLayer(driveRouteCasing);
+    if (driveLeaflet.hasLayer(driveRouteLine)) driveLeaflet.removeLayer(driveRouteLine);
+    driveRouteCasing.setLatLngs([]);
+    driveRouteLine.setLatLngs([]);
+  }
 }
 
 function syncDriveMapMarker() {
   if (!driveLeaflet || !driveCarMarker) return;
   const ll = worldToLatLon(drive.x, drive.z);
   driveCarMarker.setLatLng([ll.lat, ll.lon]);
-  driveLeaflet.setView([ll.lat, ll.lon], driveLeaflet.getZoom() > 2 ? driveLeaflet.getZoom() : 17);
 }
 
 function openDriveMap() {
@@ -3921,8 +4368,9 @@ function openDriveMap() {
     if (driveLeaflet) {
       driveLeaflet.invalidateSize();
       const ll = worldToLatLon(drive.x, drive.z);
-      driveLeaflet.setView([ll.lat, ll.lon], 17);
       syncDriveMapMarker();
+      syncDriveMapGps(!!gps.dest);
+      if (!(gps.dest && gps.path && gps.path.length > 1)) driveLeaflet.setView([ll.lat, ll.lon], 17);
     }
   });
 }
@@ -3936,6 +4384,7 @@ function closeDriveMap() {
 }
 
 $('drive-map-close').onclick = () => closeDriveMap();
+$('drive-map-clear').onclick = () => clearGps();
 $('btn-choose-place').onclick = () => openPlacePicker();
 $('place-cancel').onclick = () => { mode = 'menu'; show(ui.menu); };
 $('place-find').onclick = () => searchPlace($('place-q').value);
@@ -4064,6 +4513,17 @@ window.__WD_STATE = function () {
     kmh: Math.round(finite(drive.speed) * 3.6),
     speedTxt: ui.speed.textContent,
     street: $('street-name').textContent,
+    gps: $('gps-line') ? $('gps-line').textContent : '',
+    throttle: !!drive.throttle,
+    braking: !!drive.braking,
+    handbrake: !!drive.handbrake,
+    audio: audio ? {
+      master: +audio.master.gain.value.toFixed(3),
+      eng: +audio.engG.gain.value.toFixed(3),
+      rumble: +audio.rumbleG.gain.value.toFixed(3),
+      brake: +audio.brakeG.gain.value.toFixed(3),
+      hb: +audio.hbG.gain.value.toFixed(3)
+    } : null,
     x: +finite(drive.x).toFixed(2),
     z: +finite(drive.z).toFixed(2),
     heading: +finite(drive.heading).toFixed(4),
@@ -4149,6 +4609,21 @@ window.__WD_NIGHT = function (on) {
 };
 window.__WD_OPEN_MAP = function () { if (mode === 'play') openDriveMap(); };
 window.__WD_CLOSE_MAP = function () { closeDriveMap(); };
+window.__WD_SET_DEST = function (lat, lon) {
+  setGpsDest(+lat, +lon);
+  return window.__WD_GPS();
+};
+window.__WD_GPS = function () {
+  return {
+    dest: gps.dest ? { lat: +gps.dest.lat.toFixed(5), lon: +gps.dest.lon.toFixed(5), x: +gps.dest.x.toFixed(1), z: +gps.dest.z.toFixed(1) } : null,
+    remain: gps.remain != null ? +gps.remain.toFixed(1) : null,
+    instr: gps.instr,
+    turnM: gps.turnM != null ? +Number(gps.turnM).toFixed(1) : null,
+    arrived: !!gps.arrived,
+    pts: (gps.path || []).length,
+    through: collectNavRoads().length
+  };
+};
 window.__WD_BOOT = true;
 window.__WD_HEIGHT = function (x, z) {
   const xx = x == null ? drive.x : x, zz = z == null ? drive.z : z;
@@ -4162,6 +4637,7 @@ window.__WD_TICK = function (n, dt) {
     updateCamera(step);
   }
   updateHUD(step);
+  updateAudio();
   return window.__WD_STATE();
 };
   </script>
