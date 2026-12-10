@@ -128,6 +128,7 @@
     <div id="about" class="screen" hidden><div class="card">
       <h1 style="font-size:28px;letter-spacing:.12em">About</h1>
       <p class="muted" style="margin:18px 0">World Drive streams OpenStreetMap around you. Spawn in Ottakring (Vienna 16th) and drive a VW Golf Mk4. Streets use OSM lanes, oneway and width. Map data © OpenStreetMap contributors.</p>
+      <p class="muted" style="margin:0 0 18px">3D kits (CC0): Kenney.nl city / car / road signs; Quaternius trees; Quaternius clouds via Poly Pizza; ambientCG asphalt and concrete. Physics stay Golf Mk4.</p>
       <button id="btn-about-back">Back</button>
     </div></div>
     <div id="loading" class="screen" hidden><div class="card">
@@ -214,6 +215,7 @@
   <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as CANNON from 'cannon-es';
 
 // PHASE 2: Location selector – search, map preview, area draw, size limit from Phase 1 benchmark. Do not implement yet.
@@ -404,8 +406,8 @@ const mats = {
   com: new THREE.MeshStandardMaterial({ color: 0x8b9aaa, map: winDay, roughness: 0.28, metalness: 0.55 }),
   ind: new THREE.MeshStandardMaterial({ color: 0x5a5d62, map: winDay, roughness: 0.8, metalness: 0.12 }),
   roof: new THREE.MeshStandardMaterial({ color: 0x6a5348, roughness: 0.9 }),
-  road: new THREE.MeshLambertMaterial({ color: 0x35363c, side: THREE.DoubleSide }),
-  pave: new THREE.MeshLambertMaterial({ color: 0x9b9890, side: THREE.DoubleSide }),
+  road: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0.02, side: THREE.DoubleSide }),
+  pave: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0.02, side: THREE.DoubleSide }),
   mark: new THREE.MeshBasicMaterial({ color: 0xf3f3f3, side: THREE.DoubleSide, depthWrite: true }),
   rail: new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.78, roughness: 0.28, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   groove: new THREE.MeshLambertMaterial({ color: 0x1c1e22, side: THREE.DoubleSide }),
@@ -718,6 +720,170 @@ try {
 
 const car = createCar();
 scene.add(car.group);
+
+const KIT = {
+  ready: false,
+  buildings: { res: [], com: [], ind: [] },
+  cars: [],
+  trees: [],
+  signs: [],
+  lights: [],
+  clouds: [],
+  player: null
+};
+
+function bakeGltf(gltf) {
+  gltf.scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(gltf.scene);
+  const size = box.getSize(new THREE.Vector3());
+  const ox = (box.min.x + box.max.x) / 2;
+  const oy = box.min.y;
+  const oz = (box.min.z + box.max.z) / 2;
+  const meshes = [];
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    const g = o.geometry.clone();
+    g.applyMatrix4(o.matrixWorld);
+    g.translate(-ox, -oy, -oz);
+    const mat = o.material;
+    if (mat) {
+      mat.side = THREE.DoubleSide;
+      if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+    }
+    meshes.push({ geometry: g, material: mat });
+  });
+  return { meshes, size, scene: gltf.scene };
+}
+
+function loadTex(url) {
+  return new Promise((resolve, reject) => {
+    new THREE.TextureLoader().load(url, (t) => {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 4;
+      t.colorSpace = THREE.SRGBColorSpace;
+      resolve(t);
+    }, undefined, reject);
+  });
+}
+
+function loadGlb(loader, url) {
+  return new Promise((resolve, reject) => {
+    loader.load(url, resolve, undefined, reject);
+  });
+}
+
+async function loadKit() {
+  if (KIT.ready) return true;
+  if (KIT._p) return KIT._p;
+  KIT._p = (async () => {
+    const loader = new GLTFLoader();
+    try {
+      const [asphalt, asphaltR, concrete] = await Promise.all([
+        loadTex('assets/ambientcg/asphalt.jpg'),
+        loadTex('assets/ambientcg/asphalt-rough.jpg').then((t) => { t.colorSpace = THREE.NoColorSpace; return t; }),
+        loadTex('assets/ambientcg/concrete.jpg')
+      ]);
+      mats.road.map = asphalt;
+      mats.road.roughnessMap = asphaltR;
+      mats.road.roughness = 1;
+      mats.road.needsUpdate = true;
+      mats.pave.map = concrete;
+      mats.pave.needsUpdate = true;
+    } catch (err) {
+      console.warn('kit textures', err);
+    }
+    const jobs = [
+      ['com', 'assets/kenney/city-commercial/building-a.glb'],
+      ['com', 'assets/kenney/city-commercial/building-b.glb'],
+      ['com', 'assets/kenney/city-commercial/building-c.glb'],
+      ['com', 'assets/kenney/city-commercial/building-e.glb'],
+      ['com', 'assets/kenney/city-commercial/building-g.glb'],
+      ['res', 'assets/kenney/city-suburban/building-type-b.glb'],
+      ['res', 'assets/kenney/city-suburban/building-type-h.glb'],
+      ['res', 'assets/kenney/city-suburban/building-type-k.glb'],
+      ['ind', 'assets/kenney/city-industrial/building-h.glb']
+    ];
+    await Promise.all(jobs.map(async ([kind, url]) => {
+      try {
+        KIT.buildings[kind].push(bakeGltf(await loadGlb(loader, url)));
+      } catch (err) { console.warn('kit building', url, err); }
+    }));
+    for (const url of ['assets/kenney/car/hatchback-sports.glb', 'assets/kenney/car/sedan.glb', 'assets/kenney/car/taxi.glb']) {
+      try {
+        const baked = bakeGltf(await loadGlb(loader, url));
+        KIT.cars.push(baked);
+        if (!KIT.player && url.indexOf('hatchback') >= 0) KIT.player = baked;
+      } catch (err) { console.warn('kit car', url, err); }
+    }
+    for (const url of ['assets/quaternius/BirchTree_1.glb', 'assets/quaternius/CommonTree_3.glb', 'assets/quaternius/PineTree_1.glb']) {
+      try { KIT.trees.push(bakeGltf(await loadGlb(loader, url))); }
+      catch (err) { console.warn('kit tree', url, err); }
+    }
+    try { KIT.signs.push(bakeGltf(await loadGlb(loader, 'assets/kenney/city-roads/sign-highway.glb'))); }
+    catch (err) { console.warn('kit sign', err); }
+    try { KIT.lights.push(bakeGltf(await loadGlb(loader, 'assets/kenney/city-roads/light-square.glb'))); }
+    catch (err) { console.warn('kit light', err); }
+    for (const url of ['assets/polypizza/Cloud_1.glb', 'assets/polypizza/Cloud_2.glb']) {
+      try { KIT.clouds.push(bakeGltf(await loadGlb(loader, url))); }
+      catch (err) { console.warn('kit cloud', url, err); }
+    }
+    applyPlayerKit();
+    applyKitClouds();
+    KIT.ready = !!(KIT.buildings.com.length || KIT.buildings.res.length);
+    return KIT.ready;
+  })();
+  return KIT._p;
+}
+
+function instanceKit(group, proto, matrices) {
+  if (!proto || !proto.meshes || !matrices.length) return;
+  for (const src of proto.meshes) {
+    const inst = new THREE.InstancedMesh(src.geometry, src.material, matrices.length);
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+    matrices.forEach((m, i) => inst.setMatrixAt(i, m));
+    inst.instanceMatrix.needsUpdate = true;
+    group.add(inst);
+  }
+}
+
+function applyPlayerKit() {
+  if (!KIT.player || !KIT.player.meshes.length) return;
+  car.bodyPivot.visible = false;
+  for (const w of car.wheels) w.visible = false;
+  const g = new THREE.Group();
+  const sz = Math.max(KIT.player.size.z, KIT.player.size.x, 0.5);
+  const sc = 4.15 / sz;
+  for (const src of KIT.player.meshes) {
+    const mesh = new THREE.Mesh(src.geometry, src.material);
+    mesh.castShadow = true;
+    g.add(mesh);
+  }
+  g.scale.setScalar(sc);
+  g.rotation.y = Math.PI;
+  g.userData.skipDrape = true;
+  car.group.add(g);
+  car.kitBody = g;
+}
+
+function applyKitClouds() {
+  if (!KIT.clouds.length) return;
+  while (clouds.children.length) clouds.remove(clouds.children[0]);
+  const dummy = new THREE.Object3D();
+  KIT.clouds.forEach((proto, pi) => {
+    const n = 8;
+    const mats = [];
+    for (let i = 0; i < n; i++) {
+      dummy.position.set((Math.random() - 0.5) * 2800, 280 + Math.random() * 90, (Math.random() - 0.5) * 2800);
+      dummy.rotation.set(0, i * 0.7 + pi, 0);
+      dummy.scale.setScalar(420 + (i % 5) * 90);
+      dummy.updateMatrix();
+      mats.push(dummy.matrix.clone());
+    }
+    instanceKit(clouds, proto, mats);
+  });
+  clouds.traverse((o) => { if (o.userData) o.userData.skipDrape = true; });
+}
 let chassis = null;
 if (!kinematic && physWorld) {
   chassis = new CANNON.Body({
@@ -734,6 +900,14 @@ if (!kinematic && physWorld) {
 
 const drive = { speed: 0, steer: 0, heading: 0, x: 0, y: 1, z: 0, roll: 0, pitch: 0, vx: 0, vz: 0 };
 window.__WD_DRIVE = drive;
+window.__WD_KIT = () => ({
+  ready: KIT.ready,
+  buildings: { res: KIT.buildings.res.length, com: KIT.buildings.com.length, ind: KIT.buildings.ind.length },
+  cars: KIT.cars.length,
+  trees: KIT.trees.length,
+  signs: KIT.signs.length,
+  clouds: KIT.clouds.length
+});
 let shotCam = null;
 const camRig = {
   pos: new THREE.Vector3(0, 8, 12),
@@ -1414,35 +1588,26 @@ function injectStreamChunk(msg) {
   const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, park: mats.park, water: mats.water, rail: mats.rail, groove: mats.groove };
   for (const part of msg.parts || []) {
     if (!part.pos || !part.pos.length) continue;
+    const kind = String(part.kind);
+    if (kind.indexOf('bc') === 0 || kind === 'road' || kind === 'pave' || kind === 'mark') continue;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(part.pos, 3));
     geo.setIndex(new THREE.BufferAttribute(part.idx, 1));
     geo.computeVertexNormals();
-    let mat = matMap[part.kind] || mats.road;
-    if (String(part.kind).indexOf('bc') === 0) mat = getBuildingMat(parseInt(part.kind.slice(2), 10) || 0xcbb79a);
+    const mat = matMap[kind] || mats.road;
     const mesh = new THREE.Mesh(geo, mat);
-    const isBld = String(part.kind).indexOf('bc') === 0;
-    mesh.castShadow = isBld;
-    mesh.receiveShadow = isBld;
-    mesh.renderOrder = isBld ? 0 : (part.kind === 'rail' ? 4 : (part.kind === 'mark' ? 3 : 2));
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.renderOrder = kind === 'rail' ? 4 : (kind === 'groove' ? 3 : 2);
     group.add(mesh);
+  }
+  if (msg.data) {
+    meshBuildings(group, msg.data.b || []);
+    meshRoads(group, msg.data.r || []);
+    scatterDecor(group, msg.data);
   }
   meshTrafficLights(group, (msg.data && msg.data.t) || []);
-  if (msg.trees && msg.trees.length) {
-    const n = Math.min(40, msg.trees.length / 2);
-    const mesh = new THREE.InstancedMesh(TREE_G, mats.treeLeaf, n);
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < n; i++) {
-      dummy.position.set(msg.trees[i * 2], 0, msg.trees[i * 2 + 1]);
-      dummy.rotation.y = i * 0.7;
-      dummy.scale.setScalar(0.85 + (i % 5) * 0.08);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-    }
-    mesh.castShadow = true;
-    group.add(mesh);
-  }
-  if (msg.lamps && msg.lamps.length) {
+  if (msg.lamps && msg.lamps.length && !(msg.data && msg.data.r)) {
     const n = Math.min(24, msg.lamps.length / 2);
     const mesh = new THREE.InstancedMesh(LAMP_G, mats.lamp, n);
     const dummy = new THREE.Object3D();
@@ -1560,6 +1725,8 @@ async function startStreamMode() {
   ui.hud.hidden = true;
   $('load-title').textContent = 'Open Drive';
   $('load-sub').textContent = 'Streaming Ottakring · 3×3 pre-load';
+  setLoad(8, 'Loading Kenney / Quaternius kits…');
+  await loadKit();
   setLoad(10, 'Preparing stream worker…');
   clearWorldMeshes();
   chunkIndex.clear();
@@ -1684,6 +1851,8 @@ async function generateWorld() {
   abortGen = new AbortController();
   const signal = abortGen.signal;
   genTimer = setTimeout(() => { ui.warn.hidden = false; ui.cancel.hidden = false; }, 180000);
+  setLoad(6, 'Loading Kenney / Quaternius kits…');
+  await loadKit();
   setLoad(8, 'Contacting OpenStreetMap…');
   let compact = null;
   try {
@@ -2036,7 +2205,7 @@ function buildingGeom(row) {
   }
 }
 
-function meshBuildings(group, rows) {
+function meshBuildingsExtrude(group, rows) {
   const bins = new Map();
   for (const row of rows) {
     const g = buildingGeom(row);
@@ -2054,6 +2223,76 @@ function meshBuildings(group, rows) {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
+}
+
+function buildingKind(row) {
+  const col = row[1] | 0;
+  const h = row[0];
+  if (col === 0x5a5d62 || h > 28) return 'ind';
+  if (h < 8 && KIT.buildings.res.length) return 'res';
+  return 'com';
+}
+
+function footprintInfo(row) {
+  let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9, sx = 0, sz = 0, n = 0;
+  for (let i = 3; i < row.length; i += 2) {
+    const x = row[i], z = row[i + 1];
+    if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+    minx = Math.min(minx, x); maxx = Math.max(maxx, x);
+    minz = Math.min(minz, z); maxz = Math.max(maxz, z);
+    sx += x; sz += z; n++;
+  }
+  if (!n) return null;
+  return {
+    cx: sx / n, cz: sz / n,
+    w: Math.max(3.5, maxx - minx),
+    d: Math.max(3.5, maxz - minz),
+    h: Math.max(4, row[0] || 10)
+  };
+}
+
+function meshBuildings(group, rows) {
+  const hasKit = KIT.ready && (KIT.buildings.com.length || KIT.buildings.res.length);
+  if (!hasKit) {
+    meshBuildingsExtrude(group, rows);
+    return;
+  }
+  const dummy = new THREE.Object3D();
+  const buckets = new Map();
+  for (const row of rows) {
+    const info = footprintInfo(row);
+    if (!info) continue;
+    const kind = buildingKind(row);
+    const list = (KIT.buildings[kind] && KIT.buildings[kind].length) ? KIT.buildings[kind] : (KIT.buildings.com.length ? KIT.buildings.com : KIT.buildings.res);
+    if (!list.length) continue;
+    const proto = list[Math.abs((info.cx * 13 | 0) + (info.cz * 7 | 0)) % list.length];
+    const sx0 = Math.max(0.4, proto.size.x), sz0 = Math.max(0.4, proto.size.z), sy0 = Math.max(0.4, proto.size.y);
+    const module = 12;
+    let nx = Math.max(1, Math.min(4, Math.round(info.w / module)));
+    let nz = Math.max(1, Math.min(4, Math.round(info.d / module)));
+    while (nx * nz > 8) { if (nx >= nz) nx--; else nz--; }
+    const cellW = info.w / nx, cellD = info.d / nz;
+    const scx = Math.max(0.8, Math.min(10, cellW / sx0));
+    const scz = Math.max(0.8, Math.min(10, cellD / sz0));
+    const scy = Math.max(1.2, Math.min(12, info.h / sy0));
+    const yaw = info.w >= info.d ? 0 : Math.PI / 2;
+    if (!buckets.has(proto)) buckets.set(proto, []);
+    const arr = buckets.get(proto);
+    for (let ix = 0; ix < nx; ix++) {
+      for (let iz = 0; iz < nz; iz++) {
+        dummy.position.set(info.cx - info.w / 2 + (ix + 0.5) * cellW, 0, info.cz - info.d / 2 + (iz + 0.5) * cellD);
+        dummy.rotation.set(0, yaw, 0);
+        dummy.scale.set(yaw ? scz : scx, scy, yaw ? scx : scz);
+        dummy.updateMatrix();
+        arr.push(dummy.matrix.clone());
+      }
+    }
+  }
+  if (!buckets.size) {
+    meshBuildingsExtrude(group, rows);
+    return;
+  }
+  for (const [proto, matrices] of buckets) instanceKit(group, proto, matrices);
 }
 
 function ribbon(pts, width, y) {
@@ -2126,7 +2365,16 @@ function meshRoads(group, rows) {
   };
   add(paveG, mats.pave, 1);
   add(markG, mats.mark, 3);
-  add(roadG, mats.road, 2);
+  if (roadG.length) {
+    const m = mergeGeometries(roadG, false);
+    roadG.forEach((g) => g.dispose());
+    if (m) {
+      const mesh = new THREE.Mesh(m, mats.road);
+      mesh.renderOrder = 2;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+  }
 }
 
 function offsetPts(pts, off) {
@@ -2218,6 +2466,18 @@ function meshTrafficLights(group, rows) {
     a.position.set(0, 4.35, 1.40);
     gn.position.set(0, 4.08, 1.40);
     g.add(pole, arm, box, r, a, gn);
+    if (KIT.signs.length && KIT.signs[0].meshes.length) {
+      const sg = new THREE.Group();
+      for (const src of KIT.signs[0].meshes) {
+        const m = new THREE.Mesh(src.geometry, src.material);
+        m.castShadow = true;
+        sg.add(m);
+      }
+      const ss = 1.15 / Math.max(0.4, KIT.signs[0].size.y || 1);
+      sg.scale.setScalar(ss);
+      sg.position.set(1.35, 0, 0.2);
+      g.add(sg);
+    }
     g.position.set(x, groundY(x, z), z);
     g.userData.sig = { r, a, g: gn, phase: Math.abs((x * 12.9898 + z * 78.233) % 8) };
     group.add(g);
@@ -2338,18 +2598,34 @@ function scatterDecor(group, data) {
   }
   if (treePos.length) {
     const maxT = settings.graphics === 'High' ? 80 : settings.graphics === 'Low' ? 28 : 50;
-    const mesh = new THREE.InstancedMesh(TREE_G, mats.treeLeaf, Math.min(maxT, treePos.length / 3));
     const dummy = new THREE.Object3D();
-    let n = 0;
-    for (let i = 0; i < treePos.length && n < mesh.count; i += 3) {
-      dummy.position.set(treePos[i], 0, treePos[i + 2]);
-      dummy.rotation.y = n * 0.7;
-      dummy.scale.setScalar(0.85 + (n % 5) * 0.08);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(n++, dummy.matrix);
+    if (KIT.trees.length) {
+      const buckets = KIT.trees.map(() => []);
+      let n = 0;
+      for (let i = 0; i < treePos.length && n < maxT; i += 3, n++) {
+        dummy.position.set(treePos[i], 0, treePos[i + 2]);
+        dummy.rotation.y = n * 0.7;
+        const h = 6.5 + (n % 5) * 1.1;
+        const proto = KIT.trees[n % KIT.trees.length];
+        const sy = h / Math.max(0.01, proto.size.y);
+        dummy.scale.setScalar(Math.max(0.08, Math.min(500, sy)));
+        dummy.updateMatrix();
+        buckets[n % KIT.trees.length].push(dummy.matrix.clone());
+      }
+      KIT.trees.forEach((proto, i) => instanceKit(group, proto, buckets[i]));
+    } else {
+      const mesh = new THREE.InstancedMesh(TREE_G, mats.treeLeaf, Math.min(maxT, treePos.length / 3));
+      let n = 0;
+      for (let i = 0; i < treePos.length && n < mesh.count; i += 3) {
+        dummy.position.set(treePos[i], 0, treePos[i + 2]);
+        dummy.rotation.y = n * 0.7;
+        dummy.scale.setScalar(0.85 + (n % 5) * 0.08);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(n++, dummy.matrix);
+      }
+      mesh.castShadow = true;
+      group.add(mesh);
     }
-    mesh.castShadow = true;
-    group.add(mesh);
   }
   if (lampPos.length) {
     const maxL = 40;
@@ -2770,6 +3046,25 @@ const TRAFFIC_N = { Off: 0, Low: 8, Medium: 18, High: 34 };
 const aiGeo = new THREE.BoxGeometry(1.6, 0.7, 3.8);
 const aiMats = [0x2c5aa0, 0xcfcfcf, 0x2a2a2a, 0xd9a441, 0x3d7a46].map((c) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.3, roughness: 0.5 }));
 
+function kitCarMesh(i) {
+  const proto = KIT.cars[i % KIT.cars.length];
+  if (!proto || !proto.meshes.length) {
+    const mesh = new THREE.Mesh(aiGeo, aiMats[i % aiMats.length]);
+    mesh.castShadow = true;
+    return { mesh, kit: false };
+  }
+  const g = new THREE.Group();
+  const sc = 4.05 / Math.max(proto.size.z, proto.size.x, 0.5);
+  for (const src of proto.meshes) {
+    const m = new THREE.Mesh(src.geometry, src.material);
+    m.castShadow = true;
+    g.add(m);
+  }
+  g.scale.setScalar(sc);
+  g.rotation.y = Math.PI;
+  return { mesh: g, kit: true };
+}
+
 function spawnTraffic() {
   for (const t of traffic) scene.remove(t.mesh);
   traffic.length = 0;
@@ -2779,10 +3074,9 @@ function spawnTraffic() {
   if (!pool.length) return;
   for (let i = 0; i < n; i++) {
     const row = pool[i % pool.length];
-    const mesh = new THREE.Mesh(aiGeo, aiMats[i % aiMats.length]);
-    mesh.castShadow = true;
-    scene.add(mesh);
-    traffic.push({ mesh, row, t: Math.random() * 0.8, dir: 1, speed: 9 + (i % 5), x: 0, z: 0, heading: 0, wait: 0 });
+    const made = kitCarMesh(i);
+    scene.add(made.mesh);
+    traffic.push({ mesh: made.mesh, kit: made.kit, row, t: Math.random() * 0.8, dir: 1, speed: 9 + (i % 5), x: 0, z: 0, heading: 0, wait: 0 });
   }
 }
 
@@ -2820,7 +3114,7 @@ function updateTraffic(dt) {
       }
       acc += segs[i];
     }
-    ai.mesh.position.set(ai.x, groundY(ai.x, ai.z) + 0.7, ai.z);
+    ai.mesh.position.set(ai.x, groundY(ai.x, ai.z) + (ai.kit ? 0 : 0.7), ai.z);
     ai.mesh.rotation.y = -ai.heading;
   }
 }

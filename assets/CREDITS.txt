@@ -1,0 +1,20 @@
+World Drive kit assets (all CC0 / public domain)
+
+Kenney.nl (Kenney Vervacke) — https://kenney.nl
+  City Kit Commercial, Suburban, Industrial — buildings
+  Car Kit — hatchback, sedan, taxi
+  City Kit Roads — highway sign, square traffic light
+  License: CC0 1.0
+
+Quaternius — https://quaternius.com
+  Ultimate Nature Pack — BirchTree_1, CommonTree_3, PineTree_1
+  Cloud (also listed on Poly Pizza) — Cloud_1, Cloud_2
+  License: CC0 1.0
+  https://poly.pizza/m/F6DzCxDz6I
+
+ambientCG (Lennart Demes) — https://ambientcg.com
+  Asphalt026C (Color + Roughness, 512)
+  Concrete031 (Color, 512)
+  License: CC0 1.0
+
+OpenStreetMap contributors — street layout, not the 3D kits.
