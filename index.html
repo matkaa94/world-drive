@@ -582,6 +582,9 @@ const satChunkBusy = new Set();
 const satStats = { t0: 0, firstMs: 0, ok: 0, fail: 0, lastMs: 0 };
 let osmExtra = null;
 let gpsRestrictions = [];
+const mlyBusy = new Set();
+const mlyTex = new Map();
+const mlyStats = { chunks: 0, images: 0, walls: 0, ground: 0, skip: 0 };
 const terrainRoot = new THREE.Group();
 terrainRoot.name = 'terrain';
 scene.add(terrainRoot);
@@ -1966,6 +1969,7 @@ function injectStreamChunk(msg) {
     meshRoads(group, (msg.data.r || []).filter(isDriveRow));
     meshOsmExtras(group, msg.data);
     scatterDecor(group, msg.data);
+    requestMapillaryChunk(msg.key, group, msg.data);
   }
   meshTrafficLights(group, (msg.data && msg.data.t) || []);
   if (msg.lamps && msg.lamps.length && !(msg.data && msg.data.r)) {
@@ -2663,6 +2667,7 @@ function ensureChunk(key) {
       meshTrafficLights(group, data.t || []);
       meshTram(group, data.tr || []);
       scatterDecor(group, data);
+      requestMapillaryChunk(key, group, data);
     }
   } catch (err) {
     console.warn('chunk', key, err);
@@ -2915,6 +2920,241 @@ async function sampleAerialColour(x, z) {
     aerialColourCache.set(key, null);
     return null;
   }
+}
+
+const MLY_VERT = `
+uniform mat4 uProjector;
+varying vec4 vMly;
+varying vec3 vN;
+void main(){
+  vN = normalize(mat3(modelMatrix) * normal);
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vMly = uProjector * w;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const MLY_FRAG = `
+uniform sampler2D uMap;
+uniform vec3 uFallback;
+uniform vec3 uSun;
+uniform float uDiscard;
+varying vec4 vMly;
+varying vec3 vN;
+void main(){
+  vec2 uv = vMly.xy / max(vMly.w, 1e-4) * 0.5 + 0.5;
+  float vis = step(0.2, vMly.w) * step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+  vis *= smoothstep(0.0, 0.04, uv.x) * smoothstep(0.0, 0.04, uv.y) * smoothstep(1.0, 0.96, uv.x) * smoothstep(1.0, 0.96, uv.y);
+  if (uDiscard > 0.5 && vis < 0.08) discard;
+  vec3 albedo = mix(uFallback, texture2D(uMap, uv).rgb, vis);
+  float ndl = 0.4 + 0.6 * max(0.0, dot(normalize(vN), normalize(uSun)));
+  gl_FragColor = vec4(albedo * ndl, 1.0);
+}`;
+
+function mlyHeadingRad(deg) {
+  return (Number(deg) || 0) * Math.PI / 180;
+}
+
+function mlyProjector(x, y, z, heading, fov) {
+  const cam = new THREE.PerspectiveCamera(fov || 80, 4 / 3, 0.4, 70);
+  cam.position.set(x, y, z);
+  cam.up.set(0, 1, 0);
+  cam.lookAt(x + Math.sin(heading), y, z - Math.cos(heading));
+  cam.updateMatrixWorld(true);
+  const m = new THREE.Matrix4();
+  m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  return m;
+}
+
+function mlyMaterial(tex, projector, fallback, discardMiss) {
+  const sunDir = new THREE.Vector3(0.4, 1, 0.25);
+  if (sun && sun.userData && sun.userData.dir) sunDir.copy(sun.userData.dir);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: tex },
+      uProjector: { value: projector },
+      uFallback: { value: new THREE.Color(fallback || 0x6a645c) },
+      uSun: { value: sunDir },
+      uDiscard: { value: discardMiss ? 1 : 0 }
+    },
+    vertexShader: MLY_VERT,
+    fragmentShader: MLY_FRAG,
+    side: THREE.DoubleSide
+  });
+  return mat;
+}
+
+function parseMapillaryPayload(j) {
+  const out = [];
+  for (const el of (j && j.data) || []) {
+    if (!el || el.is_pano) continue;
+    const g = el.computed_geometry || {};
+    const c = g.coordinates || (g.geometry && g.geometry.coordinates);
+    if (!c || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) continue;
+    const w = latLonToWorld(c[1], c[0]);
+    out.push({
+      id: String(el.id),
+      x: w.x,
+      z: w.z,
+      heading: mlyHeadingRad(el.computed_compass_angle),
+      y: groundY(w.x, w.z) + 2.0
+    });
+  }
+  return out;
+}
+
+function loadMlyTexture(id) {
+  if (mlyTex.has(id)) return mlyTex.get(id);
+  const p = new Promise((resolve) => {
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin('anonymous');
+    loader.load('/api/mapillary?id=' + encodeURIComponent(id), (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      resolve(tex);
+    }, undefined, () => resolve(null));
+  });
+  mlyTex.set(id, p);
+  return p;
+}
+
+function scoreMly(img, px, pz, nx, nz) {
+  const dx = px - img.x, dz = pz - img.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist < 2.5 || dist > 38) return -1;
+  const fx = Math.sin(img.heading), fz = -Math.cos(img.heading);
+  const toX = dx / dist, toZ = dz / dist;
+  const look = fx * toX + fz * toZ;
+  if (look < 0.28) return -1;
+  if (nx != null) {
+    const into = -(nx * fx + nz * fz);
+    if (into < 0.12) return -1;
+  }
+  return look * (1 - dist / 40);
+}
+
+function pickMly(images, px, pz, nx, nz) {
+  let best = null, bestS = 0;
+  for (const img of images) {
+    const s = scoreMly(img, px, pz, nx, nz);
+    if (s > bestS) { bestS = s; best = img; }
+  }
+  return best;
+}
+
+function wallQuadGeom(x0, z0, x1, z1, h, nx, nz, inset) {
+  const ox = nx * inset, oz = nz * inset;
+  const y0 = groundY(x0, z0), y1 = groundY(x1, z1);
+  const pos = [
+    x0 + ox, y0, z0 + oz, x1 + ox, y1, z1 + oz, x1 + ox, y1 + h, z1 + oz, x0 + ox, y0 + h, z0 + oz
+  ];
+  const nrm = [];
+  for (let i = 0; i < 4; i++) nrm.push(nx, 0, nz);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  return g;
+}
+
+async function applyMapillaryOverlays(group, data, images) {
+  if (!images.length) { mlyStats.skip++; return; }
+  mlyStats.chunks++;
+  mlyStats.images += images.length;
+  const byId = new Map();
+  const addWall = (img, geom) => {
+    if (!byId.has(img.id)) byId.set(img.id, { img, walls: [], ground: [] });
+    byId.get(img.id).walls.push(geom);
+  };
+  const addGround = (img, geom) => {
+    if (!byId.has(img.id)) byId.set(img.id, { img, walls: [], ground: [] });
+    byId.get(img.id).ground.push(geom);
+  };
+  for (const row of data.b || []) {
+    const b = footprintBounds(row);
+    if (!b || b.n < 3) continue;
+    const h = row[0];
+    const n = (row.length - 3) >> 1;
+    for (let i = 0; i < n; i++) {
+      const x0 = row[3 + i * 2], z0 = row[4 + i * 2];
+      const j = (i + 1) % n;
+      const x1 = row[3 + j * 2], z1 = row[4 + j * 2];
+      const edge = Math.hypot(x1 - x0, z1 - z0);
+      if (edge < 2.2) continue;
+      const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+      let nx = -(z1 - z0) / edge, nz = (x1 - x0) / edge;
+      if ((mx - b.cx) * nx + (mz - b.cz) * nz < 0) { nx = -nx; nz = -nz; }
+      const img = pickMly(images, mx + nx * 0.5, mz + nz * 0.5, nx, nz);
+      if (!img) continue;
+      addWall(img, wallQuadGeom(x0, z0, x1, z1, h, nx, nz, 0.09));
+    }
+  }
+  const groundRows = [];
+  for (const row of data.pk || []) {
+    if (typeof row[0] === 'string') continue;
+    let sx = 0, sz = 0, n = 0;
+    for (let i = 0; i < row.length; i += 2) { sx += row[i]; sz += row[i + 1]; n++; }
+    const img = n ? pickMly(images, sx / n, sz / n, null, null) : null;
+    if (!img || row.length < 6) continue;
+    try {
+      const shape = new THREE.Shape();
+      shape.moveTo(row[0], -row[1]);
+      for (let i = 2; i < row.length; i += 2) shape.lineTo(row[i], -row[i + 1]);
+      const g = new THREE.ShapeGeometry(shape);
+      g.rotateX(-Math.PI / 2);
+      g.translate(0, 0.09, 0);
+      addGround(img, g);
+    } catch { /* skip */ }
+  }
+  for (const row of data.sw || []) groundRows.push({ pts: row.slice(2), y: 0.125, fallback: 0xb9b6ae });
+  for (const row of data.fw || []) groundRows.push({ pts: row.slice(1), y: 0.135, fallback: 0xa8a49a });
+  for (const row of data.plat || []) groundRows.push({ pts: row, y: 0.16, fallback: 0x9b9890 });
+  for (const gr of groundRows) {
+    const pts = gr.pts;
+    if (!pts || pts.length < 4) continue;
+    let sx = 0, sz = 0, n = 0;
+    for (let i = 0; i < pts.length; i += 2) { sx += pts[i]; sz += pts[i + 1]; n++; }
+    const img = pickMly(images, sx / n, sz / n, null, null);
+    if (!img) continue;
+    const g = ribbon(pts, 2.2, gr.y);
+    if (g) { g.userData.fallback = gr.fallback; addGround(img, g); }
+  }
+  let walls = 0, ground = 0;
+  const jobs = [];
+  for (const { img, walls: wlist, ground: glist } of byId.values()) {
+    jobs.push(loadMlyTexture(img.id).then((tex) => {
+      if (!tex) return;
+      const proj = mlyProjector(img.x, img.y, img.z, img.heading, 80);
+      if (wlist.length) {
+        addMerged(group, wlist, mlyMaterial(tex, proj, 0x6a645c, true), true, false, 5);
+        walls += wlist.length;
+      }
+      if (glist.length) {
+        addMerged(group, glist, mlyMaterial(tex, proj, 0x4a4c50, false), false, true, 4);
+        ground += glist.length;
+      }
+    }));
+  }
+  await Promise.all(jobs);
+  mlyStats.walls += walls;
+  mlyStats.ground += ground;
+}
+
+function requestMapillaryChunk(key, group, data) {
+  if (!key || !group || !data || mlyBusy.has(key) || group.userData.mly) return;
+  mlyBusy.add(key);
+  const bb = chunkBBox(key);
+  const pad = 0.0004;
+  const bbox = [bb.w - pad, bb.s - pad, bb.e + pad, bb.n + pad].join(',');
+  fetch('/api/mapillary?bbox=' + encodeURIComponent(bbox))
+    .then((r) => r.json())
+    .then((j) => {
+      const imgs = parseMapillaryPayload(j);
+      group.userData.mly = true;
+      group.userData.mlyN = imgs.length;
+      if (imgs.length) return applyMapillaryOverlays(group, data, imgs);
+      mlyStats.skip++;
+    })
+    .catch(() => { mlyStats.skip++; })
+    .finally(() => mlyBusy.delete(key));
 }
 
 function meshBuildings(group, rows) {
@@ -5187,6 +5427,9 @@ window.__WD_SAT = function () {
     if (m.userData && m.userData.sat) draped++;
   }
   return { z: SAT_Z, firstMs: +satStats.firstMs.toFixed(0), lastTileMs: +satStats.lastMs.toFixed(0), ok: satStats.ok, fail: satStats.fail, cache: satTileCache.size, draped, total };
+};
+window.__WD_MLY = function () {
+  return { ...mlyStats, tex: mlyTex.size, busy: mlyBusy.size };
 };
 window.__WD_OSM_EXTRA = function () {
   const c = { fw: 0, sw: 0, pk: 0, lp: 0, zb: 0, sg: 0, drv: 0, plat: 0, rs: gpsRestrictions.length };
