@@ -51,14 +51,30 @@ export async function GET(request) {
   }
   const bbox = parseBbox(url.searchParams.get('bbox'));
   if (!bbox) return json({ error: 'bad_bbox', data: [] }, 400);
-  const q = `/images?fields=${FIELDS}&bbox=${bbox}&is_pano=false&limit=30`;
-  const meta = await graph(q);
-  const data = (meta.body && meta.body.data) || [];
+  const closeRaw = String(url.searchParams.get('closeto') || '').split(',').map(Number);
+  const closeOk = closeRaw.length === 2 && closeRaw.every(Number.isFinite)
+    && closeRaw[1] >= -90 && closeRaw[1] <= 90 && closeRaw[0] >= -180 && closeRaw[0] <= 180;
+  const radius = Math.min(50, Math.max(10, Number(url.searchParams.get('radius')) || 50));
+  const bboxQ = `/images?fields=${FIELDS}&bbox=${bbox}&is_pano=false&limit=200`;
+  const nearQ = closeOk
+    ? `/images?fields=${FIELDS}&lng=${closeRaw[0]}&lat=${closeRaw[1]}&radius=${radius}&is_pano=false&limit=200`
+    : null;
+  const [bboxMeta, nearMeta] = await Promise.all([
+    graph(bboxQ),
+    nearQ ? graph(nearQ) : Promise.resolve({ ok: true, body: { data: [] } })
+  ]);
+  const byId = new Map();
+  for (const el of [...((bboxMeta.body && bboxMeta.body.data) || []), ...((nearMeta.body && nearMeta.body.data) || [])]) {
+    if (el && el.id && !el.is_pano) byId.set(String(el.id), el);
+  }
+  const ok = !!(bboxMeta.ok || nearMeta.ok);
+  const err = (!bboxMeta.ok && bboxMeta.body && bboxMeta.body.error && bboxMeta.body.error.message)
+    || (!nearMeta.ok && nearMeta.body && nearMeta.body.error && nearMeta.body.error.message);
   return json({
-    ok: !!meta.ok,
-    reason: meta.ok ? undefined : ((meta.body && meta.body.error && meta.body.error.message) || 'mapillary'),
-    data: data.filter((el) => el && el.id && !el.is_pano)
-  }, meta.ok ? 200 : 200);
+    ok,
+    reason: ok ? undefined : (err || 'mapillary'),
+    data: [...byId.values()]
+  }, 200);
 }
 
 export default GET;

@@ -584,7 +584,7 @@ let osmExtra = null;
 let gpsRestrictions = [];
 const mlyBusy = new Set();
 const mlyTex = new Map();
-const mlyStats = { chunks: 0, images: 0, walls: 0, ground: 0, skip: 0 };
+const mlyStats = { chunks: 0, images: 0, walls: 0, ground: 0, skip: 0, uvHit: 0, uvN: 0 };
 const terrainRoot = new THREE.Group();
 terrainRoot.name = 'terrain';
 scene.add(terrainRoot);
@@ -2744,6 +2744,7 @@ function prepGeom(g) {
 
 function addMerged(group, list, mat, cast, receive, order) {
   const bins = new Map();
+  const meshes = [];
   for (const g of list) {
     const g2 = prepGeom(g);
     if (!g2 || !g2.getAttribute('position')) continue;
@@ -2759,6 +2760,7 @@ function addMerged(group, list, mat, cast, receive, order) {
       mesh.receiveShadow = !!receive;
       if (order != null) mesh.renderOrder = order;
       group.add(mesh);
+      meshes.push(mesh);
     };
     if (merged) {
       if (sub.length > 1) sub.forEach((g) => g.dispose());
@@ -2767,6 +2769,7 @@ function addMerged(group, list, mat, cast, receive, order) {
       sub.forEach(apply);
     }
   }
+  return meshes;
 }
 
 function roofGeom(row) {
@@ -2922,39 +2925,12 @@ async function sampleAerialColour(x, z) {
   }
 }
 
-const MLY_VERT = `
-uniform mat4 uProjector;
-varying vec4 vMly;
-varying vec3 vN;
-void main(){
-  vN = normalize(mat3(modelMatrix) * normal);
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vMly = uProjector * w;
-  gl_Position = projectionMatrix * viewMatrix * w;
-}`;
-const MLY_FRAG = `
-uniform sampler2D uMap;
-uniform vec3 uFallback;
-uniform vec3 uSun;
-uniform float uDiscard;
-varying vec4 vMly;
-varying vec3 vN;
-void main(){
-  vec2 uv = vMly.xy / max(vMly.w, 1e-4) * 0.5 + 0.5;
-  float vis = step(0.2, vMly.w) * step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
-  vis *= smoothstep(0.0, 0.04, uv.x) * smoothstep(0.0, 0.04, uv.y) * smoothstep(1.0, 0.96, uv.x) * smoothstep(1.0, 0.96, uv.y);
-  if (uDiscard > 0.5 && vis < 0.08) discard;
-  vec3 albedo = mix(uFallback, texture2D(uMap, uv).rgb, vis);
-  float ndl = 0.4 + 0.6 * max(0.0, dot(normalize(vN), normalize(uSun)));
-  gl_FragColor = vec4(albedo * ndl, 1.0);
-}`;
-
 function mlyHeadingRad(deg) {
   return (Number(deg) || 0) * Math.PI / 180;
 }
 
 function mlyProjector(x, y, z, heading, fov) {
-  const cam = new THREE.PerspectiveCamera(fov || 80, 4 / 3, 0.4, 70);
+  const cam = new THREE.PerspectiveCamera(fov || 80, 4 / 3, 0.4, 80);
   cam.position.set(x, y, z);
   cam.up.set(0, 1, 0);
   cam.lookAt(x + Math.sin(heading), y, z - Math.cos(heading));
@@ -2964,22 +2940,62 @@ function mlyProjector(x, y, z, heading, fov) {
   return m;
 }
 
-function mlyMaterial(tex, projector, fallback, discardMiss) {
-  const sunDir = new THREE.Vector3(0.4, 1, 0.25);
-  if (sun && sun.userData && sun.userData.dir) sunDir.copy(sun.userData.dir);
-  const mat = new THREE.ShaderMaterial({
-    uniforms: {
-      uMap: { value: tex },
-      uProjector: { value: projector },
-      uFallback: { value: new THREE.Color(fallback || 0x6a645c) },
-      uSun: { value: sunDir },
-      uDiscard: { value: discardMiss ? 1 : 0 }
-    },
-    vertexShader: MLY_VERT,
-    fragmentShader: MLY_FRAG,
-    side: THREE.DoubleSide
+function projectGeomUVs(geom, projector) {
+  const pos = geom.getAttribute('position');
+  if (!pos) return { hit: 0, n: 0 };
+  const uv = new Float32Array(pos.count * 2);
+  const v = new THREE.Vector4();
+  let hit = 0;
+  for (let i = 0; i < pos.count; i++) {
+    v.set(pos.getX(i), pos.getY(i), pos.getZ(i), 1);
+    v.applyMatrix4(projector);
+    const w = v.w;
+    const ux = w > 1e-4 ? v.x / w * 0.5 + 0.5 : -1;
+    const uy = w > 1e-4 ? v.y / w * 0.5 + 0.5 : -1;
+    uv[i * 2] = ux;
+    uv[i * 2 + 1] = uy;
+    if (w > 0.2 && ux >= 0 && ux <= 1 && uy >= 0 && uy <= 1) hit++;
+  }
+  geom.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return { hit, n: pos.count };
+}
+
+function mlyStdMat(tex, clipMiss) {
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: 0.82,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2
   });
+  if (clipMiss) {
+    mat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+         if (vMapUv.x < 0.0 || vMapUv.x > 1.0 || vMapUv.y < 0.0 || vMapUv.y > 1.0) discard;`
+      );
+    };
+  }
   return mat;
+}
+
+function finishMlyMeshes(meshes, projector) {
+  let uvHit = 0, uvN = 0;
+  for (const mesh of meshes) {
+    mesh.userData.mly = true;
+    drapeGeometry(mesh.geometry);
+    const uv = projectGeomUVs(mesh.geometry, projector);
+    uvHit += uv.hit;
+    uvN += uv.n;
+  }
+  mlyStats.uvHit = (mlyStats.uvHit || 0) + uvHit;
+  mlyStats.uvN = (mlyStats.uvN || 0) + uvN;
 }
 
 function parseMapillaryPayload(j) {
@@ -3042,9 +3058,8 @@ function pickMly(images, px, pz, nx, nz) {
 
 function wallQuadGeom(x0, z0, x1, z1, h, nx, nz, inset) {
   const ox = nx * inset, oz = nz * inset;
-  const y0 = groundY(x0, z0), y1 = groundY(x1, z1);
   const pos = [
-    x0 + ox, y0, z0 + oz, x1 + ox, y1, z1 + oz, x1 + ox, y1 + h, z1 + oz, x0 + ox, y0 + h, z0 + oz
+    x0 + ox, 0, z0 + oz, x1 + ox, 0, z1 + oz, x1 + ox, h, z1 + oz, x0 + ox, h, z0 + oz
   ];
   const nrm = [];
   for (let i = 0; i < 4; i++) nrm.push(nx, 0, nz);
@@ -3124,11 +3139,13 @@ async function applyMapillaryOverlays(group, data, images) {
       if (!tex) return;
       const proj = mlyProjector(img.x, img.y, img.z, img.heading, 80);
       if (wlist.length) {
-        addMerged(group, wlist, mlyMaterial(tex, proj, 0x6a645c, true), true, false, 5);
+        const meshes = addMerged(group, wlist, mlyStdMat(tex, true), true, false, 5);
+        finishMlyMeshes(meshes, proj);
         walls += wlist.length;
       }
       if (glist.length) {
-        addMerged(group, glist, mlyMaterial(tex, proj, 0x4a4c50, false), false, true, 4);
+        const meshes = addMerged(group, glist, mlyStdMat(tex, false), false, true, 4);
+        finishMlyMeshes(meshes, proj);
         ground += glist.length;
       }
     }));
@@ -3144,7 +3161,8 @@ function requestMapillaryChunk(key, group, data) {
   const bb = chunkBBox(key);
   const pad = 0.0004;
   const bbox = [bb.w - pad, bb.s - pad, bb.e + pad, bb.n + pad].join(',');
-  fetch('/api/mapillary?bbox=' + encodeURIComponent(bbox))
+  const closeto = ((bb.w + bb.e) / 2) + ',' + ((bb.s + bb.n) / 2);
+  fetch('/api/mapillary?bbox=' + encodeURIComponent(bbox) + '&closeto=' + encodeURIComponent(closeto) + '&radius=50')
     .then((r) => r.json())
     .then((j) => {
       const imgs = parseMapillaryPayload(j);
@@ -5429,7 +5447,24 @@ window.__WD_SAT = function () {
   return { z: SAT_Z, firstMs: +satStats.firstMs.toFixed(0), lastTileMs: +satStats.lastMs.toFixed(0), ok: satStats.ok, fail: satStats.fail, cache: satTileCache.size, draped, total };
 };
 window.__WD_MLY = function () {
-  return { ...mlyStats, tex: mlyTex.size, busy: mlyBusy.size };
+  let meshes = 0, imgOk = 0, vis = 0;
+  for (const g of chunks.values()) {
+    g.traverse((o) => {
+      if (!o.isMesh || !o.userData.mly) return;
+      meshes++;
+      if (o.visible) vis++;
+      const img = o.material && o.material.map && o.material.map.image;
+      if (img && (img.naturalWidth || img.width) > 8) imgOk++;
+    });
+  }
+  return { ...mlyStats, tex: mlyTex.size, busy: mlyBusy.size, meshes, imgOk, vis };
+};
+window.__WD_MLY_VISIBLE = function (on) {
+  for (const g of chunks.values()) {
+    g.traverse((o) => {
+      if (o.isMesh && o.userData.mly) o.visible = on !== false;
+    });
+  }
 };
 window.__WD_OSM_EXTRA = function () {
   const c = { fw: 0, sw: 0, pk: 0, lp: 0, zb: 0, sg: 0, drv: 0, plat: 0, rs: gpsRestrictions.length };
