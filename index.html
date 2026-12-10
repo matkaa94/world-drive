@@ -58,6 +58,9 @@
     #loc-area {
       letter-spacing: .16em; text-transform: uppercase; font-size: 11px; color: var(--muted); margin-top: 3px;
     }
+    #traffic-line {
+      letter-spacing: .08em; font-size: 11px; color: var(--muted); margin-top: 3px;
+    }
     #top-right {
       position: absolute; top: 16px; right: 18px; text-align: right; font-variant-numeric: tabular-nums;
       text-shadow: 0 2px 8px #000; font-size: 14px;
@@ -111,7 +114,7 @@
     #place-picker .card { width: min(920px, 96vw); padding: 16px 18px 14px; }
     #place-map { height: min(58vh, 520px); width: 100%; border-radius: 12px; border: 1px solid var(--line); background: #1a1e28; }
     #place-search { display: flex; gap: 8px; margin: 10px 0 8px; }
-    #place-search input { flex: 1; background: #151820; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; }
+    #place-search input { flex: 1; background: #151820; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: inherit; white-space: pre; }
     #place-results { list-style: none; max-height: 120px; overflow: auto; margin: 0 0 8px; }
     #place-results li { padding: 6px 8px; cursor: pointer; color: var(--muted); font-size: 13px; border-radius: 6px; }
     #place-results li:hover { background: rgba(231,197,106,.12); color: var(--ink); }
@@ -224,6 +227,7 @@
       <div id="loc">
         <div id="street-name">Locating street…</div>
         <div id="loc-area">Vienna – 16th District</div>
+        <div id="traffic-line">Live traffic</div>
         <div id="gps-line" hidden></div>
       </div>
       <div id="top-right"><div id="tod">14:00</div><div id="fps">0 FPS</div></div>
@@ -236,6 +240,7 @@
       <div class="stack" style="margin-top:22px">
         <button class="primary" id="btn-resume">Resume</button>
         <button id="btn-reset">Reset Vehicle</button>
+        <button id="btn-pause-traffic">Traffic: On</button>
         <button id="btn-pause-settings">Settings</button>
         <button id="btn-menu">Return to Main Menu</button>
       </div>
@@ -250,8 +255,14 @@
         <label class="setting">Shadows
           <select id="set-shadows"><option value="on" selected>On</option><option value="off">Off</option></select>
         </label>
-        <label class="setting">Traffic density
-          <select id="set-traffic"><option>Off</option><option>Low</option><option selected>Medium</option><option>High</option></select>
+        <label class="setting">Traffic
+          <select id="set-traffic">
+            <option value="Live" selected>Live</option>
+            <option value="Off">Off</option>
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
+          </select>
         </label>
         <label class="setting">Day-night speed
           <input id="set-cycle" type="range" min="0" max="8" step="0.5" value="0" />
@@ -280,8 +291,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as CANNON from 'cannon-es';
 
-// PHASE 2: Location selector – search, map preview, area draw, size limit from Phase 1 benchmark. Do not implement yet.
-// PHASE 3: Real-time traffic – see design doc
+// PHASE 2: Location selector – search, map preview (spaces allowed; Nominatim q= with %20).
+// PHASE 3: Live traffic volume from Vienna wall-clock (OSM-class heuristic; no TomTom/HERE key). Off in pause/settings, persisted.
 
 const DEFAULT_BBOX = { s: 48.195, w: 16.285, n: 48.230, e: 16.330 };
 const DEFAULT_ORIGIN = { lat: (48.195 + 48.230) / 2, lon: (16.285 + 16.330) / 2 };
@@ -376,13 +387,24 @@ if (!(() => { try { const c = document.createElement('canvas'); return !!(c.getC
   throw new Error('No WebGL');
 }
 
+const TRAFFIC_STORE = 'wd-traffic';
+const TRAFFIC_OK = { Off: 1, Live: 1, Low: 1, Medium: 1, High: 1 };
+function loadTrafficSetting() {
+  try {
+    const v = localStorage.getItem(TRAFFIC_STORE);
+    if (TRAFFIC_OK[v]) return v;
+  } catch { /* private mode */ }
+  return 'Live';
+}
+
 const settings = {
   graphics: 'Medium',
   shadows: true,
-  traffic: 'Medium',
+  traffic: loadTrafficSetting(),
   cycle: 0,
   volume: 0.35
 };
+let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 
 const keys = Object.create(null);
 let mode = 'menu';
@@ -4165,6 +4187,7 @@ function updateDayNight(dt) {
   const hh = String(Math.floor(hour) % 24).padStart(2, '0');
   const mm = String(Math.floor((hour % 1) * 60)).padStart(2, '0');
   ui.tod.textContent = hh + ':' + mm;
+  syncTrafficHud();
   updateStreetLights(dusk, night);
 }
 
@@ -4191,6 +4214,77 @@ function updateStreetLights(dusk, night) {
 }
 
 const TRAFFIC_N = { Off: 0, Low: 8, Medium: 18, High: 34 };
+const TRAFFIC_HOUR_WD = [0.08,0.06,0.05,0.05,0.06,0.14,0.40,0.84,0.98,0.76,0.56,0.54,0.56,0.58,0.62,0.74,0.94,1.00,0.86,0.60,0.40,0.26,0.16,0.10];
+const TRAFFIC_HOUR_SA = [0.10,0.08,0.06,0.05,0.05,0.08,0.18,0.28,0.42,0.54,0.60,0.64,0.66,0.62,0.56,0.52,0.50,0.48,0.42,0.32,0.24,0.18,0.14,0.12];
+const TRAFFIC_HOUR_SU = [0.08,0.06,0.05,0.05,0.05,0.06,0.10,0.16,0.22,0.30,0.38,0.42,0.44,0.42,0.38,0.34,0.30,0.26,0.22,0.18,0.14,0.12,0.10,0.08];
+
+function viennaClock() {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Vienna', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).formatToParts(new Date());
+  const get = (type) => {
+    const p = parts.find((x) => x.type === type);
+    return p ? p.value : '';
+  };
+  const hour = Number(get('hour')) || 0;
+  const minute = Number(get('minute')) || 0;
+  const weekday = get('weekday');
+  return { hour, minute, t: hour + minute / 60, weekday, weekend: weekday === 'Sat' || weekday === 'Sun' };
+}
+
+function liveTrafficVolume() {
+  const { t, weekday } = viennaClock();
+  const table = weekday === 'Sat' ? TRAFFIC_HOUR_SA : weekday === 'Sun' ? TRAFFIC_HOUR_SU : TRAFFIC_HOUR_WD;
+  const i0 = ((Math.floor(t) % 24) + 24) % 24;
+  const i1 = (i0 + 1) % 24;
+  const f = t - Math.floor(t);
+  return table[i0] * (1 - f) + table[i1] * f;
+}
+
+function trafficCount() {
+  if (settings.traffic === 'Off') return 0;
+  if (settings.traffic === 'Live') return Math.max(4, Math.round(6 + liveTrafficVolume() * 34));
+  return TRAFFIC_N[settings.traffic] || 0;
+}
+
+function trafficPace() {
+  const v = settings.traffic === 'Live' ? liveTrafficVolume()
+    : settings.traffic === 'High' ? 0.9
+    : settings.traffic === 'Low' ? 0.28
+    : settings.traffic === 'Off' ? 0
+    : 0.55;
+  return 1.14 - 0.68 * v;
+}
+
+function syncTrafficHud() {
+  const el = $('traffic-line');
+  if (!el) return;
+  if (settings.traffic === 'Off') {
+    el.textContent = 'Traffic off';
+    return;
+  }
+  if (settings.traffic === 'Live') {
+    const v = liveTrafficVolume();
+    const { hour, minute } = viennaClock();
+    el.textContent = 'Live traffic ' + Math.round(v * 100) + '% · ' + String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0') + ' Vienna';
+    return;
+  }
+  el.textContent = 'Traffic ' + settings.traffic;
+}
+
+function setTrafficMode(v) {
+  if (!TRAFFIC_OK[v]) v = 'Live';
+  settings.traffic = v;
+  if (v !== 'Off') trafficOnMode = v;
+  const sel = $('set-traffic');
+  if (sel && sel.value !== v) sel.value = v;
+  const btn = $('btn-pause-traffic');
+  if (btn) btn.textContent = v === 'Off' ? 'Traffic: Off' : 'Traffic: On';
+  try { localStorage.setItem(TRAFFIC_STORE, v); } catch { /* private mode */ }
+  syncTrafficHud();
+  if (mode === 'play') spawnTraffic();
+}
+
 const aiGeo = new THREE.BoxGeometry(1.6, 0.7, 3.8);
 const aiMats = [0x2c5aa0, 0xcfcfcf, 0x2a2a2a, 0xd9a441, 0x3d7a46].map((c) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.3, roughness: 0.5 }));
 
@@ -4216,7 +4310,8 @@ function kitCarMesh(i) {
 function spawnTraffic() {
   for (const t of traffic) scene.remove(t.mesh);
   traffic.length = 0;
-  const n = TRAFFIC_N[settings.traffic] || 0;
+  const n = trafficCount();
+  syncTrafficHud();
   const majors = roadIndex.filter((r) => r[0] >= 6 && r.length >= 11);
   const pool = majors.length ? majors : roadIndex;
   if (!pool.length) return;
@@ -4241,7 +4336,7 @@ function updateTraffic(dt) {
     if (total < 4) continue;
     if (ai.wait > 0) { ai.wait -= dt; continue; }
     const dAhead = Math.hypot(ai.x - drive.x, ai.z - drive.z);
-    let spd = ai.speed;
+    let spd = ai.speed * trafficPace();
     if (dAhead < 14) spd *= 0.2;
     if (lightsRed && Math.floor(ai.x / 80) === Math.floor(ai.z / 80) && dAhead > 8) { /* stop at crude "intersection" cells */ }
     ai.t += (spd * dt * ai.dir) / total;
@@ -4995,7 +5090,16 @@ window.addEventListener('resize', () => {
   ssaoPass.setSize(innerWidth, innerHeight);
 });
 
+function typingInField(e) {
+  const t = e.target;
+  if (!t) return false;
+  const tag = (t.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
+  return !!t.isContentEditable;
+}
+
 window.addEventListener('keydown', (e) => {
+  if (typingInField(e)) return;
   keys[e.code] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.code === 'KeyM' && mode === 'play') {
@@ -5018,7 +5122,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyL') { headlights.auto = false; setHeadlights(!headlights.on); }
   if (e.code === 'KeyN') timeOfDay = (timeOfDay >= 7 && timeOfDay < 19) ? 21.5 : 14;
 });
-window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+window.addEventListener('keyup', (e) => { if (typingInField(e)) return; keys[e.code] = false; });
 
 function bootPlay(fn) {
   const demo = scene.getObjectByName('demo');
@@ -5067,19 +5171,19 @@ function ensurePlaceMap() {
 }
 
 async function searchPlace(q) {
-  const query = String(q || '').trim();
+  const query = String(q || '').replace(/\s+/g, ' ').trim();
   const box = $('place-results');
   box.innerHTML = '';
   if (query.length < 2) { box.hidden = true; return; }
   let hits = [];
   try {
-    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q=' + encodeURIComponent(query);
+    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&countrycodes=at&accept-language=de,en&viewbox=16.18,48.32,16.58,48.12&bounded=0&q=' + encodeURIComponent(query);
     const res = await fetch(url, { headers: { Accept: 'application/json' } });
     if (res.ok) hits = await res.json();
   } catch { /* try photon */ }
   if (!hits.length) {
     try {
-      const res = await fetch('https://photon.komoot.io/api/?limit=6&q=' + encodeURIComponent(query));
+      const res = await fetch('https://photon.komoot.io/api/?limit=8&lat=48.213&lon=16.317&q=' + encodeURIComponent(query));
       if (res.ok) {
         const j = await res.json();
         hits = (j.features || []).map((f) => ({
@@ -5215,7 +5319,9 @@ $('place-cancel').onclick = () => { mode = 'menu'; show(ui.menu); };
 $('place-find').onclick = () => searchPlace($('place-q').value);
 $('place-q').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); searchPlace($('place-q').value); }
+  e.stopPropagation();
 });
+$('place-q').addEventListener('keyup', (e) => e.stopPropagation());
 $('place-go').onclick = () => {
   customStart = { lat: placePin.lat, lon: placePin.lon, label: placePin.label };
   bootPlay(() => {
@@ -5244,7 +5350,9 @@ $('btn-drive').onclick = () => enterPlay();
 $('btn-cancel').onclick = () => { if (abortGen) abortGen.abort(); };
 $('set-graphics').onchange = (e) => { settings.graphics = e.target.value; applyGraphics(); };
 $('set-shadows').onchange = (e) => { settings.shadows = e.target.value === 'on'; applyGraphics(); };
-$('set-traffic').onchange = (e) => { settings.traffic = e.target.value; if (mode === 'play') spawnTraffic(); };
+$('set-traffic').onchange = (e) => setTrafficMode(e.target.value);
+$('btn-pause-traffic').onclick = () => setTrafficMode(settings.traffic === 'Off' ? trafficOnMode : 'Off');
+setTrafficMode(settings.traffic);
 $('set-cycle').oninput = (e) => { settings.cycle = parseFloat(e.target.value); };
 $('set-vol').oninput = (e) => { settings.volume = parseFloat(e.target.value); };
 
@@ -5445,6 +5553,19 @@ window.__WD_SAT = function () {
     if (m.userData && m.userData.sat) draped++;
   }
   return { z: SAT_Z, firstMs: +satStats.firstMs.toFixed(0), lastTileMs: +satStats.lastMs.toFixed(0), ok: satStats.ok, fail: satStats.fail, cache: satTileCache.size, draped, total };
+};
+window.__WD_SEARCH_PLACE = searchPlace;
+window.__WD_TRAFFIC = function () {
+  const clock = viennaClock();
+  return {
+    mode: settings.traffic,
+    persisted: (function () { try { return localStorage.getItem(TRAFFIC_STORE); } catch { return null; } })(),
+    volume: +liveTrafficVolume().toFixed(3),
+    count: traffic.length,
+    want: trafficCount(),
+    pace: +trafficPace().toFixed(3),
+    vienna: clock
+  };
 };
 window.__WD_MLY = function () {
   let meshes = 0, imgOk = 0, vis = 0;
