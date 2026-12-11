@@ -1192,7 +1192,7 @@ const KIT = {
 };
 const prefabLog = [];
 
-function bakeGltf(gltf) {
+function bakeGltf(gltf, opts) {
   gltf.scene.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(gltf.scene);
   const size = box.getSize(new THREE.Vector3());
@@ -1200,6 +1200,7 @@ function bakeGltf(gltf) {
   const oy = box.min.y;
   const oz = (box.min.z + box.max.z) / 2;
   const meshes = [];
+  const side = (opts && opts.doubleSide) ? THREE.DoubleSide : THREE.FrontSide;
   gltf.scene.traverse((o) => {
     if (!o.isMesh || !o.geometry) return;
     const g = o.geometry.clone();
@@ -1207,11 +1208,19 @@ function bakeGltf(gltf) {
     g.translate(-ox, -oy, -oz);
     const mat = o.material;
     if (mat) {
-      mat.side = THREE.DoubleSide;
+      mat.side = side;
       if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
     }
+    const matName = (mat && (mat.name || mat.userData && mat.userData.name)) || (o.name || '');
+    if (opts && opts.skipBlack && /black/i.test(String(matName))) return;
     meshes.push({ geometry: g, material: mat });
   });
+  const bakedBox = new THREE.Box3();
+  for (const m of meshes) {
+    m.geometry.computeBoundingBox();
+    bakedBox.union(m.geometry.boundingBox);
+  }
+  if (!bakedBox.isEmpty()) bakedBox.getSize(size);
   return { meshes, size, scene: gltf.scene };
 }
 
@@ -1239,17 +1248,17 @@ async function loadKit() {
     const loader = new GLTFLoader();
     for (const url of ['assets/kenney/car/hatchback-sports.glb', 'assets/kenney/car/sedan.glb', 'assets/kenney/car/taxi.glb']) {
       try {
-        const baked = bakeGltf(await loadGlb(loader, url));
+        const baked = bakeGltf(await loadGlb(loader, url), { doubleSide: false });
         KIT.cars.push(baked);
         if (!KIT.player && url.indexOf('hatchback') >= 0) KIT.player = baked;
       } catch (err) { console.warn('kit car', url, err); }
     }
     for (const url of ['assets/quaternius/BirchTree_1.glb', 'assets/quaternius/CommonTree_3.glb', 'assets/quaternius/PineTree_1.glb']) {
-      try { KIT.trees.push(bakeGltf(await loadGlb(loader, url))); }
+      try { KIT.trees.push(bakeGltf(await loadGlb(loader, url), { doubleSide: true, skipBlack: true })); }
       catch (err) { console.warn('kit tree', url, err); }
     }
     for (const url of ['assets/polypizza/Cloud_1.glb', 'assets/polypizza/Cloud_2.glb']) {
-      try { KIT.clouds.push(bakeGltf(await loadGlb(loader, url))); }
+      try { KIT.clouds.push(bakeGltf(await loadGlb(loader, url), { doubleSide: true })); }
       catch (err) { console.warn('kit cloud', url, err); }
     }
     for (const url of [
@@ -1287,6 +1296,7 @@ function instanceKit(group, proto, matrices, colors) {
   const tint = colors && colors.length === matrices.length;
   const c = new THREE.Color();
   for (const src of proto.meshes) {
+    if (src.window) continue;
     const inst = new THREE.InstancedMesh(src.geometry, src.material, matrices.length);
     inst.castShadow = true;
     inst.receiveShadow = true;
@@ -2039,15 +2049,17 @@ function bakeKitGroup(g) {
     const geom = o.geometry.clone();
     geom.applyMatrix4(o.matrixWorld);
     geom.translate(-ox, -oy, -oz);
-    meshes.push({ geometry: geom, material: o.material, tint: o.userData.tint !== false });
+    if (o.material) o.material.side = THREE.FrontSide;
+    meshes.push({ geometry: geom, material: o.material, tint: o.userData.tint !== false, window: !!o.userData.window });
   });
   return { meshes, size, src: 'procedural' };
 }
 
-function addResPart(g, mesh, tint) {
+function addResPart(g, mesh, tint, extra) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.userData.tint = tint !== false;
+  if (extra && extra.window) mesh.userData.window = true;
   g.add(mesh);
   return mesh;
 }
@@ -2056,7 +2068,7 @@ function makeResHouseKit() {
   const g = new THREE.Group();
   const wall = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const roofM = new THREE.MeshLambertMaterial({ color: 0x6a5348 });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x243040 });
+  const dark = new THREE.MeshLambertMaterial({ color: 0x6a8494 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(8.2, 6.4, 10.2), wall);
   body.position.y = 3.2;
   addResPart(g, body, true);
@@ -2068,17 +2080,17 @@ function makeResHouseKit() {
   addResPart(g, chim, false);
   const door = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.12), dark);
   door.position.set(0, 1.1, 5.16);
-  addResPart(g, door, false);
+  addResPart(g, door, false, { window: true });
   for (const [x, y] of [[-2.2, 4.4], [2.2, 4.4], [-2.2, 2.2], [2.2, 2.2]]) {
     for (const z of [5.16, -5.16]) {
       const w = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.3, 0.1), dark);
       w.position.set(x, y, z);
-      addResPart(g, w, false);
+      addResPart(g, w, false, { window: true });
     }
     for (const xs of [4.16, -4.16]) {
       const w = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.3, 1.4), dark);
       w.position.set(xs, y, x * 0.9);
-      addResPart(g, w, false);
+      addResPart(g, w, false, { window: true });
     }
   }
   g.userData.kitSize = { x: 8.8, z: 10.8, y: 9.2 };
@@ -2089,7 +2101,7 @@ function makeResTerraceKit() {
   const g = new THREE.Group();
   const wall = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const roofM = new THREE.MeshLambertMaterial({ color: 0x5a4a42 });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x243040 });
+  const dark = new THREE.MeshLambertMaterial({ color: 0x6a8494 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(6.2, 10.4, 14.2), wall);
   body.position.y = 5.2;
   addResPart(g, body, true);
@@ -2098,21 +2110,21 @@ function makeResTerraceKit() {
   addResPart(g, roof, false);
   const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.3, 0.12), dark);
   door.position.set(0, 1.15, 7.16);
-  addResPart(g, door, false);
+  addResPart(g, door, false, { window: true });
   for (let floor = 0; floor < 3; floor++) {
     const y = 3.4 + floor * 2.4;
     for (const x of [-1.6, 1.6]) {
       for (const z of [7.16, -7.16]) {
         const w = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.45, 0.1), dark);
         w.position.set(x, y, z);
-        addResPart(g, w, false);
+        addResPart(g, w, false, { window: true });
       }
     }
     for (const z of [-3.6, 0, 3.6]) {
       for (const xs of [3.16, -3.16]) {
         const w = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.45, 1.35), dark);
         w.position.set(xs, y, z);
-        addResPart(g, w, false);
+        addResPart(g, w, false, { window: true });
       }
     }
   }
@@ -2124,7 +2136,7 @@ function makeResAptAKit() {
   const g = new THREE.Group();
   const wall = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const roofM = new THREE.MeshLambertMaterial({ color: 0x7a6a58 });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x243040 });
+  const dark = new THREE.MeshLambertMaterial({ color: 0x6a8494 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(12.4, 14.8, 14.2), wall);
   body.position.y = 7.4;
   addResPart(g, body, true);
@@ -2137,14 +2149,14 @@ function makeResAptAKit() {
       for (const z of [7.16, -7.16]) {
         const w = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.7, 0.1), dark);
         w.position.set(x, y, z);
-        addResPart(g, w, false);
+        addResPart(g, w, false, { window: true });
       }
     }
     for (const z of [-4.2, -1.4, 1.4, 4.2]) {
       for (const xs of [6.26, -6.26]) {
         const w = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.7, 1.5), dark);
         w.position.set(xs, y, z);
-        addResPart(g, w, false);
+        addResPart(g, w, false, { window: true });
       }
     }
   }
@@ -2156,7 +2168,7 @@ function makeResAptBKit() {
   const g = new THREE.Group();
   const wall = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const roofM = new THREE.MeshLambertMaterial({ color: 0x6a5348 });
-  const dark = new THREE.MeshLambertMaterial({ color: 0x1c2430 });
+  const dark = new THREE.MeshLambertMaterial({ color: 0x6a8494 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(10.2, 17.6, 16.2), wall);
   body.position.y = 8.8;
   addResPart(g, body, true);
@@ -2172,14 +2184,14 @@ function makeResAptBKit() {
       for (const z of [8.16, -8.16]) {
         const w = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 0.1), dark);
         w.position.set(x, y, z);
-        addResPart(g, w, false);
+        addResPart(g, w, false, { window: true });
       }
     }
     for (const z of [-4.4, 0, 4.4]) {
       for (const xs of [5.16, -5.16]) {
         const w = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.55, 1.55), dark);
         w.position.set(xs, y, z);
-        addResPart(g, w, false);
+        addResPart(g, w, false, { window: true });
       }
     }
   }
@@ -5376,7 +5388,7 @@ function scatterDecor(group, data) {
         const h = 6.5 + (n % 5) * 1.1;
         const proto = KIT.trees[n % KIT.trees.length];
         const sy = h / Math.max(0.01, proto.size.y);
-        dummy.scale.setScalar(Math.max(0.08, Math.min(500, sy)));
+        dummy.scale.setScalar(Math.max(0.08, Math.min(12, sy)));
         dummy.updateMatrix();
         buckets[n % KIT.trees.length].push(dummy.matrix.clone());
       }
