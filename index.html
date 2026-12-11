@@ -78,12 +78,14 @@
       overflow: hidden;
     }
     #minimap-n {
-      position: absolute; top: 10px; right: 10px; width: 22px; height: 22px;
+      position: absolute; left: 50%; top: 10px; width: 22px; height: 22px;
+      margin: 0; right: auto;
       border-radius: 50%; border: 1.5px solid var(--gold);
       background: rgba(8,10,16,.92); color: #f3d78a;
       font: 700 12px "Trebuchet MS", "Segoe UI", sans-serif;
       display: flex; align-items: center; justify-content: center;
       pointer-events: none; letter-spacing: 0;
+      transform: translate(-50%, -50%);
     }
     #speedo {
       position: absolute; right: 22px; bottom: 18px; width: 140px; height: 140px;
@@ -223,7 +225,7 @@
       bottom: 108px; pointer-events: auto; cursor: pointer;
     }
     body.phone #minimap { width: 92px; height: 92px; }
-    body.phone #minimap-n { width: 18px; height: 18px; font-size: 10px; top: 6px; right: 6px; }
+    body.phone #minimap-n { width: 18px; height: 18px; font-size: 10px; }
     body.phone #speedo {
       width: 86px; height: 86px; right: max(12px, env(safe-area-inset-right));
       bottom: 258px;
@@ -500,7 +502,11 @@ function roadMeta(tags) {
   if (!(w >= 2 && w <= 30)) w = +(lanes * (LANE_W[hw] || 3.2)).toFixed(2);
   let ms = parseInt(String(tags.maxspeed || '').replace(/[^0-9]/g, ''), 10);
   if (!(ms > 0)) ms = 0;
-  return { w, lanes, ow: ow ? 1 : 0, ms };
+  let lf = parseInt(String(tags['lanes:forward'] || '').split(';')[0], 10);
+  let lb = parseInt(String(tags['lanes:backward'] || '').split(';')[0], 10);
+  if (!(lf >= 0)) lf = -1;
+  if (!(lb >= 0)) lb = -1;
+  return { w, lanes, ow: ow ? 1 : 0, ms, lf, lb };
 }
 
 function roadPts(row) { return row.slice(ROAD_PTS); }
@@ -1666,6 +1672,85 @@ function pointOnRoad(row, t) {
   return null;
 }
 
+function laneLayout(row) {
+  const nL = Math.max(1, row[1] | 0);
+  const ow = row[2] | 0;
+  const w = row[0] > 2 ? row[0] : nL * 3.25;
+  let lf = row._lf;
+  let lb = row._lb;
+  if (!(lf >= 0)) lf = ow ? nL : Math.max(1, Math.floor(nL / 2));
+  if (!(lb >= 0)) lb = ow ? 0 : Math.max(1, nL - lf);
+  const std = 3.25;
+  const packed = nL * std;
+  const fat = w > packed + 2.2;
+  const laneW = fat ? std : (w / nL);
+  const median = fat ? (w - packed) : 0;
+  return { nL, ow, w, lf, lb, laneW, median };
+}
+
+function laneOffsetM(row, dir, lanePick) {
+  const L = laneLayout(row);
+  const sign = dir >= 0 ? 1 : -1;
+  if (L.ow) {
+    const n = L.nL;
+    const i = ((lanePick % n) + n) % n;
+    return -L.w * 0.5 + (i + 0.5) * L.laneW;
+  }
+  const n = dir >= 0 ? L.lf : L.lb;
+  const i = ((lanePick % Math.max(1, n)) + Math.max(1, n)) % Math.max(1, n);
+  return sign * (L.median * 0.5 + (i + 0.5) * L.laneW);
+}
+
+function pointOnLane(row, t, dir, lanePick) {
+  const p = pointOnRoad(row, t);
+  if (!p) return null;
+  const off = laneOffsetM(row, dir, lanePick);
+  const lx = Math.cos(p.heading), lz = Math.sin(p.heading);
+  return { x: p.x + lx * off, z: p.z + lz * off, heading: p.heading, t: p.t, row, off };
+}
+
+function snapToLane(x, z, heading) {
+  const snap = nearestRoad(x, z);
+  if (!snap || !(snap.d < 28) || !snap.row) return { x, z, heading: heading, off: 0, d: snap && snap.d };
+  const hx = Math.sin(heading), hz = -Math.cos(heading);
+  const along = Math.sin(snap.heading) * hx + (-Math.cos(snap.heading)) * hz;
+  const dir = along >= 0 ? 1 : -1;
+  const p = pointOnLane(snap.row, 0.5, dir, 0);
+  const L = laneLayout(snap.row);
+  let best = null, bestD = 1e9;
+  const n = snap.row[2] ? L.nL : (dir >= 0 ? L.lf : L.lb);
+  for (let i = 0; i < Math.max(1, n); i++) {
+    const q = pointOnLaneAt(x, z, snap, dir, i);
+    if (q && q.d < bestD) { bestD = q.d; best = q; }
+  }
+  if (!best) {
+    const off = laneOffsetM(snap.row, dir, 0);
+    const lx = Math.cos(snap.heading), lz = Math.sin(snap.heading);
+    return { x: snap.x + lx * off, z: snap.z + lz * off, heading: dir >= 0 ? snap.heading : snap.heading + Math.PI, off, d: snap.d, row: snap.row };
+  }
+  return best;
+}
+
+function pointOnLaneAt(x, z, snap, dir, lanePick) {
+  const off = laneOffsetM(snap.row, dir, lanePick);
+  const lx = Math.cos(snap.heading), lz = Math.sin(snap.heading);
+  const px = snap.x + lx * off, pz = snap.z + lz * off;
+  return {
+    x: px, z: pz,
+    heading: dir >= 0 ? snap.heading : snap.heading + Math.PI,
+    off, d: Math.hypot(px - x, pz - z), row: snap.row, lane: lanePick
+  };
+}
+
+const meshJobQ = [];
+function enqueueMeshJob(fn) { meshJobQ.push(fn); }
+function pumpMeshJobs(budgetMs) {
+  const t0 = performance.now();
+  while (meshJobQ.length && performance.now() - t0 < (budgetMs || 5)) {
+    try { meshJobQ.shift()(); } catch (err) { console.warn('mesh job', err); }
+  }
+}
+
 
 
 function createCar() {
@@ -1851,7 +1936,10 @@ function roadMeta(tags){
   var w=parseFloat(String(tags.width||'').replace(',','.').split(';')[0]);
   if(!(w>=2&&w<=30)) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
   var ms=parseInt(String(tags.maxspeed||'').replace(/[^0-9]/g,''),10); if(!(ms>0)) ms=0;
-  return {w:w,lanes:lanes,ow:ow?1:0,ms:ms};
+  var lf=parseInt(String(tags['lanes:forward']||'').split(';')[0],10);
+  var lb=parseInt(String(tags['lanes:backward']||'').split(';')[0],10);
+  if(!(lf>=0)) lf=-1; if(!(lb>=0)) lb=-1;
+  return {w:w,lanes:lanes,ow:ow?1:0,ms:ms,lf:lf,lb:lb};
 }
 function keepRoadPts(pts){
   if (!pts || pts.length<4) return pts||[];
@@ -1963,7 +2051,7 @@ function classify(tags, pts, b,r,w,p,tr, osmId){
     if (sp.length>=4){
       var m=roadMeta(tags);
       var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
-      row._id=osmId; row._name=tags.name||'';
+      row._id=osmId; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb;
       var sv=String(tags.service||'');
       if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
       r.push(row);
@@ -2189,7 +2277,10 @@ function roadMeta(tags){
   var w=parseFloat(String(tags.width||'').replace(',','.').split(';')[0]);
   if(!(w>=2&&w<=30)) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
   var ms=parseInt(String(tags.maxspeed||'').replace(/[^0-9]/g,''),10); if(!(ms>0)) ms=0;
-  return {w:w,lanes:lanes,ow:ow?1:0,ms:ms};
+  var lf=parseInt(String(tags['lanes:forward']||'').split(';')[0],10);
+  var lb=parseInt(String(tags['lanes:backward']||'').split(';')[0],10);
+  if(!(lf>=0)) lf=-1; if(!(lb>=0)) lb=-1;
+  return {w:w,lanes:lanes,ow:ow?1:0,ms:ms,lf:lf,lb:lb};
 }
 function keepRoadPts(pts){
   if (!pts || pts.length<4) return pts||[];
@@ -2274,7 +2365,7 @@ function fromOverpass(json){
       if (sp.length>=4){
         var m=roadMeta(tags);
         var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
-        row._id=el.id; row._name=tags.name||'';
+        row._id=el.id; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb;
         var sv=String(tags.service||'');
         if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
         r.push(row);
@@ -2549,6 +2640,31 @@ function requestStreamChunk(key, force) {
   ensureGeoWorker().postMessage({ type: 'build', key, bbox: chunkBBox(key) });
 }
 
+function applyWorkerParts(group, parts) {
+  const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, park: mats.park, water: mats.water, rail: mats.rail, groove: mats.groove };
+  const bldCache = new Map();
+  for (const part of parts || []) {
+    if (!part.pos || !part.pos.length) continue;
+    const kind = String(part.kind);
+    let mat = matMap[kind];
+    if (kind.indexOf('bc') === 0) {
+      const col = parseInt(kind.slice(2), 10) || 0xcbb79a;
+      if (!bldCache.has(col)) bldCache.set(col, new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide }));
+      mat = bldCache.get(col);
+    }
+    if (!mat) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(part.pos, 3));
+    geo.setIndex(new THREE.BufferAttribute(part.idx, 1));
+    if (kind.indexOf('bc') !== 0) geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.renderOrder = kind === 'rail' ? 4 : (kind === 'groove' ? 3 : (kind.indexOf('bc') === 0 ? 0 : 2));
+    group.add(mesh);
+  }
+}
+
 function injectStreamChunk(msg) {
   inflightChunks.delete(msg.key);
   try {
@@ -2559,22 +2675,7 @@ function injectStreamChunk(msg) {
   group.userData.placeholder = false;
   group.userData.ready = true;
   group.userData.coll = msg.coll || [];
-  const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, park: mats.park, water: mats.water, rail: mats.rail, groove: mats.groove };
-  for (const part of msg.parts || []) {
-    if (!part.pos || !part.pos.length) continue;
-    const kind = String(part.kind);
-    if (kind.indexOf('bc') === 0 || kind === 'road' || kind === 'pave' || kind === 'mark') continue;
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(part.pos, 3));
-    geo.setIndex(new THREE.BufferAttribute(part.idx, 1));
-    geo.computeVertexNormals();
-    const mat = matMap[kind] || mats.road;
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = false;
-    mesh.receiveShadow = false;
-    mesh.renderOrder = kind === 'rail' ? 4 : (kind === 'groove' ? 3 : 2);
-    group.add(mesh);
-  }
+  applyWorkerParts(group, msg.parts);
   if (msg.data) {
     group.userData.osm = msg.data;
     chunkIndex.set(msg.key, msg.data);
@@ -2583,15 +2684,25 @@ function injectStreamChunk(msg) {
         if (isDriveRow(row) && !roadIndex.includes(row)) roadIndex.push(row);
       }
     }
-    stitchRoads(roadIndex);
-    stitchNamedThrough(roadIndex);
-    meshBuildings(group, msg.data.b || []);
-    meshRoads(group, (msg.data.r || []).filter(isDriveRow));
-    meshOsmExtras(group, msg.data);
-    scatterDecor(group, msg.data);
-    requestMapillaryChunk(msg.key, group, msg.data);
+    const hasRoadPart = (msg.parts || []).some((p) => p && p.kind === 'road' && p.pos && p.pos.length);
+    const hasBldPart = (msg.parts || []).some((p) => p && String(p.kind).indexOf('bc') === 0);
+    if (!hasRoadPart) meshRoads(group, (msg.data.r || []).filter(isDriveRow));
+    const data = msg.data;
+    enqueueMeshJob(() => {
+      if (!chunks.has(msg.key)) return;
+      if (!hasBldPart) meshBuildings(group, data.b || []);
+      meshOsmExtras(group, data);
+    });
+    enqueueMeshJob(() => {
+      if (!chunks.has(msg.key)) return;
+      scatterDecor(group, data);
+      meshTrafficLights(group, data.t || []);
+      drapeObject(group);
+      requestMapillaryChunk(msg.key, group, data);
+    });
+  } else {
+    enqueueMeshJob(() => { if (chunks.has(msg.key)) drapeObject(group); });
   }
-  meshTrafficLights(group, (msg.data && msg.data.t) || []);
   if (msg.lamps && msg.lamps.length && !(msg.data && msg.data.r)) {
     const n = Math.min(24, msg.lamps.length / 2);
     const mesh = new THREE.InstancedMesh(LAMP_G, mats.lamp, n);
@@ -2605,7 +2716,6 @@ function injectStreamChunk(msg) {
     }
     group.add(mesh);
   }
-  drapeObject(group);
   const [tix, tiz] = String(msg.key).split(',').map(Number);
   if (Number.isFinite(tix) && Number.isFinite(tiz)) ensureTerrainChunk(tix, tiz);
   scene.add(group);
@@ -2690,7 +2800,7 @@ function streamTick() {
   metrics.placeholders = ph;
   metrics.detail = det;
   streaming = inflightChunks.size > 0 || ph > 0;
-  ui.stream.hidden = !streaming;
+  ui.stream.hidden = true;
   const ck = Math.floor(drive.x / CHUNK) + ',' + Math.floor(drive.z / CHUNK);
   if (ck !== colliderChunk) { colliderChunk = ck; refreshColliders(); }
   const filled = look.keys.length && look.keys.every((k) => chunks.get(k) && chunks.get(k).userData.ready);
@@ -3306,14 +3416,12 @@ function pickSpawn() {
           const da = distToSeg(wx, wz, b[j - 2], b[j - 1], b[j], b[j + 1]);
           if (da.d < bestD) {
             bestD = da.d;
-            const dx = da.x - wx, dz = da.z - wz;
-            const len = Math.hypot(dx, dz) || 1;
-            const back = 12;
+            const heading = Math.atan2(b[j] - b[j - 2], -(b[j + 1] - b[j - 1]));
             hit = {
-              x: da.x - (dx / len) * back,
-              z: da.z - (dz / len) * back,
-              x2: da.x,
-              z2: da.z
+              x: da.x + Math.sin(heading) * 16,
+              z: da.z - Math.cos(heading) * 16,
+              x2: da.x + Math.sin(heading) * 28,
+              z2: da.z - Math.cos(heading) * 28
             };
           }
         }
@@ -3337,12 +3445,18 @@ function pickSpawn() {
     spawnXZ = best || { x: 0, z: 0, x2: 0, z2: -10 };
   }
   drive.heading = Math.atan2(spawnXZ.x2 - spawnXZ.x, -(spawnXZ.z2 - spawnXZ.z));
+  const lane = snapToLane(spawnXZ.x, spawnXZ.z, drive.heading);
+  spawnXZ.x = lane.x;
+  spawnXZ.z = lane.z;
+  spawnXZ.off = lane.off || 0;
+  drive.heading = finite(lane.heading);
 }
 
 function placeCarOnRoad() {
-  drive.x = spawnXZ.x;
-  drive.z = spawnXZ.z;
-  drive.heading = finite(drive.heading);
+  const lane = snapToLane(spawnXZ.x, spawnXZ.z, finite(drive.heading));
+  drive.x = lane.x;
+  drive.z = lane.z;
+  drive.heading = finite(lane.heading);
   resetDrive(false);
 }
 
@@ -3375,23 +3489,30 @@ function ensureChunk(key) {
   const data = chunkIndex.get(key);
   const group = new THREE.Group();
   group.userData.key = key;
+  group.userData.ready = true;
   try {
     if (data) {
       group.userData.osm = data;
-      meshBuildings(group, data.b);
       meshRoads(group, (data.r || []).filter(isDriveRow));
-      meshOsmExtras(group, data);
       meshPolys(group, data.p, mats.park, 0.03);
       meshPolys(group, data.w, mats.water, 0.02);
-      meshTrafficLights(group, data.t || []);
-      meshTram(group, data.tr || []);
-    scatterDecor(group, data);
-    requestMapillaryChunk(key, group, data);
+      enqueueMeshJob(() => {
+        if (!chunks.has(key)) return;
+        meshBuildings(group, data.b);
+        meshOsmExtras(group, data);
+      });
+      enqueueMeshJob(() => {
+        if (!chunks.has(key)) return;
+        meshTrafficLights(group, data.t || []);
+        meshTram(group, data.tr || []);
+        scatterDecor(group, data);
+        drapeObject(group);
+        requestMapillaryChunk(key, group, data);
+      });
     }
   } catch (err) {
     console.warn('chunk', key, err);
   }
-  drapeObject(group);
   const [eix, eiz] = key.split(',').map(Number);
   if (Number.isFinite(eix) && Number.isFinite(eiz)) ensureTerrainChunk(eix, eiz);
   scene.add(group);
@@ -4498,7 +4619,7 @@ function refreshStreaming() {
     disposeChunk(far);
   }
   streaming = loading;
-  ui.stream.hidden = !loading;
+  ui.stream.hidden = true;
   const ck = Math.floor(x / CHUNK) + ',' + Math.floor(z / CHUNK);
   if (ck !== colliderChunk) { colliderChunk = ck; refreshColliders(); }
 }
@@ -4541,7 +4662,7 @@ function nearestRoadMeta(x, z) {
 }
 
 function nearestRoad(x, z) {
-  let best = null, bestD = 1e9, heading = drive.heading;
+  let best = null, bestD = 1e9, heading = drive.heading, hitRow = null;
   for (const row of roadIndex) {
     for (let i = 7; i < row.length; i += 2) {
       const x0 = row[i - 2], z0 = row[i - 1], x1 = row[i], z1 = row[i + 1];
@@ -4550,10 +4671,11 @@ function nearestRoad(x, z) {
         bestD = d.d;
         best = { x: d.x, z: d.z };
         heading = Math.atan2(x1 - x0, -(z1 - z0));
+        hitRow = row;
       }
     }
   }
-  return best ? { ...best, heading, d: bestD } : { x, z, heading, d: 1e9 };
+  return best ? { ...best, heading, d: bestD, row: hitRow } : { x, z, heading, d: 1e9, row: null };
 }
 
 function distToSeg(px, pz, x0, z0, x1, z1) {
@@ -5030,11 +5152,15 @@ function spawnTraffic() {
     const count = Math.max(1, Math.floor(len / spacing));
     for (let i = 0; i < count; i++) {
       const t = (i + 0.35 + (i % 3) * 0.08) / count;
-      const p = pointOnRoad(row, t);
+      const dir = (i % 2 === 0) ? 1 : (row[2] ? 1 : -1);
+      const lane = i % Math.max(1, dir >= 0 ? laneLayout(row).lf : laneLayout(row).lb);
+      const p = pointOnLane(row, t, dir, lane);
       if (!p) continue;
       if (Math.hypot(p.x - spawnXZ.x, p.z - spawnXZ.z) < 28) continue;
       if (Math.hypot(p.x - drive.x, p.z - drive.z) < 16) continue;
-      slots.push({ row, t: p.t, x: p.x, z: p.z });
+      const slotK = Math.round(p.x) + ',' + Math.round(p.z);
+      if (slots.some((s) => Math.round(s.x) + ',' + Math.round(s.z) === slotK)) continue;
+      slots.push({ row, t: p.t, x: p.x, z: p.z, dir, lane });
     }
   }
   slots.sort((a, b) => Math.hypot(a.x - drive.x, a.z - drive.z) - Math.hypot(b.x - drive.x, b.z - drive.z));
@@ -5043,7 +5169,7 @@ function spawnTraffic() {
     const s = take[i];
     const made = kitCarMesh(i);
     scene.add(made.mesh);
-    traffic.push({ mesh: made.mesh, kit: made.kit, row: s.row, t: s.t, dir: 1, speed: 8 + (i % 6), x: s.x, z: s.z, heading: 0, wait: 0 });
+    traffic.push({ mesh: made.mesh, kit: made.kit, row: s.row, t: s.t, dir: s.dir || 1, lane: s.lane || 0, speed: 8 + (i % 6), x: s.x, z: s.z, heading: 0, wait: 0 });
   }
 }
 
@@ -5073,10 +5199,15 @@ function updateTraffic(dt) {
         const k = segs[i] ? (dist - acc) / segs[i] : 0;
         const a = 5 + i * 2;
         const x0 = pts[a], z0 = pts[a + 1], x1 = pts[a + 2], z1 = pts[a + 3];
-        ai.x = x0 + (x1 - x0) * k;
-        ai.z = z0 + (z1 - z0) * k;
+        const cx = x0 + (x1 - x0) * k;
+        const cz = z0 + (z1 - z0) * k;
         ai.heading = Math.atan2(x1 - x0, -(z1 - z0));
         if (ai.dir < 0) ai.heading += Math.PI;
+        const off = laneOffsetM(ai.row, ai.dir, ai.lane || 0);
+        const lx = Math.cos(Math.atan2(x1 - x0, -(z1 - z0)));
+        const lz = Math.sin(Math.atan2(x1 - x0, -(z1 - z0)));
+        ai.x = cx + lx * off;
+        ai.z = cz + lz * off;
         break;
       }
       acc += segs[i];
@@ -5157,6 +5288,17 @@ function drawMinimap() {
   ctx.strokeStyle = 'rgba(231,197,106,.55)';
   ctx.lineWidth = 2;
   ctx.stroke();
+  const nEl = $('minimap-n');
+  if (nEl && wrap) {
+    const size = wrap.clientWidth || W;
+    const RR = size / 2;
+    const nSize = nEl.offsetWidth || 22;
+    const rim = Math.max(8, RR - nSize * 0.52);
+    nEl.style.left = (RR + Math.sin(-hdg) * rim - nSize / 2) + 'px';
+    nEl.style.top = (RR - Math.cos(hdg) * rim - nSize / 2) + 'px';
+    nEl.style.right = 'auto';
+    nEl.style.transform = 'none';
+  }
 }
 
 function nearestStreetName(x, z) {
@@ -5779,6 +5921,7 @@ function updateSignals() {
 
 function loop() {
   requestAnimationFrame(loop);
+  pumpMeshJobs(mode === 'play' ? 4.5 : 12);
   if (terrainDirty) { terrainDirty = false; refreshAllTerrain(); }
   const rawDt = clock.getDelta();
   const dt = Math.min(0.05, rawDt);
@@ -6490,6 +6633,30 @@ window.__WD_GPS = function () {
   };
 };
 window.__WD_BOOT = true;
+window.__WD_SET_HEADING = function (h) {
+  drive.heading = finite(h);
+  drawMinimap();
+  const el = $('minimap-n');
+  return el ? { left: el.style.left, top: el.style.top } : null;
+};
+window.__WD_SHOTCAM = function (y) {
+  if (y === false || y === 0) { shotCam = null; return null; }
+  shotCam = { x: drive.x, y: y || 72, z: drive.z, lx: drive.x, ly: 1, lz: drive.z, fov: 48 };
+  return shotCam;
+};
+window.__WD_LANE = function () {
+  const snap = nearestRoad(drive.x, drive.z);
+  const L = snap.row ? laneLayout(snap.row) : null;
+  const off = snap.row ? laneOffsetM(snap.row, 1, 0) : null;
+  const npc = traffic.slice(0, 8).map((t) => {
+    const lay = laneLayout(t.row);
+    return { x: +t.x.toFixed(1), z: +t.z.toFixed(1), dir: t.dir, lane: t.lane || 0, off: +laneOffsetM(t.row, t.dir, t.lane || 0).toFixed(2), w: lay.w, lanes: lay.nL, name: roadName(t.row) };
+  });
+  return {
+    player: { x: +drive.x.toFixed(1), z: +drive.z.toFixed(1), heading: +drive.heading.toFixed(3), d: snap.d != null ? +snap.d.toFixed(2) : null, off, layout: L, name: snap.row ? roadName(snap.row) : '' },
+    npc, meshJobs: meshJobQ.length, hitches: metrics.hitches.slice(-8)
+  };
+};
 window.__WD_HEIGHT = function (x, z) {
   const xx = x == null ? drive.x : x, zz = z == null ? drive.z : z;
   return { y: groundY(xx, zz), msl: groundY(xx, zz) + terrainBase, base: terrainBase, tiles: terrainTiles.size };
