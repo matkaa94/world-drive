@@ -123,10 +123,46 @@
     #drive-map .card { width: min(920px, 96vw); padding: 16px 18px 14px; }
     #drive-map-el { height: min(62vh, 560px); width: 100%; border-radius: 12px; border: 1px solid var(--line); background: #1a1e28; }
     #drive-pin { color: var(--gold); font-size: 13px; margin: 8px 0 10px; }
-    #gps-line {
-      letter-spacing: .05em; font-size: 13px; color: #8ec4b8; margin-top: 5px;
-      text-shadow: 0 2px 10px #000;
+    #gps-line { display: none !important; }
+    #gps-hud {
+      position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      pointer-events: none; text-shadow: none; z-index: 7;
     }
+    #gps-hud[hidden] { display: none !important; }
+    #gps-sign {
+      width: 86px; height: 86px; border-radius: 18px;
+      background: #0b0e14; border: 4px solid #f4f1ea;
+      box-shadow: 0 8px 28px rgba(0,0,0,.55), 0 0 0 2px #1a1408;
+      display: flex; align-items: center; justify-content: center;
+      color: #f4f1ea;
+    }
+    #gps-sign svg { width: 58px; height: 58px; display: block; }
+    #gps-dist {
+      min-width: 92px; padding: 4px 12px; border-radius: 99px;
+      background: #f4f1ea; color: #12141a; font-weight: 800;
+      font-size: 22px; letter-spacing: .02em; text-align: center;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 4px 16px rgba(0,0,0,.45);
+    }
+    #load-chunks { margin-top: 14px; }
+    #load-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      width: min(240px, 70%); margin: 8px auto 6px;
+    }
+    #load-grid span {
+      height: 28px; border-radius: 6px; border: 1px solid var(--line);
+      background: rgba(255,255,255,.06); color: var(--muted);
+      font-size: 11px; letter-spacing: .04em;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #load-grid span.ready { background: #1f6b4a; color: #e8fff4; border-color: #3ecf8e; }
+    #load-grid span.pending { background: rgba(231,197,106,.18); color: var(--gold); }
+    #load-grid span.fail { background: #6b1f1f; color: #ffd0d0; border-color: #e07a7a; }
+    #btn-load-retry { width: 100%; margin-top: 8px; }
+    .wd-car-icon { background: none !important; border: none !important; }
+    .wd-car-mark { transform-origin: 50% 50%; }
+    .leaflet-marker-icon.wd-car-icon { margin-left: 0 !important; }
     .leaflet-container { background: #1a1e28; font: inherit; }
     #touch-ui {
       position: absolute; inset: 0; z-index: 6; pointer-events: none;
@@ -178,6 +214,10 @@
     body.phone #drive-map-el { height: min(46vh, 360px); }
     body.phone #hud #loc { top: 58px; min-width: 0; width: 64%; }
     body.phone #street-name { font-size: 15px; }
+    body.phone #gps-hud { top: 118px; }
+    body.phone #gps-sign { width: 72px; height: 72px; border-radius: 14px; }
+    body.phone #gps-sign svg { width: 48px; height: 48px; }
+    body.phone #gps-dist { font-size: 18px; min-width: 80px; padding: 3px 10px; }
     body.phone #minimap-wrap {
       width: 92px; height: 92px; left: max(12px, env(safe-area-inset-left));
       bottom: 108px; pointer-events: auto; cursor: pointer;
@@ -238,6 +278,12 @@
       <p class="tag" id="load-sub" style="margin-bottom:8px">16th District · Ottakring</p>
       <div id="load-bar"><div id="load-fill"></div></div>
       <p class="muted" id="load-msg">Contacting OpenStreetMap…</p>
+      <div id="load-chunks" hidden>
+        <div id="load-grid"></div>
+        <p class="muted" id="load-chunk-msg">Waiting for nine 200 m OSM tiles…</p>
+        <button id="btn-load-retry" type="button" hidden>Retry failed tiles</button>
+        <button id="btn-load-anyway" type="button" hidden>Drive anyway</button>
+      </div>
       <p class="muted" id="load-warn" hidden style="color:#e7c56a;margin-top:10px">Large area detected – this may take a moment…</p>
       <button id="btn-cancel" hidden style="margin-top:16px">Cancel</button>
     </div></div>
@@ -271,7 +317,7 @@
     </div></div>
     <div id="place-picker" class="screen" hidden><div class="card">
       <h1 style="font-size:20px;letter-spacing:.12em">START LOCATION</h1>
-      <p class="muted" style="margin:8px 0 0">Search an address or drop a pin. Drive starts at the pin (same 3×3 stream).</p>
+      <p class="muted" style="margin:8px 0 0">Search an address or drop a car. Headlights mark the front. Drive starts facing that heading (same 3×3 stream).</p>
       <div id="place-search">
         <input id="place-q" type="text" placeholder="Address or place…" autocomplete="off" />
         <button id="place-find" type="button">Search</button>
@@ -280,15 +326,15 @@
       <div id="place-map"></div>
       <p id="place-pin" class="muted">Pin: Vienna 16 · Wurlitzergasse</p>
       <div class="stack" style="margin-top:12px">
-        <button class="primary" id="place-go">Drive from pin</button>
+        <button class="primary" id="place-go">Drive from here</button>
         <button id="place-cancel">Cancel</button>
       </div>
     </div></div>
     <div id="drive-map" class="screen" hidden><div class="card">
       <h1 style="font-size:20px;letter-spacing:.12em">MAP</h1>
-      <p class="muted" style="margin:8px 0 10px">Click the map to drop a destination pin. Game paused. M or Close resumes.</p>
+      <p class="muted" style="margin:8px 0 10px">Tap the map to set a destination. The car faces the route heading. Game paused. M or Close resumes.</p>
       <div id="drive-map-el"></div>
-      <p id="drive-pin">Click the map to drop a destination pin.</p>
+      <p id="drive-pin">Tap the map to set a destination.</p>
       <div class="stack" style="margin-top:12px">
         <button class="primary" id="drive-map-close">Close</button>
         <button id="drive-map-clear" type="button">Clear destination</button>
@@ -300,6 +346,10 @@
         <div id="loc-area">Vienna – 16th District</div>
         <div id="traffic-line">Live traffic</div>
         <div id="gps-line" hidden></div>
+      </div>
+      <div id="gps-hud" hidden>
+        <div id="gps-sign" aria-hidden="true"></div>
+        <div id="gps-dist"></div>
       </div>
       <div id="top-right"><div id="tod">14:00</div><div id="fps">0 FPS</div></div>
       <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span></div>
@@ -537,8 +587,8 @@ function syncPhoneUi() {
   if (tbtn) tbtn.textContent = settings.traffic === 'Off' ? 'Traffic off' : 'Traffic';
   const mapHint = document.querySelector('#drive-map .muted');
   if (mapHint) mapHint.textContent = phoneUi
-    ? 'Tap the map to drop a destination pin. Game paused. Close resumes.'
-    : 'Click the map to drop a destination pin. Game paused. M or Close resumes.';
+    ? 'Tap the map to set a destination. The car faces the route heading. Close resumes.'
+    : 'Click the map to set a destination. The car faces the route heading. M or Close resumes.';
 }
 
 let mode = 'menu';
@@ -1275,6 +1325,348 @@ let spawnXZ = { x: 0, z: 0 };
 let streaming = false;
 let lastStreamAt = 0;
 let colliderChunk = '';
+let placeHeading = 0;
+
+const spawnGate = { keys: [], status: new Map(), blocking: false, reason: {} };
+window.__WD_SPAWN_GATE = () => ({
+  keys: spawnGate.keys.slice(),
+  status: Object.fromEntries(spawnGate.status),
+  reason: { ...spawnGate.reason },
+  ready: spawnGate.keys.filter((k) => spawnGate.status.get(k) === 'ready').length,
+  fail: spawnGate.keys.filter((k) => spawnGate.status.get(k) === 'fail').length
+});
+
+function renderLoadGrid() {
+  const grid = $('load-grid');
+  const wrap = $('load-chunks');
+  const msg = $('load-chunk-msg');
+  const retry = $('btn-load-retry');
+  const anyway = $('btn-load-anyway');
+  if (!grid || !wrap) return;
+  if (!spawnGate.blocking || !spawnGate.keys.length) {
+    wrap.hidden = true;
+    if (retry) retry.hidden = true;
+    if (anyway) anyway.hidden = true;
+    return;
+  }
+  wrap.hidden = false;
+  grid.innerHTML = '';
+  let ready = 0, fail = 0, pending = 0;
+  for (const k of spawnGate.keys) {
+    const st = spawnGate.status.get(k) || 'pending';
+    if (st === 'ready') ready++;
+    else if (st === 'fail') fail++;
+    else pending++;
+    const cell = document.createElement('span');
+    cell.className = st;
+    cell.textContent = st === 'ready' ? 'OSM' : (st === 'fail' ? 'fail' : '…');
+    cell.title = k + ' ' + st + (spawnGate.reason[k] ? (' ' + spawnGate.reason[k]) : '');
+    grid.appendChild(cell);
+  }
+  if (msg) {
+    msg.textContent = ready + ' / 9 OSM tiles ready'
+      + (pending ? (' · ' + pending + ' pending') : '')
+      + (fail ? (' · ' + fail + ' failed (Overpass)') : '')
+      + '. Terrain and satellite do not block.';
+  }
+  if (retry) retry.hidden = fail === 0;
+  if (anyway) anyway.hidden = fail === 0;
+}
+
+function setSpawnStatus(key, st, reason) {
+  spawnGate.status.set(key, st);
+  if (reason) spawnGate.reason[key] = reason;
+  else if (st !== 'fail') delete spawnGate.reason[key];
+  renderLoadGrid();
+}
+
+function retryFailedSpawn() {
+  for (const k of spawnGate.keys) {
+    if (spawnGate.status.get(k) !== 'fail') continue;
+    inflightChunks.delete(k);
+    const cur = chunks.get(k);
+    if (cur && !cur.userData.ready) {
+      cur.userData.fail = false;
+    }
+    setSpawnStatus(k, 'pending');
+    requestStreamChunk(k, true);
+  }
+}
+
+function carMapIcon(heading, px) {
+  const size = px || 40;
+  const deg = ((Number(heading) || 0) * 180 / Math.PI);
+  const html = '<div class="wd-car-mark" style="width:' + size + 'px;height:' + Math.round(size * 1.35) + 'px;transform:rotate(' + deg.toFixed(1) + 'deg)">'
+    + '<svg viewBox="0 0 40 56" width="' + size + '" height="' + Math.round(size * 1.35) + '" aria-hidden="true">'
+    + '<rect x="8" y="12" width="24" height="36" rx="8" fill="#e7c56a" stroke="#1a1408" stroke-width="2.2"/>'
+    + '<rect x="11" y="18" width="18" height="12" rx="2" fill="#1a2838"/>'
+    + '<rect x="12" y="34" width="16" height="8" rx="2" fill="#c9a84a"/>'
+    + '<circle cx="14" cy="12" r="3.4" fill="#fff6d0" stroke="#1a1408" stroke-width="0.8"/>'
+    + '<circle cx="26" cy="12" r="3.4" fill="#fff6d0" stroke="#1a1408" stroke-width="0.8"/>'
+    + '<rect x="13" y="46" width="5" height="3" rx="1" fill="#aa2020"/>'
+    + '<rect x="22" y="46" width="5" height="3" rx="1" fill="#aa2020"/>'
+    + '</svg></div>';
+  return L.divIcon({ className: 'wd-car-icon', html, iconSize: [size, Math.round(size * 1.35)], iconAnchor: [size / 2, Math.round(size * 1.35) / 2] });
+}
+
+function setMarkerCar(marker, lat, lon, heading) {
+  if (!marker) return;
+  marker.setLatLng([lat, lon]);
+  marker.setIcon(carMapIcon(heading, 40));
+}
+
+function destHeadingAt(x, z) {
+  if (gps.path && gps.path.length > 1) {
+    const last = gps.path[gps.path.length - 1];
+    const prev = gps.path[gps.path.length - 2];
+    return gpsHeading(prev.x, prev.z, last.x, last.z);
+  }
+  const n = nearestRoad(x, z);
+  return n && Number.isFinite(n.heading) ? n.heading : 0;
+}
+
+async function headingFromOsm(lat, lon) {
+  try {
+    const url = 'https://router.project-osrm.org/nearest/v1/driving/' + lon + ',' + lat + '?number=2';
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (res.ok) {
+      const j = await res.json();
+      const w = (j && j.waypoints) || [];
+      if (w.length >= 2 && w[0].location && w[1].location) {
+        const a = w[0].location, b = w[1].location;
+        const mLat = 111320, mLon = 111320 * Math.cos(lat * Math.PI / 180);
+        const dx = (b[0] - a[0]) * mLon, dz = (a[1] - b[1]) * mLat;
+        if (Math.hypot(dx, dz) > 1) return Math.atan2(dx, -dz);
+      }
+    }
+  } catch { /* Overpass fallback */ }
+  const q = '[out:json][timeout:8];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street)$"](around:90,' + lat + ',' + lon + ');out geom;';
+  for (const url of OVERPASS) {
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
+      if (!res.ok) continue;
+      const json = await res.json();
+      const els = (json && json.elements) || [];
+      let best = null, bestD = 1e9, hx = 0, hz = -1;
+      const origin = { lat, lon };
+      const mLat = 111320, mLon = 111320 * Math.cos(lat * Math.PI / 180);
+      const px = 0, pz = 0;
+      for (const el of els) {
+        const g = el.geometry || [];
+        for (let i = 1; i < g.length; i++) {
+          const x0 = (g[i - 1].lon - lon) * mLon, z0 = (lat - g[i - 1].lat) * mLat;
+          const x1 = (g[i].lon - lon) * mLon, z1 = (lat - g[i].lat) * mLat;
+          const d = distToSeg(px, pz, x0, z0, x1, z1);
+          if (d.d < bestD) { bestD = d.d; best = el; hx = x1 - x0; hz = z1 - z0; }
+        }
+      }
+      if (best) return Math.atan2(hx, -hz);
+    } catch { /* next */ }
+  }
+  return 0;
+}
+
+function gpsSignSvg(kind) {
+  const stroke = '#f4f1ea';
+  if (kind === 'left') return '<svg viewBox="0 0 64 64"><path d="M38 52 V28 H22" fill="none" stroke="' + stroke + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 16 L20 28 L34 40" fill="' + stroke + '"/></svg>';
+  if (kind === 'right') return '<svg viewBox="0 0 64 64"><path d="M26 52 V28 H42" fill="none" stroke="' + stroke + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 16 L44 28 L30 40" fill="' + stroke + '"/></svg>';
+  if (kind === 'u') return '<svg viewBox="0 0 64 64"><path d="M20 52 V28 a12 12 0 0 1 24 0 V40" fill="none" stroke="' + stroke + '" stroke-width="8" stroke-linecap="round"/><path d="M54 28 L44 42 L34 28" fill="' + stroke + '"/></svg>';
+  if (kind === 'arrive') return '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="14" fill="none" stroke="' + stroke + '" stroke-width="6"/><circle cx="32" cy="32" r="6" fill="' + stroke + '"/></svg>';
+  return '<svg viewBox="0 0 64 64"><path d="M32 12 V52" fill="none" stroke="' + stroke + '" stroke-width="8" stroke-linecap="round"/><path d="M18 26 L32 12 L46 26" fill="none" stroke="' + stroke + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+function renderGpsHud() {
+  const hud = $('gps-hud');
+  const sign = $('gps-sign');
+  const dist = $('gps-dist');
+  const old = $('gps-line');
+  if (old) { old.hidden = true; old.textContent = ''; }
+  if (!hud) return;
+  if (!gps.dest) { hud.hidden = true; return; }
+  hud.hidden = false;
+  let kind = gps.sign || 'straight', metres = gps.remain;
+  if (gps.arrived) { kind = 'arrive'; metres = 0; }
+  else if (gps.turnM != null && gps.sign && gps.sign !== 'straight' && gps.sign !== 'arrive') metres = gps.turnM;
+  if (sign) sign.innerHTML = gpsSignSvg(kind);
+  if (dist) dist.textContent = gps.arrived ? '0 m' : fmtGpsM(metres);
+}
+
+function nearestRoadIn(x, z, rows) {
+  let bestD = 1e9, bx = x, bz = z, heading = 0, w = 6.5;
+  const lists = [];
+  if (rows && rows.length) lists.push(rows);
+  if (roadIndex.length) lists.push(roadIndex);
+  for (const list of lists) {
+    for (const row of list) {
+      if (!row || row.length < 9) continue;
+      for (let i = 7; i < row.length; i += 2) {
+        const d = distToSeg(x, z, row[i - 2], row[i - 1], row[i], row[i + 1]);
+        if (d.d < bestD) {
+          bestD = d.d; bx = d.x; bz = d.z; w = row[0] > 2 ? row[0] : 6.5;
+          heading = Math.atan2(row[i] - row[i - 2], -(row[i + 1] - row[i - 1]));
+        }
+      }
+    }
+  }
+  return { x: bx, z: bz, heading, d: bestD, w };
+}
+
+function vergeXZ(x, z, extraRows) {
+  const snap = nearestRoadIn(x, z, extraRows);
+  const heading = snap && Number.isFinite(snap.heading) ? snap.heading : 0;
+  const w = (snap && snap.w) || 6.5;
+  let best = null, bestD = 1e9;
+  const consider = (ox, oz) => {
+    let on = true;
+    try { on = onCarriageway(ox, oz); } catch { on = true; }
+    if (on) return;
+    const d = Math.hypot(ox - x, oz - z);
+    if (d < bestD) { bestD = d; best = { x: ox, z: oz, heading }; }
+  };
+  const radii = [Math.max(7, w * 0.5 + 5.2), w * 0.5 + 7.2, 12, 15, 18, 22];
+  for (const r of radii) {
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8;
+      consider(x + Math.cos(a) * r, z + Math.sin(a) * r);
+    }
+    if (best) return best;
+  }
+  if (best) return best;
+  const hx = Math.sin(heading), hz = -Math.cos(heading);
+  return { x: x - hz * (w * 0.5 + 8), z: z + hx * (w * 0.5 + 8), heading };
+}
+
+function stitchNamedThrough(roads) {
+  if (!roads || roads.length < 2) return;
+  const SNAP = 3.6;
+  for (let a = 0; a < roads.length; a++) {
+    const ra = roads[a];
+    if (!isThroughRoad(ra)) continue;
+    const aName = String(ra._name || ra[4] || '').toLowerCase();
+    const aId = ra._id;
+    const endsA = [[5, ra[5], ra[6]], [ra.length - 2, ra[ra.length - 2], ra[ra.length - 1]]];
+    for (let b = a + 1; b < roads.length; b++) {
+      const rb = roads[b];
+      if (!isThroughRoad(rb)) continue;
+      const sameId = aId && rb._id && aId === rb._id;
+      const skipName = { service: 1, parking_aisle: 1, parking: 1, driveway: 1 };
+      const sameName = aName && aName === String(rb._name || rb[4] || '').toLowerCase() && !skipName[aName];
+      if (!sameId && !sameName) continue;
+      const endsB = [[5, rb[5], rb[6]], [rb.length - 2, rb[rb.length - 2], rb[rb.length - 1]]];
+      for (const ea of endsA) for (const eb of endsB) {
+        const d = Math.hypot(ea[1] - eb[1], ea[2] - eb[2]);
+        if (d > 0.02 && d < SNAP) {
+          const mx = (ea[1] + eb[1]) / 2, mz = (ea[2] + eb[2]) / 2;
+          ra[ea[0]] = mx; ra[ea[0] + 1] = mz;
+          rb[eb[0]] = mx; rb[eb[0] + 1] = mz;
+          ea[1] = eb[1] = mx; ea[2] = eb[2] = mz;
+        }
+      }
+    }
+  }
+}
+
+function makeFuelKit() {
+  const g = new THREE.Group();
+  const white = new THREE.MeshLambertMaterial({ color: 0xf2f0ea });
+  const red = new THREE.MeshLambertMaterial({ color: 0xb4232a });
+  const dark = new THREE.MeshLambertMaterial({ color: 0x2a2c30 });
+  const grey = new THREE.MeshLambertMaterial({ color: 0x6a6e74 });
+  const yellow = new THREE.MeshLambertMaterial({ color: 0xe7c56a });
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.35, 8.2), white);
+  canopy.position.set(0, 4.55, 0);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.22, 0.7), red);
+  stripe.position.set(0, 4.38, 0);
+  g.add(canopy, stripe);
+  for (const px of [-5.4, 5.4]) for (const pz of [-3.2, 3.2]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 4.5, 6), grey);
+    post.position.set(px, 2.25, pz);
+    g.add(post);
+  }
+  const shop = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.1, 3.4), white);
+  shop.position.set(-3.6, 1.55, 0);
+  const shopRoof = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.18, 3.6), red);
+  shopRoof.position.set(-3.6, 3.18, 0);
+  g.add(shop, shopRoof);
+  for (const z of [-1.6, 1.6]) {
+    const island = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.22, 2.2), yellow);
+    island.position.set(2.4, 0.12, z);
+    const pump = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.5, 0.42), dark);
+    pump.position.set(2.4, 0.95, z);
+    const hose = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.1, 0.08), red);
+    hose.position.set(2.72, 0.9, z);
+    g.add(island, pump, hose);
+  }
+  g.userData.kitSize = { x: 12.4, z: 8.2 };
+  return g;
+}
+
+function meshFuelStations(group, rows) {
+  if (!rows || !rows.length) return;
+  const lots = [];
+  for (const row of rows) {
+    if (!row || row.length < 6) continue;
+    lots.push(row);
+    let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9, sx = 0, sz = 0, n = 0;
+    for (let i = 0; i < row.length; i += 2) {
+      minx = Math.min(minx, row[i]); maxx = Math.max(maxx, row[i]);
+      minz = Math.min(minz, row[i + 1]); maxz = Math.max(maxz, row[i + 1]);
+      sx += row[i]; sz += row[i + 1]; n++;
+    }
+    const cx = sx / n, cz = sz / n;
+    const fw = Math.max(4, maxx - minx), fd = Math.max(4, maxz - minz);
+    const kit = makeFuelKit();
+    const nativeW = kit.userData.kitSize.x, nativeD = kit.userData.kitSize.z;
+    const scale = Math.min(fw / nativeW, fd / nativeD);
+    kit.scale.setScalar(scale);
+    kit.position.set(cx, groundY(cx, cz), cz);
+    kit.rotation.y = fw >= fd ? 0 : Math.PI / 2;
+    kit.userData.fuel = true;
+    group.add(kit);
+  }
+  if (lots.length) meshPolys(group, lots, mats.parking || mats.pave, 0.07);
+}
+
+function arterialRows() {
+  const out = [];
+  for (const row of roadIndex) {
+    if (!isThroughRoad(row)) continue;
+    const name = String(row[4] || '');
+    const w = row[0] || 0;
+    if (w >= 6.2 || /stra(ß|ss)e|gürtel|alley/i.test(name)) out.push(row);
+  }
+  return out.length ? out : roadIndex.filter(isThroughRoad);
+}
+
+function roadLen(row) {
+  let n = 0;
+  for (let i = 7; i < row.length; i += 2) n += Math.hypot(row[i] - row[i - 2], row[i + 1] - row[i - 1]);
+  return n;
+}
+
+function pointOnRoad(row, t) {
+  const segs = [];
+  let total = 0;
+  for (let i = 7; i < row.length; i += 2) {
+    const len = Math.hypot(row[i] - row[i - 2], row[i + 1] - row[i - 1]);
+    segs.push(len); total += len;
+  }
+  if (total < 4) return null;
+  const dist = Math.max(0.02, Math.min(0.98, t)) * total;
+  let acc = 0;
+  for (let i = 0; i < segs.length; i++) {
+    if (acc + segs[i] >= dist || i === segs.length - 1) {
+      const k = segs[i] ? (dist - acc) / segs[i] : 0;
+      const a = 5 + i * 2;
+      const x0 = row[a], z0 = row[a + 1], x1 = row[a + 2], z1 = row[a + 3];
+      return { x: x0 + (x1 - x0) * k, z: z0 + (z1 - z0) * k, heading: Math.atan2(x1 - x0, -(z1 - z0)), t, row };
+    }
+    acc += segs[i];
+  }
+  return null;
+}
+
+
 
 function createCar() {
   const group = new THREE.Group();
@@ -1480,9 +1872,12 @@ function roofCode(tags){
   if(s==='gabled'||s==='hipped'||s==='half-hipped'||s==='round') return 1;
   return 0;
 }
+function isFuel(tags){
+  return tags.amenity==='fuel' || tags.amenity==='charging_station' || tags.building==='fuel' || tags.amenity==='fuel_station';
+}
 function fromOverpass(json, o){
   var b=[], r=[], w=[], p=[], t=[], tr=[];
-  var fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[];
+  var fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[];
   var els = (json && json.elements) || [];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
@@ -1491,6 +1886,7 @@ function fromOverpass(json, o){
     }
     if ((el.type==='node'||el.lat!=null) && el.lat!=null){
       var qn=project(el.lat, el.lon, o);
+      if (isFuel(tags)) fu.push([qn[0]-7,qn[1]-6, qn[0]+7,qn[1]-6, qn[0]+7,qn[1]+6, qn[0]-7,qn[1]+6]);
       if (tags.highway==='street_lamp'){ lp.push([qn[0], qn[1]]); continue; }
       if (tags.highway==='traffic_signals'||tags.highway==='stop'||tags.highway==='give_way'||tags.highway==='crossing'){
         var knd=tags.highway==='stop'?1:tags.highway==='give_way'?2:tags.highway==='crossing'?3:0;
@@ -1498,14 +1894,20 @@ function fromOverpass(json, o){
         if (tags.highway==='crossing') zb.push([qn[0], qn[1], 1]);
         continue;
       }
+      continue;
     }
     if(!el.geometry || el.geometry.length<2) continue;
     var pts=[];
     for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon, o); pts.push(q[0], q[1]); }
-    classify(tags, pts, b,r,w,p,tr);
+    if (isFuel(tags)){
+      var fp=pts.slice();
+      if (fp.length>=6 && fp[0]===fp[fp.length-2] && fp[1]===fp[fp.length-1]) fp=fp.slice(0,-2);
+      if (fp.length>=6) fu.push(fp);
+    }
+    classify(tags, pts, b,r,w,p,tr, el.id);
     classifyExtra(tags, pts, fw,sw,pk,drv,plat,sg);
   }
-  return finalize({b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs});
+  return finalize({b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu});
 }
 function packRestriction(el, o, rs){
   var tags=el.tags||{}, mems=el.members||[], via=null, fr=null, to=null;
@@ -1543,8 +1945,8 @@ function classifyExtra(tags, pts, fw,sw,pk,drv,plat,sg){
     if (m.ms>0) sg.push([pts[0], pts[1], m.ms]);
   }
 }
-function classify(tags, pts, b,r,w,p,tr){
-  if (tags.building){
+function classify(tags, pts, b,r,w,p,tr, osmId){
+  if (tags.building && !(tags.amenity==='fuel' || tags.building==='fuel')){
     if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]) pts=pts.slice(0,-2);
     pts=simp(pts,1.15,36); if(pts.length<6 || area(pts)<16) return;
     var h=10.5;
@@ -1561,6 +1963,7 @@ function classify(tags, pts, b,r,w,p,tr){
     if (sp.length>=4){
       var m=roadMeta(tags);
       var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
+      row._id=osmId; row._name=tags.name||'';
       var sv=String(tags.service||'');
       if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
       r.push(row);
@@ -1582,7 +1985,7 @@ function finalize(d){
       km += Math.hypot(dx,dz);
     }
   }
-  return { b:d.b||[], r:d.r||[], w:d.w||[], p:d.p||[], t:d.t||[], tr:d.tr||[], fw:d.fw||[], sw:d.sw||[], pk:d.pk||[], lp:d.lp||[], zb:d.zb||[], sg:d.sg||[], drv:d.drv||[], plat:d.plat||[], rs:d.rs||[], stats:{ buildings:(d.b||[]).length, roadKm: km/1000 } };
+  return { b:d.b||[], r:d.r||[], w:d.w||[], p:d.p||[], t:d.t||[], tr:d.tr||[], fw:d.fw||[], sw:d.sw||[], pk:d.pk||[], lp:d.lp||[], zb:d.zb||[], sg:d.sg||[], drv:d.drv||[], plat:d.plat||[], rs:d.rs||[], fu:d.fu||[], stats:{ buildings:(d.b||[]).length, roadKm: km/1000 } };
 }
 `;
 }
@@ -1609,12 +2012,20 @@ var LANE_W = ${JSON.stringify(LANE_W)};
 var ORIGIN = ${JSON.stringify(ORIGIN)};
 var OVERPASS = ${JSON.stringify(OVERPASS)};
 var index = {};
+var buildQ=[], buildActive=0, BUILD_N=2;
 self.onmessage = function(ev){
   var msg = ev.data;
   if (msg.type === 'init') { indexCompact(msg.data); postMessage({type:'ready'}); return; }
-  if (msg.type === 'build') { buildKey(msg.key, msg.bbox); return; }
+  if (msg.type === 'build') { buildQ.push(msg); pumpBuild(); return; }
 };
-function emptySlice(){ return {b:[],r:[],w:[],p:[],t:[],tr:[],fw:[],sw:[],pk:[],lp:[],zb:[],sg:[],drv:[],plat:[],rs:[]}; }
+function pumpBuild(){
+  while(buildActive<BUILD_N && buildQ.length){
+    var job=buildQ.shift();
+    buildActive++;
+    Promise.resolve(buildKey(job.key, job.bbox)).then(function(){}, function(){}).then(function(){ buildActive--; pumpBuild(); });
+  }
+}
+function emptySlice(){ return {b:[],r:[],w:[],p:[],t:[],tr:[],fw:[],sw:[],pk:[],lp:[],zb:[],sg:[],drv:[],plat:[],rs:[],fu:[]}; }
 function indexCompact(d){
   index = {};
   function add(kind, row, off){
@@ -1635,6 +2046,7 @@ function indexCompact(d){
   (d.drv||[]).forEach(function(row){ add('drv', row, 1); });
   (d.plat||[]).forEach(function(row){ add('plat', row, 0); });
   (d.pk||[]).forEach(function(row){ add('pk', row, typeof row[0]==='string'?1:0); });
+  (d.fu||[]).forEach(function(row){ add('fu', row, 0); });
   (d.t||[]).forEach(function(row){
     var k=Math.floor(row[0]/CHUNK)+','+Math.floor(row[1]/CHUNK);
     if (!index[k]) index[k] = emptySlice();
@@ -1664,35 +2076,53 @@ function indexCompact(d){
     }
   });
 }
-function sliceHas(k){ var s=index[k]; return s && (s.b.length||s.r.length||s.w.length||s.p.length||(s.t&&s.t.length)||(s.tr&&s.tr.length)||(s.fw&&s.fw.length)||(s.sw&&s.sw.length)); }
+function sliceHas(k){ var s=index[k]; return s && (s.b.length||s.r.length||s.w.length||s.p.length||(s.t&&s.t.length)||(s.tr&&s.tr.length)||(s.fw&&s.fw.length)||(s.sw&&s.sw.length)||(s.fu&&s.fu.length)); }
 function buildKey(key, bbox){
   var data = index[key];
-  if (sliceHas(key)) { postChunk(key, data, 'snapshot'); return; }
-  fetchTile(bbox).then(function(json){
+  if (sliceHas(key)) { postChunk(key, data, 'snapshot'); return Promise.resolve(); }
+  return fetchTile(bbox).then(function(json){
     var packed = fromOverpass(json);
     var built = packed;
-    if (!built.b.length && !built.r.length) built = proceduralChunk(key);
+    if (!built.b.length && !built.r.length) {
+      postMessage({type:'chunk-fail', key:key, reason:'empty'});
+      return;
+    }
     index[key] = built;
     postChunk(key, built, 'live');
-  }).catch(function(){
-    var built = proceduralChunk(key);
-    index[key] = built;
-    postChunk(key, built, 'procedural');
+  }).catch(function(err){
+    postMessage({type:'chunk-fail', key:key, reason:String(err && err.message || err || 'overpass')});
+  });
+}
+function overpassQ(bbox, core){
+  var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
+  var coreBits = 'way["building"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
+  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];relation["type"="restriction"];';
+  var bits = core ? coreBits : (coreBits + extraBits);
+  return '[out:json][timeout:'+(core?16:22)+'][bbox:'+box+'];('+bits+');out geom;';
+}
+function fetchOnce(url, q){
+  var body = 'data='+encodeURIComponent(q);
+  return fetch(url, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body}).then(function(res){
+    if (!res.ok) throw new Error('HTTP '+res.status);
+    return res.json();
+  }).then(function(j){
+    if (j && j.elements && j.elements.length) return j;
+    throw new Error('empty');
   });
 }
 function fetchTile(bbox){
-  var q = '[out:json][timeout:18][bbox:'+bbox.s+','+bbox.w+','+bbox.n+','+bbox.e+'];(way["building"];way["highway"];way["amenity"="parking"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];node["highway"="street_lamp"];relation["type"="restriction"];);out geom;';
-  var body = 'data='+encodeURIComponent(q);
-  var i = 0;
-  function tryNext(){
-    if (i>=OVERPASS.length) return Promise.reject(new Error('overpass'));
-    var url = OVERPASS[i++];
-    return fetch(url, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body}).then(function(res){
-      if (!res.ok) return tryNext();
-      return res.json().then(function(j){ if (j && j.elements && j.elements.length) return j; return tryNext(); });
-    }).catch(function(){ return tryNext(); });
+  function walk(urls, core, attempt){
+    if (!urls.length){
+      if (!core) return walk(OVERPASS.slice(), true, 0);
+      return Promise.reject(new Error('overpass'));
+    }
+    var url = urls[0], rest = urls.slice(1);
+    return fetchOnce(url, overpassQ(bbox, core)).catch(function(){
+      if (attempt<1) return fetchOnce(url, overpassQ(bbox, true)).catch(function(){ return walk(rest, core, 0); });
+      return walk(rest, core, 0);
+    });
   }
-  return tryNext();
+  return walk(OVERPASS.slice(), false, 0);
 }
 function project(lat, lon){
   var mLat=111320, mLon=111320*Math.cos(ORIGIN.lat*Math.PI/180);
@@ -1780,8 +2210,21 @@ function roofCode(tags){
   if(s==='gabled'||s==='hipped'||s==='half-hipped'||s==='round') return 1;
   return 0;
 }
+function fuelPts(el, qn){
+  if (el.geometry && el.geometry.length>=3){
+    var pts=[];
+    for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon); pts.push(q[0], q[1]); }
+    if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]) pts=pts.slice(0,-2);
+    return pts.length>=6 ? pts : null;
+  }
+  if (!qn) return null;
+  return [qn[0]-7,qn[1]-6, qn[0]+7,qn[1]-6, qn[0]+7,qn[1]+6, qn[0]-7,qn[1]+6];
+}
+function isFuel(tags){
+  return tags.amenity==='fuel' || tags.amenity==='charging_station' || tags.building==='fuel' || tags.amenity==='fuel_station';
+}
 function fromOverpass(json){
-  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[];
+  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[];
   var els=(json&&json.elements)||[];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
@@ -1801,6 +2244,7 @@ function fromOverpass(json){
     }
     if ((el.type==='node'||el.lat!=null) && el.lat!=null){
       var qn=project(el.lat, el.lon);
+      if (isFuel(tags)){ var fp=fuelPts(el, qn); if (fp) fu.push(fp); }
       if (tags.highway==='street_lamp'){ lp.push([qn[0], qn[1]]); continue; }
       if (tags.highway==='traffic_signals'||tags.highway==='stop'||tags.highway==='give_way'||tags.highway==='crossing'){
         var knd=tags.highway==='stop'?1:tags.highway==='give_way'?2:tags.highway==='crossing'?3:0;
@@ -1808,11 +2252,13 @@ function fromOverpass(json){
         if (tags.highway==='crossing') zb.push([qn[0], qn[1], 1]);
         continue;
       }
+      if (isFuel(tags)) continue;
     }
     if(!el.geometry||el.geometry.length<2) continue;
     var pts=[];
     for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon); pts.push(q[0], q[1]); }
-    if (tags.building){
+    if (isFuel(tags)){ var fp2=fuelPts(el); if (fp2) fu.push(fp2); }
+    if (tags.building && !isFuel(tags)){
       if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]) pts=pts.slice(0,-2);
       pts=simp(pts,1.15,36); if(pts.length<6 || area(pts)<16) continue;
       var h=10.5;
@@ -1828,6 +2274,7 @@ function fromOverpass(json){
       if (sp.length>=4){
         var m=roadMeta(tags);
         var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
+        row._id=el.id; row._name=tags.name||'';
         var sv=String(tags.service||'');
         if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
         r.push(row);
@@ -1854,7 +2301,7 @@ function fromOverpass(json){
       if (mm.ms>0) sg.push([pts[0], pts[1], mm.ms]);
     }
   }
-  return {b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs};
+  return {b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu};
 }
 function proceduralChunk(key){
   var p = key.split(','); var ix=+p[0], iz=+p[1];
@@ -2054,6 +2501,12 @@ function onGeoMessage(ev) {
   if (!msg) return;
   if (msg.type === 'ready') { geoWorkerReady = true; return; }
   if (msg.type === 'chunk') injectStreamChunk(msg);
+  if (msg.type === 'chunk-fail') {
+    inflightChunks.delete(msg.key);
+    const cur = chunks.get(msg.key);
+    if (cur) { cur.userData.fail = true; cur.userData.ready = false; }
+    setSpawnStatus(msg.key, 'fail', msg.reason || 'overpass');
+  }
 }
 
 function chunkBBox(key) {
@@ -2086,12 +2539,13 @@ function makePlaceholder(key) {
   return g;
 }
 
-function requestStreamChunk(key) {
+function requestStreamChunk(key, force) {
   if (inflightChunks.has(key)) return;
   const cur = chunks.get(key);
-  if (cur && cur.userData.ready) return;
+  if (cur && cur.userData.ready && !force) return;
   inflightChunks.add(key);
   if (!chunks.has(key)) makePlaceholder(key);
+  if (spawnGate.blocking && spawnGate.keys.includes(key)) setSpawnStatus(key, 'pending');
   ensureGeoWorker().postMessage({ type: 'build', key, bbox: chunkBBox(key) });
 }
 
@@ -2122,6 +2576,15 @@ function injectStreamChunk(msg) {
     group.add(mesh);
   }
   if (msg.data) {
+    group.userData.osm = msg.data;
+    chunkIndex.set(msg.key, msg.data);
+    if (msg.data.r) {
+      for (const row of msg.data.r) {
+        if (isDriveRow(row) && !roadIndex.includes(row)) roadIndex.push(row);
+      }
+    }
+    stitchRoads(roadIndex);
+    stitchNamedThrough(roadIndex);
     meshBuildings(group, msg.data.b || []);
     meshRoads(group, (msg.data.r || []).filter(isDriveRow));
     meshOsmExtras(group, msg.data);
@@ -2148,17 +2611,18 @@ function injectStreamChunk(msg) {
   scene.add(group);
   chunks.set(msg.key, group);
   if (msg.data) {
-    group.userData.osm = msg.data;
-    chunkIndex.set(msg.key, msg.data);
-    if (msg.data.r) {
-      for (const row of msg.data.r) {
-        if (isDriveRow(row) && !roadIndex.includes(row)) roadIndex.push(row);
-      }
-    }
     if (msg.data.rs && msg.data.rs.length) gpsRestrictions = gpsRestrictions.concat(msg.data.rs);
+    if (msg.data.fu && msg.data.fu.length) {
+      let c = chunkIndex.get(msg.key);
+      if (c) c.fu = (c.fu || []).concat(msg.data.fu);
+    }
   }
   colliderChunk = '';
-  } catch (err) { console.warn('inject chunk', msg && msg.key, err); }
+  setSpawnStatus(msg.key, 'ready');
+  } catch (err) {
+    console.warn('inject chunk', msg && msg.key, err);
+    setSpawnStatus(msg && msg.key, 'fail', 'inject');
+  }
 }
 
 function lookaheadKeys() {
@@ -2296,7 +2760,7 @@ async function startStreamMode() {
     worldData = compact;
   } else {
     setLoad(25, 'Streaming OSM around the pin…');
-    compact = { b: [], r: [], w: [], p: [], t: [], tr: [], stats: { buildings: 0, roadKm: 0 } };
+    compact = { b: [], r: [], w: [], p: [], t: [], tr: [], fu: [], stats: { buildings: 0, roadKm: 0 } };
     worldData = compact;
     fallbackUsed = '';
   }
@@ -2306,7 +2770,7 @@ async function startStreamMode() {
   indexChunks(compact);
   if (customStart) {
     spawnXZ = { x: 0, z: 0, x2: 0, z2: -12 };
-    drive.heading = 0;
+    drive.heading = Number.isFinite(placeHeading) ? placeHeading : 0;
   } else {
     pickSpawn();
   }
@@ -2317,16 +2781,57 @@ async function startStreamMode() {
   const ix = Math.floor(spawnXZ.x / CHUNK), iz = Math.floor(spawnXZ.z / CHUNK);
   const pre = [];
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) pre.push((ix + dx) + ',' + (iz + dz));
-  setLoad(55, 'Pre-loading 3×3 chunks…');
+  setLoad(55, 'Waiting for nine OSM tiles…');
+  spawnGate.blocking = true;
+  spawnGate.keys = pre.slice();
+  spawnGate.status = new Map(pre.map((k) => [k, 'pending']));
+  spawnGate.reason = {};
+  renderLoadGrid();
   for (const k of pre) { makePlaceholder(k); requestStreamChunk(k); }
-  const deadline = performance.now() + 3000;
-  while (performance.now() < deadline) {
-    const ready = pre.filter((k) => chunks.get(k) && chunks.get(k).userData.ready).length;
-    setLoad(55 + ready * 4, 'Chunk detail ' + ready + ' / 9…');
+  const tGate = performance.now();
+  let autoRetry = false;
+  while (true) {
+    const ready = pre.filter((k) => spawnGate.status.get(k) === 'ready').length;
+    const fail = pre.filter((k) => spawnGate.status.get(k) === 'fail').length;
+    const pending = 9 - ready - fail;
+    setLoad(55 + ready * 4.5, 'OSM spawn ' + ready + ' / 9' + (fail ? (' · ' + fail + ' failed') : ''));
+    renderLoadGrid();
     if (ready >= 9) break;
-    await new Promise((r) => setTimeout(r, 50));
+    if (performance.now() - tGate > 40000 && pending > 0) {
+      for (const k of pre) {
+        if (spawnGate.status.get(k) === 'pending') setSpawnStatus(k, 'fail', 'timeout');
+      }
+      continue;
+    }
+    if (pending === 0 && fail > 0) {
+      if (!autoRetry) {
+        autoRetry = true;
+        retryFailedSpawn();
+        await new Promise((r) => setTimeout(r, 120));
+        continue;
+      }
+      await new Promise((resolve) => {
+        spawnGate._userRetry = () => { retryFailedSpawn(); resolve(); };
+        spawnGate._userContinue = () => {
+          for (const k of pre) {
+            if (spawnGate.status.get(k) !== 'ready') {
+              const g = chunks.get(k);
+              if (g) { g.userData.ready = true; g.userData.fail = true; }
+              setSpawnStatus(k, 'ready', 'anyway');
+            }
+          }
+          resolve();
+        };
+      });
+      continue;
+    }
+    await new Promise((r) => setTimeout(r, 80));
   }
+  spawnGate.blocking = false;
+  spawnGate._userRetry = null;
+  if ($('load-chunks')) $('load-chunks').hidden = true;
   spawnTraffic();
+  fetchFuelAroundSpawn();
   const dt = (performance.now() - t0) / 1000;
   metrics.startupS = dt;
   const readyN = pre.filter((k) => chunks.get(k) && chunks.get(k).userData.ready).length;
@@ -2364,6 +2869,59 @@ async function inflateExtra() {
   const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
   return JSON.parse(await new Response(stream).text());
+}
+
+function fetchFuelAroundSpawn() {
+  const keys = [];
+  const ix = Math.floor(spawnXZ.x / CHUNK), iz = Math.floor(spawnXZ.z / CHUNK);
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) keys.push((ix + dx) + ',' + (iz + dz));
+  const bboxes = keys.map(chunkBBox);
+  const s = Math.min(...bboxes.map((b) => b.s)), n = Math.max(...bboxes.map((b) => b.n));
+  const w = Math.min(...bboxes.map((b) => b.w)), e = Math.max(...bboxes.map((b) => b.e));
+  const q = '[out:json][timeout:18][bbox:' + s + ',' + w + ',' + n + ',' + e + '];(way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];);out geom;';
+  (async () => {
+    for (const url of OVERPASS) {
+      try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
+        if (!res.ok) continue;
+        const json = await res.json();
+        const packed = [];
+        const mLat = 111320, mLon = 111320 * Math.cos(ORIGIN.lat * Math.PI / 180);
+        const project = (lat, lon) => [+((lon - ORIGIN.lon) * mLon).toFixed(1), +((ORIGIN.lat - lat) * mLat).toFixed(1)];
+        for (const el of (json.elements || [])) {
+          const tags = el.tags || {};
+          const fuel = tags.amenity === 'fuel' || tags.amenity === 'charging_station' || tags.building === 'fuel';
+          if (!fuel) continue;
+          let pts = [];
+          if (el.geometry && el.geometry.length >= 3) {
+            for (const g of el.geometry) { const q2 = project(g.lat, g.lon); pts.push(q2[0], q2[1]); }
+            if (pts.length >= 6 && pts[0] === pts[pts.length - 2]) pts = pts.slice(0, -2);
+          } else if (el.lat != null) {
+            const qn = project(el.lat, el.lon);
+            pts = [qn[0] - 7, qn[1] - 6, qn[0] + 7, qn[1] - 6, qn[0] + 7, qn[1] + 6, qn[0] - 7, qn[1] + 6];
+          }
+          if (pts.length >= 6) packed.push(pts);
+        }
+        if (!packed.length) return;
+        const seen = new Set();
+        for (const pts of packed) {
+          let sx = 0, sz = 0, n2 = 0;
+          for (let i = 0; i < pts.length; i += 2) { sx += pts[i]; sz += pts[i + 1]; n2++; }
+          const key = Math.floor(sx / n2 / CHUNK) + ',' + Math.floor(sz / n2 / CHUNK);
+          const sig = key + ':' + pts[0] + ',' + pts[1];
+          if (seen.has(sig)) continue;
+          seen.add(sig);
+          let data = chunkIndex.get(key);
+          if (!data) { data = { b: [], r: [], fu: [] }; chunkIndex.set(key, data); }
+          data.fu = data.fu || [];
+          data.fu.push(pts);
+          const g = chunks.get(key);
+          if (g && g.userData.ready) meshFuelStations(g, [pts]);
+        }
+        return;
+      } catch { /* next */ }
+    }
+  })();
 }
 
 function isDriveRow(row) {
@@ -2405,12 +2963,13 @@ function applyOsmExtra(compact, extra) {
   compact.drv = extra.drv || [];
   compact.plat = extra.plat || [];
   compact.rs = extra.rs || [];
+  compact.fu = extra.fu || compact.fu || [];
   applySatWidths(compact.r, extra);
   return compact;
 }
 
 function overpassQuery() {
-  return `[out:json][timeout:90][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["building"];way["highway"];way["amenity"="parking"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];node["highway"="street_lamp"];relation["type"="restriction"];);out geom;`;
+  return `[out:json][timeout:90][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["building"];way["highway"];way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];node["highway"="street_lamp"];relation["type"="restriction"];);out geom;`;
 }
 
 async function fetchOverpass(signal) {
@@ -2514,6 +3073,7 @@ async function generateWorld() {
   await buildAround(spawnXZ.x, spawnXZ.z, LOAD_R, true);
   placeCarOnRoad();
   spawnTraffic();
+  fetchFuelAroundSpawn();
   const dt = (performance.now() - t0) / 1000;
   lastBenchmark = {
     buildings: compact.stats.buildings,
@@ -2526,6 +3086,7 @@ async function generateWorld() {
 
 function stitchRoads(roads) {
   if (!roads || roads.length < 2) return;
+  stitchNamedThrough(roads);
   const ends = [];
   for (let ri = 0; ri < roads.length; ri++) {
     const row = roads[ri];
@@ -2683,7 +3244,7 @@ function indexChunks(data) {
   const add = (ix, iz, kind, item) => {
     const k = ix + ',' + iz;
     let c = chunkIndex.get(k);
-    if (!c) { c = { b: [], r: [], w: [], p: [], t: [], tr: [], fw: [], sw: [], pk: [], lp: [], zb: [], sg: [], drv: [], plat: [] }; chunkIndex.set(k, c); }
+    if (!c) { c = { b: [], r: [], w: [], p: [], t: [], tr: [], fw: [], sw: [], pk: [], lp: [], zb: [], sg: [], drv: [], plat: [], fu: [] }; chunkIndex.set(k, c); }
     c[kind].push(item);
   };
   const putPoly = (arr, kind, off) => {
@@ -2703,6 +3264,7 @@ function indexChunks(data) {
   putPoly(data.sw, 'sw', 2);
   putPoly(data.drv, 'drv', 1);
   putPoly(data.plat, 'plat', 0);
+  putPoly(data.fu, 'fu', 0);
   for (const row of data.pk || []) {
     const off = (typeof row[0] === 'string') ? 1 : 0;
     putPoly([row], 'pk', off);
@@ -2823,8 +3385,8 @@ function ensureChunk(key) {
       meshPolys(group, data.w, mats.water, 0.02);
       meshTrafficLights(group, data.t || []);
       meshTram(group, data.tr || []);
-      scatterDecor(group, data);
-      requestMapillaryChunk(key, group, data);
+    scatterDecor(group, data);
+    requestMapillaryChunk(key, group, data);
     }
   } catch (err) {
     console.warn('chunk', key, err);
@@ -3525,10 +4087,13 @@ function meshOsmExtras(group, data) {
     const disc = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20), speedSignMat(s[2] | 0));
     disc.position.set(0, 2.45, 0.04);
     g.add(pole, disc);
-    g.position.set(s[0], groundY(s[0], s[1]), s[1]);
+    const off = vergeXZ(s[0], s[1], data.r);
+    g.position.set(off.x, groundY(off.x, off.z), off.z);
+    if (Number.isFinite(off.heading)) g.rotation.y = -off.heading;
     group.add(g);
     signs++;
   }
+  meshFuelStations(group, data.fu || []);
 }
 
 function meshRoads(group, rows) {
@@ -3691,7 +4256,9 @@ function meshTrafficLights(group, rows) {
       g.userData.sig = { r, a, g: gn, phase: Math.abs((x * 12.9898 + z * 78.233) % 24), cycle: 24 };
       signals.push(g);
     }
-    g.position.set(x, groundY(x, z), z);
+    const off = vergeXZ(x, z, group.userData.osm && group.userData.osm.r);
+    g.position.set(off.x, groundY(off.x, off.z), off.z);
+    if (Number.isFinite(off.heading)) g.rotation.y = -off.heading;
     group.add(g);
   }
   group.userData.signals = signals;
@@ -4225,12 +4792,14 @@ function updateCamera(dt) {
     fov = 55;
   } else {
     const reversing = drive.speed < -0.6;
-    const dist = reversing ? 9.4 : 7.6;
-    tx = px - fx * dist; ty = py + (reversing ? 2.8 : 2.5); tz = pz - fz * dist;
-    lx = px + hx * (reversing ? -3.5 : 7.5); ly = py + 0.9; lz = pz + hz * (reversing ? -3.5 : 7.5);
-    fov = reversing ? 62 : 58;
+    const spdK = Math.min(1, Math.abs(drive.speed) * 3.6 / 130);
+    const dist = reversing ? 9.4 : (7.4 + spdK * 5.2);
+    tx = px - fx * dist; ty = py + (reversing ? 2.8 : (2.35 + spdK * 0.55)); tz = pz - fz * dist;
+    lx = px + hx * (reversing ? -3.5 : (6.8 + spdK * 4)); ly = py + (0.72 - spdK * 0.18); lz = pz + hz * (reversing ? -3.5 : (6.8 + spdK * 4));
+    fov = reversing ? 62 : (58 + spdK * 16);
   }
-  const kPos = 1 - Math.exp(-dt * (camMode === 1 ? 9 : (drive.speed < -0.6 ? 5.4 : 3.1)));
+  const spdK2 = Math.min(1, Math.abs(drive.speed) * 3.6 / 130);
+  const kPos = 1 - Math.exp(-dt * (camMode === 1 ? 9 : (drive.speed < -0.6 ? 5.4 : (2.4 - spdK2 * 0.7))));
   const kLook = 1 - Math.exp(-dt * (camMode === 1 ? 10 : 3.6));
   camRig.pos.x += (tx - camRig.pos.x) * kPos;
   camRig.pos.y += (ty - camRig.pos.y) * kPos;
@@ -4349,7 +4918,7 @@ function updateStreetLights(dusk, night) {
   }
 }
 
-const TRAFFIC_N = { Off: 0, Low: 8, Medium: 18, High: 34 };
+const TRAFFIC_N = { Off: 0, Low: 16, Medium: 40, High: 80 };
 const TRAFFIC_HOUR_WD = [0.08,0.06,0.05,0.05,0.06,0.14,0.40,0.84,0.98,0.76,0.56,0.54,0.56,0.58,0.62,0.74,0.94,1.00,0.86,0.60,0.40,0.26,0.16,0.10];
 const TRAFFIC_HOUR_SA = [0.10,0.08,0.06,0.05,0.05,0.08,0.18,0.28,0.42,0.54,0.60,0.64,0.66,0.62,0.56,0.52,0.50,0.48,0.42,0.32,0.24,0.18,0.14,0.12];
 const TRAFFIC_HOUR_SU = [0.08,0.06,0.05,0.05,0.05,0.06,0.10,0.16,0.22,0.30,0.38,0.42,0.44,0.42,0.38,0.34,0.30,0.26,0.22,0.18,0.14,0.12,0.10,0.08];
@@ -4379,7 +4948,7 @@ function liveTrafficVolume() {
 
 function trafficCount() {
   if (settings.traffic === 'Off') return 0;
-  if (settings.traffic === 'Live') return Math.max(4, Math.round(6 + liveTrafficVolume() * 34));
+  if (settings.traffic === 'Live') return Math.max(12, Math.round(22 + liveTrafficVolume() * 96));
   return TRAFFIC_N[settings.traffic] || 0;
 }
 
@@ -4450,14 +5019,31 @@ function spawnTraffic() {
   traffic.length = 0;
   const n = trafficCount();
   syncTrafficHud();
-  const majors = roadIndex.filter((r) => r[0] >= 6 && r.length >= 11);
-  const pool = majors.length ? majors : roadIndex;
-  if (!pool.length) return;
-  for (let i = 0; i < n; i++) {
-    const row = pool[i % pool.length];
+  const pool = arterialRows();
+  if (!pool.length || n <= 0) return;
+  const slots = [];
+  const vol = settings.traffic === 'Live' ? liveTrafficVolume() : (settings.traffic === 'High' ? 0.9 : settings.traffic === 'Low' ? 0.3 : 0.55);
+  const spacing = Math.max(18, 42 - vol * 18);
+  for (const row of pool) {
+    const len = roadLen(row);
+    if (len < 18) continue;
+    const count = Math.max(1, Math.floor(len / spacing));
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.35 + (i % 3) * 0.08) / count;
+      const p = pointOnRoad(row, t);
+      if (!p) continue;
+      if (Math.hypot(p.x - spawnXZ.x, p.z - spawnXZ.z) < 28) continue;
+      if (Math.hypot(p.x - drive.x, p.z - drive.z) < 16) continue;
+      slots.push({ row, t: p.t, x: p.x, z: p.z });
+    }
+  }
+  slots.sort((a, b) => Math.hypot(a.x - drive.x, a.z - drive.z) - Math.hypot(b.x - drive.x, b.z - drive.z));
+  const take = slots.slice(0, n);
+  for (let i = 0; i < take.length; i++) {
+    const s = take[i];
     const made = kitCarMesh(i);
     scene.add(made.mesh);
-    traffic.push({ mesh: made.mesh, kit: made.kit, row, t: Math.random() * 0.8, dir: 1, speed: 9 + (i % 5), x: 0, z: 0, heading: 0, wait: 0 });
+    traffic.push({ mesh: made.mesh, kit: made.kit, row: s.row, t: s.t, dir: 1, speed: 8 + (i % 6), x: s.x, z: s.z, heading: 0, wait: 0 });
   }
 }
 
@@ -4485,7 +5071,7 @@ function updateTraffic(dt) {
     for (let i = 0; i < segs.length; i++) {
       if (acc + segs[i] >= dist || i === segs.length - 1) {
         const k = segs[i] ? (dist - acc) / segs[i] : 0;
-        const a = 2 + i * 2;
+        const a = 5 + i * 2;
         const x0 = pts[a], z0 = pts[a + 1], x1 = pts[a + 2], z1 = pts[a + 3];
         ai.x = x0 + (x1 - x0) * k;
         ai.z = z0 + (z1 - z0) * k;
@@ -4547,8 +5133,10 @@ function drawMinimap() {
     }
   }
   if (gps.path && gps.path.length > 1) {
-    ctx.strokeStyle = '#8ec4b8';
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = '#7ee0d0';
+    ctx.lineWidth = 5.4;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
     ctx.beginPath();
     let first = true;
     for (const p of gps.path) {
@@ -4586,7 +5174,7 @@ function nearestStreetName(x, z) {
 
 const NAV_SKIP_NAME = { service: 1, parking_aisle: 1, parking: 1, driveway: 1 };
 const GPS_COL = '#8ec4b8';
-const gps = { dest: null, path: [], remain: 0, instr: '', turnM: null, arrived: false };
+const gps = { dest: null, path: [], remain: 0, instr: '', turnM: null, arrived: false, sign: 'straight' };
 let gpsRerouteAt = 0;
 let driveDestMarker = null, driveRouteLine = null, driveRouteCasing = null;
 
@@ -4799,6 +5387,7 @@ function updateGpsNav(forceReroute) {
   const gEl = $('gps-line');
   if (!gps.dest) {
     if (gEl) gEl.hidden = true;
+    renderGpsHud();
     return;
   }
   const now = performance.now();
@@ -4820,14 +5409,18 @@ function updateGpsNav(forceReroute) {
     gps.remain = 0;
     gps.turnM = 0;
     gps.instr = 'Arrived';
-    if (gEl) { gEl.hidden = false; gEl.textContent = gps.instr; }
+    gps.sign = 'arrive';
+    if (gEl) { gEl.hidden = true; }
+    renderGpsHud();
     return;
   }
   gps.arrived = false;
   if (!path.length) {
     gps.instr = 'No through-road route';
+    gps.sign = 'straight';
     gps.remain = Math.hypot(drive.x - gps.dest.x, drive.z - gps.dest.z);
-    if (gEl) { gEl.hidden = false; gEl.textContent = gps.instr; }
+    if (gEl) { gEl.hidden = true; }
+    renderGpsHud();
     return;
   }
   let bestI = 1, bestD = 1e9, bx = drive.x, bz = drive.z;
@@ -4858,15 +5451,13 @@ function updateGpsNav(forceReroute) {
     curH = nh;
   }
   gps.turnM = turn ? turn.dist : null;
-  const rem = fmtGpsM(remain);
-  if (remain < 28) gps.instr = 'Arrive in ' + rem;
-  else if (!turn || turn.dist > 900) {
-    gps.instr = 'Continue on ' + (path[bestI].name || nearestStreetName(drive.x, drive.z)) + ' · ' + rem;
-  } else {
-    const w = Math.abs(turn.deg) > 150 ? 'U-turn' : (turn.deg > 0 ? 'Turn right' : 'Turn left');
-    gps.instr = w + (turn.name ? (' onto ' + turn.name) : '') + ' in ' + fmtGpsM(turn.dist) + ' · ' + rem;
-  }
-  if (gEl) { gEl.hidden = false; gEl.textContent = gps.instr; }
+  if (remain < 28) gps.sign = 'arrive';
+  else if (!turn || turn.dist > 900) gps.sign = 'straight';
+  else if (Math.abs(turn.deg) > 150) gps.sign = 'u';
+  else gps.sign = turn.deg > 0 ? 'right' : 'left';
+  gps.instr = gps.sign + ' ' + fmtGpsM(turn ? turn.dist : remain);
+  if (gEl) { gEl.hidden = true; }
+  renderGpsHud();
 }
 
 function setGpsDest(lat, lon) {
@@ -4892,9 +5483,10 @@ function clearGps() {
   gps.turnM = null;
   syncDriveMapGps(false);
   const el = $('drive-pin');
-  if (el) el.textContent = 'Click the map to drop a destination pin.';
+  if (el) el.textContent = 'Tap the map to set a destination.';
   const gEl = $('gps-line');
   if (gEl) { gEl.hidden = true; gEl.textContent = ''; }
+  renderGpsHud();
 }
 
 function updateHUD(dt) {
@@ -5033,13 +5625,13 @@ function updateAudio() {
   const throttle = drive.throttle ? 1 : 0;
   const braking = !!(drive.braking && spd > 0.5 && !drive.handbrake);
   const hb = !!(drive.handbrake && spd > 0.4);
-  const rpm = 56 + kmh * 1.45 + throttle * 22;
+  const rpm = 62 + kmh * 2.15 + throttle * 28;
   audio.engA.frequency.setTargetAtTime(rpm, t, 0.07);
   audio.engB.frequency.setTargetAtTime(rpm * 1.01 + 2, t, 0.07);
-  audio.engLp.frequency.setTargetAtTime(260 + throttle * 520 + kmh * 5, t, 0.09);
-  audio.engG.gain.setTargetAtTime(playing ? Math.min(0.14, 0.028 + throttle * 0.07 + kmh * 0.0009) : 0, t, 0.06);
-  audio.rumbleBp.frequency.setTargetAtTime(72 + kmh * 1.2, t, 0.1);
-  audio.rumbleG.gain.setTargetAtTime(playing ? (0.016 + throttle * 0.04 + kmh * 0.00045) : 0, t, 0.08);
+  audio.engLp.frequency.setTargetAtTime(280 + throttle * 640 + kmh * 7.5, t, 0.09);
+  audio.engG.gain.setTargetAtTime(playing ? Math.min(0.18, 0.03 + throttle * 0.08 + kmh * 0.00115) : 0, t, 0.06);
+  audio.rumbleBp.frequency.setTargetAtTime(78 + kmh * 1.65, t, 0.1);
+  audio.rumbleG.gain.setTargetAtTime(playing ? (0.018 + throttle * 0.045 + kmh * 0.00062) : 0, t, 0.08);
   audio.brakeG.gain.setTargetAtTime(playing && braking ? Math.min(0.11, 0.025 + spd * 0.007) : 0, t, 0.035);
   audio.hbG.gain.setTargetAtTime(playing && hb ? 0.035 : 0, t, 0.03);
   audio.hbNG.gain.setTargetAtTime(playing && hb ? 0.07 : 0, t, 0.03);
@@ -5290,9 +5882,13 @@ function placeLabel(lat, lon, name) {
 
 function setPlacePin(lat, lon, name) {
   placePin = { lat, lon, label: placeLabel(lat, lon, name) };
-  $('place-pin').textContent = 'Pin: ' + placePin.label;
-  if (placeMarker) placeMarker.setLatLng([lat, lon]);
+  $('place-pin').textContent = 'Start: ' + placePin.label;
   if (placeMap) placeMap.panTo([lat, lon]);
+  headingFromOsm(lat, lon).then((h) => {
+    placeHeading = h;
+    if (placeMarker) setMarkerCar(placeMarker, lat, lon, h);
+  });
+  if (placeMarker) setMarkerCar(placeMarker, lat, lon, placeHeading);
 }
 
 function ensurePlaceMap() {
@@ -5302,7 +5898,7 @@ function ensurePlaceMap() {
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap'
   }).addTo(placeMap);
-  placeMarker = L.marker([placePin.lat, placePin.lon], { draggable: true }).addTo(placeMap);
+  placeMarker = L.marker([placePin.lat, placePin.lon], { icon: carMapIcon(placeHeading, 42), draggable: true }).addTo(placeMap);
   placeMarker.on('dragend', () => {
     const p = placeMarker.getLatLng();
     setPlacePin(p.lat, p.lng, 'Dropped pin');
@@ -5360,6 +5956,7 @@ function openPlacePicker() {
   requestAnimationFrame(() => {
     ensurePlaceMap();
     if (placeMap) { placeMap.invalidateSize(); placeMap.setView([placePin.lat, placePin.lon], 16); }
+    setPlacePin(placePin.lat, placePin.lon, placePin.label.split(' · ')[0] || 'Start');
   });
 }
 
@@ -5372,12 +5969,10 @@ function ensureDriveMap() {
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap'
   }).addTo(driveLeaflet);
-  driveCarMarker = L.circleMarker([PLACE_DEFAULT.lat, PLACE_DEFAULT.lon], {
-    radius: 8, color: '#1a1408', weight: 2, fillColor: '#e7c56a', fillOpacity: 1
-  }).addTo(driveLeaflet);
-  driveRouteCasing = L.polyline([], { color: '#1a3a38', weight: 8, opacity: 0.55 });
-  driveRouteLine = L.polyline([], { color: GPS_COL, weight: 5, opacity: 1 });
-  driveDestMarker = L.marker([PLACE_DEFAULT.lat, PLACE_DEFAULT.lon], { draggable: true });
+  driveCarMarker = L.marker([PLACE_DEFAULT.lat, PLACE_DEFAULT.lon], { icon: carMapIcon(drive.heading, 36), interactive: false }).addTo(driveLeaflet);
+  driveRouteCasing = L.polyline([], { color: '#163a36', weight: 16, opacity: 0.55, lineJoin: 'round', lineCap: 'round' });
+  driveRouteLine = L.polyline([], { color: GPS_COL, weight: 10, opacity: 1, lineJoin: 'round', lineCap: 'round' });
+  driveDestMarker = L.marker([PLACE_DEFAULT.lat, PLACE_DEFAULT.lon], { icon: carMapIcon(0, 42), draggable: true });
   driveDestMarker.on('dragend', () => {
     const p = driveDestMarker.getLatLng();
     setGpsDest(p.lat, p.lng);
@@ -5388,17 +5983,24 @@ function ensureDriveMap() {
 
 function syncDriveMapGps(fit) {
   if (!driveLeaflet) return;
-  if (!driveRouteCasing) driveRouteCasing = L.polyline([], { color: '#1a3a38', weight: 8, opacity: 0.55 });
-  if (!driveRouteLine) driveRouteLine = L.polyline([], { color: GPS_COL, weight: 5, opacity: 1 });
+  if (!driveRouteCasing) driveRouteCasing = L.polyline([], { color: '#163a36', weight: 16, opacity: 0.55, lineJoin: 'round', lineCap: 'round' });
+  if (!driveRouteLine) driveRouteLine = L.polyline([], { color: GPS_COL, weight: 10, opacity: 1, lineJoin: 'round', lineCap: 'round' });
   if (!driveDestMarker) {
-    driveDestMarker = L.marker([PLACE_DEFAULT.lat, PLACE_DEFAULT.lon], { draggable: true });
+    driveDestMarker = L.marker([PLACE_DEFAULT.lat, PLACE_DEFAULT.lon], { icon: carMapIcon(0, 42), draggable: true });
     driveDestMarker.on('dragend', () => {
       const p = driveDestMarker.getLatLng();
       setGpsDest(p.lat, p.lng);
     });
   }
   if (gps.dest) {
-    driveDestMarker.setLatLng([gps.dest.lat, gps.dest.lon]);
+    let dlat = gps.dest.lat, dlon = gps.dest.lon;
+    if (gps.path && gps.path.length) {
+      const last = gps.path[gps.path.length - 1];
+      const ll = worldToLatLon(last.x, last.z);
+      dlat = ll.lat; dlon = ll.lon;
+    }
+    const hdg = destHeadingAt(gps.dest.x, gps.dest.z);
+    setMarkerCar(driveDestMarker, dlat, dlon, hdg);
     if (!driveLeaflet.hasLayer(driveDestMarker)) driveDestMarker.addTo(driveLeaflet);
     const ll = (gps.path || []).map((p) => {
       const q = worldToLatLon(p.x, p.z);
@@ -5423,7 +6025,7 @@ function syncDriveMapGps(fit) {
 function syncDriveMapMarker() {
   if (!driveLeaflet || !driveCarMarker) return;
   const ll = worldToLatLon(drive.x, drive.z);
-  driveCarMarker.setLatLng([ll.lat, ll.lon]);
+  setMarkerCar(driveCarMarker, ll.lat, ll.lon, drive.heading);
 }
 
 function openDriveMap() {
@@ -5492,6 +6094,13 @@ $('btn-reset').onclick = () => { resetDrive(true); paused = false; ui.pause.hidd
 $('btn-menu').onclick = () => { ui.pause.hidden = true; resetDrive(true); returnToMenu(); demoBuildings(); };
 $('btn-drive').onclick = () => enterPlay();
 $('btn-cancel').onclick = () => { if (abortGen) abortGen.abort(); };
+if ($('btn-load-retry')) $('btn-load-retry').onclick = () => {
+  if (typeof spawnGate._userRetry === 'function') spawnGate._userRetry();
+  else retryFailedSpawn();
+};
+if ($('btn-load-anyway')) $('btn-load-anyway').onclick = () => {
+  if (typeof spawnGate._userContinue === 'function') spawnGate._userContinue();
+};
 $('set-graphics').onchange = (e) => { settings.graphics = e.target.value; applyGraphics(); };
 $('set-shadows').onchange = (e) => { settings.shadows = e.target.value === 'on'; applyGraphics(); };
 $('set-traffic').onchange = (e) => setTrafficMode(e.target.value);
@@ -5696,7 +6305,9 @@ window.__WD_STATE = function () {
     kmh: Math.round(finite(drive.speed) * 3.6),
     speedTxt: ui.speed.textContent,
     street: $('street-name').textContent,
-    gps: $('gps-line') ? $('gps-line').textContent : '',
+    gps: $('gps-dist') ? $('gps-dist').textContent : '',
+    gpsSign: gps.sign || '',
+    fov: +camera.fov.toFixed(1),
     throttle: !!drive.throttle,
     braking: !!drive.braking,
     handbrake: !!drive.handbrake,
@@ -5837,10 +6448,29 @@ window.__WD_MLY_VISIBLE = function (on) {
     });
   }
 };
+window.__WD_FUEL = function () {
+  let n = 0, kits = 0;
+  for (const data of chunkIndex.values()) n += (data.fu && data.fu.length) || 0;
+  for (const g of chunks.values()) {
+    g.traverse((o) => { if (o.userData && o.userData.fuel) kits++; });
+  }
+  return { footprints: n, kits, tags: ['amenity=fuel', 'amenity=charging_station', 'building=fuel'], scale: 'uniform' };
+};
+window.__WD_SPEED = function () {
+  const mps = Math.abs(finite(drive.speed));
+  return {
+    mps: +mps.toFixed(3),
+    kmh: +(mps * 3.6).toFixed(1),
+    speedo: ui.speed.textContent,
+    fov: +camera.fov.toFixed(1),
+    unit: '1 world unit = 1 m',
+    accurate: ui.speed.textContent === String(Math.round(mps * 3.6))
+  };
+};
 window.__WD_OSM_EXTRA = function () {
-  const c = { fw: 0, sw: 0, pk: 0, lp: 0, zb: 0, sg: 0, drv: 0, plat: 0, rs: gpsRestrictions.length };
+  const c = { fw: 0, sw: 0, pk: 0, lp: 0, zb: 0, sg: 0, drv: 0, plat: 0, fu: 0, rs: gpsRestrictions.length };
   for (const data of chunkIndex.values()) {
-    for (const k of ['fw', 'sw', 'pk', 'lp', 'zb', 'sg', 'drv', 'plat']) c[k] += (data[k] && data[k].length) || 0;
+    for (const k of ['fw', 'sw', 'pk', 'lp', 'zb', 'sg', 'drv', 'plat', 'fu']) c[k] += (data[k] && data[k].length) || 0;
   }
   let service = 0;
   for (const row of roadIndex) if (!isDriveRow(row) || String(row[4] || '') === 'service') service++;
@@ -5851,6 +6481,8 @@ window.__WD_GPS = function () {
     dest: gps.dest ? { lat: +gps.dest.lat.toFixed(5), lon: +gps.dest.lon.toFixed(5), x: +gps.dest.x.toFixed(1), z: +gps.dest.z.toFixed(1) } : null,
     remain: gps.remain != null ? +gps.remain.toFixed(1) : null,
     instr: gps.instr,
+    sign: gps.sign || null,
+    dist: $('gps-dist') ? $('gps-dist').textContent : '',
     turnM: gps.turnM != null ? +Number(gps.turnM).toFixed(1) : null,
     arrived: !!gps.arrived,
     pts: (gps.path || []).length,
@@ -5861,6 +6493,14 @@ window.__WD_BOOT = true;
 window.__WD_HEIGHT = function (x, z) {
   const xx = x == null ? drive.x : x, zz = z == null ? drive.z : z;
   return { y: groundY(xx, zz), msl: groundY(xx, zz) + terrainBase, base: terrainBase, tiles: terrainTiles.size };
+};
+window.__WD_SET_KMH = function (k) {
+  const mps = Math.max(0, Number(k) || 0) / 3.6;
+  drive.speed = mps;
+  const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
+  drive.vx = fx * mps;
+  drive.vz = fz * mps;
+  return window.__WD_SPEED();
 };
 window.__WD_TICK = function (n, dt) {
   const steps = Math.max(1, n | 0);
