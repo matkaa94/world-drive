@@ -78,7 +78,7 @@
       overflow: hidden;
     }
     #minimap-n {
-      position: absolute; left: 50%; top: 10px; width: 22px; height: 22px;
+      position: absolute; left: 50%; top: 2px; width: 22px; height: 22px;
       margin: 0; right: auto;
       border-radius: 50%; border: 1.5px solid var(--gold);
       background: rgba(8,10,16,.92); color: #f3d78a;
@@ -737,6 +737,7 @@ const mats = {
   flower: new THREE.MeshStandardMaterial({ color: 0x6a9a52, roughness: 1, side: THREE.DoubleSide }),
   pitch: new THREE.MeshStandardMaterial({ color: 0xc4b07a, roughness: 0.85, side: THREE.DoubleSide }),
   play: new THREE.MeshStandardMaterial({ color: 0xc45a42, roughness: 0.7, side: THREE.DoubleSide }),
+  yard: new THREE.MeshStandardMaterial({ color: 0x5a8f48, roughness: 1, side: THREE.DoubleSide }),
   zebra: new THREE.MeshBasicMaterial({ color: 0xf4f1ea, side: THREE.DoubleSide, depthWrite: true }),
   mark: new THREE.MeshBasicMaterial({ color: 0xf3f3f3, side: THREE.DoubleSide, depthWrite: true }),
   rail: new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.78, roughness: 0.28, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
@@ -1963,15 +1964,15 @@ function meshSpawnLeisure(group) {
     const off = w * 0.5 + 1.15;
     const side = c.side || 'both';
     if (!c.lane) {
-      const g = ribbon(pts, 1.6, 0.18);
+      const g = ribbon(pts, 1.6, 0.27);
       if (g) cyG.push(g);
     } else {
       if (side === 'both' || side === 'right') {
-        const g = ribbon(offsetPts(pts, off), 1.35, 0.18);
+        const g = ribbon(offsetPts(pts, off), 1.35, 0.27);
         if (g) cyG.push(g);
       }
       if (side === 'both' || side === 'left') {
-        const g = ribbon(offsetPts(pts, -off), 1.35, 0.18);
+        const g = ribbon(offsetPts(pts, -off), 1.35, 0.27);
         if (g) cyG.push(g);
       }
     }
@@ -2242,6 +2243,83 @@ function applySpawnRes(compact) {
     return true;
   });
   return compact;
+}
+
+function meshSpawnYards(group) {
+  const key = group && group.userData && group.userData.key;
+  const [ix, iz] = String(key || '0,0').split(',').map(Number);
+  const x0 = ix * CHUNK, z0 = iz * CHUNK, x1 = x0 + CHUNK, z1 = z0 + CHUNK;
+  const INF = 12, MERGE = 40;
+  const boxes = [];
+  const pads = [];
+  const addFoot = (cx, cz, fw, fd) => {
+    if (!Number.isFinite(cx) || !Number.isFinite(cz)) return;
+    const hx = Math.max(3, (fw || 10) * 0.5);
+    const hz = Math.max(3, (fd || 8) * 0.5);
+    const minx = cx - hx - INF, maxx = cx + hx + INF;
+    const minz = cz - hz - INF, maxz = cz + hz + INF;
+    if (maxx < x0 - 8 || minx > x1 + 8 || maxz < z0 - 8 || minz > z1 + 8) return;
+    boxes.push({ minx, maxx, minz, maxz });
+    const px = hx + 2.4, pz = hz + 2.4;
+    pads.push([cx - px, cz - pz, cx + px, cz - pz, cx + px, cz + pz, cx - px, cz + pz]);
+  };
+  const sp = window.SPAWN_RES;
+  if (sp && sp.rs) {
+    for (const r of sp.rs) addFoot(r.cx, r.cz, r.fw, r.fd);
+  }
+  const osm = group.userData && group.userData.osm;
+  for (const row of (osm && osm.b) || []) {
+    const b = footprintBounds(row);
+    if (b) addFoot(b.cx, b.cz, b.w, b.d);
+  }
+  const le = window.SPAWN_LEISURE;
+  if (le) {
+    for (const rec of (le.p || []).concat(le.gr || [])) {
+      if (!rec || !rec.pts || rec.pts.length < 6) continue;
+      const b = footprintBounds([0, 0, 0].concat(rec.pts));
+      if (b) addFoot(b.cx, b.cz, b.w, b.d);
+    }
+  }
+  if (!boxes.length) return;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        const gx = a.maxx < b.minx ? b.minx - a.maxx : (b.maxx < a.minx ? a.minx - b.maxx : 0);
+        const gz = a.maxz < b.minz ? b.minz - a.maxz : (b.maxz < a.minz ? a.minz - b.maxz : 0);
+        if (gx < MERGE && gz < MERGE) {
+          a.minx = Math.min(a.minx, b.minx);
+          a.maxx = Math.max(a.maxx, b.maxx);
+          a.minz = Math.min(a.minz, b.minz);
+          a.maxz = Math.max(a.maxz, b.maxz);
+          boxes.splice(j, 1);
+          changed = true;
+          break;
+        }
+      }
+      if (changed) break;
+    }
+  }
+  for (const b of boxes) {
+    const minx = Math.max(b.minx, x0 - 6), maxx = Math.min(b.maxx, x1 + 6);
+    const minz = Math.max(b.minz, z0 - 6), maxz = Math.min(b.maxz, z1 + 6);
+    if (maxx - minx > 2 && maxz - minz > 2) meshYardGrid(group, minx, maxx, minz, maxz, mats.yard, 0.08);
+  }
+  if (pads.length) meshPolys(group, pads, mats.pave, 0.055);
+}
+
+function meshYardGrid(group, minx, maxx, minz, maxz, mat, y) {
+  const w = maxx - minx, d = maxz - minz;
+  const sw = Math.max(1, Math.ceil(w / 8));
+  const sd = Math.max(1, Math.ceil(d / 8));
+  const geo = new THREE.PlaneGeometry(w, d, sw, sd);
+  geo.rotateX(-Math.PI / 2);
+  geo.translate((minx + maxx) * 0.5, y, (minz + maxz) * 0.5);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.userData.yard = true;
+  group.add(mesh);
 }
 
 function meshFuelStations(group, rows) {
@@ -4822,12 +4900,12 @@ function meshOsmExtras(group, data) {
     const side = sideRaw === 'left' || sideRaw === '1' ? 1 : (sideRaw === 'right' || sideRaw === '2' ? 2 : 0);
     const w = Number(row[1]) || 6.5, pts = row.slice(2);
     const off = w * 0.5 + 1.05;
-    if (side === 0 || side === 1) { const g = ribbon(offsetPts(pts, off), 1.8, 0.16); if (g) swG.push(g); }
-    if (side === 0 || side === 2) { const g = ribbon(offsetPts(pts, -off), 1.8, 0.16); if (g) swG.push(g); }
+    if (side === 0 || side === 1) { const g = ribbon(offsetPts(pts, off), 1.8, 0.28); if (g) swG.push(g); }
+    if (side === 0 || side === 2) { const g = ribbon(offsetPts(pts, -off), 1.8, 0.28); if (g) swG.push(g); }
   }
   for (const row of data.fw || []) {
     const kind = row[0] | 0, pts = row.slice(1);
-    const g = ribbon(pts, kind === 1 ? 1.6 : (kind === 2 ? 1.25 : (kind === 4 ? 1.8 : 1.75)), kind === 1 ? 0.17 : 0.14);
+    const g = ribbon(pts, kind === 1 ? 1.6 : (kind === 2 ? 1.25 : (kind === 4 ? 1.8 : 1.75)), kind === 1 ? 0.27 : 0.26);
     if (!g) continue;
     if (kind === 1) cyG.push(g);
     else if (kind === 2) stG.push(g);
@@ -4876,6 +4954,7 @@ function meshOsmExtras(group, data) {
   }
   meshFuelStations(group, data.fu || []);
   meshPrefabs(group, data.pf || []);
+  meshSpawnYards(group);
   meshSpawnLeisure(group);
   meshSpawnRes(group);
 }
@@ -4980,6 +5059,15 @@ function meshTram(group, rows) {
   add(rails, mats.rail, 4);
 }
 
+function nearChunkSignal(x, z) {
+  for (const cg of chunks.values()) {
+    for (const s of cg.userData.signals || []) {
+      if (Math.hypot(s.position.x - x, s.position.z - z) < 14) return true;
+    }
+  }
+  return false;
+}
+
 function meshTrafficLights(group, rows) {
   if (!rows || !rows.length) return;
   const poleM = new THREE.MeshLambertMaterial({ color: 0x2a2c30 });
@@ -4988,6 +5076,7 @@ function meshTrafficLights(group, rows) {
   const whiteM = new THREE.MeshLambertMaterial({ color: 0xf4f4f4 });
   const blueM = new THREE.MeshLambertMaterial({ color: 0x2a4a9a });
   const signals = [];
+  const placedXZ = [];
   for (const row of rows) {
     const x = row[0], z = row[1], kind = row[2] | 0;
     const g = new THREE.Group();
@@ -5023,21 +5112,31 @@ function meshTrafficLights(group, rows) {
       plate.position.set(0, 1.85, 0.03);
       g.add(pole, plate);
     } else {
-      const poleG = new THREE.CylinderGeometry(0.09, 0.11, 4.6, 6);
-      poleG.translate(0, 2.3, 0);
+      if (placedXZ.some(([px, pz]) => Math.hypot(px - x, pz - z) < 14) || nearChunkSignal(x, z)) continue;
+      placedXZ.push([x, z]);
+      const poleG = new THREE.CylinderGeometry(0.16, 0.19, 7.1, 8);
+      poleG.translate(0, 3.55, 0);
       const pole = new THREE.Mesh(poleG, poleM);
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1.6), poleM);
-      arm.position.set(0, 4.45, 0.55);
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.95, 0.28), boxM);
-      box.position.set(0, 4.35, 1.25);
-      const r = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: 0x551111 }));
-      const a = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: 0x553308 }));
-      const gn = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: 0x114411 }));
-      r.position.set(0, 4.62, 1.40);
-      a.position.set(0, 4.35, 1.40);
-      gn.position.set(0, 4.08, 1.40);
-      g.add(pole, arm, box, r, a, gn);
-      g.userData.sig = { r, a, g: gn, phase: Math.abs((x * 12.9898 + z * 78.233) % 24), cycle: 24 };
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.2, 1.05), boxM);
+      box.position.set(0, 6.05, 0);
+      const rMat = new THREE.MeshBasicMaterial({ color: 0x551111 });
+      const aMat = new THREE.MeshBasicMaterial({ color: 0x553308 });
+      const gMat = new THREE.MeshBasicMaterial({ color: 0x114411 });
+      const faces = [[0, 0.58], [0, -0.58], [0.58, 0], [-0.58, 0]];
+      for (const [lx, lz] of faces) {
+        const r = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), rMat);
+        const a = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), aMat);
+        const gn = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), gMat);
+        r.position.set(lx, 6.78, lz);
+        a.position.set(lx, 6.05, lz);
+        gn.position.set(lx, 5.32, lz);
+        g.add(r, a, gn);
+      }
+      g.add(pole, box);
+      g.userData.sig = {
+        r: { material: rMat }, a: { material: aMat }, g: { material: gMat },
+        phase: Math.abs((x * 12.9898 + z * 78.233) % 24), cycle: 24
+      };
       signals.push(g);
     }
     const off = vergeXZ(x, z, group.userData.osm && group.userData.osm.r);
@@ -5870,8 +5969,8 @@ function updateTraffic(dt) {
     if (dAhead < 14) spd *= 0.2;
     if (lightsRed && Math.floor(ai.x / 80) === Math.floor(ai.z / 80) && dAhead > 8) { /* stop at crude "intersection" cells */ }
     ai.t += (spd * dt * ai.dir) / total;
-    if (ai.t > 0.98) { ai.t = 0.98; ai.dir = -1; }
-    if (ai.t < 0.02) { ai.t = 0.02; ai.dir = 1; }
+    if (ai.dir >= 0 && ai.t > 0.98) ai.t = 0.02;
+    if (ai.dir < 0 && ai.t < 0.02) ai.t = 0.98;
     const dist = ai.t * total;
     let acc = 0;
     for (let i = 0; i < segs.length; i++) {
@@ -5973,7 +6072,7 @@ function drawMinimap() {
     const size = wrap.clientWidth || W;
     const RR = size / 2;
     const nSize = nEl.offsetWidth || 22;
-    const rim = Math.max(8, RR - nSize * 0.52);
+    const rim = Math.max(6, RR - nSize * 0.22);
     nEl.style.left = (RR + Math.sin(-hdg) * rim - nSize / 2) + 'px';
     nEl.style.top = (RR - Math.cos(hdg) * rim - nSize / 2) + 'px';
     nEl.style.right = 'auto';
@@ -7182,6 +7281,33 @@ window.__WD_COUNT_LIGHTS = function () {
   let n = 0;
   for (const g of chunks.values()) n += (g.userData.signals || []).length;
   return n;
+};
+window.__WD_YARDS = function () {
+  let yard = 0, pave = 0, segs = 0;
+  for (const g of chunks.values()) {
+    g.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      if (o.material === mats.yard || o.userData.yard) {
+        yard++;
+        segs += (o.geometry && o.geometry.attributes && o.geometry.attributes.position && o.geometry.attributes.position.count) || 0;
+      }
+      if (o.material === mats.pave) pave++;
+    });
+  }
+  return { yardMeshes: yard, paveMeshes: pave, segs, res: (window.SPAWN_RES && window.SPAWN_RES.rs && window.SPAWN_RES.rs.length) || 0 };
+};
+window.__WD_DBG = function () {
+  const nEl = $('minimap-n');
+  const npc = traffic.slice(0, 12).map((t) => ({
+    x: +t.x.toFixed(1), z: +t.z.toFixed(1), t: +Number(t.t).toFixed(3), dir: t.dir, name: roadName(t.row)
+  }));
+  return {
+    npc,
+    traffic: traffic.length,
+    n: nEl ? { left: nEl.style.left, top: nEl.style.top, w: nEl.offsetWidth } : null,
+    lights: window.__WD_COUNT_LIGHTS(),
+    yards: window.__WD_YARDS()
+  };
 };
 window.__WD_LOOK = function (x, y, z, lx, ly, lz, fov) {
   shotCam = { x, y, z, lx, ly, lz, fov: fov || 50 };
