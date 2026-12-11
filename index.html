@@ -402,8 +402,26 @@
             <option value="High">High</option>
           </select>
         </label>
+        <label class="setting">Sun
+          <select id="set-sun">
+            <option value="real" selected>Real (this location)</option>
+            <option value="manual">Pick time</option>
+          </select>
+        </label>
+        <label class="setting" id="wrap-tod">Time of day
+          <input id="set-tod" type="range" min="0" max="23.5" step="0.5" value="14" />
+        </label>
         <label class="setting">Day-night speed
           <input id="set-cycle" type="range" min="0" max="8" step="0.5" value="0" />
+        </label>
+        <label class="setting">Weather
+          <select id="set-weather">
+            <option value="real" selected>Real (this location)</option>
+            <option value="clear">Clear</option>
+            <option value="rain">Rain</option>
+            <option value="snow">Snow</option>
+            <option value="fog">Fog</option>
+          </select>
         </label>
         <label class="setting">Volume
           <input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.35" />
@@ -547,8 +565,11 @@ const settings = {
   shadows: true,
   traffic: loadTrafficSetting(),
   cycle: 0,
-  volume: 0.35
+  volume: 0.35,
+  sun: 'real',
+  weather: 'real'
 };
+window.__WD_KITS_EVERY = true;
 let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 
 const keys = Object.create(null);
@@ -2189,18 +2210,59 @@ function pickResIndex(rec) {
   return 5 + (n % 2);
 }
 
+function resRecFromBuilding(row) {
+  const b = footprintBounds(row);
+  if (!b) return null;
+  const h = row[0], col = row[1] | 0;
+  if (col === 0x8b9aaa || col === 0x5a5d62) return null;
+  if (h > 48 || b.w > 120 || b.d > 120) return null;
+  const small = Math.min(b.w, b.d), long = Math.max(b.w, b.d);
+  const k = (h < 9 && small < 13) ? 'house' : ((long / Math.max(0.5, small) > 1.9 && small < 17) ? 'terrace' : 'apartments');
+  return { k, cx: b.cx, cz: b.cz, fw: b.w, fd: b.d, h };
+}
+
+function kitEligible(row) {
+  return window.__WD_KITS_EVERY !== false && !!resRecFromBuilding(row);
+}
+
+function filterKitBuildings(rows) {
+  if (window.__WD_KITS_EVERY === false) return rows || [];
+  return (rows || []).filter((row) => !kitEligible(row));
+}
+
 const resLog = [];
 window.__WD_RES = () => resLog.slice();
 
 function meshSpawnRes(group) {
-  const sp = window.SPAWN_RES;
-  if (!sp || !sp.rs) return;
   const key = group && group.userData && group.userData.key;
+  const recs = [];
+  const seen = new Set();
+  const sp = window.SPAWN_RES;
+  if (sp && sp.rs) {
+    for (const r of sp.rs) {
+      if (!inChunkKey(r.cx, r.cz, key)) continue;
+      recs.push(r);
+      seen.add(Math.round(r.cx) + ',' + Math.round(r.cz));
+    }
+  }
+  if (window.__WD_KITS_EVERY !== false) {
+    const osm = group.userData && group.userData.osm;
+    for (const row of (osm && osm.b) || []) {
+      const rec = resRecFromBuilding(row);
+      if (!rec) continue;
+      const sk = Math.round(rec.cx) + ',' + Math.round(rec.cz);
+      if (seen.has(sk)) continue;
+      seen.add(sk);
+      recs.push(rec);
+    }
+  }
+  if (!recs.length) return;
   const protos = resProtos();
   const buckets = protos.map(() => ({ m: [], c: [] }));
   const dummy = new THREE.Object3D();
-  for (const rec of sp.rs) {
-    if (!inChunkKey(rec.cx, rec.cz, key)) continue;
+  const cap = settings.graphics === 'Low' ? 80 : 140;
+  for (let i = 0; i < recs.length && i < cap; i++) {
+    const rec = recs[i];
     const idx = Math.min(protos.length - 1, pickResIndex(rec));
     const proto = protos[idx];
     const sz = proto.size || (proto.meshes && { x: 10, z: 8 }) || { x: 10, z: 8 };
@@ -3362,12 +3424,13 @@ function requestStreamChunk(key, force) {
   ensureGeoWorker().postMessage({ type: 'build', key, bbox: chunkBBox(key) });
 }
 
-function applyWorkerParts(group, parts) {
+function applyWorkerParts(group, parts, skipBld) {
   const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, park: mats.park, water: mats.water, rail: mats.rail, groove: mats.groove };
   const bldCache = new Map();
   for (const part of parts || []) {
     if (!part.pos || !part.pos.length) continue;
     const kind = String(part.kind);
+    if (skipBld && kind.indexOf('bc') === 0) continue;
     let mat = matMap[kind];
     if (kind.indexOf('bc') === 0) {
       const col = parseInt(kind.slice(2), 10) || 0xcbb79a;
@@ -3397,7 +3460,8 @@ function injectStreamChunk(msg) {
   group.userData.placeholder = false;
   group.userData.ready = true;
   group.userData.coll = msg.coll || [];
-  applyWorkerParts(group, msg.parts);
+  const kitsEvery = window.__WD_KITS_EVERY !== false;
+  applyWorkerParts(group, msg.parts, kitsEvery);
   if (msg.data) {
     group.userData.osm = msg.data;
     chunkIndex.set(msg.key, msg.data);
@@ -3407,14 +3471,15 @@ function injectStreamChunk(msg) {
       }
     }
     const hasRoadPart = (msg.parts || []).some((p) => p && p.kind === 'road' && p.pos && p.pos.length);
-    const hasBldPart = (msg.parts || []).some((p) => p && String(p.kind).indexOf('bc') === 0);
+    const hasBldPart = !kitsEvery && (msg.parts || []).some((p) => p && String(p.kind).indexOf('bc') === 0);
     if (!hasRoadPart) meshRoads(group, (msg.data.r || []).filter(isDriveRow));
     const data = msg.data;
     const localPf = chunkIndex.get(msg.key);
     if (localPf && localPf.pf && localPf.pf.length && !(data.pf && data.pf.length)) data.pf = localPf.pf;
     enqueueMeshJob(() => {
       if (!chunks.has(msg.key)) return;
-      if (!hasBldPart) meshBuildings(group, data.b || []);
+      if (kitsEvery) meshBuildings(group, filterKitBuildings(data.b));
+      else if (!hasBldPart) meshBuildings(group, data.b || []);
       meshOsmExtras(group, data);
     });
     enqueueMeshJob(() => {
@@ -3666,6 +3731,7 @@ async function startStreamMode() {
   if ($('load-chunks')) $('load-chunks').hidden = true;
   spawnTraffic();
   fetchFuelAroundSpawn();
+  fetchWeather(ORIGIN.lat, ORIGIN.lon);
   const dt = (performance.now() - t0) / 1000;
   metrics.startupS = dt;
   const readyN = pre.filter((k) => chunks.get(k) && chunks.get(k).userData.ready).length;
@@ -3919,6 +3985,7 @@ async function generateWorld() {
   placeCarOnRoad();
   spawnTraffic();
   fetchFuelAroundSpawn();
+  fetchWeather(ORIGIN.lat, ORIGIN.lon);
   const dt = (performance.now() - t0) / 1000;
   lastBenchmark = {
     buildings: compact.stats.buildings,
@@ -4236,7 +4303,7 @@ function ensureChunk(key) {
       meshPolys(group, data.w, mats.water, 0.02);
       enqueueMeshJob(() => {
         if (!chunks.has(key)) return;
-        meshBuildings(group, data.b);
+        meshBuildings(group, filterKitBuildings(data.b));
         meshOsmExtras(group, data);
       });
       enqueueMeshJob(() => {
@@ -4893,9 +4960,21 @@ function zebraGeom(x, z, hx, hz) {
   return g;
 }
 
+function impliedSidewalks(data) {
+  const out = [];
+  for (const row of data.r || []) {
+    const n = String(row[4] || '').toLowerCase();
+    if (n === 'motorway' || n === 'motorway_link' || n === 'trunk' || n === 'trunk_link') continue;
+    const pts = roadPts(row);
+    if (pts.length >= 4) out.push(['both', row[0] || 6.5].concat(pts));
+  }
+  return out;
+}
+
 function meshOsmExtras(group, data) {
   const swG = [], fwG = [], cyG = [], stG = [], drvG = [], zbG = [];
-  for (const row of data.sw || []) {
+  const swRows = (data.sw && data.sw.length) ? data.sw : impliedSidewalks(data);
+  for (const row of swRows) {
     const sideRaw = String(row[0] || 'both').toLowerCase();
     const side = sideRaw === 'left' || sideRaw === '1' ? 1 : (sideRaw === 'right' || sideRaw === '2' ? 2 : 0);
     const w = Number(row[1]) || 6.5, pts = row.slice(2);
@@ -5315,6 +5394,10 @@ function scatterDecor(group, data) {
       mesh.castShadow = true;
       group.add(mesh);
     }
+    const hits = [];
+    const maxHit = settings.graphics === 'High' ? 80 : settings.graphics === 'Low' ? 28 : 50;
+    for (let i = 0, n = 0; i < treePos.length && n < maxHit; i += 3, n++) hits.push({ x: treePos[i], z: treePos[i + 2], r: 1.55 });
+    group.userData.treeHits = hits;
   }
   const osmLamps = (data.lp || []).filter((lp) => lp && Number.isFinite(lp[0]));
   if (osmLamps.length) {
@@ -5507,10 +5590,33 @@ function collideKinematic(nx, nz) {
       }
     }
   }
+  const tr = 1.55;
+  for (const key of chunkKeysAround(nx, nz, 50)) {
+    const g = chunks.get(key);
+    for (const t of (g && g.userData && g.userData.treeHits) || []) {
+      const d = Math.hypot(nx - t.x, nz - t.z);
+      const rad = (t.r || tr) + 1.15;
+      if (d < rad && d > 0.05) {
+        const ux = (nx - t.x) / d, uz = (nz - t.z) / d;
+        nx = t.x + ux * rad;
+        nz = t.z + uz * rad;
+        const along = drive.vx * ux + drive.vz * uz;
+        const push = Math.max(4, Math.abs(drive.speed) * 0.55);
+        drive.vx += ux * push;
+        drive.vz += uz * push;
+        if (along < 0) {
+          drive.vx -= ux * along;
+          drive.vz -= uz * along;
+        }
+        drive.speed *= 0.55;
+        hit = true;
+      }
+    }
+  }
   if (hit) {
-    drive.speed *= 0.4;
-    drive.vx *= 0.4;
-    drive.vz *= 0.4;
+    drive.speed *= 0.85;
+    drive.vx *= 0.85;
+    drive.vz *= 0.85;
   }
   return { x: finite(nx, drive.x), z: finite(nz, drive.z) };
 }
@@ -5594,8 +5700,21 @@ function updateDrive(dt) {
     chassis.quaternion.setFromEuler(0, -drive.heading, 0);
   }
   for (const ai of traffic) {
-    if (Math.hypot(ai.x - drive.x, ai.z - drive.z) < 2.6) {
-      drive.speed *= 0.7; drive.vx *= 0.7; drive.vz *= 0.7;
+    const d = Math.hypot(ai.x - drive.x, ai.z - drive.z);
+    if (d >= 3.15 || d < 0.05) continue;
+    const ux = (ai.x - drive.x) / d, uz = (ai.z - drive.z) / d;
+    const impact = Math.max(6, Math.abs(drive.speed) * 1.15);
+    ai.hitVx = ux * impact;
+    ai.hitVz = uz * impact;
+    ai.wait = 0.35;
+    drive.x -= ux * (3.2 - d);
+    drive.z -= uz * (3.2 - d);
+    drive.vx -= ux * impact * 0.45;
+    drive.vz -= uz * impact * 0.45;
+    drive.speed *= 0.72;
+    if (chassis) {
+      chassis.velocity.x = drive.vx;
+      chassis.velocity.z = drive.vz;
     }
   }
   syncCarMesh();
@@ -5721,6 +5840,100 @@ function updateCamera(dt) {
 
 sun.userData.dir = new THREE.Vector3(0.4, 1, 0.25).normalize();
 
+const wxState = { kind: 'clear', fetched: 0, code: 0, rain: 0, snow: 0, cloud: 0, vis: 20000 };
+function solarAzEl(lat, lon, date) {
+  const start = Date.UTC(date.getUTCFullYear(), 0, 1);
+  const day = (date.getTime() - start) / 86400000 + 1;
+  const gamma = 2 * Math.PI / 365 * (day - 1 + (date.getUTCHours() - 12) / 24);
+  const eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma)
+    - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+  const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma)
+    - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma)
+    - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+  const timeOffset = eqTime + 4 * lon;
+  const tst = date.getUTCHours() * 60 + date.getUTCMinutes() + date.getUTCSeconds() / 60 + timeOffset;
+  const ha = (tst / 4 - 180) * Math.PI / 180;
+  const latR = lat * Math.PI / 180;
+  const sinEl = Math.sin(latR) * Math.sin(decl) + Math.cos(latR) * Math.cos(decl) * Math.cos(ha);
+  const el = Math.asin(Math.max(-1, Math.min(1, sinEl)));
+  const cosAz = (Math.sin(decl) - Math.sin(latR) * Math.sin(el)) / (Math.cos(latR) * Math.cos(el) || 1e-6);
+  let az = Math.acos(Math.max(-1, Math.min(1, cosAz)));
+  if (ha > 0) az = 2 * Math.PI - az;
+  return { az, el };
+}
+function weatherFromObs(code, rain, snow) {
+  if (snow > 0 || (code >= 71 && code <= 86)) return 'snow';
+  if (code >= 45 && code <= 48) return 'fog';
+  if (rain > 0 || (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return 'rain';
+  return 'clear';
+}
+async function fetchWeather(lat, lon) {
+  try {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(4) + '&longitude=' + lon.toFixed(4)
+      + '&current=weather_code,precipitation,cloud_cover,visibility,snowfall,rain';
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('wx ' + res.status);
+    const j = await res.json();
+    const c = j.current || {};
+    wxState.code = c.weather_code | 0;
+    wxState.rain = +c.rain || +c.precipitation || 0;
+    wxState.snow = +c.snowfall || 0;
+    wxState.cloud = +c.cloud_cover || 0;
+    wxState.vis = +c.visibility || 20000;
+    wxState.kind = weatherFromObs(wxState.code, wxState.rain, wxState.snow);
+    wxState.fetched = performance.now();
+  } catch { /* keep last */ }
+  return wxState;
+}
+function activeWeather() {
+  return settings.weather === 'real' ? (wxState.kind || 'clear') : settings.weather;
+}
+const wxPts = { rain: null, snow: null };
+function ensureWxParticles() {
+  if (wxPts.rain) return;
+  function make(count, col, size) {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 90;
+      pos[i * 3 + 1] = Math.random() * 28;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 90;
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ color: col, size: size, transparent: true, opacity: 0.72, depthWrite: false });
+    const p = new THREE.Points(geo, mat);
+    p.frustumCulled = false;
+    p.visible = false;
+    scene.add(p);
+    return p;
+  }
+  wxPts.rain = make(1800, 0xc5d8ec, 0.38);
+  wxPts.snow = make(1100, 0xf4f7fb, 0.42);
+}
+function updateWxParticles(dt) {
+  ensureWxParticles();
+  const kind = activeWeather();
+  wxPts.rain.visible = kind === 'rain';
+  wxPts.snow.visible = kind === 'snow';
+  const px = finite(drive.x), pz = finite(drive.z);
+  function step(mesh, fall, drift) {
+    if (!mesh.visible) return;
+    mesh.position.set(px, 0, pz);
+    const a = mesh.geometry.attributes.position;
+    for (let i = 0; i < a.count; i++) {
+      let y = a.getY(i) - fall * dt;
+      let x = a.getX(i) + drift * dt;
+      let z = a.getZ(i);
+      if (y < 0) { y = 26 + Math.random() * 6; x = (Math.random() - 0.5) * 90; z = (Math.random() - 0.5) * 90; }
+      a.setXYZ(i, x, y, z);
+    }
+    a.needsUpdate = true;
+  }
+  step(wxPts.rain, 38, 2.4);
+  step(wxPts.snow, 9, 1.1);
+}
+let wxFetchAt = 0;
+
 function setHeadlights(on) {
   headlights.on = on;
   const night = skyMat.uniforms.uT.value < 0.18;
@@ -5744,9 +5957,22 @@ function setHeadlights(on) {
 }
 
 function updateDayNight(dt) {
-  if (settings.cycle > 0 && mode === 'play' && !paused) timeOfDay = (timeOfDay + settings.cycle * dt * 0.12) % 24;
+  const ll = worldToLatLon(finite(drive.x), finite(drive.z));
+  if (settings.sun === 'real') {
+    const now = new Date();
+    const sol = solarAzEl(ll.lat, ll.lon, now);
+    timeOfDay = viennaClock().t;
+    const el = sol.el, az = sol.az;
+    sun.userData.dir.set(Math.sin(az) * Math.cos(el), Math.max(0.04, Math.sin(el)), -Math.cos(az) * Math.cos(el)).normalize();
+  } else {
+    if (settings.cycle > 0 && mode === 'play' && !paused) timeOfDay = (timeOfDay + settings.cycle * dt * 0.12) % 24;
+  }
+  if (settings.weather === 'real' && performance.now() - wxFetchAt > 120000) {
+    wxFetchAt = performance.now();
+    fetchWeather(ll.lat, ll.lon);
+  }
   const hour = timeOfDay;
-  const elev = Math.sin(((hour - 6) / 12) * Math.PI);
+  const elev = settings.sun === 'real' ? sun.userData.dir.y : Math.sin(((hour - 6) / 12) * Math.PI);
   const t = Math.max(0, elev);
   skyMat.uniforms.uT.value = t;
   const night = t < 0.08;
@@ -5776,10 +6002,17 @@ function updateDayNight(dt) {
     renderer.toneMappingExposure = 1.05;
     const fogCol = t > 0.25 ? 0x87a0c0 : 0x6a4a58;
     scene.fog.color.setHex(fogCol);
-    scene.fog.near = 180;
-    scene.fog.far = settings.graphics === 'Low' ? 900 : (settings.graphics === 'High' ? 1800 : 1400);
-    scene.background.setHex(fogCol);
-    sun.userData.dir.set(Math.cos((hour / 24) * Math.PI * 2), Math.max(0.18, elev), Math.sin((hour / 24) * Math.PI * 2) * 0.4).normalize();
+    const wx = activeWeather();
+    scene.fog.near = wx === 'fog' ? 18 : (wx === 'rain' ? 80 : 180);
+    scene.fog.far = wx === 'fog' ? 220 : (wx === 'rain' ? 700 : (settings.graphics === 'Low' ? 900 : (settings.graphics === 'High' ? 1800 : 1400)));
+    scene.background.setHex(wx === 'fog' ? 0x9aa8b4 : fogCol);
+    if (settings.sun !== 'real') {
+      sun.userData.dir.set(Math.cos((hour / 24) * Math.PI * 2), Math.max(0.18, elev), Math.sin((hour / 24) * Math.PI * 2) * 0.4).normalize();
+    }
+    if (wx === 'rain' || wx === 'snow') {
+      sun.intensity *= 0.55;
+      hemi.intensity *= 0.75;
+    }
   }
   mats.lamp.emissive = new THREE.Color(dusk ? 0xffe7a3 : 0x000000);
   mats.lamp.emissiveIntensity = dusk ? (night ? 3.4 : 1.8) : 0;
@@ -5859,7 +6092,43 @@ function trafficPace() {
     : settings.traffic === 'Low' ? 0.28
     : settings.traffic === 'Off' ? 0
     : 0.55;
-  return 1.14 - 0.68 * v;
+  return 0.94 - 0.12 * v;
+}
+
+function postedMs(row) {
+  const ms = row && (row[3] | 0);
+  if (ms > 0) return Math.max(20, Math.min(130, ms));
+  const n = String((row && row[4]) || '').toLowerCase();
+  if (n === 'living_street' || n === 'service') return 20;
+  if (n === 'residential' || n === 'unclassified') return 30;
+  if (n === 'tertiary' || n === 'tertiary_link') return 40;
+  if (n.indexOf('motorway') >= 0) return 100;
+  if (n.indexOf('trunk') >= 0) return 80;
+  return 50;
+}
+
+function hopTraffic(ai) {
+  const pts = ai.row;
+  if (!pts || pts.length < 9) return false;
+  const endX = ai.dir >= 0 ? pts[pts.length - 2] : pts[5];
+  const endZ = ai.dir >= 0 ? pts[pts.length - 1] : pts[6];
+  let best = null, bestD = 22;
+  const pool = arterialRows();
+  for (let i = 0; i < pool.length; i++) {
+    const row = pool[i];
+    if (row === ai.row || !row || row.length < 9) continue;
+    const ax = row[5], az = row[6], bx = row[row.length - 2], bz = row[row.length - 1];
+    const dA = Math.hypot(endX - ax, endZ - az);
+    const dB = Math.hypot(endX - bx, endZ - bz);
+    if (dA < bestD) { bestD = dA; best = { row, t: 0.04, dir: 1 }; }
+    if (dB < bestD) { bestD = dB; best = { row, t: 0.96, dir: -1 }; }
+  }
+  if (!best) return false;
+  ai.row = best.row;
+  ai.t = best.t;
+  ai.dir = best.dir;
+  ai.speed = postedMs(best.row) / 3.6;
+  return true;
 }
 
 function syncTrafficHud() {
@@ -5948,7 +6217,7 @@ function spawnTraffic() {
     const s = take[i];
     const made = kitCarMesh(i);
     scene.add(made.mesh);
-    traffic.push({ mesh: made.mesh, kit: made.kit, row: s.row, t: s.t, dir: s.dir || 1, lane: s.lane || 0, speed: 8 + (i % 6), x: s.x, z: s.z, heading: 0, wait: 0 });
+    traffic.push({ mesh: made.mesh, kit: made.kit, row: s.row, t: s.t, dir: s.dir || 1, lane: s.lane || 0, speed: postedMs(s.row) / 3.6, x: s.x, z: s.z, heading: 0, wait: 0, hitVx: 0, hitVz: 0 });
   }
 }
 
@@ -5963,14 +6232,29 @@ function updateTraffic(dt) {
       segs.push(len); total += len;
     }
     if (total < 4) continue;
-    if (ai.wait > 0) { ai.wait -= dt; continue; }
+    if (ai.wait > 0) { ai.wait -= dt; }
+    if (ai.hitVx || ai.hitVz) {
+      ai.x += ai.hitVx * dt;
+      ai.z += ai.hitVz * dt;
+      ai.hitVx *= Math.max(0, 1 - dt * 2.4);
+      ai.hitVz *= Math.max(0, 1 - dt * 2.4);
+      if (Math.hypot(ai.hitVx, ai.hitVz) < 0.4) { ai.hitVx = 0; ai.hitVz = 0; }
+      ai.mesh.position.set(ai.x, groundY(ai.x, ai.z) + (ai.kit ? 0 : 0.7), ai.z);
+      if (ai.wait > 0) continue;
+    }
+    if (ai.wait > 0) continue;
     const dAhead = Math.hypot(ai.x - drive.x, ai.z - drive.z);
     let spd = ai.speed * trafficPace();
-    if (dAhead < 14) spd *= 0.2;
+    if (dAhead < 6) spd *= 0.55;
     if (lightsRed && Math.floor(ai.x / 80) === Math.floor(ai.z / 80) && dAhead > 8) { /* stop at crude "intersection" cells */ }
     ai.t += (spd * dt * ai.dir) / total;
-    if (ai.dir >= 0 && ai.t > 0.98) ai.t = 0.02;
-    if (ai.dir < 0 && ai.t < 0.02) ai.t = 0.98;
+    if (ai.dir >= 0 && ai.t > 0.98) {
+      if (hopTraffic(ai)) continue;
+      ai.t = 0.02;
+    } else if (ai.dir < 0 && ai.t < 0.02) {
+      if (hopTraffic(ai)) continue;
+      ai.t = 0.98;
+    }
     const dist = ai.t * total;
     let acc = 0;
     for (let i = 0; i < segs.length; i++) {
@@ -6700,13 +6984,14 @@ function updateSignals() {
 
 function loop() {
   requestAnimationFrame(loop);
-  pumpMeshJobs(mode === 'play' ? 4.5 : 12);
+  pumpMeshJobs(mode === 'play' ? (meshJobQ.length > 4 ? 10 : 6) : 14);
   if (terrainDirty) { terrainDirty = false; refreshAllTerrain(); }
   const rawDt = clock.getDelta();
   const dt = Math.min(0.05, rawDt);
   mats.water.uniforms.uTime.value += dt;
   clouds.rotation.y += dt * 0.004;
   updateDayNight(dt);
+  updateWxParticles(dt);
   updateSignals();
   if (mode === 'menu' || mode === 'about' || (mode === 'settings' && settingsFrom === 'menu') || mode === 'loading' || mode === 'benchmark') {
     const t = performance.now() * 0.00015;
@@ -6775,7 +7060,14 @@ window.addEventListener('keydown', (e) => {
   if (mode !== 'play' || paused) return;
   if (e.code === 'KeyC') { camMode = (camMode + 1) % 3; snapCamera(); }
   if (e.code === 'KeyL') { headlights.auto = false; setHeadlights(!headlights.on); }
-  if (e.code === 'KeyN') timeOfDay = (timeOfDay >= 7 && timeOfDay < 19) ? 21.5 : 14;
+  if (e.code === 'KeyN') {
+    settings.sun = 'manual';
+    timeOfDay = (timeOfDay >= 7 && timeOfDay < 19) ? 21.5 : 14;
+    const tod = $('set-tod'), sunEl = $('set-sun');
+    if (tod) tod.value = String(timeOfDay);
+    if (sunEl) sunEl.value = 'manual';
+    syncSunWeatherUi();
+  }
 });
 window.addEventListener('keyup', (e) => { if (typingInField(e)) return; keys[e.code] = false; });
 
@@ -7030,6 +7322,33 @@ $('btn-pause-traffic').onclick = () => setTrafficMode(settings.traffic === 'Off'
 setTrafficMode(settings.traffic);
 $('set-cycle').oninput = (e) => { settings.cycle = parseFloat(e.target.value); };
 $('set-vol').oninput = (e) => { settings.volume = parseFloat(e.target.value); };
+function syncSunWeatherUi() {
+  const wrap = $('wrap-tod');
+  if (wrap) wrap.style.opacity = settings.sun === 'real' ? 0.4 : 1;
+  const cyc = $('set-cycle');
+  if (cyc) cyc.disabled = settings.sun === 'real';
+  const tod = $('set-tod');
+  if (tod) tod.disabled = settings.sun === 'real';
+}
+if ($('set-sun')) $('set-sun').onchange = (e) => {
+  settings.sun = e.target.value === 'manual' ? 'manual' : 'real';
+  if (settings.sun === 'manual') timeOfDay = parseFloat($('set-tod') && $('set-tod').value) || 14;
+  syncSunWeatherUi();
+};
+if ($('set-tod')) $('set-tod').oninput = (e) => {
+  settings.sun = 'manual';
+  if ($('set-sun')) $('set-sun').value = 'manual';
+  timeOfDay = parseFloat(e.target.value) || 14;
+  syncSunWeatherUi();
+};
+if ($('set-weather')) $('set-weather').onchange = (e) => {
+  settings.weather = e.target.value || 'real';
+  if (settings.weather === 'real') {
+    const ll = worldToLatLon(finite(drive.x), finite(drive.z));
+    fetchWeather(ll.lat, ll.lon);
+  }
+};
+syncSunWeatherUi();
 
 function bindSteer(el) {
   if (!el) return;
@@ -7181,6 +7500,15 @@ window.__WD_GOTO_XZ = function (x, z) {
   snapCamera();
   if (playMode === 'stream') streamTick();
   return { x, z };
+};
+window.__WD_SNAP_ROAD = function () {
+  const s = nearestRoad(drive.x, drive.z);
+  if (!s || !s.row) return null;
+  const lane = snapToLane(s.x, s.z, s.heading);
+  window.__WD_GOTO_XZ(lane.x, lane.z);
+  drive.heading = finite(lane.heading);
+  snapCamera();
+  return { x: lane.x, z: lane.z, name: roadName(s.row), d: +s.d.toFixed(1), heading: +drive.heading.toFixed(3) };
 };
 window.__WD_NEAREST_LIGHT = function () {
   let best = null, bestD = 1e9;
@@ -7347,8 +7675,112 @@ window.__WD_TRAM_CHUNKS = function () {
   return { loaded, withTram, segs, far: far.slice(0, 8), ways: (window.__WD_TRAM && window.__WD_TRAM.ways) || 0, source: window.__WD_TRAM && window.__WD_TRAM.source };
 };
 window.__WD_NIGHT = function (on) {
+  settings.sun = 'manual';
   timeOfDay = on === false ? 14 : 21.5;
   headlights.auto = true;
+  if ($('set-sun')) $('set-sun').value = 'manual';
+  if ($('set-tod')) $('set-tod').value = String(timeOfDay);
+  if (typeof syncSunWeatherUi === 'function') syncSunWeatherUi();
+};
+window.__WD_WEATHER = function (kind) {
+  if (kind == null) return { mode: settings.weather, active: activeWeather(), wx: { kind: wxState.kind, code: wxState.code, rain: wxState.rain, snow: wxState.snow } };
+  settings.weather = kind;
+  if ($('set-weather')) $('set-weather').value = kind;
+  return window.__WD_WEATHER();
+};
+window.__WD_SUN = function (mode, hour) {
+  if (mode) settings.sun = mode === 'manual' ? 'manual' : 'real';
+  if (hour != null) { settings.sun = 'manual'; timeOfDay = +hour; }
+  if ($('set-sun')) $('set-sun').value = settings.sun;
+  if ($('set-tod') && settings.sun === 'manual') $('set-tod').value = String(timeOfDay);
+  if (typeof syncSunWeatherUi === 'function') syncSunWeatherUi();
+  return { sun: settings.sun, hour: +timeOfDay.toFixed(2), dir: { x: +sun.userData.dir.x.toFixed(3), y: +sun.userData.dir.y.toFixed(3), z: +sun.userData.dir.z.toFixed(3) } };
+};
+window.__WD_JOBS = function () { return meshJobQ.length; };
+window.__WD_PERF = function () {
+  let kits = 0, inst = 0, treeHits = 0;
+  for (const g of chunks.values()) {
+    treeHits += (g.userData.treeHits && g.userData.treeHits.length) || 0;
+    g.traverse((o) => {
+      if (o.isInstancedMesh) { inst++; kits += o.count || 0; }
+    });
+  }
+  const info = renderer.info.render;
+  return {
+    fps: +metrics.fps.toFixed(1),
+    fpsMin: +metrics.fpsMin.toFixed(1),
+    chunks: chunks.size,
+    instanced: inst,
+    instanceCount: kits,
+    treeHits,
+    calls: info.calls,
+    tris: info.triangles,
+    kitsEvery: window.__WD_KITS_EVERY !== false,
+    spawnRes: (window.SPAWN_RES && window.SPAWN_RES.rs && window.SPAWN_RES.rs.length) || 0,
+    resLog: resLog.length,
+    jobs: meshJobQ.length
+  };
+};
+window.__WD_HIT_NEAR_NPC = function () {
+  let best = null, bestD = 1e9;
+  for (const t of traffic) {
+    const d = Math.hypot(t.x - drive.x, t.z - drive.z);
+    if (d < bestD) { bestD = d; best = t; }
+  }
+  if (!best) return null;
+  return { x: best.x, z: best.z, d: +bestD.toFixed(2), kmh: +(best.speed * trafficPace() * 3.6).toFixed(1), limit: postedMs(best.row) };
+};
+window.__WD_HIT_NEAR_TREE = function () {
+  let best = null, bestD = 1e9;
+  for (const g of chunks.values()) {
+    for (const t of g.userData.treeHits || []) {
+      const d = Math.hypot(t.x - drive.x, t.z - drive.z);
+      if (d > 2 && d < bestD) { bestD = d; best = t; }
+    }
+  }
+  return best ? { x: best.x, z: best.z, d: +bestD.toFixed(2) } : null;
+};
+window.__WD_TREES_NEAR = function (r) {
+  r = r || 80;
+  const out = [];
+  for (const g of chunks.values()) {
+    for (const t of g.userData.treeHits || []) {
+      const d = Math.hypot(t.x - drive.x, t.z - drive.z);
+      if (d < r) out.push({ x: +t.x.toFixed(2), z: +t.z.toFixed(2), d: +d.toFixed(1), r: t.r });
+    }
+  }
+  out.sort((a, b) => a.d - b.d);
+  return out.slice(0, 16);
+};
+window.__WD_KIT_NEAR = function (x, z, r) {
+  x = x == null ? drive.x : x;
+  z = z == null ? drive.z : z;
+  r = r || 90;
+  const samples = [];
+  let n = 0, kit = 0, skipCol = 0, skipSize = 0;
+  for (const g of chunks.values()) {
+    const data = g.userData && g.userData.osm;
+    for (const row of (data && data.b) || []) {
+      const b = footprintBounds(row);
+      if (!b || Math.hypot(b.cx - x, b.cz - z) > r) continue;
+      n++;
+      const rec = resRecFromBuilding(row);
+      const h = row[0], col = row[1] | 0;
+      if (rec) kit++;
+      else if (col === 0x8b9aaa || col === 0x5a5d62) skipCol++;
+      else skipSize++;
+      if (samples.length < 14) {
+        samples.push({
+          h: +h.toFixed(1), col: '0x' + (col >>> 0).toString(16),
+          w: +b.w.toFixed(1), d: +b.d.toFixed(1),
+          cx: +b.cx.toFixed(1), cz: +b.cz.toFixed(1),
+          k: rec ? rec.k : ((col === 0x8b9aaa || col === 0x5a5d62) ? 'col' : 'size')
+        });
+      }
+    }
+  }
+  const res = resLog.filter((e) => Math.hypot(e.cx - x, e.cz - z) < r);
+  return { n, kit, skipCol, skipSize, samples, resN: res.length, res: res.slice(0, 10) };
 };
 window.__WD_OPEN_MAP = function () { if (mode === 'play') openDriveMap(); };
 window.__WD_CLOSE_MAP = function () { closeDriveMap(); };
@@ -7480,6 +7912,9 @@ window.__WD_TICK = function (n, dt) {
   const step = dt || 0.05;
   for (let i = 0; i < steps; i++) {
     updateDrive(step);
+    updateTraffic(step);
+    updateDayNight(step);
+    updateWxParticles(step);
     updateCamera(step);
   }
   updateHUD(step);
