@@ -56,7 +56,11 @@
       text-transform: none;
     }
     #loc-area {
-      letter-spacing: .16em; text-transform: uppercase; font-size: 11px; color: var(--muted); margin-top: 3px;
+      letter-spacing: .12em; text-transform: uppercase; font-size: 11px; color: var(--muted); margin-top: 3px;
+    }
+    #loc-coords {
+      letter-spacing: .04em; font-size: 10px; color: var(--muted); margin-top: 2px;
+      font-variant-numeric: tabular-nums; opacity: .92;
     }
     #traffic-line {
       letter-spacing: .08em; font-size: 11px; color: var(--muted); margin-top: 3px;
@@ -176,31 +180,36 @@
       display: flex; gap: 8px; pointer-events: auto; z-index: 7;
     }
     #touch-bar button { min-width: 72px; min-height: 48px; padding: 10px 12px; font-size: 12px; letter-spacing: .06em; }
-    #touch-steer {
+    #touch-dpad {
       position: absolute; left: max(12px, env(safe-area-inset-left));
       bottom: max(18px, env(safe-area-inset-bottom));
-      width: 148px; height: 76px; border-radius: 38px;
-      background: rgba(8,10,16,.58); border: 1px solid var(--line);
+      width: 168px; height: 168px; border-radius: 50%;
+      background: rgba(8,10,16,.62); border: 1px solid var(--line);
       pointer-events: auto; touch-action: none; user-select: none;
     }
-    #touch-steer-knob {
-      position: absolute; left: 50%; top: 50%; width: 54px; height: 54px;
-      margin: -27px 0 0 -27px; border-radius: 50%;
+    #touch-dpad .arm {
+      position: absolute; color: var(--gold); font-size: 18px; font-weight: 700;
+      pointer-events: none; opacity: .7; text-shadow: 0 1px 4px #000;
+    }
+    #touch-dpad .arm.n { left: 50%; top: 10px; transform: translateX(-50%); }
+    #touch-dpad .arm.s { left: 50%; bottom: 10px; transform: translateX(-50%); }
+    #touch-dpad .arm.w { left: 12px; top: 50%; transform: translateY(-50%); }
+    #touch-dpad .arm.e { right: 12px; top: 50%; transform: translateY(-50%); }
+    #touch-dpad-knob {
+      position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
+      margin: -23px 0 0 -23px; border-radius: 50%;
       background: var(--gold); box-shadow: 0 4px 12px rgba(0,0,0,.35);
       pointer-events: none;
     }
-    #touch-pedals {
-      position: absolute; right: max(10px, env(safe-area-inset-right));
-      bottom: max(16px, env(safe-area-inset-bottom));
-      display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
-      pointer-events: auto;
+    #touch-dpad.fwd .arm.n, #touch-dpad.back .arm.s,
+    #touch-dpad.left .arm.w, #touch-dpad.right .arm.e { opacity: 1; color: #fff4c8; }
+    #touch-hb {
+      position: absolute; right: max(12px, env(safe-area-inset-right));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      min-width: 88px; min-height: 52px; pointer-events: auto;
+      touch-action: none; user-select: none; font-size: 12px;
     }
-    #touch-pedals button {
-      min-width: 96px; min-height: 62px; touch-action: none; user-select: none;
-      font-size: 13px; letter-spacing: .08em;
-    }
-    #touch-pedals button#touch-accel { min-height: 84px; }
-    #touch-pedals button.active, #touch-bar button.active {
+    #touch-bar button.active, #touch-hb.active {
       background: var(--gold); color: #1a1408; border-color: var(--gold);
     }
     body.phone { touch-action: manipulation; }
@@ -222,23 +231,21 @@
     body.phone #gps-dist { font-size: 18px; min-width: 80px; padding: 3px 10px; }
     body.phone #minimap-wrap {
       width: 92px; height: 92px; left: max(12px, env(safe-area-inset-left));
-      bottom: 108px; pointer-events: auto; cursor: pointer;
+      bottom: 196px; pointer-events: auto; cursor: pointer;
     }
     body.phone #minimap { width: 92px; height: 92px; }
     body.phone #minimap-n { width: 18px; height: 18px; font-size: 10px; }
     body.phone #speedo {
       width: 86px; height: 86px; right: max(12px, env(safe-area-inset-right));
-      bottom: 258px;
+      bottom: 82px;
     }
     body.phone #speed-num { font-size: 22px; }
     body.phone #stream-ind { bottom: auto; top: 102px; font-size: 11px; }
     body.phone #pause .help { font-size: 12px; }
     @media (orientation: landscape) and (max-height: 500px) {
-      body.phone #touch-steer { width: 128px; height: 64px; }
-      body.phone #touch-pedals button { min-width: 80px; min-height: 52px; }
-      body.phone #touch-pedals button#touch-accel { min-height: 64px; }
-      body.phone #speedo { width: 72px; height: 72px; bottom: 196px; }
-      body.phone #minimap-wrap { width: 76px; height: 76px; bottom: 92px; }
+      body.phone #touch-dpad { width: 128px; height: 128px; }
+      body.phone #speedo { width: 72px; height: 72px; bottom: 70px; }
+      body.phone #minimap-wrap { width: 76px; height: 76px; bottom: 152px; }
       body.phone #minimap { width: 76px; height: 76px; }
     }
   </style>
@@ -345,7 +352,8 @@
     <div id="hud" hidden>
       <div id="loc">
         <div id="street-name">Locating street…</div>
-        <div id="loc-area">Vienna – 16th District</div>
+        <div id="loc-area">Ottakring / 16</div>
+        <div id="loc-coords">48.213, 16.317 · 0°</div>
         <div id="traffic-line">Live traffic</div>
         <div id="gps-line" hidden></div>
       </div>
@@ -363,14 +371,14 @@
           <button type="button" id="touch-map">Map</button>
           <button type="button" id="touch-traffic">Traffic</button>
         </div>
-        <div id="touch-steer" aria-label="Steer">
-          <div id="touch-steer-knob"></div>
+        <div id="touch-dpad" aria-label="Drive pad">
+          <span class="arm n">▲</span>
+          <span class="arm s">▼</span>
+          <span class="arm w">◀</span>
+          <span class="arm e">▶</span>
+          <div id="touch-dpad-knob"></div>
         </div>
-        <div id="touch-pedals">
-          <button type="button" id="touch-hb">Handbrake</button>
-          <button type="button" id="touch-brake">Brake</button>
-          <button type="button" id="touch-accel">Gas</button>
-        </div>
+        <button type="button" id="touch-hb">Handbrake</button>
       </div>
     </div>
     <div id="pause" class="screen" hidden><div class="card">
@@ -575,7 +583,7 @@ let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 const keys = Object.create(null);
 const touchCtl = { steer: 0, fwd: false, back: false, hb: false };
 const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M map · ESC pause';
-const PAUSE_HELP_PHONE = 'On-screen Gas, Brake, Handbrake and steer. Tap Pause, Map, or Traffic.';
+const PAUSE_HELP_PHONE = 'Circular pad: up gas, down brake, left/right steer. Handbrake on the right. Tap Pause, Map, or Traffic.';
 
 function detectPhone() {
   if (/(?:^|[?&])phone=1(?:&|$)/.test(location.search)) return true;
@@ -593,11 +601,11 @@ function clearTouchCtl() {
   touchCtl.fwd = false;
   touchCtl.back = false;
   touchCtl.hb = false;
-  ['touch-accel', 'touch-brake', 'touch-hb'].forEach((id) => {
-    const el = $(id);
-    if (el) el.classList.remove('active');
-  });
-  const knob = $('touch-steer-knob');
+  const hb = $('touch-hb');
+  if (hb) hb.classList.remove('active');
+  const pad = $('touch-dpad');
+  if (pad) pad.classList.remove('fwd', 'back', 'left', 'right');
+  const knob = $('touch-dpad-knob');
   if (knob) knob.style.transform = '';
 }
 
@@ -1807,6 +1815,33 @@ function pickPrefabKit(kind, seed) {
   return makeShopKit();
 }
 
+function nudgeOffCarriageway(cx, cz, hx, hz) {
+  const snap = nearestRoad(cx, cz);
+  if (!snap || !Number.isFinite(snap.d)) return { x: cx, z: cz, pushed: 0 };
+  const w = snap.w || 6.5;
+  const alongX = Math.sin(snap.heading), alongZ = -Math.cos(snap.heading);
+  const lx = -alongZ, lz = alongX;
+  const side = (cx - snap.x) * lx + (cz - snap.z) * lz;
+  const sgn = side >= 0 ? 1 : -1;
+  const nx = lx * sgn, nz = lz * sgn;
+  const half = Math.abs(hx * nx) + Math.abs(hz * nz);
+  const need = w * 0.5 + half + 0.55;
+  if (snap.d >= need) return { x: cx, z: cz, pushed: 0, d: snap.d };
+  const push = need - snap.d;
+  return { x: cx + nx * push, z: cz + nz * push, pushed: push, d: snap.d + push };
+}
+
+function lampYawTowardStreet(x, z) {
+  const snap = nearestRoad(x, z);
+  if (!snap) return 0;
+  const dx = snap.x - x, dz = snap.z - z;
+  if (dx * dx + dz * dz < 0.04) {
+    const hx = Math.sin(snap.heading), hz = -Math.cos(snap.heading);
+    return Math.atan2(hx, hz);
+  }
+  return Math.atan2(-dx, -dz);
+}
+
 function placePrefabUniform(kit, fw, fd) {
   const nativeW = Math.max(0.5, (kit.userData.kitSize && kit.userData.kitSize.x) || 10);
   const nativeD = Math.max(0.5, (kit.userData.kitSize && kit.userData.kitSize.z) || 8);
@@ -1826,7 +1861,9 @@ function meshPrefabs(group, rows) {
     if (p.pts && p.pts.length >= 6) lots.push(p.pts);
     const kit = pickPrefabKit(p.k, Math.round(p.cx * 10 + p.cz));
     const placed = placePrefabUniform(kit, p.fw || 10, p.fd || 8);
-    kit.position.set(p.cx, groundY(p.cx, p.cz) + 0.04, p.cz);
+    const hw = Math.max(1.2, (p.fw || 10) * 0.5), hd = Math.max(1.2, (p.fd || 8) * 0.5);
+    const nudged = nudgeOffCarriageway(p.cx, p.cz, hw, hd);
+    kit.position.set(nudged.x, groundY(nudged.x, nudged.z) + 0.04, nudged.z);
     kit.userData.prefab = p.k;
     kit.userData.skipDrape = true;
     const labelKinds = { police: 1, church: 1, worship: 1, shop: 1, restaurant: 1, cafe: 1 };
@@ -2282,7 +2319,9 @@ function meshSpawnRes(group) {
     const rot90 = (rec.fw >= rec.fd) !== (nw >= nd);
     const scale = rot90 ? Math.min(rec.fw / nd, rec.fd / nw) : Math.min(rec.fw / nw, rec.fd / nd);
     const s = Math.max(0.12, scale);
-    dummy.position.set(rec.cx, groundY(rec.cx, rec.cz), rec.cz);
+    const hw = Math.max(1.2, rec.fw * 0.5), hd = Math.max(1.2, rec.fd * 0.5);
+    const nudged = nudgeOffCarriageway(rec.cx, rec.cz, hw, hd);
+    dummy.position.set(nudged.x, groundY(nudged.x, nudged.z), nudged.z);
     dummy.rotation.set(0, rot90 ? Math.PI / 2 : 0, 0);
     dummy.scale.setScalar(s);
     dummy.updateMatrix();
@@ -3511,6 +3550,7 @@ function injectStreamChunk(msg) {
     group.userData.lamps = [];
     for (let i = 0; i < n; i++) {
       dummy.position.set(msg.lamps[i * 2], 0, msg.lamps[i * 2 + 1]);
+      dummy.rotation.y = lampYawTowardStreet(msg.lamps[i * 2], msg.lamps[i * 2 + 1]);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
       if (group.userData.lamps.length < 12) group.userData.lamps.push(new THREE.Vector3(msg.lamps[i * 2], 5.1, msg.lamps[i * 2 + 1]));
@@ -3538,32 +3578,38 @@ function injectStreamChunk(msg) {
 
 function lookaheadKeys() {
   const kmh = Math.abs(drive.speed) * 3.6;
-  let fwd, side;
-  if (kmh <= 50) { fwd = 300 + kmh * 2; side = 200; }
-  else if (kmh <= 100) { fwd = 400 + (kmh - 50) * 2; side = 230; }
-  else { fwd = Math.min(800, 500 + (kmh - 100) * 5); side = 260; }
+  const ix = Math.floor(drive.x / CHUNK), iz = Math.floor(drive.z / CHUNK);
   const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
-  const rx = Math.cos(drive.heading), rz = Math.sin(drive.heading);
-  const keys = [];
-  const pad = fwd + side;
-  const i0 = Math.floor((drive.x - pad) / CHUNK), i1 = Math.floor((drive.x + pad) / CHUNK);
-  const j0 = Math.floor((drive.z - pad) / CHUNK), j1 = Math.floor((drive.z + pad) / CHUNK);
-  for (let ix = i0; ix <= i1; ix++) {
-    for (let iz = j0; iz <= j1; iz++) {
-      const cx = (ix + 0.5) * CHUNK - drive.x, cz = (iz + 0.5) * CHUNK - drive.z;
-      const along = cx * fx + cz * fz;
-      const across = Math.abs(cx * rx + cz * rz);
-      if (along > -side && along < fwd && across < side) keys.push(ix + ',' + iz);
+  let di = Math.abs(fx) >= 0.38 ? (fx > 0 ? 1 : -1) : 0;
+  let dj = Math.abs(fz) >= 0.38 ? (fz > 0 ? 1 : -1) : 0;
+  if (!di && !dj) dj = -1;
+  const set = new Set();
+  const add = (x, z) => set.add(x + ',' + z);
+  add(ix, iz);
+  for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) add(ix + ox, iz + oz);
+  const lx = dj, lz = -di, rx = -dj, rz = di;
+  for (let s = 1; s <= 2; s++) {
+    const ax = ix + di * s, az = iz + dj * s;
+    add(ax, az);
+    add(ax + lx, az + lz);
+    add(ax + rx, az + rz);
+  }
+  if (gps && gps.path && gps.path.length) {
+    const n = Math.min(gps.path.length, 10);
+    for (let i = 0; i < n; i++) {
+      const p = gps.path[i];
+      if (!p || !Number.isFinite(p.x)) continue;
+      add(Math.floor(p.x / CHUNK), Math.floor(p.z / CHUNK));
     }
   }
+  const keys = [...set];
   keys.sort((a, b) => {
     const pa = a.split(',').map(Number), pb = b.split(',').map(Number);
     const da = (pa[0] + 0.5) * CHUNK - drive.x, db = (pb[0] + 0.5) * CHUNK - drive.x;
     const za = (pa[1] + 0.5) * CHUNK - drive.z, zb = (pb[1] + 0.5) * CHUNK - drive.z;
-    const aa = da * fx + za * fz, ab = db * fx + zb * fz;
-    return ab - aa;
+    return (db * fx + zb * fz) - (da * fx + za * fz);
   });
-  return { keys, fwd, side, kmh };
+  return { keys, di, dj, kmh, n: keys.length };
 }
 
 function streamTick() {
@@ -5437,7 +5483,7 @@ function scatterDecor(group, data) {
       let n = 0;
       for (let i = 0; i < lampPos.length && n < count; i += 3, n++) {
         dummy.position.set(lampPos[i], groundY(lampPos[i], lampPos[i + 2]), lampPos[i + 2]);
-        dummy.rotation.y = n * 0.2;
+        dummy.rotation.y = lampYawTowardStreet(lampPos[i], lampPos[i + 2]);
         dummy.scale.setScalar(sc);
         dummy.updateMatrix();
         matsL.push(dummy.matrix.clone());
@@ -5448,6 +5494,7 @@ function scatterDecor(group, data) {
       let n = 0;
       for (let i = 0; i < lampPos.length && n < mesh.count; i += 3) {
         dummy.position.set(lampPos[i], 0, lampPos[i + 2]);
+        dummy.rotation.y = lampYawTowardStreet(lampPos[i], lampPos[i + 2]);
         dummy.updateMatrix();
         mesh.setMatrixAt(n++, dummy.matrix);
       }
@@ -5466,6 +5513,7 @@ function refreshStreaming() {
   ensureTerrainAround(x, z, 700);
   dropFarTerrain(x, z);
   const keep = new Set(chunkKeysAround(x, z, LOAD_R));
+  for (const k of lookaheadKeys().keys) keep.add(k);
   let loading = false;
   let built = 0;
   for (const k of keep) {
@@ -6706,6 +6754,62 @@ function clearGps() {
   renderGpsHud();
 }
 
+const BEZIRK_N = {
+  ottakring: 16, hernals: 17, josefstadt: 8, alsergrund: 9, favoriten: 10,
+  simmering: 11, meidling: 12, hietzing: 13, penzing: 14, rudolfsheim: 15,
+  'rudolfsheim-fünfhaus': 15, währing: 18, döbling: 19, dobling: 19,
+  brigittenau: 20, floridsdorf: 21, donaustadt: 22, liesing: 23,
+  innere: 1, leopoldstadt: 2, landstraße: 3, landstrasse: 3, wieden: 4,
+  margareten: 5, mariahilf: 6, neubau: 7
+};
+const districtCache = new Map();
+let districtLabel = 'Ottakring / 16';
+let districtAt = 0;
+let districtKey = '';
+
+function formatDistrict(addr) {
+  if (!addr) return '';
+  let sub = String(addr.suburb || addr.city_district || addr.neighbourhood || addr.quarter || addr.city || addr.town || '').trim();
+  sub = sub.replace(/^Katastralgemeinde\s+/i, '').replace(/^KG\s+/i, '');
+  sub = sub.replace(/\s*\d+\.\s*Bezirk/i, '').trim();
+  const city = String(addr.city || addr.town || addr.village || addr.municipality || '').trim();
+  let n = 0;
+  const m = /(\d{1,2})\.\s*Bezirk/i.exec(addr.city_district || addr.suburb || addr.display_name || '');
+  if (m) n = m[1] | 0;
+  const slug = sub.toLowerCase().replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ä/g, 'a').replace(/ß/g, 'ss');
+  if (!n) n = BEZIRK_N[slug] || 0;
+  if (sub && n) return sub + ' / ' + n;
+  if (sub) return sub;
+  if (city) return city;
+  return '';
+}
+
+function refreshDistrict(force) {
+  const ck = Math.floor(drive.x / CHUNK) + ',' + Math.floor(drive.z / CHUNK);
+  if (!force && ck === districtKey && districtCache.has(ck)) {
+    districtLabel = districtCache.get(ck);
+    return;
+  }
+  if (districtCache.has(ck)) {
+    districtKey = ck;
+    districtLabel = districtCache.get(ck);
+    return;
+  }
+  const now = performance.now();
+  if (!force && now - districtAt < 1200) return;
+  districtAt = now;
+  districtKey = ck;
+  const ll = worldToLatLon(finite(drive.x), finite(drive.z));
+  fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&addressdetails=1&accept-language=de,en&lat=' + ll.lat.toFixed(5) + '&lon=' + ll.lon.toFixed(5), { headers: { Accept: 'application/json' } })
+    .then((r) => r.ok ? r.json() : null)
+    .then((j) => {
+      const lab = formatDistrict(j && j.address) || districtLabel;
+      districtCache.set(ck, lab);
+      districtLabel = lab;
+    })
+    .catch(() => {});
+}
+
 function updateHUD(dt) {
   ui.speed.textContent = String(Math.round(finite(drive.speed) * 3.6));
   fpsAcc += 1 / Math.max(dt, 1 / 200);
@@ -6726,12 +6830,15 @@ function updateHUD(dt) {
       else limEl.hidden = true;
     }
   }
-  const inside = Math.abs(drive.x) < 1680 && Math.abs(drive.z) < 1980;
   const street = nearestStreetName(drive.x, drive.z);
   $('street-name').textContent = street;
-  $('loc-area').textContent = customStart
-    ? (customStart.label || 'Dropped pin')
-    : ((playMode === 'stream' && !inside) ? 'Open Drive' : 'Vienna – 16th District');
+  refreshDistrict(false);
+  if ($('loc-area')) $('loc-area').textContent = districtLabel || '—';
+  const ll = worldToLatLon(finite(drive.x), finite(drive.z));
+  const deg = ((finite(drive.heading) * 180 / Math.PI) % 360 + 360) % 360;
+  if ($('loc-coords')) {
+    $('loc-coords').textContent = ll.lat.toFixed(5) + ', ' + ll.lon.toFixed(5) + ' · ' + Math.round(deg) + '°';
+  }
   updateGpsNav(false);
   drawMinimap();
 }
@@ -7362,46 +7469,62 @@ if ($('set-weather')) $('set-weather').onchange = (e) => {
 };
 syncSunWeatherUi();
 
-function bindSteer(el) {
+function bindDpad(el) {
   if (!el) return;
   let pid = null;
-  const knob = $('touch-steer-knob');
-  function apply(clientX) {
+  const knob = $('touch-dpad-knob');
+  const dead = 0.22;
+  function apply(clientX, clientY) {
     const r = el.getBoundingClientRect();
-    const nx = r.width > 1 ? (clientX - r.left) / r.width : 0.5;
-    const steer = Math.max(-1, Math.min(1, (nx - 0.5) * 2));
-    touchCtl.steer = steer;
-    if (knob) knob.style.transform = 'translateX(' + (steer * (r.width * 0.5 - 28)).toFixed(1) + 'px)';
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const nx = r.width > 1 ? (clientX - cx) / (r.width * 0.5) : 0;
+    const ny = r.height > 1 ? (clientY - cy) / (r.height * 0.5) : 0;
+    const x = Math.max(-1, Math.min(1, nx));
+    const y = Math.max(-1, Math.min(1, ny));
+    touchCtl.steer = Math.abs(x) < dead ? 0 : x;
+    touchCtl.fwd = y < -dead;
+    touchCtl.back = y > dead;
+    el.classList.toggle('fwd', touchCtl.fwd);
+    el.classList.toggle('back', touchCtl.back);
+    el.classList.toggle('left', touchCtl.steer < -dead);
+    el.classList.toggle('right', touchCtl.steer > dead);
+    if (knob) {
+      const px = x * (r.width * 0.28);
+      const py = y * (r.height * 0.28);
+      knob.style.transform = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
+    }
+  }
+  function clear() {
+    pid = null;
+    touchCtl.steer = 0;
+    touchCtl.fwd = false;
+    touchCtl.back = false;
+    el.classList.remove('fwd', 'back', 'left', 'right');
+    if (knob) knob.style.transform = '';
   }
   function down(e) {
     if (pid != null && e.pointerId !== pid) return;
     pid = e.pointerId;
     try { el.setPointerCapture(e.pointerId); } catch { /* older */ }
-    apply(e.clientX);
+    apply(e.clientX, e.clientY);
     e.preventDefault();
   }
   function move(e) {
     if (e.pointerId !== pid) return;
-    apply(e.clientX);
+    apply(e.clientX, e.clientY);
     e.preventDefault();
   }
   function up(e) {
     if (pid != null && e.pointerId !== pid) return;
-    pid = null;
-    touchCtl.steer = 0;
-    if (knob) knob.style.transform = '';
     try { el.releasePointerCapture(e.pointerId); } catch { /* older */ }
+    clear();
     e.preventDefault();
   }
   el.addEventListener('pointerdown', down);
   el.addEventListener('pointermove', move);
   el.addEventListener('pointerup', up);
   el.addEventListener('pointercancel', up);
-  el.addEventListener('lostpointercapture', () => {
-    pid = null;
-    touchCtl.steer = 0;
-    if (knob) knob.style.transform = '';
-  });
+  el.addEventListener('lostpointercapture', clear);
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
@@ -7433,9 +7556,7 @@ function bindHold(el, key) {
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-bindSteer($('touch-steer'));
-bindHold($('touch-accel'), 'fwd');
-bindHold($('touch-brake'), 'back');
+bindDpad($('touch-dpad'));
 bindHold($('touch-hb'), 'hb');
 
 $('touch-pause').onclick = () => {
@@ -7457,6 +7578,7 @@ try {
 } catch { /* Safari < 14 */ }
 syncPhoneUi();
 window.__WD_PHONE = function () {
+  const pad = $('touch-dpad');
   return {
     phone: phoneUi,
     steer: +touchCtl.steer.toFixed(3),
@@ -7464,8 +7586,17 @@ window.__WD_PHONE = function () {
     back: !!touchCtl.back,
     hb: !!touchCtl.hb,
     overlay: !$('touch-ui').hidden,
+    dpad: !!(pad && !pad.hidden && pad.getClientRects().length),
     class: document.body.classList.contains('phone')
   };
+};
+window.__WD_LOOKAHEAD = function () {
+  const look = lookaheadKeys();
+  const cur = Math.floor(drive.x / CHUNK) + ',' + Math.floor(drive.z / CHUNK);
+  return { cur, keys: look.keys, n: look.keys.length, di: look.di, dj: look.dj, kmh: +look.kmh.toFixed(1) };
+};
+window.__WD_DISTRICT = function () {
+  return { label: districtLabel, key: districtKey, coords: $('loc-coords') && $('loc-coords').textContent, area: $('loc-area') && $('loc-area').textContent };
 };
 
 window.__WD_GOTO_STREET = function (q) {
@@ -7567,6 +7698,8 @@ window.__WD_STATE = function () {
     kmh: Math.round(finite(drive.speed) * 3.6),
     speedTxt: ui.speed.textContent,
     street: $('street-name').textContent,
+    area: $('loc-area') ? $('loc-area').textContent : '',
+    coords: $('loc-coords') ? $('loc-coords').textContent : '',
     gps: $('gps-dist') ? $('gps-dist').textContent : '',
     gpsSign: gps.sign || '',
     fov: +camera.fov.toFixed(1),
@@ -7868,6 +8001,11 @@ window.__WD_OSM_EXTRA = function () {
   let service = 0;
   for (const row of roadIndex) if (!isDriveRow(row) || String(row[4] || '') === 'service') service++;
   return { ...c, driveRoads: roadIndex.length, serviceNamed: service, satZ: SAT_Z, composer: !!(composer && settings.graphics !== 'Low') };
+};
+window.__WD_SET_GPS = function (lat, lon) {
+  setGpsDest(lat, lon);
+  if (playMode === 'stream') streamTick();
+  return window.__WD_GPS();
 };
 window.__WD_GPS = function () {
   return {
