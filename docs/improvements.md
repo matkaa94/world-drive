@@ -36,6 +36,20 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 
 **Lag + junction lights (PR #11, `5450856`).** Road grid + clip cache + Live NPC cap + terrain create skip; N–S vs E–W lights, yield, slot, no U-turn when the junction is connected. Waiting on your look.
 
+## Claude pass (2026-12-14) — perf, buildings, streaming, traffic
+
+Branch `claude/project-thread-y7qae6`. Measured with headless Chrome (software GPU, so compare relative numbers).
+
+- **Buildings = real OSM footprints.** New `bldArrays` mesher (shared by main thread and stream worker via `toString`): walls + roofs as 2 draw calls per chunk with vertex colours. Pitched roofs only where OSM tags `roof:shape`, fitted to the oriented bounding box, and only on near-rectangular footprints. Each building is draped by its lowest ground point (roofs stay level on slopes). Windows at 3.2 m storeys; lit at night via `emissiveMap`.
+- **Residential kit swap off by default** (`window.__WD_KITS_EVERY = false`). It replaced OSM houses with axis-aligned kits (wrong rotation/height, cap 140/chunk) and caused the road-clip hacks. Prefab kits at spawn now show only their name board.
+- **No more footprint clipping.** `clipBuildingRowW` vertex pushing (worker, ~66 s for the 9 spawn tiles) is gone. Car collision is circle-vs-exact-footprint (`collideKinematic`), skipped on the carriageway (building passages).
+- **Removed `meshSpawnYards`** (invented AABB grass, ~120 ms/tile on the main thread).
+- **Rendering:** Medium renders directly (no SSAO/composer; keeps MSAA). SSAO + bloom only on High. Traffic lights/signs baked per chunk into one mesh per material; 6 shared lamp materials, one repaint per frame.
+- **NPC traffic rewritten:** lane graph from shared OSM nodes (`tgBuild`), Bézier turns, IDM car-following, curve slowdown, lights/STOP/give-way at real junctions, junction box + exit-room checks, instanced car meshes. `gameClock` drives lights and NPC timers. Debug: `__WD_TG()`, `__WD_TRAFFIC_STEP(n, dt)`, `__WD_PROF(reset)`.
+- Numbers (same drive, software GPU): worst frame 1347 → ~330–470 ms, p95 1180 → ~290 ms, mesh-job backlog ~630 → ~70.
+
+Still open: multipolygon (courtyard) buildings are not fetched; `meshOsmExtras` is the biggest remaining main-thread job (~50 ms on software CPU); Overpass per 200 m tile still makes many requests.
+
 ## Now
 
 ## Next

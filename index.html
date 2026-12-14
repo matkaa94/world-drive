@@ -583,7 +583,9 @@ const settings = {
   sun: 'real',
   weather: 'real'
 };
-window.__WD_KITS_EVERY = true;
+// Residential kit swap (AABB-placed Kenney/procedural houses instead of OSM footprints) is off by default:
+// it dropped OSM height/rotation and forced the road-clip hacks. Set true from the console to compare.
+window.__WD_KITS_EVERY = false;
 let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 
 const keys = Object.create(null);
@@ -662,6 +664,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
+renderer.info.autoReset = false;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 if ('useLegacyLights' in renderer) renderer.useLegacyLights = false;
@@ -757,6 +760,7 @@ scene.add(clouds);
 
 const winDay = makeWindowTex(false);
 const winNight = makeWindowTex(true);
+const winGlow = makeWindowTex(true, true);
 const mats = {
   res: new THREE.MeshStandardMaterial({ color: 0xcbb79a, map: winDay, roughness: 0.72, metalness: 0.04 }),
   com: new THREE.MeshStandardMaterial({ color: 0x8b9aaa, map: winDay, roughness: 0.28, metalness: 0.55 }),
@@ -803,23 +807,52 @@ function getBuildingMat(c) {
   return mat;
 }
 
-function makeWindowTex(night) {
+function makeWindowTex(night, glow) {
+  // 8×8 window bays; one bay = 3.2 m wide × 3.2 m storey (see bldArrays). White = facade colour shows through.
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const x = c.getContext('2d');
-  x.fillStyle = night ? '#2a261f' : '#f4f1ea';
+  x.fillStyle = glow ? '#000000' : '#ffffff';
   x.fillRect(0, 0, 256, 256);
-  for (let y = 10; y < 250; y += 32) {
-    for (let xx = 10; xx < 250; xx += 28) {
-      const lit = night ? Math.random() > 0.45 : Math.random() > 0.82;
-      x.fillStyle = lit ? (night ? '#f0d48a' : '#eef5ff') : (night ? '#12151c' : '#243040');
-      x.fillRect(xx, y, 14, 18);
+  let seed = night ? 7 : 3;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let row = 0; row < 8; row++) {
+    for (let col = 0; col < 8; col++) {
+      const ox = col * 32, oy = row * 32;
+      if (glow) {
+        const on = rnd() > 0.55;
+        const warm = rnd() > 0.5;
+        if (on) { x.fillStyle = warm ? '#ffc870' : '#ffe2a8'; x.fillRect(ox + 9, oy + 6, 14, 19); }
+        continue;
+      }
+      // cornice line between storeys
+      x.fillStyle = 'rgba(0,0,0,0.07)';
+      x.fillRect(ox, oy + 30, 32, 2);
+      // frame + sill
+      x.fillStyle = '#d9d4ca';
+      x.fillRect(ox + 8, oy + 5, 16, 21);
+      x.fillStyle = '#bdb6aa';
+      x.fillRect(ox + 7, oy + 25, 18, 2);
+      const lit = night && rnd() > 0.55;
+      const warm = night && rnd() > 0.5;
+      if (night) {
+        x.fillStyle = lit ? (warm ? '#ffd88a' : '#ffe9b8') : '#1a1f28';
+      } else {
+        const g = x.createLinearGradient(0, oy + 6, 0, oy + 25);
+        g.addColorStop(0, '#5d7286'); g.addColorStop(1, '#2b3846');
+        x.fillStyle = g;
+      }
+      x.fillRect(ox + 9, oy + 6, 14, 19);
+      // mullion
+      x.fillStyle = night && lit ? '#c9a868' : '#cfc9be';
+      x.fillRect(ox + 15, oy + 6, 2, 19);
+      x.fillRect(ox + 9, oy + 13, 14, 1);
     }
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   return t;
 }
 
@@ -1158,6 +1191,7 @@ function dropFarTerrain(x, z) {
 function drapeGeometry(geo) {
   const pos = geo.attributes.position;
   if (!pos) return;
+  if (geo.userData.bld) { drapeBuildingGeometry(geo); return; }
   if (!geo.userData.baseY) {
     const by = new Float32Array(pos.count);
     for (let i = 0; i < pos.count; i++) by[i] = pos.getY(i);
@@ -1942,7 +1976,7 @@ function prefabLabel(text, w) {
   t.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(Math.max(3.2, (w || 8) * 0.55), 0.85),
-    new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })
+    new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide })
   );
   mesh.userData.skipDrape = true;
   return mesh;
@@ -2295,6 +2329,17 @@ function meshPrefabs(group, rows) {
   for (const p of rows) {
     if (!p || !Number.isFinite(p.cx) || !Number.isFinite(p.cz)) continue;
     if (p.pts && p.pts.length >= 6) lots.push(p.pts);
+    if (window.__WD_KITS_EVERY === false) {
+      // The OSM building itself is drawn now; a kit on top of it would double it. Keep the name board.
+      const labelKinds = { police: 1, church: 1, worship: 1, shop: 1, restaurant: 1, cafe: 1 };
+      if (labelKinds[p.k] && (p.n || p.k)) {
+        const lab = prefabLabel(p.n || p.k, 7.2);
+        lab.position.set(p.cx, groundY(p.cx, p.cz) + 5.2, p.cz);
+        lab.userData.skipDrape = true;
+        group.add(lab);
+      }
+      continue;
+    }
     const kit = pickPrefabKit(p.k, Math.round(p.cx * 10 + p.cz));
     const uni = placePrefabUniform(kit, p.fw || 10, p.fd || 8);
     const hw = Math.max(1.2, (p.fw || 10) * 0.5), hd = Math.max(1.2, (p.fd || 8) * 0.5);
@@ -2722,6 +2767,7 @@ const resLog = [];
 window.__WD_RES = () => resLog.slice();
 
 function meshSpawnRes(group) {
+  if (window.__WD_KITS_EVERY === false) return;
   const key = group && group.userData && group.userData.key;
   const recs = [];
   const seen = new Set();
@@ -2803,6 +2849,7 @@ function meshSpawnResPlace(group, recs, extra, start) {
 }
 
 function applySpawnRes(compact) {
+  if (window.__WD_KITS_EVERY === false) return compact;
   const sp = window.SPAWN_RES;
   if (!compact || !sp || compact._resApplied) return compact;
   compact._resApplied = true;
@@ -3046,7 +3093,13 @@ function pumpMeshJobs(budgetMs) {
   const t0 = performance.now();
   const budget = budgetMs || 5;
   while (meshJobQ.length && performance.now() - t0 < budget) {
-    try { meshJobQ.shift()(); } catch (err) { console.warn('mesh job', err); }
+    const fn = meshJobQ.shift();
+    const j0 = performance.now();
+    try { fn(); } catch (err) { console.warn('mesh job', err); }
+    if (window.__WD_JOBLOG) {
+      const ms = performance.now() - j0;
+      if (ms > 12) window.__WD_JOBLOG.push([+ms.toFixed(1), String(fn).replace(/\s+/g, ' ').slice(0, 140)]);
+    }
   }
 }
 
@@ -3393,6 +3446,11 @@ function runWorker(payload) {
 
 function streamWorkerSrc() {
   return `
+${bldLin.toString()}
+${bldFacade.toString()}
+${bldEarClip.toString()}
+${bldObb.toString()}
+${bldArrays.toString()}
 var CHUNK = 200;
 var HW_OK = ${JSON.stringify(HW_OK)};
 var LANE_W = ${JSON.stringify(LANE_W)};
@@ -3936,15 +3994,12 @@ function postChunk(key, data, source){
     parts.push({kind:kind, pos:p, idx:ix});
     transfer.push(p.buffer, ix.buffer);
   }
-  var groups={};
-  (data.b||[]).forEach(function(row){
-    var clipped=clipBuildingRowW(row, data.r);
-    if (!clipped) return;
-    var col=clipped[1]|0;
-    if(!groups[col]) groups[col]={pos:[],idx:[]};
-    extrude(clipped, groups[col].pos, groups[col].idx);
-  });
-  Object.keys(groups).forEach(function(k){ addPart('bc'+k, groups[k].pos, groups[k].idx); });
+  var bld = bldArrays(data.b || []);
+  if (bld.n) {
+    parts.push({kind:'bld', bld:bld});
+    transfer.push(bld.wall.pos.buffer, bld.wall.nor.buffer, bld.wall.uv.buffer, bld.wall.col.buffer, bld.wall.bid.buffer,
+      bld.roof.pos.buffer, bld.roof.nor.buffer, bld.roof.col.buffer, bld.roof.bid.buffer);
+  }
   var rp=[], ri=[], pp=[], pi=[], mp=[], mi=[];
   (data.r||[]).forEach(function(row){
     var pts=row.slice(5), w=row[0], lanes=row[1]|0, ow=row[2]|0;
@@ -3986,8 +4041,8 @@ function postChunk(key, data, source){
     }
   });
   (data.b||[]).forEach(function(row){
-    var clipped=clipBuildingRowW(row, data.r);
-    if (!clipped) return;
+    var clipped=row;
+    if (!clipped || clipped.length<9) return;
     var minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
     for (var i=3;i<clipped.length;i+=2){ minx=Math.min(minx,clipped[i]); maxx=Math.max(maxx,clipped[i]); minz=Math.min(minz,clipped[i+1]); maxz=Math.max(maxz,clipped[i+1]); }
     if (maxx-minx<0.5||maxz-minz<0.5) return;
@@ -4075,6 +4130,10 @@ function applyWorkerParts(group, parts, skipBld) {
   const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, park: mats.park, water: mats.water, rail: mats.rail, groove: mats.groove };
   const bldCache = new Map();
   for (const part of parts || []) {
+    if (part && part.kind === 'bld') {
+      if (!skipBld && buildingStyle !== 'aerial') addBuildingMeshes(group, part.bld);
+      continue;
+    }
     if (!part.pos || !part.pos.length) continue;
     const kind = String(part.kind);
     if (skipBld && kind.indexOf('bc') === 0) continue;
@@ -4116,17 +4175,17 @@ function injectStreamChunk(msg) {
     osmCacheSet(msg.key, msg.data);
     if (msg.data.r) {
       for (const row of msg.data.r) {
-        if (isDriveRow(row) && !roadIndex.includes(row)) roadIndex.push(row);
+        if (isDriveRow(row) && !row._inRoadIndex) { row._inRoadIndex = roadIndex; roadIndex.push(row); }
       }
     }
     const hasRoadPart = (msg.parts || []).some((p) => p && p.kind === 'road' && p.pos && p.pos.length);
-    const hasBldPart = !kitsEvery && (msg.parts || []).some((p) => p && String(p.kind).indexOf('bc') === 0);
+    const hasBldPart = !kitsEvery && buildingStyle !== 'aerial' && (msg.parts || []).some((p) => p && p.kind === 'bld');
     if (!hasRoadPart) meshRoads(group, (msg.data.r || []).filter(isDriveRow));
     const data = msg.data;
     const localPf = chunkIndex.get(msg.key);
     if (localPf && localPf.pf && localPf.pf.length && !(data.pf && data.pf.length)) data.pf = localPf.pf;
     const bldRows = kitsEvery ? filterKitBuildings(data.b || []) : ((!hasBldPart) ? (data.b || []) : []);
-    const BLD_BATCH = 6;
+    const BLD_BATCH = 400;
     for (let i = 0; i < bldRows.length; i += BLD_BATCH) {
       const slice = bldRows.slice(i, i + BLD_BATCH);
       enqueueMeshJob(() => {
@@ -5044,6 +5103,283 @@ function disposeChunk(key) {
   chunks.delete(key);
 }
 
+// ---- Building mesher (shared by main thread and the stream worker via Function#toString) ----
+// One pass over OSM footprint rows [h, colour, roofCode, x0,z0, x1,z1, …] → flat typed arrays for
+// two draw calls per chunk (walls + roofs). Real OSM footprints, never moved or clipped.
+function bldLin(c) {
+  const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  return [f((c >> 16) & 255), f((c >> 8) & 255), f(c & 255)];
+}
+function bldFacade(col, x, z) {
+  const tagged = col !== 0xcbb79a && col !== 0x8b9aaa && col !== 0x5a5d62;
+  if (tagged) return col | 0;
+  const pal = col === 0x8b9aaa
+    ? [0x8b9aaa, 0x9aa7b4, 0x7d8b98, 0xa8b4be, 0x6e7c88, 0x95a2ae, 0xb4c0c8]
+    : col === 0x5a5d62
+      ? [0x5a5d62, 0x6a6d72, 0x4a4d52, 0x7a7d82, 0x8a8078]
+      : [0xf3ead8, 0xe8d4b8, 0xf0d9a8, 0xe2c4a0, 0xd4a07a, 0xe6c8c0, 0xd4a8a0, 0xc97860, 0xc4b8a4, 0xb8c4b0, 0xa8b4c0, 0xd8d0c4, 0xc8b090, 0xbfa078, 0x9a8a78, 0xe8dcc8, 0xf6efe0, 0xcc8a6a];
+  const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453);
+  return pal[(Math.floor(h) + Math.floor(Math.abs(x) + Math.abs(z))) % pal.length];
+}
+// Ear clipping for simple polygons (≤ ~40 points). pts = [x0,z0,…] with positive signed area.
+function bldEarClip(pts) {
+  const n = pts.length / 2;
+  const V = [];
+  for (let i = 0; i < n; i++) V.push(i);
+  const out = [];
+  const X = (i) => pts[i * 2], Z = (i) => pts[i * 2 + 1];
+  const cross = (a, b, c) => (X(b) - X(a)) * (Z(c) - Z(a)) - (Z(b) - Z(a)) * (X(c) - X(a));
+  const inside = (p, a, b, c) => cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0;
+  let guard = n * n + 8;
+  while (V.length > 3 && guard-- > 0) {
+    let clipped = false;
+    for (let i = 0; i < V.length; i++) {
+      const a = V[(i + V.length - 1) % V.length], b = V[i], c = V[(i + 1) % V.length];
+      if (cross(a, b, c) <= 1e-9) continue;
+      let ok = true;
+      for (let j = 0; j < V.length; j++) {
+        const p = V[j];
+        if (p === a || p === b || p === c) continue;
+        if (inside(p, a, b, c)) { ok = false; break; }
+      }
+      if (!ok) continue;
+      out.push(a, b, c);
+      V.splice(i, 1);
+      clipped = true;
+      break;
+    }
+    if (!clipped) break;
+  }
+  if (V.length === 3) out.push(V[0], V[1], V[2]);
+  else if (V.length > 3) { for (let i = 1; i + 1 < V.length; i++) out.push(V[0], V[i], V[i + 1]); }
+  return out;
+}
+// Minimum-area oriented rectangle (edge-aligned). Returns centre, unit axes, half extents.
+function bldObb(pts) {
+  let best = null;
+  const n = pts.length / 2;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    let ux = pts[j * 2] - pts[i * 2], uz = pts[j * 2 + 1] - pts[i * 2 + 1];
+    const L = Math.hypot(ux, uz);
+    if (L < 0.5) continue;
+    ux /= L; uz /= L;
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (let k = 0; k < n; k++) {
+      const x = pts[k * 2], z = pts[k * 2 + 1];
+      const a = x * ux + z * uz, b = -x * uz + z * ux;
+      if (a < a0) a0 = a; if (a > a1) a1 = a;
+      if (b < b0) b0 = b; if (b > b1) b1 = b;
+    }
+    const area = (a1 - a0) * (b1 - b0);
+    if (!best || area < best.area) {
+      const ca = (a0 + a1) / 2, cb = (b0 + b1) / 2;
+      best = { area, cx: ca * ux - cb * uz, cz: ca * uz + cb * ux, ux, uz, vx: -uz, vz: ux, ha: (a1 - a0) / 2, hb: (b1 - b0) / 2 };
+    }
+  }
+  return best;
+}
+function bldArrays(rows, wantRoofs) {
+  const W = { pos: [], nor: [], uv: [], col: [], bid: [] };
+  const R = { pos: [], nor: [], col: [], bid: [] };
+  const foot = [];
+  const FLOOR = 3.2, BAY = 3.2, TEX = 8; // texture = 8×8 window bays
+  const tri = (A, ax, ay, az, bx, by, bz, cx, cy, cz, c0, c1, c2, uvs) => {
+    A.pos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+    const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l; ny /= l; nz /= l;
+    A.nor.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+    A.col.push(c0[0], c0[1], c0[2], c1[0], c1[1], c1[2], c2[0], c2[1], c2[2]);
+    A.bid.push(nB - 1, nB - 1, nB - 1);
+    if (A.uv) A.uv.push(uvs ? uvs[0] : 0.99, uvs ? uvs[1] : 0.99, uvs ? uvs[2] : 0.99, uvs ? uvs[3] : 0.99, uvs ? uvs[4] : 0.99, uvs ? uvs[5] : 0.99);
+  };
+  const shade = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+  let nB = 0;
+  for (const row of rows || []) {
+    if (!row || row.length < 9) continue;
+    const h = Math.max(3, +row[0] || 10);
+    let pts = [];
+    for (let i = 3; i + 1 < row.length; i += 2) {
+      const x = row[i], z = row[i + 1];
+      if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+      const m = pts.length;
+      if (m >= 2 && Math.abs(pts[m - 2] - x) < 0.05 && Math.abs(pts[m - 1] - z) < 0.05) continue;
+      pts.push(x, z);
+    }
+    if (pts.length >= 6 && Math.abs(pts[0] - pts[pts.length - 2]) < 0.05 && Math.abs(pts[1] - pts[pts.length - 1]) < 0.05) pts.length -= 2;
+    const n = pts.length / 2;
+    if (n < 3) continue;
+    let A2 = 0, cx = 0, cz = 0;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      A2 += pts[i * 2] * pts[j * 2 + 1] - pts[j * 2] * pts[i * 2 + 1];
+      cx += pts[i * 2]; cz += pts[i * 2 + 1];
+    }
+    cx /= n; cz /= n;
+    if (Math.abs(A2) < 8) continue;
+    if (A2 < 0) {
+      const rev = [];
+      for (let i = n - 1; i >= 0; i--) rev.push(pts[i * 2], pts[i * 2 + 1]);
+      pts = rev;
+    }
+    nB++;
+    foot.push(pts.slice());
+    const facade = bldLin(bldFacade(row[1] | 0, cx, cz));
+    const base = shade(facade, 0.62);
+    const mid = shade(facade, 0.9);
+    // Roof choice: pitched only where OSM tags it AND the footprint is close to a rectangle.
+    const code = row[2] | 0;
+    let obb = null;
+    if (wantRoofs !== false && code > 0 && n <= 12) {
+      obb = bldObb(pts);
+      if (!obb || (Math.abs(A2) / 2) / Math.max(1, obb.area) < 0.82 || Math.min(obb.ha, obb.hb) < 2) obb = null;
+    }
+    // Walls (+ a darker plinth band for weight on the ground).
+    const PL = Math.min(3.2, h * 0.3);
+    let s = 0;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const x0 = pts[i * 2], z0 = pts[i * 2 + 1], x1 = pts[j * 2], z1 = pts[j * 2 + 1];
+      const L = Math.hypot(x1 - x0, z1 - z0);
+      if (L < 0.01) continue;
+      const u0 = s / (BAY * TEX), u1 = (s + L) / (BAY * TEX);
+      s += L;
+      // plinth (no windows: uv in the blank gutter of the texture)
+      tri(W, x0, 0, z0, x1, PL, z1, x1, 0, z1, base, mid, base, null);
+      tri(W, x0, 0, z0, x0, PL, z0, x1, PL, z1, base, mid, mid, null);
+      const v0 = PL / (FLOOR * TEX), v1 = h / (FLOOR * TEX);
+      tri(W, x0, PL, z0, x1, h, z1, x1, PL, z1, mid, facade, mid, [u0, v0, u1, v1, u1, v0]);
+      tri(W, x0, PL, z0, x0, h, z0, x1, h, z1, mid, facade, facade, [u0, v0, u0, v1, u1, v1]);
+    }
+    const roofCol = bldLin((row[1] | 0) === 0x5a5d62 ? 0x6a6e74 : (((bldFacade(row[1] | 0, cx, cz) >> 1) & 0x7f7f7f) | 0x302418));
+    const flatCol = bldLin(0x8a8580);
+    if (obb) {
+      // Pitched roof on the oriented rectangle: gabled (1,4), hipped/pyramid (2), skillion (3).
+      const { ux, uz, vx, vz } = obb;
+      let ha = obb.ha, hb = obb.hb, ax = ux, az = uz, bx = vx, bz = vz;
+      if (hb > ha) { const t = ha; ha = hb; hb = t; ax = vx; az = vz; bx = -ux; bz = -uz; }
+      const P = (a, b) => [obb.cx + ax * a + bx * b, obb.cz + az * a + bz * b];
+      const c00 = P(-ha, -hb), c10 = P(ha, -hb), c11 = P(ha, hb), c01 = P(-ha, hb);
+      const rc = roofCol, rd = shade(roofCol, 0.8);
+      const y0 = h;
+      if (code === 3) {
+        const rh = Math.min(3, 0.9 + hb * 0.12);
+        // high edge along c01-c11
+        tri(R, c00[0], y0, c00[1], c11[0], y0 + rh, c11[1], c10[0], y0, c10[1], rc, rc, rc);
+        tri(R, c00[0], y0, c00[1], c01[0], y0 + rh, c01[1], c11[0], y0 + rh, c11[1], rc, rc, rc);
+        tri(W, c10[0], y0, c10[1], c11[0], y0 + rh, c11[1], c11[0], y0, c11[1], facade, facade, facade, null);
+        tri(W, c01[0], y0, c01[1], c01[0], y0 + rh, c01[1], c00[0], y0, c00[1], facade, facade, facade, null);
+        tri(W, c11[0], y0, c11[1], c11[0], y0 + rh, c11[1], c01[0], y0 + rh, c01[1], facade, facade, facade, null);
+        tri(W, c11[0], y0, c11[1], c01[0], y0 + rh, c01[1], c01[0], y0, c01[1], facade, facade, facade, null);
+      } else {
+        const rh = Math.min(code === 2 ? 5.5 : 4.8, 0.95 + hb * 0.62);
+        const inset = code === 2 ? Math.min(ha, hb) : (code === 1 && hb * 2 > 9 ? hb * 0.55 : 0);
+        const ia = Math.max(0, ha - inset);
+        const r0 = P(-ia, 0), r1 = P(ia, 0);
+        // long slopes
+        tri(R, c00[0], y0, c00[1], r1[0], y0 + rh, r1[1], c10[0], y0, c10[1], rc, rc, rc);
+        tri(R, c00[0], y0, c00[1], r0[0], y0 + rh, r0[1], r1[0], y0 + rh, r1[1], rc, rc, rc);
+        tri(R, c11[0], y0, c11[1], r0[0], y0 + rh, r0[1], c01[0], y0, c01[1], rd, rd, rd);
+        tri(R, c11[0], y0, c11[1], r1[0], y0 + rh, r1[1], r0[0], y0 + rh, r0[1], rd, rd, rd);
+        if (inset > 0.05) {
+          tri(R, c10[0], y0, c10[1], r1[0], y0 + rh, r1[1], c11[0], y0, c11[1], rc, rc, rc);
+          tri(R, c01[0], y0, c01[1], r0[0], y0 + rh, r0[1], c00[0], y0, c00[1], rd, rd, rd);
+        } else {
+          tri(W, c10[0], y0, c10[1], r1[0], y0 + rh, r1[1], c11[0], y0, c11[1], facade, facade, facade, null);
+          tri(W, c01[0], y0, c01[1], r0[0], y0 + rh, r0[1], c00[0], y0, c00[1], facade, facade, facade, null);
+        }
+      }
+      // The OBB can be a little larger than the footprint; close the gap with the flat cap.
+    }
+    // Flat roof cap (also under pitched roofs so nothing is see-through).
+    const tris = bldEarClip(pts);
+    const fc = obb ? roofCol : flatCol;
+    for (let t = 0; t < tris.length; t += 3) {
+      const a = tris[t], b = tris[t + 1], c = tris[t + 2];
+      // CCW in x/z with +y up → (a,c,b) faces up
+      tri(R, pts[a * 2], h, pts[a * 2 + 1], pts[c * 2], h, pts[c * 2 + 1], pts[b * 2], h, pts[b * 2 + 1], fc, fc, fc);
+    }
+    if (!obb && h >= 6 && n <= 40) {
+      // low parapet rim so flat roofs read as roofs, not cut-off boxes
+      const ph = 0.7, ins = 0.35;
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const x0 = pts[i * 2], z0 = pts[i * 2 + 1], x1 = pts[j * 2], z1 = pts[j * 2 + 1];
+        const L = Math.hypot(x1 - x0, z1 - z0);
+        if (L < 0.4) continue;
+        const nx = (z1 - z0) / L, nz = -(x1 - x0) / L;
+        const top = shade(facade, 0.85);
+        tri(W, x0, h, z0, x1, h + ph, z1, x1, h, z1, facade, top, facade, null);
+        tri(W, x0, h, z0, x0, h + ph, z0, x1, h + ph, z1, facade, top, top, null);
+        const ix0 = x0 - nx * ins, iz0 = z0 - nz * ins, ix1 = x1 - nx * ins, iz1 = z1 - nz * ins;
+        tri(R, x0, h + ph, z0, ix1, h + ph, iz1, x1, h + ph, z1, top, top, top);
+        tri(R, x0, h + ph, z0, ix0, h + ph, iz0, ix1, h + ph, iz1, top, top, top);
+      }
+    }
+  }
+  return {
+    n: nB,
+    foot,
+    wall: { pos: new Float32Array(W.pos), nor: new Float32Array(W.nor), uv: new Float32Array(W.uv), col: new Float32Array(W.col), bid: new Uint32Array(W.bid) },
+    roof: { pos: new Float32Array(R.pos), nor: new Float32Array(R.nor), col: new Float32Array(R.col), bid: new Uint32Array(R.bid) }
+  };
+}
+// ---- end building mesher ----
+
+const bldWallMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: winDay, emissiveMap: winGlow, emissive: 0x000000 });
+const bldRoofMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+
+function addBuildingMeshes(group, arr) {
+  if (!arr || !arr.n) return;
+  const mk = (a, mat, uv) => {
+    if (!a.pos || !a.pos.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(a.pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(a.nor, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(a.col, 3));
+    if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(a.uv, 2));
+    geo.userData.bld = { bid: a.bid, foot: arr.foot };
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData.osmBuildings = true;
+    group.add(mesh);
+  };
+  mk(arr.wall, bldWallMat, true);
+  mk(arr.roof, bldRoofMat, false);
+}
+
+// Drape a whole building by one ground height (lowest point of its footprint) so roofs stay level
+// on Ottakring's slopes; the wall base is sunk into the hill instead of shearing the building.
+function drapeBuildingGeometry(geo) {
+  const info = geo.userData.bld;
+  const pos = geo.attributes.position;
+  if (!geo.userData.baseY) {
+    const by = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) by[i] = pos.getY(i);
+    geo.userData.baseY = by;
+  }
+  const by = geo.userData.baseY;
+  const foot = info.foot;
+  const gys = new Float32Array(foot.length);
+  for (let b = 0; b < foot.length; b++) {
+    const f = foot[b];
+    let lo = 1e9;
+    for (let i = 0; i < f.length; i += 2) lo = Math.min(lo, groundY(f[i], f[i + 1]));
+    gys[b] = lo < 1e8 ? lo : 0;
+  }
+  const arr = pos.array;
+  for (let i = 0; i < pos.count; i++) {
+    const g = gys[info.bid[i]];
+    arr[i * 3 + 1] = by[i] <= 0.001 ? g - 2.5 : by[i] + g;
+  }
+  pos.needsUpdate = true;
+  geo.computeBoundingSphere();
+}
+
 function buildingGeom(row) {
   const h = row[0];
   const shape = new THREE.Shape();
@@ -5531,6 +5867,7 @@ function requestMapillaryChunk(key, group, data) {
 }
 
 function meshBuildings(group, rows) {
+  if (buildingStyle !== 'aerial') { addBuildingMeshes(group, bldArrays(rows)); return; }
   const wallBins = new Map();
   const roofBins = new Map();
   const spires = [];
@@ -5746,7 +6083,8 @@ function meshOsmExtras(group, data) {
   }
   meshFuelStations(group, data.fu || []);
   meshPrefabs(group, data.pf || []);
-  meshSpawnYards(group);
+  // meshSpawnYards (invented AABB "yard" grass, ~120 ms per tile on the main thread) removed:
+  // it was not OSM data and painted over sidewalks; OSM parks/grass still come from meshSpawnLeisure + data.p.
   meshSpawnLeisure(group);
   meshSpawnRes(group);
 }
@@ -5860,6 +6198,10 @@ function nearChunkSignal(x, z) {
   return false;
 }
 
+const SIG_LAMPS = {
+  ns: { r: new THREE.MeshBasicMaterial({ color: 0x551111 }), a: new THREE.MeshBasicMaterial({ color: 0x553308 }), g: new THREE.MeshBasicMaterial({ color: 0x114411 }) },
+  ew: { r: new THREE.MeshBasicMaterial({ color: 0x551111 }), a: new THREE.MeshBasicMaterial({ color: 0x553308 }), g: new THREE.MeshBasicMaterial({ color: 0x114411 }) }
+};
 function meshTrafficLights(group, rows) {
   if (!rows || !rows.length) return;
   const poleM = new THREE.MeshLambertMaterial({ color: 0x2a2c30 });
@@ -5869,6 +6211,7 @@ function meshTrafficLights(group, rows) {
   const blueM = new THREE.MeshLambertMaterial({ color: 0x2a4a9a });
   const signals = [];
   const placedXZ = [];
+  const bakeRoot = new THREE.Group();
   for (const row of rows) {
     const x = row[0], z = row[1], kind = row[2] | 0;
     const g = new THREE.Group();
@@ -5911,12 +6254,7 @@ function meshTrafficLights(group, rows) {
       const pole = new THREE.Mesh(poleG, poleM);
       const box = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.2, 1.05), boxM);
       box.position.set(0, 6.05, 0);
-      const mkLamp = () => ({
-        r: new THREE.MeshBasicMaterial({ color: 0x551111 }),
-        a: new THREE.MeshBasicMaterial({ color: 0x553308 }),
-        g: new THREE.MeshBasicMaterial({ color: 0x114411 })
-      });
-      const ns = mkLamp(), ew = mkLamp();
+      const ns = SIG_LAMPS.ns, ew = SIG_LAMPS.ew;
       const faces = [
         { lx: 0, lz: 0.58, m: ns },
         { lx: 0, lz: -0.58, m: ns },
@@ -5937,11 +6275,30 @@ function meshTrafficLights(group, rows) {
       signals.push(g);
     }
     const off = vergeXZ(x, z, group.userData.osm && group.userData.osm.r);
-    g.position.set(off.x, groundY(off.x, off.z), off.z);
+    g.position.set(off.x, 0, off.z);
     if (Number.isFinite(off.heading)) g.rotation.y = -off.heading;
-    group.add(g);
+    bakeRoot.add(g);
   }
   group.userData.signals = signals;
+  // Bake every pole/sign/lamp into one merged mesh per material (was ~14 draw calls per signal).
+  bakeRoot.updateMatrixWorld(true);
+  const bins = new Map();
+  bakeRoot.traverse((o) => {
+    if (!o.isMesh) return;
+    const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
+    geo.applyMatrix4(o.matrixWorld);
+    if (!bins.has(o.material)) bins.set(o.material, []);
+    bins.get(o.material).push(geo);
+  });
+  for (const [mat, list] of bins) {
+    const merged = mergeGeometries(list, false);
+    list.forEach((g2) => g2.dispose());
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = true;
+    group.add(mesh);
+  }
 }
 
 function dashedCenter(pts, y) {
@@ -6207,6 +6564,7 @@ function refreshStreaming() {
 }
 
 function refreshColliders() {
+  return; // Cannon is never stepped; car collision is collideKinematic against OSM footprints.
   if (!physWorld || kinematic) return;
   for (const b of colliders) physWorld.removeBody(b);
   colliders.length = 0;
@@ -6275,26 +6633,67 @@ function finite(v, fb) {
   return Number.isFinite(v) ? v : (fb || 0);
 }
 
+// Footprint polygons per chunk (exact OSM outline, cached) for car-vs-building collision.
+function chunkBuildingPolys(data) {
+  if (data._polys && data._polysSrc === data.b) return data._polys;
+  const out = [];
+  for (const row of data.b || []) {
+    if (!row || row.length < 9) continue;
+    let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+    const pts = [];
+    for (let i = 3; i + 1 < row.length; i += 2) {
+      const x = row[i], z = row[i + 1];
+      pts.push(x, z);
+      if (x < minx) minx = x; if (x > maxx) maxx = x;
+      if (z < minz) minz = z; if (z > maxz) maxz = z;
+    }
+    out.push({ pts, minx, maxx, minz, maxz });
+  }
+  data._polys = out;
+  data._polysSrc = data.b;
+  return out;
+}
+
+// Push a circle (x,z,r) out of a polygon. Returns null when clear, else the corrected point + normal.
+function pushOutOfPoly(x, z, r, pts) {
+  const n = pts.length / 2;
+  let inside = false, best = 1e9, qx = 0, qz = 0;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = pts[i * 2], zi = pts[i * 2 + 1], xj = pts[j * 2], zj = pts[j * 2 + 1];
+    if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi)) inside = !inside;
+    const d = distToSeg(x, z, xj, zj, xi, zi);
+    if (d.d < best) { best = d.d; qx = d.x; qz = d.z; }
+  }
+  if (!inside && best >= r) return null;
+  let ux = x - qx, uz = z - qz;
+  const l = Math.hypot(ux, uz) || 1;
+  ux /= l; uz /= l;
+  if (inside) { ux = -ux; uz = -uz; }
+  return { x: qx + ux * r, z: qz + uz * r, nx: ux, nz: uz };
+}
+
 function collideKinematic(nx, nz) {
   if (!Number.isFinite(nx) || !Number.isFinite(nz)) return { x: finite(drive.x), z: finite(drive.z) };
-  if (onCarriageway(nx, nz)) return { x: nx, z: nz };
   const r = 1.2;
   let hit = false;
-  for (const key of chunkKeysAround(nx, nz, 50)) {
+  // On the carriageway itself (incl. building passages / arcades over the road) nothing blocks.
+  let onRoad = false;
+  eachDriveSeg(null, (row, x0, z0, x1, z1, w) => {
+    if (!onRoad && distToSeg(nx, nz, x0, z0, x1, z1).d < w * 0.5) onRoad = true;
+  }, nx, nz);
+  if (!onRoad) for (const key of chunkKeysAround(nx, nz, 50)) {
     const data = chunkIndex.get(key);
-    if (!data) continue;
-    for (const row of data.b) {
-      const placed = buildingBlockAabb(row, data.r);
-      if (!placed) continue;
-      const minx = placed.x - placed.hw, maxx = placed.x + placed.hw;
-      const minz = placed.z - placed.hd, maxz = placed.z + placed.hd;
-      if (nx + r > minx && nx - r < maxx && nz + r > minz && nz - r < maxz) {
-        const cx = placed.x, cz = placed.z;
-        const dx = nx - cx, dz = nz - cz;
-        if (Math.abs(dx) / (maxx - minx + 0.01) > Math.abs(dz) / (maxz - minz + 0.01)) nx += (dx === 0 ? 1 : Math.sign(dx)) * 0.8;
-        else nz += (dz === 0 ? 1 : Math.sign(dz)) * 0.8;
-        hit = true;
-      }
+    if (!data || !data.b) continue;
+    const g = chunks.get(key);
+    if (!g || !g.userData.ready) continue;
+    for (const poly of chunkBuildingPolys(data)) {
+      if (nx + r < poly.minx || nx - r > poly.maxx || nz + r < poly.minz || nz - r > poly.maxz) continue;
+      const res = pushOutOfPoly(nx, nz, r, poly.pts);
+      if (!res) continue;
+      nx = res.x; nz = res.z;
+      const into = drive.vx * res.nx + drive.vz * res.nz;
+      if (into < 0) { drive.vx -= res.nx * into * 1.3; drive.vz -= res.nz * into * 1.3; }
+      hit = true;
     }
   }
   const tr = 1.55;
@@ -6726,6 +7125,8 @@ function updateDayNight(dt) {
     mats.res.map = mats.com.map = mats.ind.map = nextMap;
     mats.res.needsUpdate = mats.com.needsUpdate = mats.ind.needsUpdate = true;
   }
+  if (bldWallMat.map !== nextMap) { bldWallMat.map = nextMap; bldWallMat.needsUpdate = true; }
+  bldWallMat.emissive.setScalar(dusk ? (night ? 0.9 : 0.45) : 0);
   if (headlights.auto) setHeadlights(dusk);
   else if (headlights.on) setHeadlights(true);
   const hh = String(Math.floor(hour) % 24).padStart(2, '0');
@@ -6857,156 +7258,6 @@ function nearestControl(x, z, r) {
   return best;
 }
 
-function junctionKey(x, z) {
-  return (Math.round(x / 16)) + ':' + (Math.round(z / 16));
-}
-
-function nearbyArterial(x, z, r) {
-  rebuildRoadGrid();
-  const seen = new Set();
-  const out = [];
-  const reach = r || 36;
-  const span = Math.ceil(reach / ROAD_CELL) + 1;
-  const c0 = x / ROAD_CELL | 0, c1 = z / ROAD_CELL | 0;
-  for (let dx = -span; dx <= span; dx++) {
-    for (let dz = -span; dz <= span; dz++) {
-      const list = roadGrid.get((c0 + dx) + ':' + (c1 + dz));
-      if (!list) continue;
-      for (let i = 0; i < list.length; i += 6) {
-        const row = list[i];
-        if (!row || seen.has(row) || !isThroughRoad(row)) continue;
-        seen.add(row);
-        out.push(row);
-      }
-    }
-  }
-  return out;
-}
-
-function hopTraffic(ai) {
-  const pts = ai.row;
-  if (!pts || pts.length < 9) return false;
-  const endX = ai.dir >= 0 ? pts[pts.length - 2] : pts[5];
-  const endZ = ai.dir >= 0 ? pts[pts.length - 1] : pts[6];
-  let curH = Number.isFinite(ai.heading) ? ai.heading : roadEndHeading(pts, ai.dir < 0);
-  if (!Number.isFinite(ai.heading) && ai.dir < 0) curH += Math.PI;
-  const fx = Math.sin(curH), fz = -Math.cos(curH);
-  let best = null, bestScore = 0.18;
-  const consider = (row, t, dir, hx, hz, dist) => {
-    if (dist > 22) return;
-    const score = fx * hx + fz * hz;
-    if (score > bestScore) { bestScore = score; best = { row, t, dir }; }
-  };
-  const pool = nearbyArterial(endX, endZ, 28);
-  for (let i = 0; i < pool.length; i++) {
-    const row = pool[i];
-    if (row === ai.row || !row || row.length < 9) continue;
-    const ax = row[5], az = row[6], bx = row[row.length - 2], bz = row[row.length - 1];
-    const hA = roadEndHeading(row, true);
-    const hB = roadEndHeading(row, false);
-    consider(row, 0.04, 1, Math.sin(hA), -Math.cos(hA), Math.hypot(endX - ax, endZ - az));
-    consider(row, 0.96, -1, Math.sin(hB + Math.PI), -Math.cos(hB + Math.PI), Math.hypot(endX - bx, endZ - bz));
-    if (!row[2]) {
-      consider(row, 0.04, -1, Math.sin(hA + Math.PI), -Math.cos(hA + Math.PI), Math.hypot(endX - ax, endZ - az));
-      consider(row, 0.96, 1, Math.sin(hB), -Math.cos(hB), Math.hypot(endX - bx, endZ - bz));
-    }
-  }
-  if (!best) return false;
-  ai.row = best.row;
-  ai.t = best.t;
-  ai.dir = best.dir;
-  ai.speed = postedMs(best.row) / 3.6;
-  ai.snapH = true;
-  ai.yieldWait = 0;
-  return true;
-}
-
-function junctionConnected(ai) {
-  const pts = ai.row;
-  if (!pts || pts.length < 9) return false;
-  const endX = ai.dir >= 0 ? pts[pts.length - 2] : pts[5];
-  const endZ = ai.dir >= 0 ? pts[pts.length - 1] : pts[6];
-  const pool = nearbyArterial(endX, endZ, 24);
-  for (let i = 0; i < pool.length; i++) {
-    const row = pool[i];
-    if (row === ai.row || !row || row.length < 9) continue;
-    const ax = row[5], az = row[6], bx = row[row.length - 2], bz = row[row.length - 1];
-    if (Math.hypot(endX - ax, endZ - az) < 20 || Math.hypot(endX - bx, endZ - bz) < 20) return true;
-  }
-  return !!nearestControl(endX, endZ, 18);
-}
-
-function npcAhead(ai) {
-  const hx = Math.sin(ai.heading), hz = -Math.cos(ai.heading);
-  for (let i = 0; i < traffic.length; i++) {
-    const other = traffic[i];
-    if (other === ai) continue;
-    const dx = other.x - ai.x, dz = other.z - ai.z;
-    const along = dx * hx + dz * hz;
-    if (along < 1.4 || along > 11) continue;
-    const side = Math.abs(dx * hz - dz * hx);
-    if (side < 2.6) return true;
-  }
-  return false;
-}
-
-function npcMayEnter(ai, slots) {
-  const hx = Math.sin(ai.heading), hz = -Math.cos(ai.heading);
-  const lookX = ai.x + hx * 12, lookZ = ai.z + hz * 12;
-  const ctrl = nearestControl(lookX, lookZ, 20) || nearestControl(ai.x, ai.z, 14);
-  const jx = ctrl ? ctrl.x : lookX, jz = ctrl ? ctrl.z : lookZ;
-  const jk = junctionKey(jx, jz);
-  const arm = headingAxis(ai.heading);
-  const occupant = slots.get(jk);
-  if (occupant && occupant !== ai && Math.hypot(occupant.x - jx, occupant.z - jz) < 9) return false;
-  if (ctrl && ctrl.kind === 0) {
-    const st = lightStateForAxis(arm, performance.now() / 1000);
-    if (st !== 'g') return false;
-  }
-  if (ctrl && (ctrl.kind === 1 || ctrl.kind === 2)) {
-    if (!ai.yieldWait) ai.yieldWait = ctrl.kind === 1 ? 0.85 : 0.45;
-    if (ai.yieldWait > 0) return false;
-  }
-  return true;
-}
-
-function respawnTraffic(ai) {
-  const pool = arterialRows();
-  let best = null, bestD = 1e9;
-  for (const row of pool) {
-    if (!row || row === ai.row) continue;
-    const t = 0.2 + Math.random() * 0.6;
-    const p = pointOnLane(row, t, 1, ai.lane || 0);
-    if (!p) continue;
-    const d = Math.hypot(p.x - drive.x, p.z - drive.z);
-    if (d > 36 && d < 420 && d < bestD) { bestD = d; best = { row, t: p.t, dir: 1, x: p.x, z: p.z, heading: p.heading }; }
-  }
-  if (!best) return false;
-  ai.row = best.row;
-  ai.t = best.t;
-  ai.dir = best.dir;
-  ai.x = best.x;
-  ai.z = best.z;
-  ai.heading = best.heading;
-  ai.speed = postedMs(best.row) / 3.6;
-  ai.snapH = true;
-  return true;
-}
-
-function placeAiOnPath(ai) {
-  const p = pointOnLane(ai.row, ai.t, ai.dir, ai.lane || 0);
-  if (!p) return false;
-  let h = p.heading;
-  if (ai.dir < 0) h += Math.PI;
-  ai.px = ai.x;
-  ai.pz = ai.z;
-  ai.x = p.x;
-  ai.z = p.z;
-  ai.heading = h;
-  ai.snapH = false;
-  return true;
-}
-
 function syncTrafficHud() {
   const el = $('traffic-line');
   if (!el) return;
@@ -7041,131 +7292,546 @@ function setTrafficMode(v) {
 const aiGeo = new THREE.BoxGeometry(1.6, 0.7, 3.8);
 const aiMats = [0x2c5aa0, 0xcfcfcf, 0x2a2a2a, 0xd9a441, 0x3d7a46].map((c) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.3, roughness: 0.5 }));
 
-function kitCarMesh(i) {
-  const proto = KIT.cars[i % KIT.cars.length];
-  if (!proto || !proto.meshes.length) {
-    const mesh = new THREE.Mesh(aiGeo, aiMats[i % aiMats.length]);
-    mesh.castShadow = true;
-    return { mesh, kit: false };
+// ---------------------------------------------------------------------------------------------
+// NPC traffic on a lane graph built from the OSM ways.
+//  - Nodes = shared OSM vertices (ways that meet at a junction share the node → same projected x/z).
+//  - Links = one directed lane between two nodes, offset to the right-hand lane (Austria).
+//  - At a node a car picks a connected outgoing link (never teleports), drives a Bézier turn,
+//    follows the car ahead with IDM, slows for curves, stops at red / stop signs, yields in the box.
+// ---------------------------------------------------------------------------------------------
+const TG = { nodes: new Map(), links: [], grid: new Map(), builtN: -1, builtAt: 0, ver: 0, stats: { turns: 0, uturns: 0, dead: 0, redStops: 0 } };
+const TG_CELL = 60;
+const IDM = { a: 1.5, b: 2.6, s0: 2.6, T: 1.25 };
+
+function tgKey(x, z) { return Math.round(x * 2) + ',' + Math.round(z * 2); }
+
+function tgOffsetPolyline(pts, off) {
+  const n = pts.length / 2, out = new Array(pts.length);
+  for (let i = 0; i < n; i++) {
+    const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1);
+    let dx = pts[i1 * 2] - pts[i0 * 2], dz = pts[i1 * 2 + 1] - pts[i0 * 2 + 1];
+    const l = Math.hypot(dx, dz) || 1;
+    dx /= l; dz /= l;
+    // right-hand normal of heading (dx,dz) with y up = (-dz, dx)
+    out[i * 2] = pts[i * 2] - dz * off;
+    out[i * 2 + 1] = pts[i * 2 + 1] + dx * off;
   }
-  const g = new THREE.Group();
-  const sc = 4.05 / Math.max(proto.size.z, proto.size.x, 0.5);
-  for (const src of proto.meshes) {
-    const m = new THREE.Mesh(src.geometry, src.material);
-    m.castShadow = true;
-    g.add(m);
+  return out;
+}
+
+function tgMakePath(pts) {
+  const n = pts.length / 2, cum = new Float32Array(n);
+  for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]);
+  return { pts, cum, len: cum[n - 1] };
+}
+
+function tgPointAt(path, s, out) {
+  const { pts, cum, len } = path;
+  const n = cum.length;
+  s = Math.max(0, Math.min(len, s));
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
+  const seg = (cum[hi] - cum[lo]) || 1e-6;
+  const k = (s - cum[lo]) / seg;
+  const x0 = pts[lo * 2], z0 = pts[lo * 2 + 1], x1 = pts[hi * 2], z1 = pts[hi * 2 + 1];
+  out.x = x0 + (x1 - x0) * k;
+  out.z = z0 + (z1 - z0) * k;
+  out.h = Math.atan2(x1 - x0, -(z1 - z0));
+  return out;
+}
+
+function tgBuild() {
+  const rows = roadIndex.filter(isThroughRoad);
+  const count = new Map();
+  for (const row of rows) {
+    for (let i = 5; i + 1 < row.length; i += 2) {
+      const k = tgKey(row[i], row[i + 1]);
+      count.set(k, (count.get(k) || 0) + 1);
+    }
   }
-  g.scale.setScalar(sc);
-  g.rotation.y = Math.PI;
-  return { mesh: g, kit: true };
+  // Way ends that stop just short of another way (simplified-away junction vertex, tile seams):
+  // snap them onto the nearest vertex within 4 m so the graph stays connected.
+  const alias = new Map();
+  const vgrid = new Map();
+  for (const row of rows) for (let i = 5; i + 1 < row.length; i += 2) {
+    const gk = Math.floor(row[i] / 8) + ':' + Math.floor(row[i + 1] / 8);
+    if (!vgrid.has(gk)) vgrid.set(gk, []);
+    vgrid.get(gk).push(row, i);
+  }
+  for (const row of rows) {
+    for (const i of [5, row.length - 2]) {
+      const k = tgKey(row[i], row[i + 1]);
+      if ((count.get(k) || 0) >= 2) continue;
+      let best = null, bd = 4;
+      const gx = Math.floor(row[i] / 8), gz = Math.floor(row[i + 1] / 8);
+      for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+        const list = vgrid.get((gx + dx) + ':' + (gz + dz));
+        if (!list) continue;
+        for (let j = 0; j < list.length; j += 2) {
+          const r2 = list[j], vi = list[j + 1];
+          if (r2 === row) continue;
+          const d = Math.hypot(r2[vi] - row[i], r2[vi + 1] - row[i + 1]);
+          if (d < bd) { bd = d; best = tgKey(r2[vi], r2[vi + 1]); }
+        }
+      }
+      if (best) { alias.set(k, best); count.set(best, (count.get(best) || 0) + 1); }
+    }
+  }
+  const nodes = new Map(), links = [], seenEdge = new Set();
+  const node = (x, z) => {
+    let k = tgKey(x, z);
+    if (alias.has(k)) k = alias.get(k);
+    let nd = nodes.get(k);
+    if (!nd) { nd = { k, x, z, out: [], inn: [], ctrl: null, occ: null, occT: 0 }; nodes.set(k, nd); }
+    return nd;
+  };
+  for (const row of rows) {
+    const last = row.length - 2;
+    let startI = 5;
+    for (let i = 7; i <= last; i += 2) {
+      const k = tgKey(row[i], row[i + 1]);
+      if (i !== last && (count.get(k) || 0) < 2) continue;
+      const pts = row.slice(startI, i + 2);
+      startI = i;
+      if (pts.length < 4) continue;
+      const a = node(pts[0], pts[1]), b = node(pts[pts.length - 2], pts[pts.length - 1]);
+      if (a === b) continue;
+      const ek = a.k + '|' + b.k + '|' + Math.round(pts.length);
+      if (seenEdge.has(ek)) continue; // same way delivered by two neighbouring tiles
+      seenEdge.add(ek);
+      const L = laneLayout(row);
+      const posted = postedMs(row) / 3.6;
+      const addDir = (dir) => {
+        const nLanes = Math.max(1, dir > 0 ? (L.ow ? L.nL : L.lf) : L.lb);
+        const fwdPts = dir > 0 ? pts : (() => { const r = []; for (let j = pts.length - 2; j >= 0; j -= 2) r.push(pts[j], pts[j + 1]); return r; })();
+        for (let lane = 0; lane < Math.min(nLanes, 3); lane++) {
+          const off = Math.abs(laneOffsetM(row, dir, lane));
+          const path = tgMakePath(tgOffsetPolyline(fwdPts, L.ow ? laneOffsetM(row, 1, lane) : off));
+          if (path.len < 0.5) continue;
+          const from = dir > 0 ? a : b, to = dir > 0 ? b : a;
+          const link = { id: links.length, row, dir, lane, nLanes, from, to, path, v0: posted };
+          links.push(link);
+          from.out.push(link);
+          to.inn.push(link);
+        }
+      };
+      addDir(1);
+      if (!L.ow) addDir(-1);
+    }
+  }
+  // Traffic controls (OSM traffic_signals / stop / give_way) sit on or next to the junction node.
+  for (const nd of nodes.values()) {
+    const nb = new Set();
+    for (const l of nd.out) nb.add(l.to.k);
+    for (const l of nd.inn) nb.add(l.from.k);
+    nd.arms = nb.size;
+    if (nb.size < 3) continue; // only real junctions get lights / signs
+    const c = nearestControl(nd.x, nd.z, 16);
+    if (c && c.kind !== 3) nd.ctrl = c.kind;
+  }
+  const grid = new Map();
+  for (const link of links) {
+    const p = link.path.pts;
+    for (let i = 0; i < p.length; i += 2) {
+      const gk = Math.floor(p[i] / TG_CELL) + ':' + Math.floor(p[i + 1] / TG_CELL);
+      let list = grid.get(gk);
+      if (!list) grid.set(gk, (list = []));
+      if (list[list.length - 1] !== link) list.push(link);
+    }
+  }
+  TG.nodes = nodes; TG.links = links; TG.grid = grid;
+  TG.builtN = roadIndex.length; TG.builtAt = performance.now(); TG.ver++;
+}
+
+function tgFresh(link) {
+  if (!link) return link;
+  const nd = TG.nodes.get(link.from.k);
+  return (nd && nd.out.find((o) => o.to.k === link.to.k && o.lane === link.lane && o.dir === link.dir)) || link;
+}
+
+function tgMaybeRebuild() {
+  if (TG.builtN === roadIndex.length) return;
+  if (TG.builtN >= 0 && performance.now() - TG.builtAt < 2000) return;
+  tgBuild();
+  // move every car onto the new copies of its links (same node keys) so lane queues stay shared
+  for (const ai of traffic) {
+    ai.link = tgFresh(ai.link);
+    ai.next = tgFresh(ai.next);
+    if (!ai.conn) ai.connPlan = null;
+  }
+}
+
+function tgTurnDelta(inLink, outLink) {
+  const p = inLink.path.pts, q = outLink.path.pts, n = p.length;
+  const hIn = Math.atan2(p[n - 2] - p[n - 4], -(p[n - 1] - p[n - 3]));
+  const hOut = Math.atan2(q[2] - q[0], -(q[3] - q[1]));
+  return shortestAngle(hIn, hOut);
+}
+
+// Pick the next link at the end of `link`: same lane index where possible, mostly straight on,
+// sometimes turning, never back the way we came unless it is a dead end.
+function tgChooseNext(car, link) {
+  const nd = TG.nodes.get(link.to.k) || link.to;
+  const opts = [];
+  for (const o of nd.out) {
+    if (o.row === link.row && o.dir !== link.dir && o.to.k === link.from.k) continue; // U-turn
+    const d = tgTurnDelta(link, o);
+    if (Math.abs(d) > 2.6) continue;
+    let w = Math.abs(d) < 0.45 ? 5 : 1.4;
+    if (o.lane !== Math.min(car.lane, o.nLanes - 1)) w *= 0.15;
+    if (o.path.len < 6 && !o.to.out.length) w *= 0.1;
+    opts.push([o, w]);
+  }
+  if (!opts.length) {
+    const back = nd.out.find((o) => o.row === link.row && o.dir !== link.dir);
+    return back || null;
+  }
+  let sum = 0;
+  for (const o of opts) sum += o[1];
+  let r = car.rnd() * sum;
+  for (const o of opts) { r -= o[1]; if (r <= 0) return o[0]; }
+  return opts[opts.length - 1][0];
+}
+
+// Turn curve between the end of `a` and the start of `b`: quadratic Bézier through the corner.
+function tgMakeConn(a, b) {
+  const trimA = Math.min(6, a.path.len * 0.35), trimB = Math.min(6, b.path.len * 0.35);
+  const P0 = tgPointAt(a.path, a.path.len - trimA, {});
+  const P2 = tgPointAt(b.path, trimB, {});
+  const E = tgPointAt(a.path, a.path.len, {}), S = tgPointAt(b.path, 0, {});
+  const cx = (E.x + S.x) / 2, cz = (E.z + S.z) / 2;
+  const pts = [];
+  const N = 8;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, u = 1 - t;
+    pts.push(u * u * P0.x + 2 * u * t * cx + t * t * P2.x, u * u * P0.z + 2 * u * t * cz + t * t * P2.z);
+  }
+  const path = tgMakePath(pts);
+  const dTurn = Math.abs(shortestAngle(P0.h, P2.h));
+  const R = dTurn > 0.05 ? path.len / dTurn : 1e9;
+  return { path, trimA, trimB, vMax: Math.max(3.5, Math.min(30, Math.sqrt(2.6 * R))), turn: dTurn };
+}
+
+function tgLinkNear(x, z, heading) {
+  let best = null, bestD = 1e9;
+  const cx = Math.floor(x / TG_CELL), cz = Math.floor(z / TG_CELL);
+  const tmp = {};
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+    for (const link of TG.grid.get((cx + dx) + ':' + (cz + dz)) || []) {
+      const p = link.path.pts;
+      for (let i = 2; i < p.length; i += 2) {
+        const d = distToSeg(x, z, p[i - 2], p[i - 1], p[i], p[i + 1]);
+        if (d.d > bestD) continue;
+        const h = Math.atan2(p[i] - p[i - 2], -(p[i + 1] - p[i - 1]));
+        if (heading != null && Math.cos(shortestAngle(h, heading)) < 0.5) continue;
+        bestD = d.d;
+        best = { link, s: link.path.cum[i / 2 - 1] + Math.hypot(d.x - p[i - 2], d.z - p[i - 1]), d: d.d };
+      }
+    }
+  }
+  return best;
+}
+
+function tgSeeded(seed) {
+  let s = (seed * 9301 + 49297) % 233280 || 1;
+  return () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+}
+
+// --- car meshes: one InstancedMesh per kit-car part, so all NPCs cost a handful of draw calls ---
+const NPC_MAX = 80;
+const npcDraw = { groups: [], dummy: new THREE.Object3D() };
+function ensureNpcDraw() {
+  if (npcDraw.groups.length) return;
+  const protos = KIT.cars.length ? KIT.cars : [null];
+  for (const proto of protos) {
+    const parts = [];
+    if (proto && proto.meshes.length) {
+      const sc = 4.05 / Math.max(proto.size.z, proto.size.x, 0.5);
+      for (const src of proto.meshes) {
+        const im = new THREE.InstancedMesh(src.geometry, src.material, NPC_MAX);
+        im.count = 0;
+        im.castShadow = true;
+        im.frustumCulled = false;
+        im.userData.skipDrape = true;
+        scene.add(im);
+        parts.push(im);
+      }
+      parts.scale = sc;
+      parts.flip = Math.PI;
+    } else {
+      const im = new THREE.InstancedMesh(aiGeo, aiMats[0], NPC_MAX);
+      im.count = 0;
+      im.castShadow = true;
+      im.frustumCulled = false;
+      scene.add(im);
+      parts.push(im);
+      parts.scale = 1; parts.flip = 0; parts.lift = 0.7;
+    }
+    npcDraw.groups.push(parts);
+  }
+}
+
+function drawNpcs() {
+  ensureNpcDraw();
+  const counts = npcDraw.groups.map(() => 0);
+  const d = npcDraw.dummy;
+  for (const ai of traffic) {
+    const gi = ai.kind % npcDraw.groups.length;
+    const parts = npcDraw.groups[gi];
+    const dCam = Math.hypot(ai.x - drive.x, ai.z - drive.z);
+    if (dCam > 480) continue;
+    const i = counts[gi]++;
+    if (i >= NPC_MAX) continue;
+    d.position.set(ai.x, groundY(ai.x, ai.z) + (parts.lift || 0), ai.z);
+    d.rotation.set(0, -ai.heading + parts.flip, 0);
+    d.scale.setScalar(parts.scale);
+    d.updateMatrix();
+    for (const im of parts) im.setMatrixAt(i, d.matrix);
+  }
+  npcDraw.groups.forEach((parts, gi) => {
+    for (const im of parts) {
+      im.count = Math.min(NPC_MAX, counts[gi]);
+      im.instanceMatrix.needsUpdate = true;
+    }
+  });
+}
+
+window.__WD_TRAFFIC_STEP = function (n, dt) { for (let i = 0; i < (n || 1); i++) { gameClock += dt || 0.05; updateTraffic(dt || 0.05); } return window.__WD_TG(); };
+window.__WD_TG = function () {
+  let ctrl = 0, junc = 0, dead = 0;
+  for (const nd of TG.nodes.values()) {
+    if (nd.ctrl != null) ctrl++;
+    if (nd.arms >= 3) junc++;
+    if (nd.inn.length && !nd.out.length) dead++;
+  }
+  const stoppedCars = traffic.filter((a) => a.v < 0.3);
+  const stopped = stoppedCars.length;
+  const why = {};
+  for (const a of stoppedCars) { const k = a.conn ? 'inTurn' : (a.why || '?'); why[k] = (why[k] || 0) + 1; }
+  return { nodes: TG.nodes.size, links: TG.links.length, junctions: junc, controlled: ctrl, deadEnds: dead, cars: traffic.length, stopped, why, stats: { ...TG.stats } };
+};
+function clearTraffic() {
+  traffic.length = 0;
+  for (const parts of npcDraw.groups) for (const im of parts) im.count = 0;
+}
+
+function tgPlaceCar(ai, link, s) {
+  if (ai.occNode && ai.occNode.occ === ai) ai.occNode.occ = null;
+  ai.occNode = null; ai.connPlan = null; ai.stopped = false; ai.redCounted = false;
+  ai.link = link; ai.s = s; ai.conn = null; ai.next = null;
+  ai.row = link.row; ai.dir = link.dir; ai.lane = link.lane; ai.t = 0.5;
+  const p = tgPointAt(link.path, s, {});
+  ai.x = ai.px = p.x; ai.z = ai.pz = p.z; ai.heading = p.h;
+  ai.v = link.v0 * 0.7;
+  ai.speed = ai.v;
+  ai.stopT = 0;
+}
+
+function tgSpawnLink(minD, maxD) {
+  const cand = [];
+  let total = 0;
+  for (const link of TG.links) {
+    if (link.path.len < 14) continue;
+    const m = tgPointAt(link.path, link.path.len * 0.5, {});
+    const d = Math.hypot(m.x - drive.x, m.z - drive.z);
+    if (d < minD || d > maxD) continue;
+    const w = link.path.len * (link.row[0] >= 6 ? 2 : 1) * (link.v0 > 10 ? 1.4 : 1);
+    cand.push([link, w]); total += w;
+  }
+  if (!cand.length) return null;
+  let r = Math.random() * total;
+  for (const c of cand) { r -= c[1]; if (r <= 0) return c[0]; }
+  return cand[cand.length - 1][0];
+}
+
+function tgFreeAt(link, s, gap) {
+  for (const o of traffic) {
+    if (o.link === link && Math.abs(o.s - s) < gap) return false;
+  }
+  return true;
+}
+
+function tgRespawn(ai, nearOnly) {
+  for (let tries = 0; tries < 12; tries++) {
+    const link = tgSpawnLink(nearOnly ? 40 : 90, nearOnly ? 320 : 460);
+    if (!link) return false;
+    const s = 4 + Math.random() * Math.max(1, link.path.len - 8);
+    if (!tgFreeAt(link, s, 14)) continue;
+    const p = tgPointAt(link.path, s, {});
+    if (Math.hypot(p.x - drive.x, p.z - drive.z) < 30) continue;
+    tgPlaceCar(ai, link, s);
+    return true;
+  }
+  return false;
 }
 
 function spawnTraffic() {
-  for (const t of traffic) scene.remove(t.mesh);
-  traffic.length = 0;
-  const n = trafficCount();
+  clearTraffic();
+  const n = Math.min(NPC_MAX - 8, trafficCount());
   syncTrafficHud();
-  const pool = arterialRows();
-  if (!pool.length || n <= 0) return;
-  const slots = [];
-  const vol = settings.traffic === 'Live' ? liveTrafficVolume() : (settings.traffic === 'High' ? 0.9 : settings.traffic === 'Low' ? 0.3 : 0.55);
-  const spacing = Math.max(18, 42 - vol * 18);
-  for (const row of pool) {
-    const len = roadLen(row);
-    if (len < 18) continue;
-    const count = Math.max(1, Math.floor(len / spacing));
-    for (let i = 0; i < count; i++) {
-      const t = (i + 0.35 + (i % 3) * 0.08) / count;
-      const dir = (i % 2 === 0) ? 1 : (row[2] ? 1 : -1);
-      const lane = i % Math.max(1, dir >= 0 ? laneLayout(row).lf : laneLayout(row).lb);
-      const p = pointOnLane(row, t, dir, lane);
-      if (!p) continue;
-      if (Math.hypot(p.x - spawnXZ.x, p.z - spawnXZ.z) < 28) continue;
-      if (Math.hypot(p.x - drive.x, p.z - drive.z) < 16) continue;
-      const slotK = Math.round(p.x) + ',' + Math.round(p.z);
-      if (slots.some((s) => Math.round(s.x) + ',' + Math.round(s.z) === slotK)) continue;
-      slots.push({ row, t: p.t, x: p.x, z: p.z, dir, lane });
-    }
+  tgBuild();
+  if (!TG.links.length || n <= 0) return;
+  for (let i = 0; i < n; i++) {
+    const ai = { kind: i, _i: i, rnd: tgSeeded(i + 1), wait: 0, hitVx: 0, hitVz: 0, yieldWait: 0, mesh: null, kit: true };
+    if (tgRespawn(ai, true)) traffic.push(ai);
   }
-  slots.sort((a, b) => Math.hypot(a.x - drive.x, a.z - drive.z) - Math.hypot(b.x - drive.x, b.z - drive.z));
-  const take = slots.slice(0, n);
-  for (let i = 0; i < take.length; i++) {
-    const s = take[i];
-    const made = kitCarMesh(i);
-    scene.add(made.mesh);
-    traffic.push({ mesh: made.mesh, kit: made.kit, row: s.row, t: s.t, dir: s.dir || 1, lane: s.lane || 0, speed: postedMs(s.row) / 3.6, x: s.x, z: s.z, heading: 0, wait: 0, hitVx: 0, hitVz: 0, _i: i, yieldWait: 0 });
+  drawNpcs();
+}
+
+// Distance from car to the end of its current drivable stretch (link minus turn trim, or conn).
+function tgSignalBlocks(nd, link, distToLine, v) {
+  if (!nd.ctrl && nd.ctrl !== 0) return false;
+  if (nd.ctrl === 0) {
+    const p = link.path.pts, n = p.length;
+    const h = Math.atan2(p[n - 2] - p[n - 4], -(p[n - 1] - p[n - 3]));
+    const st = lightStateForAxis(headingAxis(h), gameClock);
+    if (st === 'g') return false;
+    if (st === 'a') return distToLine > v * v / (2 * 3.2) + 1; // can stop comfortably → stop
+    return true;
   }
+  return false;
 }
 
 let trafficTick = 0;
 function updateTraffic(dt) {
   trafficTick++;
-  const slots = new Map();
-  for (let i = 0; i < traffic.length; i++) {
-    const ai = traffic[i];
-    const inBox = (ai.dir >= 0 && ai.t < 0.1) || (ai.dir < 0 && ai.t > 0.9);
-    if (!inBox) continue;
-    const hx = Math.sin(ai.heading), hz = -Math.cos(ai.heading);
-    const lookX = ai.x + hx * 6, lookZ = ai.z + hz * 6;
-    const ctrl = nearestControl(lookX, lookZ, 16) || nearestControl(ai.x, ai.z, 10);
-    const jk = junctionKey(ctrl ? ctrl.x : lookX, ctrl ? ctrl.z : lookZ);
-    if (!slots.has(jk)) slots.set(jk, ai);
-  }
+  if (!traffic.length) { if (npcDraw.groups.length) drawNpcs(); return; }
+  tgMaybeRebuild();
+  if (dt <= 0) return;
+  const now = gameClock;
+  const pace = Math.max(0.78, trafficPace());
+  const pfx = Math.sin(drive.heading), pfz = -Math.cos(drive.heading);
+  const pv = drive.vx * pfx + drive.vz * pfz;
+  // lane occupancy: cars on each link sorted by s (cars in a turn count for the link they enter)
+  const onLink = new Map();
   for (const ai of traffic) {
-    const pts = ai.row;
-    if (!pts || pts.length < 9) continue;
-    const total = roadLen(pts);
-    if (total < 4) continue;
+    const L = ai.conn ? ai.next : ai.link;
+    const s = ai.conn ? -(ai.conn.path.len - ai.cs) - ai.conn.trimB * 0 : ai.s;
+    if (!onLink.has(L)) onLink.set(L, []);
+    onLink.get(L).push([s, ai]);
+  }
+  for (const list of onLink.values()) list.sort((a, b) => a[0] - b[0]);
+  const leaderOn = (L, s, self) => {
+    const list = onLink.get(L);
+    if (!list) return null;
+    for (const [os, o] of list) if (o !== self && os > s + 0.01) return { s: os, ai: o };
+    return null;
+  };
+  const tmp = {};
+  for (const ai of traffic) {
     const dCam = Math.hypot(ai.x - drive.x, ai.z - drive.z);
-    if (dCam > 520) {
-      ai.mesh.visible = false;
-      if ((trafficTick + (ai._i || 0)) % 5 !== 0) continue;
+    if (dCam > 520) { if (!tgRespawn(ai, false)) continue; }
+    if (dCam > 300 && (trafficTick + ai._i) % 3) continue; // far cars update at 1/3 rate…
+    const step = dCam > 300 ? dt * 3 : dt;              // …with a 3× step so they keep pace
+    if (ai.wait > 0) { ai.wait -= step; ai.v *= 0.9; }
+    const link = ai.link;
+    let v0 = link.v0 * pace;
+    if (!ai.next) ai.next = tgChooseNext(ai, link);
+    if (ai.next && !ai.connPlan) ai.connPlan = tgMakeConn(link, ai.next);
+    // ---- gap to whatever is ahead (car, stop line, player) ----
+    let gap = 1e9, vLead = 0;
+    if (ai.conn) {
+      const remain = ai.conn.path.len - ai.cs;
+      const lead = leaderOn(ai.next, -remain, ai);
+      if (lead) { gap = remain + lead.s - 4.6; vLead = lead.ai.v; }
+      v0 = Math.min(v0, ai.conn.vMax);
     } else {
-      ai.mesh.visible = true;
-      if (dCam > 340 && (trafficTick + (ai._i || 0)) % 3 !== 0) continue;
-    }
-    if (ai.wait > 0) ai.wait -= dt;
-    if (ai.yieldWait > 0) ai.yieldWait -= dt;
-    const posted = postedMs(ai.row) / 3.6;
-    ai.speed = posted;
-    const remain = (ai.dir >= 0 ? (1 - ai.t) : ai.t) * total;
-    const hx = Math.sin(ai.heading), hz = -Math.cos(ai.heading);
-    const aheadCtrl = nearestControl(ai.x + hx * 12, ai.z + hz * 12, 16);
-    const approaching = (aheadCtrl && aheadCtrl.d < 18) || remain < 22 || (ai.dir >= 0 && ai.t > 0.86) || (ai.dir < 0 && ai.t < 0.14);
-    let hold = ai.wait > 0;
-    if (!hold && npcAhead(ai)) hold = true;
-    if (!hold && approaching && !npcMayEnter(ai, slots)) hold = true;
-    if (!hold) {
-      const dAhead = Math.hypot(ai.x - drive.x, ai.z - drive.z);
-      let spd = posted * Math.max(0.78, trafficPace());
-      if (dAhead < 6) spd *= 0.35;
-      ai.t += (spd * dt * ai.dir) / total;
-      if (ai.dir >= 0 && ai.t > 0.98) {
-        if (approaching && !npcMayEnter(ai, slots)) {
-          ai.t = 0.96;
-          ai.wait = 0.12;
-        } else if (!hopTraffic(ai)) {
-          if (junctionConnected(ai)) { ai.t = 0.96; ai.wait = 0.18; }
-          else if (!ai.row[2]) { ai.dir = -1; ai.t = 0.96; }
-          else if (!respawnTraffic(ai)) { ai.t = 0.96; }
-        }
-      } else if (ai.dir < 0 && ai.t < 0.02) {
-        if (approaching && !npcMayEnter(ai, slots)) {
-          ai.t = 0.04;
-          ai.wait = 0.12;
-        } else if (!hopTraffic(ai)) {
-          if (junctionConnected(ai)) { ai.t = 0.04; ai.wait = 0.18; }
-          else if (!ai.row[2]) { ai.dir = 1; ai.t = 0.04; }
-          else if (!respawnTraffic(ai)) { ai.t = 0.04; }
+      const lead = leaderOn(link, ai.s, ai);
+      const trimA = ai.connPlan ? ai.connPlan.trimA : 0;
+      const toLine = link.path.len - trimA - ai.s;
+      ai.why = '';
+      if (lead) { gap = lead.s - ai.s - 4.6; vLead = lead.ai.v; ai.why = 'lead'; }
+      else if (ai.next) {
+        const l2 = leaderOn(ai.next, -1e9, ai);
+        if (l2) { gap = toLine + (ai.connPlan ? ai.connPlan.path.len : 0) + l2.s - 4.6; vLead = l2.ai.v; ai.why = 'lead2'; }
+      }
+      if (ai.connPlan) {
+        // brake for the coming turn
+        const vT = ai.connPlan.vMax;
+        v0 = Math.min(v0, Math.sqrt(vT * vT + 2 * 1.8 * Math.max(0, toLine)));
+      }
+      const nd = TG.nodes.get(link.to.k) || link.to;
+      let stopHere = false;
+      let why = '';
+      if (!ai.next) {
+        stopHere = true; why = 'nonext';
+        if (ai.v < 0.3) { ai.deadT = (ai.deadT || 0) + step; if (ai.deadT > 3) { ai.deadT = 0; TG.stats.dead++; tgRespawn(ai, false); continue; } }
+      }
+      else if (toLine < 45) {
+        if (tgSignalBlocks(nd, link, toLine, ai.v)) { stopHere = true; why = 'red'; }
+        else if (nd.ctrl === 1 && !ai.stopped) { stopHere = true; why = 'stop'; } // STOP sign: full stop first
+        else if (nd.occ && nd.occ !== ai && nd.occ.occNode === nd && nd.occ.link !== link && now - nd.occT < 5) { stopHere = toLine < 12; why = 'box'; } // box busy
+        else {
+          // don't block the box: only go if the exit lane has room
+          const tail = leaderOn(ai.next, -1e9, ai);
+          if (tail && tail.s < 6 && tail.ai.v < 1.5 && toLine < 10) { stopHere = true; why = 'exitfull'; }
         }
       }
+      if (stopHere && toLine + IDM.s0 - 1.5 < gap) {
+        ai.why = why;
+        gap = Math.max(0, toLine + IDM.s0 - 1.5); vLead = 0;
+        if (nd.ctrl === 0 && ai.v < 0.3 && !ai.redCounted) { ai.redCounted = true; TG.stats.redStops++; }
+      }
+      if (nd.ctrl === 1 && toLine < 4 && ai.v < 0.3) { ai.stopT += step; if (ai.stopT > 1.2) ai.stopped = true; }
     }
-    placeAiOnPath(ai);
-    if (dCam < 420) {
-      ai.mesh.position.set(ai.x, groundY(ai.x, ai.z) + (ai.kit ? 0 : 0.7), ai.z);
-      ai.mesh.rotation.y = -ai.heading;
+    // player car ahead in our lane?
+    {
+      const hx = Math.sin(ai.heading), hz = -Math.cos(ai.heading);
+      const dx = drive.x - ai.x, dz = drive.z - ai.z;
+      const along = dx * hx + dz * hz, side = Math.abs(dx * hz - dz * hx);
+      if (along > 0 && along < 40 && side < 2.2) {
+        const g = along - 4.6;
+        if (g < gap) { gap = g; vLead = Math.max(0, pv * (pfx * hx + pfz * hz)); ai.why = 'player'; }
+      }
     }
+    // ---- IDM acceleration ----
+    const v = Math.max(0, ai.v);
+    const ss = IDM.s0 + v * IDM.T + v * (v - vLead) / (2 * Math.sqrt(IDM.a * IDM.b));
+    let acc = IDM.a * (1 - Math.pow(v / Math.max(1, v0), 4)) - (gap < 1e8 ? IDM.a * Math.pow(Math.max(0, ss) / Math.max(0.3, gap), 2) : 0);
+    acc = Math.max(-8, Math.min(IDM.a, acc));
+    ai.v = Math.max(0, v + acc * step);
+    if (gap < 0.2 && ai.v > 0) ai.v = 0;
+    let ds = ai.v * step;
+    // ---- advance along link → conn → next link ----
+    if (!ai.conn) {
+      const trimA = ai.connPlan ? ai.connPlan.trimA : 0;
+      ai.s += ds;
+      const lineAt = link.path.len - trimA;
+      if (ai.s >= lineAt) {
+        if (ai.next && ai.connPlan) {
+          const over = ai.s - lineAt;
+          ai.conn = ai.connPlan; ai.cs = over;
+          TG.stats.turns++;
+          if (ai.next.row === link.row && ai.next.dir !== link.dir) TG.stats.uturns++;
+          const nd = TG.nodes.get(link.to.k) || link.to;
+          nd.occ = ai; nd.occT = now;
+          ai.occNode = nd;
+          ai.stopped = false; ai.stopT = 0; ai.redCounted = false;
+        } else {
+          ai.s = lineAt;
+          if (!ai.next) { ai.v = 0; ai.deadT = (ai.deadT || 0) + step; if (ai.deadT > 3) { ai.deadT = 0; TG.stats.dead++; tgRespawn(ai, false); } }
+        }
+      }
+    } else {
+      ai.cs += ds;
+      if (ai.cs >= ai.conn.path.len) {
+        const over = ai.cs - ai.conn.path.len;
+        const nl = ai.next, tB = ai.conn.trimB;
+        if (ai.occNode && ai.occNode.occ === ai) ai.occNode.occ = null;
+        ai.occNode = null;
+        ai.link = nl; ai.s = tB + over; ai.conn = null; ai.next = null; ai.connPlan = null;
+        ai.row = nl.row; ai.dir = nl.dir; ai.lane = nl.lane;
+      }
+    }
+    // ---- pose ----
+    ai.px = ai.x; ai.pz = ai.z;
+    const p = ai.conn ? tgPointAt(ai.conn.path, ai.cs, tmp) : tgPointAt(ai.link.path, ai.s, tmp);
+    ai.x = p.x; ai.z = p.z;
+    const dh = shortestAngle(ai.heading, p.h);
+    ai.heading += dh * Math.min(1, step * 10);
+    ai.speed = ai.v;
   }
+  drawNpcs();
 }
 
 function drawMinimap() {
@@ -7817,8 +8483,7 @@ function fillBenchmark(b) {
 
 function clearWorldMeshes() {
   for (const k of [...chunks.keys()]) disposeChunk(k);
-  for (const t of traffic) scene.remove(t.mesh);
-  traffic.length = 0;
+  clearTraffic();
   if (physWorld) {
     for (const b of colliders) physWorld.removeBody(b);
     colliders.length = 0;
@@ -7916,35 +8581,27 @@ function demoBuildings() {
 demoBuildings();
 
 function updateSignals() {
-  const t = performance.now() / 1000;
-  const ns = lightStateForAxis(0, t);
-  const ew = lightStateForAxis(1, t);
-  for (const g of chunks.values()) {
-    for (const s of g.userData.signals || []) {
-      const sig = s.userData.sig;
-      if (!sig) continue;
-      if (sig.ns && sig.ew) {
-        paintSigLamps(sig.ns, ns);
-        paintSigLamps(sig.ew, ew);
-      } else if (sig.r && sig.r.material) {
-        const st = ns;
-        sig.r.material.color.setHex(st === 'r' ? 0xff2211 : 0x3a1010);
-        sig.a.material.color.setHex(st === 'a' ? 0xffaa22 : 0x3a2a08);
-        sig.g.material.color.setHex(st === 'g' ? 0x33ff55 : 0x0c2a10);
-      }
-    }
-  }
+  // All signal heads share these six materials (N–S vs E–W phase), so one repaint covers the city.
+  const t = gameClock;
+  paintSigLamps(SIG_LAMPS.ns, lightStateForAxis(0, t));
+  paintSigLamps(SIG_LAMPS.ew, lightStateForAxis(1, t));
 }
 
+let gameClock = 0; // seconds of simulated time; drives traffic lights and NPC timers together
+const perfAcc = { _n: 0, pump: 0, sim: 0, traffic: 0, stream: 0, render: 0 };
 function loop() {
   requestAnimationFrame(loop);
+  perfAcc._n++;
+  renderer.info.reset();
   const pumpT0 = performance.now();
   pumpMeshJobs(mode === 'play' ? (meshJobQ.length > 4 ? 8 : 5) : 14);
   const pumpMs = performance.now() - pumpT0;
+  perfAcc.pump += pumpMs;
   if (terrainDirty) { terrainDirty = false; refreshAllTerrain(); }
   const rawDt = clock.getDelta();
   const dt = Math.min(0.05, rawDt);
   mats.water.uniforms.uTime.value += dt;
+  gameClock += dt;
   clouds.rotation.y += dt * 0.004;
   updateDayNight(dt);
   updateWxParticles(dt);
@@ -7956,8 +8613,12 @@ function loop() {
   }
   if (mode === 'stream-ready') updateCamera(dt);
   if (mode === 'play' && !paused) {
+    const simT0 = performance.now();
     updateDrive(dt);
+    const trT0 = performance.now();
     updateTraffic(dt);
+    const trT1 = performance.now();
+    perfAcc.traffic += trT1 - trT0;
     updateCamera(dt);
     if (playMode === 'stream') streamTick();
     else if (performance.now() - lastStreamAt > 280) { lastStreamAt = performance.now(); refreshStreaming(); }
@@ -7976,14 +8637,19 @@ function loop() {
     }
     updateHUD(dt);
     updateAudio();
+    perfAcc.sim += performance.now() - simT0;
   } else if (mode === 'play' && paused) {
     updateCamera(dt);
     updateHUD(dt);
     updateAudio();
   }
   if (!Number.isFinite(camera.position.x) || !Number.isFinite(camera.position.y)) snapCamera();
-  if (composer && settings.graphics !== 'Low') composer.render();
+  const rT0 = performance.now();
+  // SSAO + bloom only on High: on Medium the composer cost a second full scene pass (SSAO normals)
+  // and also lost the canvas MSAA, so direct rendering is both faster and sharper.
+  if (composer && settings.graphics === 'High') composer.render();
   else renderer.render(scene, camera);
+  perfAcc.render += performance.now() - rT0;
 }
 loop();
 
@@ -8563,6 +9229,20 @@ window.__WD_COUNT_SIGNS = function () {
 };
 window.__WD_KEYS = keys;
 window.__WD_RESET = function (toNearest) { resetDrive(!!toNearest); };
+window.__WD_PROF = function (reset) {
+  const info = renderer.info;
+  let meshes = 0, visible = 0;
+  scene.traverse((o) => { if (o.isMesh || o.isInstancedMesh) { meshes++; if (o.visible) visible++; } });
+  const out = {
+    calls: info.render.calls, tris: info.render.triangles,
+    programs: info.programs ? info.programs.length : 0,
+    geometries: info.memory.geometries, textures: info.memory.textures,
+    meshes, visible, chunks: chunks.size, traffic: traffic.length, roads: roadIndex.length,
+    ms: Object.fromEntries(Object.entries(perfAcc).map(([k, v]) => [k, +(v / Math.max(1, perfAcc._n)).toFixed(2)]))
+  };
+  if (reset) { for (const k of Object.keys(perfAcc)) perfAcc[k] = 0; }
+  return out;
+};
 window.__WD_STATE = function () {
   return {
     kmh: Math.round(finite(drive.speed) * 3.6),
