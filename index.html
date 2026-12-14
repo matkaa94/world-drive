@@ -8901,15 +8901,195 @@ function tgRespawn(ai, nearOnly) {
     if (!tgFreeAt(link, s, 14)) continue;
     const p = tgPointAt(link.path, s, {});
     if (Math.hypot(p.x - drive.x, p.z - drive.z) < 30) continue;
+    // Busy streets in dense blocks, few cars on village roads (OSM built-up share).
+    if (tries < 9 && Math.random() > 0.2 + 0.8 * urbanAt(p.x, p.z)) continue;
     tgPlaceCar(ai, link, s);
     return true;
   }
   return false;
 }
 
+// ---- Pedestrians: low-poly people on the sidewalks, count from OSM density and time of day ----
+const PED_MAX = 90;
+const peds = [];
+let pedDraw = null;
+function pedBuildMeshes() {
+  const mk = (geo, color) => {
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+    const im = new THREE.InstancedMesh(geo, m, PED_MAX);
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    im.count = 0; im.frustumCulled = false; im.castShadow = true;
+    im.userData.noWx = true;
+    const c = new THREE.Color();
+    for (let i = 0; i < PED_MAX; i++) im.setColorAt(i, c.setHex(color(i)));
+    scene.add(im);
+    return im;
+  };
+  const rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const SHIRTS = [0x2d4a7a, 0x8a2f2f, 0x3d6b45, 0xd9d4c7, 0x2a2a2e, 0x7a5b8c, 0xc98b2e, 0x4f7f9a, 0x9a9a9a, 0x5a3a2a];
+  const PANTS = [0x23262e, 0x2f3b55, 0x4a4036, 0x1c1c1c, 0x5b5f66, 0x3a4a3a];
+  const SKIN = [0xf1c9a5, 0xe0ac85, 0xc68863, 0x8d5a3b, 0xf5d7bd];
+  const torso = new THREE.BoxGeometry(0.42, 0.62, 0.24); torso.translate(0, 1.18, 0);
+  const arms = new THREE.BoxGeometry(0.58, 0.5, 0.14); arms.translate(0, 1.2, 0);
+  const upper = mergeGeos([torso, arms]);
+  const head = new THREE.IcosahedronGeometry(0.13, 1); head.translate(0, 1.62, 0);
+  const leg = new THREE.BoxGeometry(0.16, 0.84, 0.18); leg.translate(0, -0.42, 0);
+  pedDraw = {
+    upper: mk(upper, (i) => SHIRTS[(rnd(i, 1) * SHIRTS.length) | 0]),
+    head: mk(head, (i) => SKIN[(rnd(i, 2) * SKIN.length) | 0]),
+    legL: mk(leg, (i) => PANTS[(rnd(i, 3) * PANTS.length) | 0]),
+    legR: mk(leg, (i) => PANTS[(rnd(i, 3) * PANTS.length) | 0])
+  };
+}
+function mergeGeos(list) {
+  if (THREE.BufferGeometryUtils && THREE.BufferGeometryUtils.mergeGeometries) return THREE.BufferGeometryUtils.mergeGeometries(list);
+  const pos = [], nor = [], idx = []; let off = 0;
+  for (const g of list) {
+    const gi = g.index ? g.toNonIndexed() : g;
+    const p = gi.attributes.position.array, n = gi.attributes.normal.array;
+    for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); }
+    for (let i = 0; i < p.length / 3; i++) idx.push(off + i);
+    off += p.length / 3;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setIndex(idx);
+  return out;
+}
+function pedDayFactor() {
+  const t = viennaClock().t;
+  if (t < 5.5 || t >= 23) return 0.12;
+  if (t < 7) return 0.4;
+  if (t < 20) return 1;
+  return 0.55;
+}
+function pedTarget() {
+  if (settings.traffic === 'Off') return 0;
+  const d = densityFactor();
+  return Math.min(PED_MAX, Math.round(PED_MAX * pedDayFactor() * Math.max(0, d - 0.08) * 1.1));
+}
+// Walk line: one side of a real OSM street, at the middle of the sidewalk.
+function pedPickPath() {
+  for (let tries = 0; tries < 14; tries++) {
+    const a = Math.random() * Math.PI * 2, r = 25 + Math.random() * 130;
+    const x = drive.x + Math.cos(a) * r, z = drive.z + Math.sin(a) * r;
+    const near = nearestRoad(x, z);
+    if (!near || !near.row || near.d > 60) continue;
+    const row = near.row;
+    if (+row[3] >= 70 || !isDriveRow(row)) continue;
+    if (Math.random() > 0.15 + 0.85 * urbanAt(near.x, near.z)) continue;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const off = side * ((+row[0] || 7) * 0.5 + 1.25);
+    const pts = [];
+    for (let i = 5; i + 1 < row.length; i += 2) pts.push(row[i], row[i + 1]);
+    const line = offsetPts(pts, off);
+    if (!line || line.length < 4) continue;
+    let len = 0; const cum = [0];
+    for (let i = 2; i < line.length; i += 2) { len += Math.hypot(line[i] - line[i - 2], line[i + 1] - line[i - 1]); cum.push(len); }
+    if (len < 12) continue;
+    // start near the chosen point
+    let best = 0, bd = 1e9;
+    for (let i = 0; i < line.length; i += 2) { const d = Math.hypot(line[i] - near.x, line[i + 1] - near.z); if (d < bd) { bd = d; best = cum[i / 2]; } }
+    return { line, cum, len, s: Math.min(len - 1, Math.max(1, best + (Math.random() - 0.5) * 20)) };
+  }
+  return null;
+}
+function pedPointAt(pd, s) {
+  const { line, cum } = pd;
+  let i = 1;
+  while (i < cum.length - 1 && cum[i] < s) i++;
+  const t = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
+  const ax = line[(i - 1) * 2], az = line[(i - 1) * 2 + 1], bx = line[i * 2], bz = line[i * 2 + 1];
+  return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, h: Math.atan2(bx - ax, -(bz - az)) };
+}
+const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pe = new THREE.Euler(), _pv = new THREE.Vector3(), _ps = new THREE.Vector3(1, 1, 1);
+let pedSpawnAt = 0;
+function updatePeds(dt) {
+  if (!pedDraw) { if (typeof nearestRoad !== 'function' || !roadIndex.length) return; pedBuildMeshes(); }
+  const want = pedTarget();
+  if (peds.length < want && performance.now() - pedSpawnAt > 120) {
+    pedSpawnAt = performance.now();
+    const pd = pedPickPath();
+    if (pd) peds.push(Object.assign(pd, { dir: Math.random() < 0.5 ? 1 : -1, v: 1.05 + Math.random() * 0.55, ph: Math.random() * 6.28, sc: 0.92 + Math.random() * 0.16, wait: 0 }));
+  }
+  for (let i = peds.length - 1; i >= 0; i--) {
+    const p = peds[i];
+    const dCar = Math.hypot(p.x - drive.x, p.z - drive.z);
+    if ((p.x != null && dCar > 200) || (peds.length > want + 4 && dCar > 120)) { peds.splice(i, 1); continue; }
+    if (p.wait > 0) p.wait -= dt;
+    else {
+      p.s += p.dir * p.v * dt;
+      if (p.s < 0.5 || p.s > p.len - 0.5) { p.dir = -p.dir; p.wait = Math.random() < 0.3 ? 1 + Math.random() * 4 : 0; p.s = Math.max(0.5, Math.min(p.len - 0.5, p.s)); }
+      p.ph += p.v * dt * 4.2;
+    }
+    const q = pedPointAt(p, p.s);
+    p.x = q.x; p.z = q.z; p.h = p.dir > 0 ? q.h : q.h + Math.PI;
+  }
+  const n = Math.min(PED_MAX, peds.length);
+  for (let i = 0; i < n; i++) {
+    const p = peds[i];
+    const moving = p.wait <= 0;
+    const swing = moving ? Math.sin(p.ph) * 0.45 : 0;
+    const bob = moving ? Math.abs(Math.cos(p.ph)) * 0.04 : 0;
+    const y = groundY(p.x, p.z) + 0.16 + bob;
+    _ps.set(p.sc, p.sc, p.sc);
+    _pq.setFromEuler(_pe.set(0, -p.h, 0));
+    _pm.compose(_pv.set(p.x, y, p.z), _pq, _ps);
+    pedDraw.upper.setMatrixAt(i, _pm); pedDraw.head.setMatrixAt(i, _pm);
+    const fx = Math.cos(p.h) * 0.1 * p.sc, fz = Math.sin(p.h) * 0.1 * p.sc;
+    _pq.setFromEuler(_pe.set(swing, -p.h, 0, 'YXZ'));
+    _pm.compose(_pv.set(p.x - fx, y + 0.86 * p.sc, p.z - fz), _pq, _ps); pedDraw.legL.setMatrixAt(i, _pm);
+    _pq.setFromEuler(_pe.set(-swing, -p.h, 0, 'YXZ'));
+    _pm.compose(_pv.set(p.x + fx, y + 0.86 * p.sc, p.z + fz), _pq, _ps); pedDraw.legR.setMatrixAt(i, _pm);
+  }
+  for (const im of [pedDraw.upper, pedDraw.head, pedDraw.legL, pedDraw.legR]) { im.count = n; im.instanceMatrix.needsUpdate = true; }
+}
+
+// ---- Density: OSM built-up share around the player scales NPC cars and pedestrians ----
+// urbanAt() (0 = fields/villas … 1 = closed Vienna blocks) comes from real OSM footprints.
+function densityAround(x, z) {
+  let s = 0, n = 0;
+  for (const [dx, dz] of [[0, 0], [250, 0], [-250, 0], [0, 250], [0, -250], [180, 180], [-180, -180], [180, -180], [-180, 180]]) { s += urbanAt(x + dx, z + dz); n++; }
+  return s / n;
+}
+let densityNow = 0.5, densityAt = -1e9;
+function densityFactor() {
+  if (performance.now() - densityAt > 1500) { densityAt = performance.now(); densityNow = densityAround(drive.x, drive.z); }
+  return densityNow;
+}
+function trafficTarget() {
+  const base = trafficCount();
+  if (base <= 0) return 0;
+  return Math.min(NPC_MAX - 8, Math.max(4, Math.round(base * (0.3 + 1.0 * densityFactor()))));
+}
+let trafficAdjustAt = 0, trafficNextId = 1000;
+function adjustTrafficToDensity() {
+  if (performance.now() - trafficAdjustAt < 1200 || !TG.links || !TG.links.length) return;
+  trafficAdjustAt = performance.now();
+  const want = trafficTarget();
+  if (traffic.length < want) {
+    for (let k = 0; k < Math.min(3, want - traffic.length); k++) {
+      const i = trafficNextId++;
+      const ai = { kind: i, _i: i, rnd: tgSeeded(i + 1), wait: 0, hitVx: 0, hitVz: 0, yieldWait: 0, mesh: null, kit: true };
+      if (tgRespawn(ai, false)) traffic.push(ai);
+    }
+  } else if (traffic.length > want + 2) {
+    // drop one car that is far away (never pops in view)
+    for (let i = traffic.length - 1; i >= 0; i--) {
+      const ai = traffic[i];
+      if (Math.hypot(ai.x - drive.x, ai.z - drive.z) > 260) {
+        if (ai.occNode && ai.occNode.occ === ai) ai.occNode.occ = null;
+        traffic.splice(i, 1); break;
+      }
+    }
+  }
+}
+window.__WD_DENSITY = () => ({ here: +urbanAt(drive.x, drive.z).toFixed(2), around: +densityFactor().toFixed(2), cars: traffic.length, carTarget: trafficTarget(), peds: peds.length, pedTarget: pedTarget() });
+
 function spawnTraffic() {
   clearTraffic();
-  const n = Math.min(NPC_MAX - 8, trafficCount());
+  const n = trafficTarget();
   syncTrafficHud();
   tgBuild();
   if (!TG.links.length || n <= 0) return;
@@ -9986,6 +10166,8 @@ function loop() {
     updateDrive(dt);
     const trT0 = performance.now();
     updateTraffic(dt);
+    adjustTrafficToDensity();
+    updatePeds(dt);
     const trT1 = performance.now();
     perfAcc.traffic += trT1 - trT0;
     updateCamera(dt);
