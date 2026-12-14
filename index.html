@@ -289,7 +289,7 @@
       <p class="muted" id="load-msg">Contacting OpenStreetMap…</p>
       <div id="load-chunks" hidden>
         <div id="load-grid"></div>
-        <p class="muted" id="load-chunk-msg">Waiting for nine 200 m OSM tiles…</p>
+        <p class="muted" id="load-chunk-msg">Waiting for the 1×1 km start area…</p>
         <button id="btn-load-retry" type="button" hidden>Retry failed tiles</button>
         <button id="btn-load-anyway" type="button" hidden>Drive anyway</button>
       </div>
@@ -317,11 +317,11 @@
       <h1 style="font-size:20px;letter-spacing:.12em">OPEN DRIVE READY</h1>
       <div style="margin:18px 0 8px">
         <div class="row"><span>Spawn:</span><span id="sr-spawn">Vienna – 16th District</span></div>
-        <div class="row"><span>Pre-load:</span><span>Nine 200 m tiles (600×600 m)</span></div>
+        <div class="row"><span>Pre-load:</span><span>25 tiles of 200 m (1×1 km)</span></div>
         <div class="row"><span>Time to drive:</span><span id="sr-time">0.0 seconds</span></div>
         <div class="row"><span>Detail ready:</span><span id="sr-detail">0 / 9</span></div>
       </div>
-      <p class="muted" id="sr-note" style="margin-top:12px">3×3 is nine game tiles of 200 m (not OSM map tiles). Then stream 600 m ahead / drop at 1.2 km.</p>
+      <p class="muted" id="sr-note" style="margin-top:12px">1×1 km start area, then tiles load well ahead of the car (further at higher speed) and along a GPS route.</p>
       <button class="primary" id="btn-stream-drive" style="width:100%;margin-top:18px">Start Driving</button>
     </div></div>
     <div id="place-picker" class="screen" hidden><div class="card">
@@ -472,8 +472,8 @@ const OSM_TRAM_WAYS = [[-47.0,1507.3,-54.9,1509.8,-61.7,1511.8,-68.3,1513.7,-93.
 const OSM_TRAM_TAGS = [{"railway":"tram","gauge":"1435","source":"OSM map API Vienna 16"}];
 const OSM_SIGNS = [[-89.2, -680.5, 3], [-453.2, -1307.9, 3], [-443.7, -1307.3, 3], [-1416.2, -1747.6, 2], [-151.8, -1111.0, 3], [-877.6, -1926.0, 3], [-948.0, -1998.2, 3], [-1952.0, -775.3, 3], [-1406.3, -89.0, 3], [5.9, -443.6, 3], [-52.3, -1120.1, 3], [-363.6, -1374.5, 3], [685.9, -1449.2, 3], [-952.5, -2057.3, 3], [-57.1, -205.2, 3], [-759.6, -1780.9, 2], [-694.3, -1824.3, 2], [14.7, -753.5, 2], [-1327.9, -284.4, 3], [8.2, -580.7, 3], [-56.8, -103.6, 3], [-84.0, -109.9, 3], [-62.5, -121.0, 3], [-74.2, -122.5, 3], [19.3, -587.8, 3], [-8.7, -592.6, 3], [-0.2, -602.3, 3], [7.9, -602.6, 3], [-369.0, -171.7, 3], [-446.6, -162.1, 3], [-448.7, -178.0, 3], [-369.9, -164.8, 3], [-67.6, -83.8, 3], [-80.3, -86.9, 3], [-46.8, -205.6, 3], [-62.3, -220.2, 3], [-45.6, -230.4, 3], [-179.5, -121.1, 3], [-185.2, -132.3, 3], [-54.7, -1134.7, 3], [-16.2, -881.5, 3], [-14.2, -867.0, 3], [-26.1, -873.5, 3], [-31.5, -917.6, 3], [-61.6, -1126.1, 3], [-43.2, -1129.3, 3], [-4.5, -876.1, 3], [11.8, -754.0, 3], [-7.6, -463.1, 3], [-22.5, -455.4, 3], [8.1, -516.6, 3], [92.5, -1481.9, 3], [6.8, -1534.0, 3], [103.6, -1507.8, 3], [20.3, -1541.2, 3], [23.6, -1553.1, 3], [16.1, -1562.0, 3], [6.9, -1561.3, 3], [1.5, -1551.2, 3], [-60.9, -1364.2, 3], [-419.5, -1752.8, 3], [-429.6, -1743.9, 3], [-112.2, 33.2, 3], [-97.3, -37.2, 3], [87.2, -1704.2, 3], [173.9, -1660.9, 3], [98.4, -1498.6, 3], [-266.1, -154.8, 3], [-264.9, -163.7, 3], [-141.0, -199.3, 3], [-63.4, -213.5, 3], [-65.2, -470.7, 3], [-341.8, -1358.8, 3], [-359.3, -1327.8, 3], [-371.2, -1345.3, 3], [8.7, 1305.9, 3], [-958.1, -1777.8, 2], [-726.6, -1825.1, 1], [-433.1, -1744.4, 2], [-37.6, -221.2, 3], [-848.3, -1606.4, 3], [-839.8, -1592.5, 3], [-838.0, -1611.7, 2], [-837.5, -1594.2, 2], [-726.1, -1819.0, 3], [-729.5, -1826.5, 3], [-956.3, -2003.2, 3], [-99.7, -1330.5, 3], [-102.5, -1317.8, 3], [-503.0, -207.6, 3], [-1843.1, -461.1, 3], [-1167.6, 9.8, 3], [-1438.3, -102.5, 3], [-22.6, -924.7, 3], [-426.4, -1882.7, 3], [-140.5, -1775.5, 3], [-1326.5, -35.0, 3], [176.4, -1666.0, 3], [-695.0, -1821.4, 3], [-758.4, -1780.8, 3], [-953.0, -1781.7, 3], [-548.2, -1754.2, 3], [-510.5, -1755.4, 3], [-612.5, -1592.0, 3], [-596.3, -1606.3, 3], [-578.4, -1603.4, 3], [-531.3, -1584.2, 3], [-381.2, -1528.2, 3], [-377.7, -1515.4, 3], [-236.9, -1457.7, 3], [-385.3, -1362.2, 3], [-387.5, -1346.5, 3], [-451.0, -1298.2, 3], [-356.1, -1234.7, 3], [92.0, -1281.6, 3], [-67.3, -1197.7, 3], [-81.7, -1266.9, 3], [-87.3, -1330.9, 3], [-129.4, -1782.9, 3], [-936.4, -312.6, 3], [-1113.7, -250.5, 3], [-1170.1, -328.0, 3], [-263.0, -230.8, 3], [-947.9, -309.8, 3], [-1178.6, -314.1, 3], [-1175.7, -313.6, 3], [-1261.6, -270.0, 3], [-1202.8, -176.2, 3], [-1138.1, -167.2, 3], [-1550.5, -173.9, 3], [-1577.7, -271.8, 3], [-817.5, 94.1, 3], [-587.0, -647.6, 3], [-544.7, -641.6, 3], [-481.1, -645.4, 3], [-266.5, -633.7, 3], [-107.6, -611.5, 3], [-443.4, -346.5, 3], [-493.7, -363.3, 3], [-479.6, -533.1, 3], [-491.0, -533.2, 3], [-484.8, -528.7, 3], [-484.4, -538.7, 3], [-415.8, -1753.1, 3], [-229.1, -921.3, 3], [-253.8, -735.6, 3], [-150.0, -711.4, 3], [102.5, -1276.2, 3], [266.9, -1189.4, 3], [623.9, -1089.3, 3], [-437.3, -1891.0, 3], [-763.8, -1990.5, 3], [-678.3, -1964.6, 3], [-431.9, -1884.5, 3], [60.2, -1793.7, 3], [94.0, -1743.1, 3], [67.8, -1787.6, 3], [59.7, -1804.4, 3], [-57.2, -1964.3, 3], [-166.3, -1619.6, 3], [1279.5, -1584.4, 3], [883.5, -1386.9, 3], [463.8, -1418.8, 3], [1535.3, -1467.1, 3], [786.7, -1412.3, 3], [1176.7, -1841.6, 3], [679.0, -1431.7, 3], [985.0, -1299.0, 3], [1525.9, -884.6, 3], [1252.0, -1117.9, 3], [1531.7, -438.7, 3], [1531.6, -452.3, 2], [967.2, -217.6, 3], [1188.0, -1845.5, 3], [1410.8, -101.0, 3], [1317.2, -66.6, 3], [1414.9, -37.2, 3], [1323.6, -80.3, 3], [1335.5, -55.4, 3], [1341.4, -86.2, 3], [1356.4, -74.0, 3], [1322.6, -59.0, 3], [1480.9, -714.3, 3], [1478.6, -734.1, 3], [1423.7, -751.1, 3], [1432.5, -765.0, 3], [1403.9, -757.1, 3], [1324.2, -809.5, 3], [1230.8, -870.5, 3], [1169.8, -908.4, 3], [1106.5, -944.4, 3], [1022.5, -991.1, 3], [959.1, -1027.9, 3], [795.5, -1109.6, 3], [731.0, -1141.5, 3], [662.2, -1175.5, 3], [617.8, -1203.2, 3], [621.1, -1209.3, 3], [591.4, -1210.7, 3], [625.2, -1216.9, 3], [643.5, -1220.9, 3], [623.5, -1223.8, 3], [1539.2, -699.2, 3], [1422.6, -781.7, 3], [1334.9, -841.0, 3], [1205.0, -926.2, 3], [1145.4, -959.8, 3], [1034.2, -993.3, 3], [1087.8, -992.9, 3], [1042.3, -1009.9, 3], [1037.9, -1020.8, 3], [898.4, -1093.9, 3], [802.4, -1142.0, 3], [708.3, -1188.5, 3], [582.7, -1230.5, 3], [587.0, -1235.3, 3], [601.8, -1236.8, 3], [1332.0, -380.3, 3], [1339.8, -387.1, 3], [1326.5, -388.7, 3], [1334.5, -394.1, 3], [345.8, -19.9, 3], [602.1, -1237.9, 3], [1018.5, -1002.1, 3], [1026.4, -1017.3, 3], [75.5, -1688.8, 3], [510.0, -1253.0, 3], [506.9, -1269.9, 3], [510.7, -1276.3, 3], [431.7, -1295.0, 3], [446.7, -1324.3, 3], [633.6, -1220.8, 3], [627.9, -1224.5, 3], [1127.2, -726.3, 3], [1061.1, -740.9, 3], [1469.5, -904.4, 3], [1464.2, -915.1, 3], [1683.3, -1469.2, 3], [1679.0, -632.4, 3], [1486.8, -702.6, 3], [882.7, -1066.4, 3], [965.0, -760.7, 3], [1057.8, -727.0, 3], [1052.0, -736.3, 3], [1082.6, -834.4, 3], [1552.9, -669.9, 3], [971.2, -119.3, 3], [273.6, 1086.4, 3], [1468.2, -22.6, 3], [834.6, -110.7, 3], [856.7, -110.9, 3], [846.5, -102.3, 3], [846.9, -120.0, 3], [1105.4, -119.9, 3], [1246.1, -103.1, 3], [204.6, -126.4, 3], [268.6, -36.8, 3], [235.3, -139.6, 3], [259.9, -140.3, 3], [369.3, -116.8, 3], [524.4, -93.3, 3], [536.1, -91.5, 3], [529.7, -83.4, 3], [699.9, -86.0, 3], [532.0, -98.2, 3], [700.0, -101.4, 3], [187.3, -38.6, 3], [1343.2, -468.5, 3], [1429.2, -388.8, 3], [1617.7, -1532.7, 3], [1691.3, -1474.7, 3], [1796.6, -1000.3, 3], [1807.7, -994.8, 3], [1486.6, -1698.7, 3], [1485.9, -1709.9, 3], [1474.3, -1710.2, 3], [1475.2, -1698.4, 3], [1571.0, -1611.6, 3], [1637.9, -1579.9, 3], [1643.0, -1939.8, 3], [100.2, -1501.7, 3], [1255.4, -2143.7, 3], [514.4, -1283.0, 3], [451.9, -482.1, 3], [460.3, -488.2, 3], [446.8, -491.3, 3], [898.4, -412.2, 3], [891.9, -419.5, 3], [888.9, -404.7, 3], [1462.1, -95.2, 3], [1461.8, -113.1, 3], [1544.2, -119.0, 3], [1597.1, -133.7, 3], [1674.1, -155.1, 3], [1544.1, -135.6, 3], [1597.5, -150.3, 3], [693.5, 61.0, 3], [512.9, 19.4, 3], [1253.7, -1596.2, 3], [1134.6, -1291.9, 3], [1634.0, -1933.7, 3], [1626.5, -1951.5, 3], [1626.8, -1961.5, 3], [1530.7, -1844.8, 3], [1562.3, -1829.0, 3], [895.3, -1900.5, 3], [1132.0, -1292.8, 3], [1143.6, -1296.0, 3], [1149.5, -1286.5, 3], [1138.4, -1280.6, 3], [1192.7, -1836.3, 3], [1183.3, -1832.0, 3], [425.7, -1106.4, 3], [427.3, -1096.8, 3], [436.8, -1099.7, 3], [433.7, -1109.2, 3], [643.7, -615.4, 2], [914.2, -549.0, 2], [1477.0, -1707.6, 3], [1557.0, -1839.1, 3], [1568.3, -1917.6, 3], [1401.1, -73.5, 3], [835.5, -179.7, 3], [289.8, -526.7, 3], [297.3, -517.2, 3], [300.7, -532.0, 3], [881.5, -413.4, 3], [1076.7, 42.7, 1], [1538.8, -12.5, 3], [1532.9, 1.9, 3], [1410.8, -78.1, 3], [1589.0, -138.8, 3], [1605.7, -143.2, 3], [1425.8, -92.6, 3], [1413.4, -101.7, 3], [502.9, -1433.0, 3], [1627.8, -920.5, 1], [1475.0, -920.0, 1], [1763.7, -856.2, 1], [1474.4, -917.8, 3], [1479.7, -907.7, 3], [305.9, -523.0, 3], [341.2, -12.3, 3], [507.5, -1271.0, 3], [576.2, -1223.0, 3], [623.0, -1213.0, 3], [1022.9, -1010.1, 3], [1038.4, -1001.5, 3], [1428.0, -758.0, 3], [1472.7, -728.1, 3], [272.8, -129.7, 3], [1565.3, -1980.7, 3], [1074.6, -1870.9, 3], [1071.6, -1857.8, 3], [1007.7, -1885.7, 3], [765.3, -1375.8, 3], [677.9, -1408.6, 3], [778.8, -1370.8, 3], [534.3, -1487.7, 3], [475.3, -1379.1, 3], [507.8, -1425.2, 3], [600.7, -1376.4, 3], [326.5, -1485.9, 3], [656.0, -1354.8, 3], [773.6, -1400.9, 3], [691.9, -1434.3, 3], [779.4, -1391.4, 3], [770.6, -1366.7, 3], [774.4, -1377.4, 3], [756.1, -1325.0, 3], [730.6, -1439.2, 3], [783.5, -1403.3, 3], [780.7, -1420.9, 3], [795.0, -1415.9, 3], [865.0, -1332.3, 3], [872.0, -1334.9, 3], [999.8, -1335.6, 3], [865.5, -1365.7, 3], [788.1, -1395.3, 3], [848.1, -1283.6, 3], [974.8, -1295.3, 3], [840.8, -1280.5, 3], [741.5, -1266.3, 3], [282.5, -1414.3, 3], [179.2, -1435.0, 3], [267.3, -1386.4, 3], [353.5, -1338.4, 3], [581.7, -1337.4, 3], [1444.1, -446.7, 1], [1434.5, -447.9, 1], [1244.9, -1563.9, 3], [1642.9, -1946.5, 3], [1633.2, -1957.5, 3], [1626.5, -1953.5, 3], [1643.0, -1944.7, 3], [724.0, -1308.1, 3], [624.6, -1267.5, 3], [972.3, -827.9, 3], [933.1, -648.8, 3], [819.7, -409.7, 3], [210.6, -536.7, 3], [987.5, -896.9, 3], [373.7, -499.8, 3], [956.1, -756.7, 3], [125.2, -556.2, 3], [605.4, -448.0, 3], [527.8, -465.4, 3], [910.9, -549.8, 3], [674.5, -431.6, 3], [750.3, -415.0, 3], [244.0, -692.3, 3], [409.3, -655.3, 3], [640.5, -603.3, 3], [562.3, -620.9, 3], [160.6, -711.3, 3], [331.1, -672.9, 3], [385.4, -1208.4, 3], [305.2, -1249.3, 3], [218.9, -1295.1, 3], [921.5, -1169.2, 3], [823.8, -1206.8, 3], [827.5, -1218.7, 3], [819.6, -1214.9, 3], [962.6, -1227.0, 3], [989.8, -1289.5, 3], [958.6, -1235.3, 3], [948.6, -1233.1, 3], [954.0, -1224.0, 3], [823.4, -425.5, 3], [213.8, -551.8, 3], [531.2, -480.1, 3], [129.2, -571.4, 3], [377.1, -514.9, 3], [183.8, -413.2, 3], [608.7, -462.5, 3], [753.8, -430.4, 3], [677.9, -446.8, 3], [270.0, -393.5, 3], [455.5, -497.4, 3], [99.5, -1283.3, 3], [94.9, -1274.5, 3], [2094.0, -1985.3, 3], [622.9, -1099.3, 3], [688.5, -1065.1, 3], [510.0, -1054.8, 3], [518.9, -1054.9, 3], [505.0, -1062.3, 3], [515.6, -1065.1, 3], [800.0, -912.0, 3], [715.7, -956.3, 3], [649.6, -991.1, 3], [584.2, -1025.9, 3], [613.5, -1094.7, 3], [615.7, -1085.3, 3], [680.3, -1059.7, 3], [216.9, -1306.1, 3], [1375.1, -951.1, 3], [830.7, -1209.9, 3], [844.2, -1272.0, 3], [852.4, -1275.3, 3], [980.1, -1287.8, 3], [1014.9, -538.8, 2], [1145.6, -514.0, 2], [1177.5, -494.8, 2], [639.6, -599.5, 2], [709.3, -585.6, 2], [789.2, -587.9, 2], [853.9, -557.1, 2], [856.1, -568.7, 2], [93.4, -742.9, 3], [162.7, -724.4, 2], [162.6, -727.7, 3], [1241.4, -486.0, 2], [924.0, -547.0, 2], [1297.9, -1813.2, 3], [1287.0, -1713.0, 3], [1301.9, -1803.5, 3], [1309.8, -1809.0, 3], [1346.3, -1966.7, 3], [1328.5, -1889.4, 3], [1275.3, -1716.8, 3], [160.0, -708.5, 2], [1271.2, -2212.7, 3], [1274.0, -2224.9, 3], [1251.6, -2127.9, 3], [1307.5, -2366.4, 3], [1291.9, -2301.4, 3], [1289.0, -2289.0, 3], [1522.8, -1663.9, 3], [1532.3, -1666.5, 3], [1581.0, -1617.1, 3], [1643.5, -1587.5, 3], [1637.9, -1589.8, 3], [1722.4, -1552.5, 3], [1568.5, -1551.5, 3], [1688.8, -1477.1, 3], [1689.8, -1461.1, 3], [1637.5, -1501.8, 3], [1641.9, -1508.0, 3], [1399.4, -1773.5, 3], [1321.8, -1885.6, 3], [1203.2, -1912.0, 3], [1194.3, -1918.6, 3], [1205.5, -1921.8, 3], [1211.0, -1915.0, 3], [1316.0, -1892.1, 3], [1324.3, -1895.9, 3], [1420.1, -1864.4, 3], [1555.2, -1839.5, 3], [1555.4, -1834.1, 3], [1427.6, -1867.7, 3], [1422.3, -1874.3, 3], [1415.1, -1870.5, 3], [1077.8, -1862.9, 3], [1067.9, -1865.0, 3], [1089.8, -1936.7, 3], [1023.4, -1951.2, 3], [416.0, -659.7, 3], [710.0, -588.8, 3], [565.8, -636.6, 3], [1282.9, -1719.7, 3], [1280.5, -1709.3, 3], [1239.0, -1584.2, 3], [1398.6, -75.8, 3], [1410.7, -81.4, 3], [1461.8, -99.1, 3], [1544.3, -122.7, 3], [1597.3, -137.0, 3], [1674.4, -158.7, 3], [1730.8, -174.0, 3], [1788.2, -187.6, 3], [1908.0, -208.9, 3], [2000.1, -223.0, 3], [2081.6, -240.2, 3], [2196.9, -260.7, 3], [-1541.1, 1832.2, 3], [-804.0, 1597.1, 3], [-997.2, 1501.1, 3], [-1427.8, 85.4, 3], [-1130.7, 1512.5, 3], [-1424.7, 97.5, 3], [-1612.5, 784.3, 3], [-1296.0, 949.4, 3], [-1807.2, 856.7, 3], [-904.2, 1580.8, 3], [-885.6, 2008.6, 3], [-1374.5, 700.7, 3], [-1349.3, 696.2, 3], [-1380.2, 681.9, 3], [-1380.1, 676.5, 3], [-1366.2, 670.4, 3], [-743.6, 1695.3, 3], [-790.1, 1680.3, 3], [-931.9, 1704.8, 3], [-940.7, 1697.8, 3], [-925.1, 1695.9, 3], [-933.0, 1687.3, 3], [-301.5, 877.4, 1], [-860.1, 1090.5, 2], [-954.1, 1080.7, 2], [-1516.6, 1749.8, 3], [-1522.6, 1739.9, 3], [-1511.9, 1731.5, 3], [-1506.9, 1740.7, 3], [-1133.2, 617.3, 3], [-1988.1, 1651.7, 3], [-1981.9, 1661.1, 3], [-1577.3, 1981.7, 3], [-391.2, 1602.1, 3], [-388.3, 1601.4, 3], [-861.9, 1101.0, 2], [-956.1, 1092.0, 2], [-1140.2, 1239.5, 3], [-1018.5, 1521.6, 3], [-962.9, 1552.0, 3], [-1251.2, -3.3, 3], [-1030.2, 1548.2, 3], [-1906.9, 881.4, 3], [-1813.5, 859.5, 3], [-1267.1, 683.2, 3], [-1395.2, 125.6, 3], [-1488.5, 275.9, 3], [-1318.9, -21.0, 3], [-1306.7, -24.9, 3], [-1257.6, -11.4, 3], [-1541.2, 274.6, 3], [-1533.1, 268.7, 3], [-1182.1, 1716.2, 2], [-1257.0, 1723.8, 2], [-1130.5, 1255.1, 2], [-1023.5, 1544.0, 2], [-954.4, 1549.3, 2], [-1649.9, 643.0, 2], [-91.1, 1566.7, 3], [148.4, 93.7, 1], [-234.4, 1574.2, 3], [-546.3, 475.8, 3], [-206.8, 861.1, 3], [-39.2, 1506.6, 3], [-438.2, 1782.8, 3], [-439.9, 1789.1, 3], [-451.0, 1581.3, 3], [-13.6, 1152.6, 3], [-33.2, 1515.3, 3], [-339.7, 1127.6, 3], [-352.5, 1291.9, 3], [-395.2, 1694.7, 3], [-406.2, 1595.7, 3], [-228.6, 637.8, 3], [-246.9, 719.8, 3], [-277.4, 858.6, 3], [-604.7, 1116.8, 1], [-6.3, 433.8, 3], [-201.7, 435.9, 3], [-40.3, 1513.0, 3], [-25.6, 1506.9, 3], [-32.2, 1496.2, 3], [-779.5, 1669.7, 3], [-443.1, 1767.3, 3], [-292.8, 864.6, 3], [-199.7, 464.1, 3], [-184.4, 455.7, 3], [-212.1, 449.0, 3], [-188.3, 441.3, 3], [-187.3, 378.2, 3], [-129.1, 191.3, 3], [-142.8, 185.8, 3], [-123.8, 181.4, 3], [-146.4, 176.3, 3], [-132.8, 170.2, 3], [-25.0, 1503.6, 3], [-38.5, 1502.8, 3], [3.4, 1319.9, 3], [-255.7, 1941.2, 3], [-264.2, 1937.8, 3], [-250.1, 1931.3, 3], [-259.1, 1922.7, 3], [-605.0, 1142.9, 1], [-127.7, 171.3, 3], [-137.7, 169.0, 3], [-320.4, 992.0, 2], [-65.6, 1222.8, 3], [34.3, 946.4, 3], [49.5, 1174.0, 3], [56.7, 1192.0, 3], [40.1, 957.9, 3], [43.5, 943.2, 3], [124.0, 1495.2, 3], [-83.4, 2076.6, 3], [-461.1, 1090.4, 1], [-593.0, 2000.1, 3], [-349.7, 1135.3, 3], [-357.4, 1126.4, 3], [-333.0, 1128.5, 3], [-350.6, 1118.5, 3], [-379.2, 845.0, 3], [91.6, 725.7, 2], [65.4, 808.7, 3], [-137.1, 188.3, 3], [-194.7, 438.7, 3], [-684.9, 1103.3, 2], [-581.8, 1999.0, 3], [-377.4, 1585.4, 3], [-364.8, 1595.9, 3], [-380.7, 1608.9, 3], [-415.7, 1698.0, 3], [-390.8, 1693.9, 3], [-447.3, 1789.0, 3], [-442.1, 1780.4, 3], [-381.0, 1115.7, 2], [-348.4, 1095.2, 2], [-375.2, 1485.3, 1], [-368.2, 1353.9, 2], [-361.0, 1278.3, 3], [-356.2, 1278.7, 3], [-285.7, 865.9, 3], [-343.8, 1118.6, 3], [-369.1, 1596.9, 3], [-380.0, 1605.6, 3], [-377.6, 1588.4, 3], [94.8, 1025.6, 2], [248.0, 1757.1, 1], [-411.7, 1949.1, 3], [-215.9, 160.4, 3], [-223.2, 167.3, 3], [-227.8, 159.3, 3], [1794.9, 1333.4, 3], [-586.8, 1988.9, 3], [-274.5, 387.0, 3], [-2.9, 1312.0, 3], [11.8, 1314.3, 3], [0.1, 426.8, 3], [-6.6, 418.3, 3], [-12.3, 424.0, 3], [-554.8, 1721.1, 3], [-444.7, 1770.2, 3], [-723.4, 1826.5, 3], [-423.3, 1116.7, 2], [-533.8, 1842.8, 3], [-259.5, 1919.9, 2], [-255.4, 1944.1, 2], [-107.2, 1867.0, 2], [-109.9, 1846.7, 2], [51.7, 1835.6, 2], [-19.3, 1847.2, 3], [-351.8, 1279.0, 3], [-126.1, 660.8, 2], [54.5, 1178.2, 3], [33.5, 1236.6, 3], [1.5, 1312.2, 3], [104.4, 1026.4, 3], [71.8, 66.2, 1], [-15.4, 485.1, 3], [-19.2, 503.2, 3], [-26.6, 492.4, 3], [-10.8, 496.0, 3], [-25.3, 1505.3, 3], [-47.7, 1509.0, 3], [-278.1, 1761.3, 3], [-277.7, 1775.8, 3], [-404.7, 1593.0, 2], [-146.6, 1549.1, 3], [37.4, 1565.1, 2], [673.0, 1005.1, 3], [663.6, 1004.0, 3], [582.7, 1488.7, 3], [616.5, 1162.2, 1], [530.4, 1253.2, 1], [515.4, 1267.7, 3], [405.4, 1184.2, 3], [519.7, 1254.1, 3], [411.3, 1173.8, 3], [843.9, 1490.9, 3], [846.1, 1644.5, 3], [581.5, 329.4, 3], [509.2, 467.2, 3], [844.8, 1484.0, 3], [669.8, 955.0, 1], [406.0, 1158.4, 2], [393.3, 1172.4, 3], [467.4, 772.0, 2], [628.5, 1160.7, 2], [405.4, 1161.0, 3], [431.3, 910.8, 2], [447.6, 913.0, 2], [398.1, 1185.8, 3], [852.9, 1507.8, 3], [843.1, 1496.8, 3], [856.0, 1478.8, 3], [779.4, 1494.6, 3], [776.4, 1486.0, 3], [671.0, 1362.1, 2], [658.1, 1380.9, 2], [823.9, 1639.0, 3], [797.5, 1473.9, 3], [783.8, 1478.9, 3], [423.1, 1044.6, 3], [681.4, 1006.3, 3], [724.9, 673.9, 3], [716.5, 672.4, 3], [739.8, 668.2, 3], [713.9, 662.3, 3], [724.4, 653.6, 3], [559.1, 626.8, 3], [308.5, 127.2, 3], [241.4, 117.1, 3], [583.6, 804.5, 3], [146.5, 827.9, 3], [307.4, 132.1, 3], [386.3, 1468.7, 2], [385.8, 1458.4, 1], [760.7, 1502.9, 3], [342.3, -3.2, 3], [350.8, -10.1, 3], [328.8, -14.9, 3], [1836.7, 629.9, 3], [1820.8, 626.2, 3], [136.8, 555.5, 3], [141.3, 552.0, 3], [128.2, 550.1, 3], [120.7, 535.6, 3], [145.4, 533.0, 3], [121.8, 524.9, 3], [121.6, 521.5, 3], [139.1, 521.1, 3], [84.3, 2095.0, 2], [229.5, 111.6, 3], [238.3, 103.7, 3], [242.5, 112.3, 3], [295.0, -22.6, 3], [694.8, 1487.3, 3], [481.5, 471.4, 3], [573.5, 339.3, 3], [583.2, 358.6, 3], [808.7, 1819.4, 3], [817.8, 1812.9, 3], [803.1, 1811.8, 3], [813.9, 1804.2, 3], [833.6, 1651.6, 3], [835.1, 1634.6, 3], [273.8, -27.7, 3], [265.8, -19.1, 3], [260.1, -30.9, 3], [1240.1, 493.3, 3], [1256.6, 497.0, 3], [371.5, 1492.6, 3], [272.7, 1508.9, 3], [365.4, 1506.5, 3], [377.5, 1499.7, 3], [334.0, 1773.3, 3], [335.8, 1759.1, 3], [338.8, 1766.0, 3], [330.8, 1765.2, 3], [156.8, 1280.3, 3], [125.5, 1253.0, 3], [65.6, 1170.8, 3], [66.6, 1188.8, 3], [111.8, 1218.5, 3], [154.4, 1256.2, 3], [271.0, 1359.3, 3], [384.9, 1459.5, 3], [388.2, 1470.2, 3], [117.5, 514.2, 3], [926.4, 128.2, 3], [847.6, 113.0, 3], [840.6, 102.6, 3], [850.1, 96.5, 3], [858.2, 106.6, 3], [583.8, 43.7, 3], [598.0, 39.1, 3], [510.0, 34.4, 3], [587.1, 52.6, 3], [691.4, 76.2, 3], [434.4, 1506.2, 3], [508.8, 1505.5, 3], [582.5, 1504.4, 3], [669.5, 1503.4, 3], [414.1, 1491.9, 3], [121.8, 1510.3, 3], [202.3, 1509.4, 3], [877.1, 1378.7, 3], [858.9, 1374.3, 3], [94.2, 726.4, 2], [72.6, 815.6, 3], [81.9, 813.4, 3], [75.5, 802.6, 3], [424.9, 1597.7, 3], [419.0, 1606.1, 3], [423.4, 1612.8, 3], [585.3, 196.4, 1], [778.0, 1490.5, 3], [568.0, 1214.0, 3], [310.4, 140.4, 3], [315.0, 119.7, 3], [319.7, 132.1, 3], [480.7, 163.5, 1], [353.6, 1499.9, 3], [505.3, 467.1, 1], [425.9, 567.0, 3], [425.1, 591.8, 2], [446.3, 307.1, 2], [444.4, 315.1, 2], [286.1, 272.9, 2], [282.6, 264.5, 3], [289.4, 273.7, 3], [279.0, 280.3, 3], [150.1, 828.6, 2], [110.2, 1045.1, 2], [108.2, 1059.8, 2], [115.0, 1044.3, 3], [262.8, 1758.8, 1], [601.4, 47.6, 3], [204.6, 248.8, 3], [195.3, 254.0, 3], [880.6, 1818.9, 3], [667.7, 968.4, 3], [625.6, 1159.3, 3], [230.4, 1142.7, 3], [198.7, 1196.3, 3], [189.8, 1208.6, 3], [198.8, 1205.6, 3], [622.8, 641.4, 3], [379.9, 1474.3, 3], [164.5, 1842.9, 2], [315.8, 1870.7, 1], [328.5, 1873.6, 1], [426.4, 1915.9, 2], [432.0, 1900.5, 2], [500.2, 1924.4, 2], [494.5, 1940.6, 2], [577.1, 1954.2, 3], [568.3, 1958.9, 3], [578.0, 1951.6, 2], [651.7, 1996.0, 3], [656.3, 1983.3, 3], [738.6, 2013.0, 3], [733.3, 2027.2, 3], [657.2, 1980.9, 2], [650.6, 1998.7, 2], [242.5, 1867.1, 2], [243.4, 1858.6, 2], [113.6, 1017.6, 3], [561.3, 1488.8, 3], [107.7, 809.9, 3], [808.4, 242.3, 1], [817.9, 243.1, 1], [342.7, 1766.4, 1], [328.6, 1765.0, 1], [111.8, 1579.1, 2], [193.6, 1582.2, 2], [274.2, 1588.1, 2], [348.8, 1599.3, 2], [359.6, 1600.3, 2], [424.4, 1602.2, 2], [1135.7, 1297.5, 3], [1443.4, 1109.2, 3], [1418.3, 1138.1, 3], [1441.8, 1112.9, 3], [1326.1, 1978.6, 3], [1684.0, 1297.8, 3], [1665.0, 1213.1, 3], [1675.6, 964.7, 3], [1666.4, 1024.9, 3], [1660.3, 1839.1, 3], [1584.8, 1720.5, 3], [1321.7, 1649.9, 3], [990.6, 1515.4, 3], [991.6, 1506.2, 3], [867.6, 1504.8, 3], [869.3, 1488.1, 3], [1650.1, 1855.0, 3], [1636.2, 1849.3, 3], [1641.6, 1833.6, 3], [998.0, 1523.8, 3], [1005.7, 1512.1, 3], [1151.0, 1758.4, 3], [1742.5, 317.7, 3], [956.2, 725.2, 3], [868.4, 1496.8, 3], [1287.4, 1543.0, 3], [1540.9, 1590.8, 3], [1333.3, 1676.3, 3], [1601.8, 1713.5, 3], [1590.6, 1708.6, 3], [1790.3, 760.6, 3], [1932.7, 130.6, 3], [1934.7, 117.0, 3], [2017.2, 1692.4, 3], [1259.0, 2005.5, 2], [1436.7, 1924.1, 2], [1317.0, 1975.5, 3], [1103.1, 1777.9, 3], [1202.5, 1880.5, 3], [1528.7, 1586.6, 3], [1545.8, 1579.5, 3], [1533.8, 1573.8, 3], [1698.1, 1374.5, 3], [1697.7, 1362.8, 3], [1680.1, 883.2, 3], [1682.1, 891.8, 3], [1749.1, 86.3, 3], [1590.4, 37.5, 3], [1654.3, 61.7, 3], [1655.6, 47.6, 3], [1756.3, 82.1, 3], [1754.9, 93.7, 3], [1468.8, -11.5, 3], [1599.6, 1556.3, 3], [1616.0, 1549.4, 3], [1603.2, 1545.9, 3], [1499.1, 706.3, 3], [1510.4, 696.9, 3], [1503.2, 688.3, 3], [1496.1, 693.7, 3], [1478.5, 836.2, 3], [1473.0, 826.9, 3], [1464.0, 832.9, 3], [1469.7, 841.9, 3], [1336.4, 144.6, 3], [1288.5, 354.8, 3], [1322.0, 212.9, 3], [1311.3, 219.7, 3], [1304.2, 208.7, 3], [1315.1, 202.9, 3], [1273.3, 351.3, 3], [1210.2, 627.4, 3], [1221.1, 619.7, 3], [1226.0, 631.1, 3], [1217.0, 637.8, 3], [1250.2, 488.1, 3], [1246.8, 502.8, 3], [1381.7, 234.3, 3], [1454.2, 250.9, 3], [1525.7, 267.7, 3], [1530.6, 253.5, 3], [1457.5, 236.4, 3], [1596.2, 283.8, 3], [1663.9, 291.2, 3], [1668.8, 299.6, 3], [1601.6, 269.2, 3], [1156.2, 183.4, 3], [1079.3, 165.7, 3], [1003.2, 147.5, 3], [1080.9, 149.6, 3], [1132.3, 161.2, 3], [1206.5, 178.3, 3], [1107.7, 1511.4, 3], [1218.3, 1524.7, 3], [1216.1, 1544.8, 3], [1143.8, 1536.2, 3], [1283.6, 1553.2, 3], [1403.5, 1647.0, 3], [1397.5, 1632.3, 3], [1465.2, 1604.2, 3], [1757.0, 1482.6, 3], [1678.6, 1515.3, 3], [991.1, 1510.6, 3], [1649.8, 1134.3, 3], [1650.0, 1097.3, 3], [969.9, 1827.9, 3], [954.6, 708.1, 3], [946.7, 715.6, 3], [962.8, 719.4, 3], [1188.4, 761.8, 3], [1178.5, 768.7, 3], [1329.0, 809.6, 3], [1012.0, 1949.3, 2], [1086.9, 1939.0, 2], [1153.7, 1910.0, 2], [1204.5, 1868.3, 2], [1263.8, 1845.5, 2], [1459.0, 1781.6, 1], [1452.2, 1765.3, 1], [1603.8, 1712.7, 2], [1583.1, 1721.2, 2], [1665.8, 1697.4, 2], [1658.8, 1680.4, 2], [1526.1, 1752.1, 2], [1519.8, 1736.8, 2], [1347.1, 888.3, 3], [1324.7, 1132.1, 3], [1326.5, 1111.9, 3], [1507.3, 1895.6, 3], [1258.3, 2003.7, 3], [1200.8, 2027.5, 3], [1132.9, 2055.6, 3], [1069.1, 2082.6, 3], [1275.3, 351.7, 1], [1285.6, 354.1, 1], [1483.3, 1452.2, 3]];
 const LOAD_R = 600;
-const DROP_R = 1200;
-const CACHE_MAX = 64;
+const DROP_R = 1600;
+const CACHE_MAX = 140;
 const AREA_KM2 = 8.5;
 const ROAD_PTS = 5;
 const BLD_PTS = 3;
@@ -1516,6 +1516,7 @@ function renderLoadGrid() {
   }
   wrap.hidden = false;
   grid.innerHTML = '';
+  grid.style.gridTemplateColumns = 'repeat(' + Math.max(3, Math.round(Math.sqrt(spawnGate.keys.length))) + ', 1fr)';
   let ready = 0, fail = 0, pending = 0;
   for (const k of spawnGate.keys) {
     const st = spawnGate.status.get(k) || 'pending';
@@ -1529,7 +1530,7 @@ function renderLoadGrid() {
     grid.appendChild(cell);
   }
   if (msg) {
-    msg.textContent = ready + ' / 9 OSM tiles ready'
+    msg.textContent = ready + ' / ' + spawnGate.keys.length + ' OSM tiles ready'
       + (pending ? (' · ' + pending + ' pending') : '')
       + (fail ? (' · ' + fail + ' failed (Overpass)') : '')
       + '. Terrain and satellite do not block.';
@@ -3088,12 +3089,29 @@ function pointOnLaneAt(x, z, snap, dir, lanePick) {
 }
 
 const meshJobQ = [];
-function enqueueMeshJob(fn) { meshJobQ.push(fn); }
+function enqueueMeshJob(fn, key) { if (key) fn._key = key; meshJobQ.push(fn); }
+// Nearest tile first (jobs of one tile keep their order), so the area around the car is built before far tiles.
+function nextMeshJobIndex() {
+  let best = 0, bestD = 1e18;
+  const dcache = new Map();
+  for (let i = 0; i < meshJobQ.length; i++) {
+    const k = meshJobQ[i]._key;
+    if (!k) return i;
+    let d = dcache.get(k);
+    if (d == null) {
+      const [ix, iz] = k.split(',').map(Number);
+      d = Math.hypot((ix + 0.5) * CHUNK - drive.x, (iz + 0.5) * CHUNK - drive.z);
+      dcache.set(k, d);
+    }
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
 function pumpMeshJobs(budgetMs) {
   const t0 = performance.now();
   const budget = budgetMs || 5;
   while (meshJobQ.length && performance.now() - t0 < budget) {
-    const fn = meshJobQ.shift();
+    const fn = meshJobQ.splice(nextMeshJobIndex(), 1)[0];
     const j0 = performance.now();
     try { fn(); } catch (err) { console.warn('mesh job', err); }
     if (window.__WD_JOBLOG) {
@@ -3458,10 +3476,14 @@ var ORIGIN = ${JSON.stringify(ORIGIN)};
 var OVERPASS = ${JSON.stringify(OVERPASS)};
 var OSM_MAP = ${JSON.stringify(OSM_MAP)};
 var index = {};
-var buildQ=[], buildActive=0, BUILD_N=2;
+var buildQ=[], buildActive=0, BUILD_N=6;
 self.onmessage = function(ev){
   var msg = ev.data;
   if (msg.type === 'init') { indexCompact(msg.data); postMessage({type:'ready'}); return; }
+  if (msg.type === 'prefetch') {
+    (msg.keys||[]).forEach(function(k){ var bk=blockOf(k); if(!blockDone[bk] && !blockInflight[bk] && !(index[k] && (index[k]._fetched || sliceHas(k)))) fetchBlock(bk).catch(function(){}); });
+    return;
+  }
   if (msg.type === 'build') {
     if (msg.packed && (msg.packed.b || msg.packed.r)) {
       index[msg.key] = msg.packed;
@@ -3537,18 +3559,72 @@ function indexCompact(d){
   });
 }
 function sliceHas(k){ var s=index[k]; return s && (s.b.length||s.r.length||s.w.length||s.p.length||(s.t&&s.t.length)||(s.tr&&s.tr.length)||(s.fw&&s.fw.length)||(s.sw&&s.sw.length)||(s.fu&&s.fu.length)||(s.pf&&s.pf.length)); }
+// ---- Block fetching: one Overpass request per 3x3 tiles (600 m), split into 200 m tiles here.
+// Every tile of a fetched block is remembered (also empty ones), so an area is never requested twice.
+var BLOCK = 3;
+var blockDone = {}, blockInflight = {}, blockFail = {};
+var netActive = 0, netQ = [], NET_MAX = 2, lastNetAt = 0;
+function blockOf(key){ var p=key.split(','); return Math.floor(+p[0]/BLOCK)+','+Math.floor(+p[1]/BLOCK); }
+function blockBBox(bk){
+  var p=bk.split(','), bx=+p[0], bz=+p[1];
+  var mLat=111320, mLon=111320*Math.cos(ORIGIN.lat*Math.PI/180);
+  var x0=bx*BLOCK*CHUNK, z0=bz*BLOCK*CHUNK, x1=x0+BLOCK*CHUNK, z1=z0+BLOCK*CHUNK;
+  var lon0=ORIGIN.lon+x0/mLon, lon1=ORIGIN.lon+x1/mLon, lat0=ORIGIN.lat-z1/mLat, lat1=ORIGIN.lat-z0/mLat;
+  return {s:Math.min(lat0,lat1), n:Math.max(lat0,lat1), w:Math.min(lon0,lon1), e:Math.max(lon0,lon1)};
+}
+function netSlot(fn){
+  return new Promise(function(resolve, reject){
+    netQ.push(function(){
+      netActive++;
+      var wait=Math.max(0, 900-(Date.now()-lastNetAt));
+      delay(wait).then(function(){ lastNetAt=Date.now(); return fn(); }).then(resolve, reject).then(function(){ netActive--; pumpNet(); });
+    });
+    pumpNet();
+  });
+}
+function pumpNet(){ while(netActive<NET_MAX && netQ.length) netQ.shift()(); }
+function splitIntoTiles(packed, bk){
+  var tiles={};
+  function own(k){ return blockOf(k)===bk; }
+  function put(kind, row, k){ if(!own(k)) return; if(!tiles[k]) tiles[k]=emptySlice(); if(!tiles[k][kind]) tiles[k][kind]=[]; tiles[k][kind].push(row); }
+  function cen(row, off){ var sx=0,sz=0,n=0; for(var i=off;i+1<row.length;i+=2){ sx+=row[i]; sz+=row[i+1]; n++; } return n? Math.floor(sx/n/CHUNK)+','+Math.floor(sz/n/CHUNK) : null; }
+  function pt(x,z){ return Math.floor(x/CHUNK)+','+Math.floor(z/CHUNK); }
+  var offs={b:3,r:5,w:0,p:0,fw:1,sw:2,drv:1,plat:0,fu:0};
+  Object.keys(offs).forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ var k=cen(row, offs[kind]); if(k) put(kind,row,k); }); });
+  (packed.pk||[]).forEach(function(row){ var k=cen(row, typeof row[0]==='string'?1:0); if(k) put('pk',row,k); });
+  ['t','lp','zb','sg'].forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ put(kind,row,pt(row[0],row[1])); }); });
+  (packed.rs||[]).forEach(function(r){ put('rs', r, pt(r.vx, r.vz)); });
+  (packed.tr||[]).forEach(function(row){ for(var i=2;i<row.length;i+=2){ put('tr',[row[i-2],row[i-1],row[i],row[i+1]], pt((row[i-2]+row[i])/2,(row[i-1]+row[i+1])/2)); } });
+  return tiles;
+}
+function fetchBlock(bk){
+  if (blockDone[bk]) return Promise.resolve();
+  if (blockInflight[bk]) return blockInflight[bk];
+  var p = netSlot(function(){ return fetchTile(blockBBox(bk)); }).then(function(json){
+    var tiles = splitIntoTiles(fromOverpass(json), bk);
+    var p2=bk.split(','), bx=+p2[0], bz=+p2[1];
+    var cache={};
+    for (var dx=0; dx<BLOCK; dx++) for (var dz=0; dz<BLOCK; dz++){
+      var k=(bx*BLOCK+dx)+','+(bz*BLOCK+dz);
+      if (!sliceHas(k)) index[k]=tiles[k]||emptySlice();
+      index[k]._fetched=true;
+      cache[k]=index[k];
+    }
+    blockDone[bk]=true; delete blockInflight[bk]; delete blockFail[bk];
+    postMessage({type:'block', block:bk, tiles:cache});
+  }, function(err){
+    delete blockInflight[bk];
+    blockFail[bk]=(blockFail[bk]||0)+1;
+    throw err;
+  });
+  blockInflight[bk]=p;
+  return p;
+}
 function buildKey(key, bbox){
   var data = index[key];
-  if (sliceHas(key)) { postChunk(key, data, 'snapshot'); return Promise.resolve(); }
-  return fetchTile(bbox).then(function(json){
-    var packed = fromOverpass(json);
-    var built = packed;
-    if (!built.b.length && !built.r.length) {
-      postMessage({type:'chunk-fail', key:key, reason:'empty'});
-      return;
-    }
-    index[key] = built;
-    postChunk(key, built, 'live');
+  if (sliceHas(key) || (data && data._fetched)) { postChunk(key, data, 'snapshot'); return Promise.resolve(); }
+  return fetchBlock(blockOf(key)).then(function(){
+    postChunk(key, index[key] || emptySlice(), 'live');
   }).catch(function(err){
     postMessage({type:'chunk-fail', key:key, reason:String(err && err.message || err || 'overpass')});
   });
@@ -4066,6 +4142,12 @@ function onGeoMessage(ev) {
   if (!msg) return;
   if (msg.type === 'ready') { geoWorkerReady = true; return; }
   if (msg.type === 'chunk') injectStreamChunk(msg);
+  if (msg.type === 'block' && msg.tiles) {
+    for (const k of Object.keys(msg.tiles)) {
+      const t = msg.tiles[k];
+      if (t && ((t.b && t.b.length) || (t.r && t.r.length))) osmCacheSet(k, t);
+    }
+  }
   if (msg.type === 'chunk-fail') {
     inflightChunks.delete(msg.key);
     const cur = chunks.get(msg.key);
@@ -4168,7 +4250,7 @@ function injectStreamChunk(msg) {
   group.userData.ready = true;
   group.userData.coll = msg.coll || [];
   const kitsEvery = window.__WD_KITS_EVERY !== false;
-  enqueueMeshJob(() => { if (chunks.has(msg.key)) applyWorkerParts(group, msg.parts, kitsEvery); });
+  enqueueMeshJob(() => { if (chunks.has(msg.key)) applyWorkerParts(group, msg.parts, kitsEvery); }, msg.key);
   if (msg.data) {
     group.userData.osm = msg.data;
     chunkIndex.set(msg.key, msg.data);
@@ -4191,21 +4273,21 @@ function injectStreamChunk(msg) {
       enqueueMeshJob(() => {
         if (!chunks.has(msg.key)) return;
         meshBuildings(group, slice);
-      });
+      }, msg.key);
     }
     enqueueMeshJob(() => {
       if (!chunks.has(msg.key)) return;
       meshOsmExtras(group, data);
-    });
+    }, msg.key);
     enqueueMeshJob(() => {
       if (!chunks.has(msg.key)) return;
       scatterDecor(group, data);
       meshTrafficLights(group, data.t || []);
       drapeObject(group);
       requestMapillaryChunk(msg.key, group, data);
-    });
+    }, msg.key);
   } else {
-    enqueueMeshJob(() => { if (chunks.has(msg.key)) drapeObject(group); });
+    enqueueMeshJob(() => { if (chunks.has(msg.key)) drapeObject(group); }, msg.key);
   }
   if (msg.lamps && msg.lamps.length && !(msg.data && msg.data.r)) {
     const n = Math.min(24, msg.lamps.length / 2);
@@ -4240,40 +4322,82 @@ function injectStreamChunk(msg) {
   }
 }
 
+// Tiles we want meshed now: the 1x1 km box around the car, a speed-scaled cone ahead (so the next
+// tiles are finished long before the car reaches the border) and the next stretch of the GPS route.
+// Sorted by how soon the car gets there.
 function lookaheadKeys() {
-  const kmh = Math.abs(drive.speed) * 3.6;
-  const ix = Math.floor(drive.x / CHUNK), iz = Math.floor(drive.z / CHUNK);
+  const v = Math.abs(drive.speed);
+  const kmh = v * 3.6;
   const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
-  let di = Math.abs(fx) >= 0.38 ? (fx > 0 ? 1 : -1) : 0;
-  let dj = Math.abs(fz) >= 0.38 ? (fz > 0 ? 1 : -1) : 0;
-  if (!di && !dj) dj = -1;
   const set = new Set();
-  const add = (x, z) => set.add(x + ',' + z);
-  add(ix, iz);
-  for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) add(ix + ox, iz + oz);
-  const lx = dj, lz = -di, rx = -dj, rz = di;
-  for (let s = 1; s <= 2; s++) {
-    const ax = ix + di * s, az = iz + dj * s;
-    add(ax, az);
-    add(ax + lx, az + lz);
-    add(ax + rx, az + rz);
+  const addXZ = (x, z) => set.add(Math.floor(x / CHUNK) + ',' + Math.floor(z / CHUNK));
+  const R0 = 500;
+  for (let x = drive.x - R0; x <= drive.x + R0 + 1; x += CHUNK) for (let z = drive.z - R0; z <= drive.z + R0 + 1; z += CHUNK) addXZ(x, z);
+  const ahead = Math.max(500, Math.min(1500, 350 + v * 12));
+  for (let d = 200; d <= ahead; d += 100) {
+    const w = Math.min(300, 120 + d * 0.25);
+    for (let o = -w; o <= w; o += 100) addXZ(drive.x + fx * d - fz * o, drive.z + fz * d + fx * o);
   }
   if (gps && gps.path && gps.path.length) {
-    const n = Math.min(gps.path.length, 10);
-    for (let i = 0; i < n; i++) {
-      const p = gps.path[i];
+    let acc = 0, px = drive.x, pz = drive.z;
+    for (const p of gps.path) {
       if (!p || !Number.isFinite(p.x)) continue;
-      add(Math.floor(p.x / CHUNK), Math.floor(p.z / CHUNK));
+      acc += Math.hypot(p.x - px, p.z - pz); px = p.x; pz = p.z;
+      if (acc > 1500) break;
+      addXZ(p.x, p.z);
     }
   }
   const keys = [...set];
-  keys.sort((a, b) => {
-    const pa = a.split(',').map(Number), pb = b.split(',').map(Number);
-    const da = (pa[0] + 0.5) * CHUNK - drive.x, db = (pb[0] + 0.5) * CHUNK - drive.x;
-    const za = (pa[1] + 0.5) * CHUNK - drive.z, zb = (pb[1] + 0.5) * CHUNK - drive.z;
-    return (db * fx + zb * fz) - (da * fx + za * fz);
-  });
-  return { keys, di, dj, kmh, n: keys.length };
+  const eta = (k) => {
+    const [ix, iz] = k.split(',').map(Number);
+    const dx = (ix + 0.5) * CHUNK - drive.x, dz = (iz + 0.5) * CHUNK - drive.z;
+    const along = dx * fx + dz * fz;
+    return Math.hypot(dx, dz) - Math.max(0, along) * 0.6;
+  };
+  const score = new Map(keys.map((k) => [k, eta(k)]));
+  keys.sort((a, b) => score.get(a) - score.get(b));
+  const di = Math.abs(fx) >= 0.38 ? Math.sign(fx) : 0, dj = Math.abs(fz) >= 0.38 ? Math.sign(fz) : 0;
+  return { keys, di, dj, kmh, n: keys.length, ahead };
+}
+
+// GPS: fetch the OSM data for the whole route corridor in the background (network only; meshes are
+// built when the car gets within ~1.5 km). The worker batches tiles into 600 m blocks and throttles.
+const routePrefetch = { keys: [], sent: 0, at: 0 };
+function prefetchRouteCorridor(pts) {
+  const seen = new Set(), keys = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[i + 1] || p;
+    const n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.z - p.z) / 100));
+    for (let j = 0; j < n; j++) {
+      const x = p.x + (q.x - p.x) * j / n, z = p.z + (q.z - p.z) * j / n;
+      const ix = Math.floor(x / CHUNK), iz = Math.floor(z / CHUNK);
+      for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+        const k = (ix + dx) + ',' + (iz + dz);
+        if (!seen.has(k)) { seen.add(k); keys.push(k); }
+      }
+    }
+  }
+  routePrefetch.keys = keys;
+  routePrefetch.sent = 0;
+}
+function pumpRoutePrefetch() {
+  if (routePrefetch.sent >= routePrefetch.keys.length) return;
+  const now = performance.now();
+  if (now - routePrefetch.at < 400 || inflightChunks.size > 4) return;
+  routePrefetch.at = now;
+  const batch = routePrefetch.keys.slice(routePrefetch.sent, routePrefetch.sent + 9);
+  routePrefetch.sent += batch.length;
+  ensureGeoWorker().postMessage({ type: 'prefetch', keys: batch });
+}
+
+async function fetchOsrmRoute(lat0, lon0, lat1, lon1) {
+  const url = 'https://router.project-osrm.org/route/v1/driving/' + lon0 + ',' + lat0 + ';' + lon1 + ',' + lat1 + '?overview=full&geometries=geojson';
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('OSRM ' + res.status);
+  const j = await res.json();
+  const coords = j && j.routes && j.routes[0] && j.routes[0].geometry && j.routes[0].geometry.coordinates;
+  if (!coords || !coords.length) throw new Error('no route');
+  return coords.map(([lon, lat]) => { const w = latLonToWorld(lat, lon); return { x: w.x, z: w.z, name: '' }; });
 }
 
 function streamTick() {
@@ -4299,12 +4423,13 @@ function streamTick() {
         queued++;
       }
     }
-    if (queued >= 2) break;
+    if (queued >= 4) break;
   }
+  pumpRoutePrefetch();
   for (const k of [...chunks.keys()]) {
     const [ix, iz] = k.split(',').map(Number);
     const cx = (ix + 0.5) * CHUNK, cz = (iz + 0.5) * CHUNK;
-    if (Math.hypot(cx - drive.x, cz - drive.z) > DROP_R) disposeChunk(k);
+    if (Math.hypot(cx - drive.x, cz - drive.z) > DROP_R && !needed.has(k)) disposeChunk(k);
   }
   while (chunks.size > CACHE_MAX) {
     let far = null, farD = -1;
@@ -4369,8 +4494,8 @@ async function startStreamMode() {
   ui.hud.hidden = true;
   $('load-title').textContent = 'Open Drive';
   $('load-sub').textContent = customStart
-    ? ('Streaming ' + (customStart.label || 'pin') + ' · nine 200 m tiles')
-    : 'Streaming Ottakring · nine 200 m tiles (600×600 m)';
+    ? ('Streaming ' + (customStart.label || 'pin') + ' · 1×1 km start area')
+    : 'Streaming Ottakring · 1×1 km start area';
   setLoad(8, 'Loading Kenney / Quaternius kits…');
   await loadKit();
   setLoad(10, 'Preparing stream worker…');
@@ -4428,8 +4553,14 @@ async function startStreamMode() {
   ensureGeoWorker().postMessage({ type: 'init', data: compact });
   const ix = Math.floor(spawnXZ.x / CHUNK), iz = Math.floor(spawnXZ.z / CHUNK);
   const pre = [];
-  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) pre.push((ix + dx) + ',' + (iz + dz));
-  setLoad(55, 'Waiting for nine OSM tiles…');
+  // 1×1 km start area: 5×5 tiles, centre first.
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) pre.push((ix + dx) + ',' + (iz + dz));
+  pre.sort((a, b) => {
+    const [ax, az] = a.split(',').map(Number), [bx, bz] = b.split(',').map(Number);
+    return Math.hypot(ax - ix, az - iz) - Math.hypot(bx - ix, bz - iz);
+  });
+  const PRE_N = pre.length;
+  setLoad(55, 'Waiting for ' + PRE_N + ' OSM tiles (1×1 km)…');
   spawnGate.blocking = true;
   spawnGate.allowAnyway = false;
   spawnGate.keys = pre.slice();
@@ -4442,10 +4573,10 @@ async function startStreamMode() {
   while (true) {
     const ready = pre.filter((k) => spawnGate.status.get(k) === 'ready').length;
     const fail = pre.filter((k) => spawnGate.status.get(k) === 'fail').length;
-    const pending = 9 - ready - fail;
-    setLoad(55 + ready * 4.5, 'OSM spawn ' + ready + ' / 9' + (fail ? (' · retrying ' + fail) : (pending ? (' · ' + pending + ' pending') : '')));
+    const pending = PRE_N - ready - fail;
+    setLoad(55 + ready * (40 / PRE_N), 'OSM spawn ' + ready + ' / ' + PRE_N + (fail ? (' · retrying ' + fail) : (pending ? (' · ' + pending + ' pending') : '')));
     renderLoadGrid();
-    if (ready >= 9) break;
+    if (ready >= PRE_N) break;
     const waited = performance.now() - tGate;
     if (pending > 0 && waited > 28000) {
       for (const k of pre) {
@@ -4456,7 +4587,7 @@ async function startStreamMode() {
     if (pending === 0 && fail > 0) {
       autoN++;
       retryFailedSpawn();
-      if (waited > 90000 && ready >= 6) {
+      if (waited > 90000 && ready >= Math.ceil(PRE_N * 0.6)) {
         spawnGate.allowAnyway = true;
         renderLoadGrid();
         await new Promise((resolve) => {
@@ -4478,6 +4609,15 @@ async function startStreamMode() {
       continue;
     }
     await sleepMs(80);
+  }
+  {
+    const tMesh = performance.now();
+    const preSet = new Set(pre);
+    while (meshJobQ.some((f) => !f._key || preSet.has(f._key)) && performance.now() - tMesh < 25000) {
+      const left = meshJobQ.filter((f) => !f._key || preSet.has(f._key)).length;
+      setLoad(95, 'Building the 1×1 km start area… (' + left + ' jobs)');
+      await sleepMs(60);
+    }
   }
   spawnGate.blocking = false;
   spawnGate._userRetry = null;
@@ -4513,12 +4653,12 @@ async function startStreamMode() {
     }
   }
   $('sr-time').textContent = dt.toFixed(1) + ' seconds';
-  $('sr-detail').textContent = readyN + ' / 9';
+  $('sr-detail').textContent = readyN + ' / ' + PRE_N;
   $('sr-spawn').textContent = customStart ? (customStart.label || 'Dropped pin') : 'Vienna – 16th District';
   $('sr-note').textContent = (fallbackUsed ? ('Map: ' + fallbackUsed + '. ') : '') +
     (customStart
-      ? '3×3 is nine 200 m game tiles around your pin (600×600 m), then 600 m stream / 1.2 km drop.'
-      : '3×3 is nine 200 m game tiles (600×600 m), then 600 m stream / 1.2 km drop. Not OSM raster tile size.');
+      ? '1×1 km around your pin, then tiles stream ahead of the car (speed-scaled) and along a GPS route.'
+      : '1×1 km start area, then tiles stream ahead of the car (speed-scaled) and along a GPS route.');
   mode = 'stream-ready';
   show(ui.streamReady);
 }
@@ -8159,7 +8299,7 @@ function updateGpsNav(forceReroute) {
   }
   if (forceReroute || !gps.path.length || (off > 36 && now - gpsRerouteAt > 900)) {
     gpsRerouteAt = now;
-    gps.path = routeGps(drive.x, drive.z, gps.dest.x, gps.dest.z) || [];
+    gps.path = routeGps(drive.x, drive.z, gps.dest.x, gps.dest.z) || gps.osrm || [];
     syncDriveMapGps();
   }
   const path = gps.path;
@@ -8223,8 +8363,19 @@ function setGpsDest(lat, lon) {
   const w = latLonToWorld(lat, lon);
   gps.dest = { lat, lon, x: w.x, z: w.z, label: placeLabel(lat, lon, 'Pin') };
   gps.arrived = false;
+  gps.osrm = null;
   gps.path = routeGps(drive.x, drive.z, w.x, w.z) || [];
   gpsRerouteAt = performance.now();
+  if (playMode === 'stream') {
+    const here = worldToLatLon(drive.x, drive.z);
+    const destKey = gps.dest;
+    fetchOsrmRoute(here.lat, here.lon, lat, lon).then((line) => {
+      if (gps.dest !== destKey) return;
+      prefetchRouteCorridor(line);
+      gps.osrm = line;
+      if (!gps.path.length) { gps.path = line; updateGpsNav(false); syncDriveMapGps(true); }
+    }).catch((err) => console.warn('route prefetch', err));
+  }
   updateGpsNav(false);
   syncDriveMapGps(true);
   const el = $('drive-pin');
@@ -8234,6 +8385,7 @@ function setGpsDest(lat, lon) {
 }
 
 function clearGps() {
+  routePrefetch.keys = []; routePrefetch.sent = 0; gps.osrm = null;
   gps.dest = null;
   gps.path = [];
   gps.instr = '';
