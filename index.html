@@ -1849,6 +1849,8 @@ async function loadKit() {
     }
     try { KIT.buildings.ind.push(bakeGltf(await loadGlb(loader, 'assets/kenney/city-industrial/building-h.glb'))); }
     catch (err) { console.warn('kit ind', err); }
+    try { KIT.garage = bakeGltf(await loadGlb(loader, 'assets/kenney/city-builder/building-garage.glb')); }
+    catch (err) { console.warn('kit garage', err); }
     try { KIT.lights.push(bakeGltf(await loadGlb(loader, 'assets/kenney/city-roads/light-square.glb'))); }
     catch (err) { console.warn('kit lamp', err); }
     applyPlayerKit();
@@ -2577,6 +2579,7 @@ function pickPrefabKit(kind, seed) {
   if (kind === 'police') return makePoliceKit();
   if (kind === 'church') return makeChurchKit();
   if (kind === 'worship') return makeWorshipKit();
+  if (kind === 'repair' && KIT.garage) return cloneBaked(KIT.garage);
   const list = KIT.buildings.com.length ? KIT.buildings.com : KIT.buildings.res;
   if (list.length) return cloneBaked(list[i % list.length]);
   return makeShopKit();
@@ -3654,7 +3657,8 @@ function meshFuelStations(group, rows) {
     if (reg.some((r) => Math.hypot(r.x - cx, r.z - cz) < 35)) { lots.pop(); continue; }
     reg.push({ x: cx, z: cz, g: group });
     const fw = Math.max(4, maxx - minx), fd = Math.max(4, maxz - minz);
-    const kit = makeFuelKit();
+    const kit = row._popup && KIT.garage ? cloneBaked(KIT.garage) : makeFuelKit();
+    if (row._popup) kit.userData.garage = true;
     const nativeW = kit.userData.kitSize.x, nativeD = kit.userData.kitSize.z;
     const scale = Math.min(fw / nativeW, fd / nativeD);
     kit.scale.setScalar(scale);
@@ -8206,6 +8210,7 @@ function collideKinematic(nx, nz) {
           drive.vx -= res.nx * into * 1.12; drive.vz -= res.nz * into * 1.12;
           carYawKick(off, res.nx, res.nz, -into);
         }
+        if (Math.hypot(drive.vx, drive.vz) > 4 && Math.random() < 0.6) crashSparks(res.x - res.nx * CR, res.z - res.nz * CR, res.nx, res.nz, Math.min(10, 2 + Math.round(-Math.min(0, into))));
         hit = true; hitKind = 'wall';
       }
     }
@@ -8435,6 +8440,69 @@ window.__WD_SHADOWS = () => { const out = []; scene.traverse((o) => { if (o.isLi
 window.__WD_POLE_DBG = () => { const p = __WD_POLE_NEAR(); let owner = null; for (const [k, g] of chunks) if ((g.userData.poles || []).some((q) => q.x === p.x && q.z === p.z)) owner = { k, pos: g.position.toArray() }; return { p, owner, around: chunkKeysAround(p.x, p.z, 30) }; };
 window.__WD_POLES = () => { let n = 0, solid = 0, down = 0; for (const g of chunks.values()) for (const p of (g.userData.poles || [])) { n++; if (p.solid) solid++; if (p.down) down++; } return { n, solid, down }; };
 
+
+// ---- small particle pools: tyre smoke (soft, normal blend) and sparks (additive) ----
+const FX = { pools: null };
+function fxPool(n, additive) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 1, 32, 32, 31);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(additive ? 0.25 : 0.5, 'rgba(255,255,255,' + (additive ? 0.6 : 0.5) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(c);
+  const list = [];
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, fog: true });
+    const sp = new THREE.Sprite(m); sp.visible = false; sp.userData.skipDrape = true; scene.add(sp);
+    list.push({ sp, life: 0, max: 1, vx: 0, vy: 0, vz: 0, s0: 1, s1: 1, a: 1, g: 0 });
+  }
+  return { list, i: 0 };
+}
+function fxEmit(kind, x, y, z, vx, vy, vz, life, s0, s1, color, alpha, grav) {
+  if (!FX.pools) FX.pools = { smoke: fxPool(70, false), spark: fxPool(48, true) };
+  const P = FX.pools[kind]; const p = P.list[P.i]; P.i = (P.i + 1) % P.list.length;
+  p.sp.position.set(x, y, z); p.vx = vx; p.vy = vy; p.vz = vz; p.life = p.max = life; p.s0 = s0; p.s1 = s1; p.a = alpha; p.g = grav || 0;
+  p.sp.material.color.setHex(color); p.sp.visible = true; p.sp.scale.setScalar(s0);
+}
+function updateFx(dt) {
+  if (!FX.pools) return;
+  for (const P of Object.values(FX.pools)) for (const p of P.list) {
+    if (p.life <= 0) continue;
+    p.life -= dt;
+    if (p.life <= 0) { p.sp.visible = false; continue; }
+    const t = 1 - p.life / p.max;
+    p.vy -= p.g * dt;
+    p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; p.sp.position.z += p.vz * dt;
+    const drag = Math.exp(-1.6 * dt); p.vx *= drag; p.vz *= drag;
+    p.sp.scale.setScalar(p.s0 + (p.s1 - p.s0) * t);
+    p.sp.material.opacity = p.a * (1 - t) * Math.min(1, t * 8 + 0.2);
+  }
+}
+// tyre smoke from the rear wheels while sliding hard / doing a burnout
+let fxSmokeAcc = 0;
+function tyreSmoke(dt) {
+  const s = Math.abs(drive.speed), b = Math.abs(finite(drive.beta));
+  const burn = drive.throttle && s < 9 && (CAR_SPECS[carChoice] || {}).a0 > 8;
+  const k = (s > 5 && b > 0.18 ? Math.min(1, (b - 0.18) * 3) : 0) + (drive.handbrake && s > 6 ? 0.5 : 0) + (burn ? 0.7 : 0);
+  if (k <= 0) return;
+  fxSmokeAcc += dt * k * 38;
+  const h = drive.heading, fx = Math.sin(h), fz = -Math.cos(h), rx = Math.cos(h), rz = Math.sin(h);
+  const wet = finite(wxU.wet.value);
+  while (fxSmokeAcc >= 1) {
+    fxSmokeAcc -= 1;
+    const side = Math.random() < 0.5 ? -0.78 : 0.78;
+    const x = drive.x - fx * 1.3 + rx * side, z = drive.z - fz * 1.3 + rz * side;
+    fxEmit('smoke', x, drive.y - 0.75, z, drive.vx * 0.25 + (Math.random() - 0.5) * 1.2, 0.5 + Math.random() * 0.6, drive.vz * 0.25 + (Math.random() - 0.5) * 1.2,
+      1.1 + Math.random() * 0.9, 0.5, 3.2 + Math.random() * 1.5, wet > 0.5 ? 0xb8c0c8 : 0xe6e6e8, wet > 0.5 ? 0.22 : 0.38, -0.15);
+  }
+}
+function crashSparks(x, z, nx, nz, n) {
+  for (let i = 0; i < n; i++) {
+    const sp = 3 + Math.random() * 6;
+    fxEmit('spark', x, drive.y - 0.6 + Math.random() * 0.4, z, (nx + (Math.random() - 0.5) * 1.4) * sp + drive.vx * 0.4, 1 + Math.random() * 3, (nz + (Math.random() - 0.5) * 1.4) * sp + drive.vz * 0.4,
+      0.25 + Math.random() * 0.35, 0.18, 0.05, Math.random() < 0.5 ? 0xffc36a : 0xffe8b0, 1, 9.8);
+  }
+}
+
 function gripScale() {
   const wet = finite(wxU.wet.value), snow = finite(wxU.snow.value);
   return Math.max(0.55, 1 - wet * 0.14 - snow * 0.35);
@@ -8616,6 +8684,7 @@ function updateDrive(dt) {
         ai.kr = (ai.kr || 0) + THREE.MathUtils.clamp(rN * j / mN * 0.35, -3, 3);
         ai.kT = 1.4;
         ai.wait = Math.max(ai.wait, 2 + Math.min(3, j / mN * 0.3));
+        if (j / mP > 2) crashSparks(c.px, c.pz, nx, nz, Math.min(14, Math.round(j / mP * 1.5)));
         const offP = (c.px - drive.x) * Math.sin(drive.heading) + (c.pz - drive.z) * -Math.cos(drive.heading);
         carYawKick(offP, nx, nz, j / mP);
       }
@@ -8629,6 +8698,8 @@ function updateDrive(dt) {
   syncCarMesh();
   updateSkidMarks(dt);
   updateFallingPoles(dt);
+  tyreSmoke(dt);
+  updateFx(dt);
   updateSmoke(dt);
   const dist = Math.hypot(drive.vx, drive.vz) * dt;
   const spin = (lon >= 0 ? 1 : -1) * dist / 0.31;
@@ -8846,6 +8917,7 @@ function ensureServiceNear() {
     }
   }
 }
+window.__WD_SVC_LIST = () => { collectServices(); return services.list.map((q) => ({ kind: q.kind, name: q.name, x: Math.round(q.x), z: Math.round(q.z), d: Math.round(Math.hypot(q.x - drive.x, q.z - drive.z)) })).sort((a, b) => (a.kind === 'repair' ? 0 : 1) - (b.kind === 'repair' ? 0 : 1) || a.d - b.d); };
 window.__WD_SERVICES = () => { collectServices(); const n = nearestService(drive.x, drive.z); return { count: services.list.length, fuel: services.list.filter((s) => s.kind === 'fuel').length, repair: services.list.filter((s) => s.kind === 'repair').length, popups: services.popups.length, nearest: n && { kind: n.kind, name: n.name, d: Math.round(n.d), x: Math.round(n.x), z: Math.round(n.z) } }; };
 window.__WD_SERVICE_FORCE = () => { services.list = services.list.filter(() => false); services.at = performance.now() + 1e9; services.popAt = 0; ensureServiceNear(); services.at = 0; return window.__WD_SERVICES(); };
 

@@ -54,7 +54,10 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] NPC drivers behave strangely: old player circle made cars in the next lane stop/"crash"; 20 s trace: 0 jumps, 0 flips, 0 overlaps, 0 stuck
 - [x] FPS: cheaper road-segment lookups, slower pedestrian spawning, sun shadow map every 2nd frame on Medium (every frame above 80 km/h / on High)
 - [ ] FPS on a real GPU still to be checked by Matej (headless renderer is ~1 frame/s, can't show GPU hitches); 1.26 M triangles / ~800 draw calls in a dense block → LOD for far chunks next
-- [ ] Polish with free kits (Kenney CC0 via jsDelivr): garage model for repair shops / home garage, more shop buildings, props, cars for later; effects (tyre smoke, sparks)
+- [x] Kenney City-Builder `building-garage` (CC0) for stand-alone repair shops and roadside garages (`assets/kenney/city-builder/`)
+- [x] Effects: tyre smoke while sliding / burnouts (`tyreSmoke`), sparks on wall and car hits (`crashSparks`), shared sprite pools (`fxEmit`/`updateFx`)
+- [ ] More free kits: Kenney starter kits are reachable through cdn.jsdelivr.net/gh/KenneyNL/… (City-Builder: small buildings, fountain, trees; Racing: trucks, motorcycle, engine/skid/impact sounds). Full Kenney packs (City Kit Commercial, Car Kit) are not on GitHub → Matej could upload them
+- [ ] LOD / far-chunk simplification for stable 60 FPS on weaker GPUs
 - [ ] Wheel arches / supercar detail pass; kit car wheels do not spin (kit has no separate wheels)
 
 ## For you to look at
