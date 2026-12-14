@@ -4,6 +4,8 @@ Browser 3D driving over real OpenStreetMap streets. Single HTML file (Three.js +
 
 **Play live:** https://world-drive.apps.grok.bot (public; hard-refresh after a publish)
 
+**Test build (GitHub Pages, newest push to `main` or a `claude/*` branch):** https://matkaa94.github.io/world-drive/
+
 Agents: start here, then read **[docs/PROJECT.md](docs/PROJECT.md)** (stack, architecture, do-not-do) and **[docs/improvements.md](docs/improvements.md)** (what is already live vs later).
 
 ## Remotes
