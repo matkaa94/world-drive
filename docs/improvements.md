@@ -1,61 +1,77 @@
+# World Drive — improvements list
+
+Living backlog. New ideas go here. Status: **now** (building), **next**, **later**, **on hold**, **live**.
+
+- Live: https://world-drive.apps.grok.bot (public; anyone with the URL)
+- Origin (deploy source of truth): https://origin.cursor.com/git/matej-njc/world-drive
+- GitHub (mirror + agent handoff): https://github.com/matkaa94/world-drive
+- OSM tags are the source of truth. Kits are extras only.
+- Never stretch a kit (uniform `setScalar` only). Satellite is a surface only — never a building.
+- Mapillary is on hold. Do not ask for a Mapillary token.
+- Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
+
+## For you to look at
+
+1. **Prefab typed buildings at spawn** — Wattgasse × Ottakringer. Police, church, shops, lamps. Waiting on your look.
+2. **Leisure OSM** — parks, playgrounds, grass, benches, trees on OSM polygons. Waiting on your look.
+3. **Sidewalks, cycleway, footway, parking** — OSM lots and verge ribbons off the carriageway. Waiting on your look.
+
+**Residential house kits** — 7 meshes on OSM footprints, hashed colours when OSM has none. Waiting on your look.
+**NPC motion** — wrap at path ends, no reverse. Waiting on your look.
+**OSM fill over satellite** — yards as OSM grass. Waiting on your look.
+**Walkway height / N on rim / bigger 4-face lights.** Waiting on your look.
+
+**Worldwide spawn look** — kits + OSM fill + implied sidewalks in every streamed chunk. Waiting on your look.
+**NPC hop / speed-limit pace / impulse hits / tree colliders.** Waiting on your look.
+5. **Real sun** — az/el from time and lat/lon; toggle off → pick time. Waiting on your look.
+6. **Real weather** — Open-Meteo; toggle off → pick clear/rain/snow/fog. Waiting on your look.
+
+**House-kit window scale** — oversized black windows fixed (cd63deb). Waiting on your look.
+
+**Circular phone D-pad / buildings off road / lamps face street / HUD district+coords / lookahead.** Waiting on your look.
+
+**OSM 9/9 other cities / hitch-free stream.** Waiting on your look.
+
+**NPC rails + street-clear kits (PR #10, `229093c`).** Cause: kit AABB vs nearest-road only at corners; NPC F/B was player hitVx snap-back. Waiting on your look.
+
+**Lag + junction lights (PR #11, `5450856`).** Road grid + clip cache + Live NPC cap + terrain create skip; N–S vs E–W lights, yield, slot, no U-turn when the junction is connected. Waiting on your look.
+
+## Now
+
+## Next
+
+4. **M = big transparent minimap** — M does not pause. Enlarge the bottom-left minimap, keep driving, HUD stays see-through.
+
+## Later
+
+7. **Dust / discovery** — undust streets you have driven; fill the block when every surrounding street is done. Progress for world / Vienna / district. Also record **real phone GPS** routes next to in-game routes.
+8. **XP and pickups** — XP per new street; world objects you collect by driving over them.
+9. **Cars, upgrades, race feel** — more vehicles, upgrades, NFS Underground 2-style race handling. After core world feels right.
+10. **Races vs players** — time trial first, then 8-car collision races. After multiplayer exists.
+11. **Multiplayer** — shared world, other drivers visible.
+12. **Mapillary + semantic segmentation** — later: from street photos, extract paint, window position/size, signs, and other Mapillary detections; place them in-game at real size and pose. On hold until a client token. Do not ask for one. Until then, leave Mapillary unused (overlay no-op) to save cost.
+13. **OSM low-poly every building everywhere** — typed prefabs city-wide after the spawn look is approved. Names on buildings.
+17. **Idle undust** — while not playing, one (later several upgraded) cars auto-drive to uncover more streets.
+18. **House numbers** — OSM `addr:housenumber` on doors, or the current street name on the driving HUD.
+19. **Performance / slow recreate** — chunks still hitch or take too long to rebuild; deeper OSM+sat tile pipeline. Lookahead is the first playable step; this is the later pass. Hitch ~1 s can still hit on first stream into a new area (software Swiftshader ~20 FPS).
+20. **Screenshot bug reports** — HUD coords exist so Matej can attach a still; later a one-tap capture if needed.
+21. **Save home-region map** — one-tap cache of ~600×600 m (OSM packed + satellite + terrain) so a home area does not re-download Overpass. Size: packed OSM ~25 KB, sat+terrain ~1.1 MB. Do not build the save UI until Matej asks.
+
+## Older leftovers (not in Matej’s list above)
+
+14. **Security harden** — throttle Mapillary proxy, drop or gzip inline Vienna blobs, SRI on CDNs. Offered, not started. Do not change unless asked.
+15. **Two traffic lights** still fail a strict carriageway pad (Wattgasse area).
+16. **Live Overpass** from cloud IPs is flaky (429 / 504 / CORS); snapshot start is the reliable 9/9 path. Rotate endpoints, OSM XML fallback, IndexedDB `wd-osm-v2`.
+22. **Prague HUD Ottakring leftover** — driving in Prague can still show Ottakring in the HUD.
+23. **Junction F/B history** — hop-fail used to U-turn; all faces used to go at once. Lights/yield/slot shipped in `5450856`; still watch junctions.
+24. **Kit AABB corners** — street-clear clips the kit AABB against the nearest road, not every nearby segment; corners can still kiss the carriageway.
+
+## Live already (do not rebuild unless asked)
+
+Phone on-screen controls, heading car on maps, GPS signs + distance, 9/9 spawn gate, lane offsets, orbiting minimap N, hitch-free stream (first pass), Vienna traffic volume, satellite ground, Simple 3D extrude, night lamps.
+
+OSM Overpass + OSM API 0.6 XML fallback + IndexedDB `wd-osm-v2`. 200 m chunks, 1 unit = 1 m, heading 0 = north (−Z). Spawn Wattgasse × Ottakringer 48.2125 N 16.3075 E. Live-hours traffic `14 + 36 * vol` (~47 at 08:20 Vienna). Terrarium z15 skip-if-exists, max 3 create jobs. ESRI sat as surface only. Road widths from OSM `width` else lanes × 3.25. Kenney kits instanced uniform scale. OSM-first walls from `building:levels` / `height` / `roof:shape`. D-pad lookahead. NPC OSM rails, hopTraffic, lights N–S vs E–W (24 s). Street-clear extraRoads clip + ROAD_CELL 80. Lag: clip cache on extraRoads identity, far NPC skip, mesh job batches.
+
 ---
-# World Drive — later work
-# Live: https://world-drive.apps.grok.bot (public; anyone with the URL)
-# Origin (deploy source of truth): https://origin.cursor.com/git/matej-njc/world-drive
-# GitHub (mirror + agent handoff): https://github.com/matkaa94/world-drive
-# OSM tags are the source of truth. Kits are extras only.
-# Never stretch a kit. Satellite is a surface only — never a building.
-# Mapillary is on hold. Do not ask for a Mapillary token.
----
 
-## Live already (do not redo)
-
-- OSM Overpass + OSM API 0.6 XML fallback + IndexedDB `wd-osm-v2`
-- 200 m chunks, 1 world unit = 1 metre, heading 0 = north (−Z)
-- Spawn: Wattgasse × Ottakringer Straße, Vienna, 48.2125 N 16.3075 E
-- Camera: chase + 1st, F/B, mouse-look, D-pad, GPS (OSRM)
-- Live-hours traffic: `14 + 36 * vol` (~47 NPCs at 08:20 Vienna)
-- Terrain: AWS Terrarium z15, skip-if-exists, max 3 create jobs queued
-- Satellite: ESRI World Imagery draped on terrain (surface only)
-- Road widths from OSM `width` else `lanes × 3.25` (residential 2 lanes = 6.5 m)
-- Visual pave `w + 1.8`; driving clip uses OSM width
-- Kenney kits: instanced, uniform `setScalar` only — never stretch
-- OSM-first placement: `building:levels` / `height` / `roof:shape` for walls
-- Leisure / amenity / landuse / trees / street furniture as extras
-- Worldwide kit buckets (not Vienna-only)
-- Window planes on OSM wall boxes (not on kit meshes)
-- D-pad lookahead streaming
-- NPC rails: OSM way graph, hop at path ends, nearby-arterial hop, no U-turn when the junction is connected
-- Street-clear: kit AABB vs nearest-road only was the cause of corners on the carriageway; clip uses extraRoads identity + ROAD_CELL 80 m grid
-- Lag: clip cache keyed on extraRoads, road spatial grid, Live NPC cap, far NPC skip, mesh job batches, terrain create skip-if-exists
-- Junction lights: N–S vs E–W cycle (24 s, 9 green / 3 amber / 12 red), yield, slot, remainingOnPath + nearestControl ahead 12 m
-- Tile size kept at 200 m (1000 m Overpass was 1.43 MB / ~38 s — do not ship as default)
-- 600 × 600 m packed OSM ~25 KB (gzip ~6 KB); sat + terrain ~1.1 MB; kits 1.86 MB shared
-
-## Later (Matej asked; not started)
-
-1. Multiplayer — other drivers in the same world
-2. XP / progression
-3. Transparent M (minimap / overlay)
-4. Save-home-map — persist a local region so a revisit does not re-hit Overpass
-
-## Older leftovers (still true)
-
-- Overpass 429 / 504 / CORS — rotate endpoints, OSM XML fallback, IndexedDB
-- Hitch ~1 s still possible on first stream into a new area (software Swiftshader ~20 FPS; pump often 8–25 ms)
-- Prague HUD can still say Ottakring (leftover label)
-- Software renderer ~20 FPS; a real GPU is much smoother
-- Junction F/B history: hop-fail used to U-turn; all faces used to go at once — lights/yield/slot shipped; still watch junctions
-- Kit AABB corners: buildings can still kiss the carriageway at corners because clip is nearest-road, not a full footprint vs every segment
-- Mapillary: on hold. Do not ask for a token. Do not turn the proxy on.
-- Security review (offered later, do not change unless asked): Mapillary proxy is unbounded if enabled; large inline Vienna kit blobs in `index.html`
-
-## Do not
-
-- Ask for a Mapillary token
-- Stretch a kit to fit a footprint (`setScalar` only)
-- Treat satellite as a building or facade
-- Override OSM tags with kit guesses
-- Change tile size to 1000 m as the default
-- Dump secrets, Origin tokens, or app-bind values into git
-- Deploy from GitHub — Origin remains the deploy source of truth
+Added 2026-12-11. Update this file whenever Matej adds an idea. GitHub is a mirror; do not dump secrets; do not deploy from GitHub.
