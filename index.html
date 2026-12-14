@@ -482,6 +482,38 @@
       body.phone #car-status { width: 72px; bottom: 148px; }
       body.phone.ctl-split #car-status { bottom: 238px; }
     }
+    .wd-dark-tiles { filter: invert(1) grayscale(1) brightness(.55) contrast(1.15) sepia(.25) hue-rotate(110deg); }
+    #drive-map-el { background: #0c1210 !important; }
+    #drive-map-el .leaflet-control-attribution { background: rgba(8,10,14,.6); color: #8a8f99; }
+    #drive-map-el .leaflet-control-attribution a { color: #b8a36a; }
+    .wd-map-tip { position: absolute; z-index: 800; pointer-events: none; transform: translate(-50%, calc(-100% - 14px)); padding: 4px 10px; border-radius: 10px; background: rgba(12,14,20,.92); border: 1px solid var(--line); color: #f3d78a; font-weight: 700; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
+    .wd-map-tip[hidden] { display: none; }
+    .wd-leaf-pop .leaflet-popup-content-wrapper, .wd-leaf-pop .leaflet-popup-tip { background: rgba(12,14,20,.94); color: #f4f1e8; border: 1px solid var(--line); }
+    .wd-leaf-pop .leaflet-popup-content { margin: 8px 12px; }
+    .wd-pop-street { display: flex; flex-direction: column; align-items: center; gap: 6px; } .wd-pop-street b { color: #f3d78a; font-size: 14px; } .wd-pop-street span { font-size: 11px; color: var(--muted); }
+    .wd-pop-street button { min-height: 34px; padding: 4px 14px; font-size: 12px; }
+    .map-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .map-modes { display: flex; gap: 4px; } .map-modes button { min-height: 32px; min-width: 52px; padding: 4px 12px; font-size: 12px; }
+    .map-modes button.on { background: var(--gold); color: #1a1408; border-color: var(--gold); }
+    #drive-map-el .leaflet-bar a { background: rgba(12,14,20,.9); color: #f3d78a; border-color: var(--line); }
+    #map3d-layer { position: absolute; inset: 0; z-index: 1; touch-action: none; cursor: grab; }
+    #map3d-layer[hidden], #map3d-pop[hidden] { display: none !important; }
+    #drive-map.map3d { background: transparent; align-items: flex-start; }
+    #drive-map.map3d .card { position: relative; z-index: 2; margin-top: max(8px, env(safe-area-inset-top)); padding: 10px 14px; width: auto; max-width: 96vw; background: rgba(12,14,20,.78); }
+    #drive-map.map3d #drive-map-el, #drive-map.map3d .card > p.muted { display: none; }
+    #drive-map.map3d #drive-pin { margin: 6px 0; }
+    #drive-map.map3d .card .stack { flex-direction: row; gap: 8px; margin-top: 6px !important; }
+    #drive-map.map3d .card .stack button { min-height: 36px; padding: 6px 14px; }
+    #map3d-ctl { display: none; position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2; flex-direction: column; gap: 6px; }
+    #drive-map.map3d #map3d-ctl { display: flex; }
+    #map3d-ctl button { min-width: 48px; min-height: 44px; padding: 4px 8px; font-size: 18px; background: rgba(12,14,20,.86); }
+    #map3d-ctl #map3d-center { font-size: 11px; }
+    body.phone #drive-map.map3d .card { padding: 6px 10px; } body.phone #drive-map.map3d #drive-pin { display: none; } body.phone #drive-map.map3d .card .stack button, body.phone .map-modes button { min-height: 34px; padding: 4px 10px; font-size: 11px; } body.phone #drive-map.map3d .map-head h1 { font-size: 14px !important; }
+    body.phone #drive-map.map3d .card { display: flex; align-items: center; gap: 10px; } body.phone #drive-map.map3d .card .stack { margin-top: 0 !important; }
+    body.phone #map3d-ctl button { min-height: 38px; min-width: 42px; }
+    #map3d-tip { position: fixed; }
+    #map3d-pop { position: fixed; z-index: 3; transform: translate(-50%, calc(-100% - 12px)); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; background: rgba(12,14,20,.94); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+    #map3d-pop b { color: #f3d78a; font-size: 14px; white-space: nowrap; } #map3d-pop button { min-height: 34px; padding: 4px 14px; font-size: 12px; }
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -581,7 +613,7 @@
       </div>
     </div></div>
     <div id="drive-map" class="screen" hidden><div class="card">
-      <h1 style="font-size:20px;letter-spacing:.12em">MAP</h1>
+      <div class="map-head"><h1 style="font-size:20px;letter-spacing:.12em">MAP</h1><div class="map-modes"><button type="button" data-mm="2d" class="on">2D</button><button type="button" data-mm="3d">3D</button></div></div>
       <p class="muted" style="margin:8px 0 10px">Tap the map to set a destination. The car faces the route heading. Game paused. M or Close resumes.</p>
       <div id="drive-map-el"></div>
       <p id="drive-pin">Tap the map to set a destination.</p>
@@ -589,7 +621,12 @@
         <button class="primary" id="drive-map-close">Close</button>
         <button id="drive-map-clear" type="button">Clear destination</button>
       </div>
-    </div></div>
+    </div>
+    <div id="map3d-layer" hidden></div>
+    <div id="map3d-ctl"><button type="button" id="map3d-rot-l" title="Rotate">⟲</button><button type="button" id="map3d-rot-r" title="Rotate">⟳</button><button type="button" id="map3d-in">+</button><button type="button" id="map3d-out">−</button><button type="button" id="map3d-center">Car</button></div>
+    <div id="map3d-tip" class="wd-map-tip" hidden></div>
+    <div id="map3d-pop" hidden></div>
+    </div>
     <div id="hud" hidden>
       <div id="loc">
         <div id="street-name">Locating street…</div>
@@ -13351,7 +13388,8 @@ function loop() {
     updateAudio();
     perfAcc.sim += performance.now() - simT0;
   } else if (mode === 'play' && paused) {
-    updateCamera(dt);
+    if (mapOpen && map3d.on) updateMap3d(dt);
+    else updateCamera(dt);
     updateHUD(dt);
     updateAudio();
   }
@@ -13365,8 +13403,11 @@ function loop() {
   renderer.shadowMap.autoUpdate = false;
   shadowFrame++;
   renderer.shadowMap.needsUpdate = settings.graphics === 'High' || (shadowFrame & 1) === 0 || Math.abs(drive.speed) > 22;
+  let fogBak = null;
+  if (mapOpen && map3d.on && scene.fog) { fogBak = [scene.fog.near, scene.fog.far]; scene.fog.near = 2600; scene.fog.far = 5200; renderer.shadowMap.needsUpdate = false; }
   if (composer && settings.graphics === 'High') composer.render();
   else renderer.render(scene, camera);
+  if (fogBak) { scene.fog.near = fogBak[0]; scene.fog.far = fogBak[1]; }
   perfAcc.render += performance.now() - rT0;
 }
 loop();
@@ -13596,13 +13637,110 @@ function openPlacePicker() {
 
 let driveLeaflet = null, driveCarMarker = null;
 
+// ---- G map in the minimap's style: dark-filtered OSM tiles for far areas, our own vector drawing of
+// every loaded tile on top (same colours as the minimap), fog of war, street names on hover / tap.
+const MAPSTYLE = { bg: '#0c1210', road: 'rgba(214,222,230,0.9)', roadMinor: 'rgba(160,170,180,0.85)', bld: 'rgba(122,98,78,0.95)', park: 'rgba(70,128,56,0.75)', water: 'rgba(52,102,150,0.9)' };
+let mapVecLayer = null;
+function mapWorldRect(map, coords) {
+  const nw = map.unproject([coords.x * 256, coords.y * 256], coords.z), se = map.unproject([(coords.x + 1) * 256, (coords.y + 1) * 256], coords.z);
+  const a = latLonToWorld(nw.lat, nw.lng), b = latLonToWorld(se.lat, se.lng);
+  return { x0: a.x, z0: a.z, x1: b.x, z1: b.z, kx: 256 / (b.x - a.x), kz: 256 / (b.z - a.z) };
+}
+function makeMapVecLayer() {
+  const VecLayer = L.GridLayer.extend({
+    createTile(coords) {
+      const t = document.createElement('canvas'); t.width = t.height = 256;
+      if (coords.z < 13) return t;
+      const x = t.getContext('2d'), R = mapWorldRect(this._map, coords);
+      const P = (wx, wz) => [(wx - R.x0) * R.kx, (wz - R.z0) * R.kz];
+      const keys = [];
+      const i0 = Math.floor(Math.min(R.x0, R.x1) / CHUNK), i1 = Math.floor(Math.max(R.x0, R.x1) / CHUNK);
+      const j0 = Math.floor(Math.min(R.z0, R.z1) / CHUNK), j1 = Math.floor(Math.max(R.z0, R.z1) / CHUNK);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i + ',' + j; if (chunkIndex.get(k)) keys.push([k, i, j]); }
+      if (!keys.length) return t;
+      const poly = (row, off) => { x.beginPath(); for (let i = off; i + 1 < row.length; i += 2) { const q = P(row[i], row[i + 1]); if (i === off) x.moveTo(q[0], q[1]); else x.lineTo(q[0], q[1]); } x.closePath(); };
+      x.fillStyle = MAPSTYLE.bg;
+      for (const [, i, j] of keys) { const a = P(i * CHUNK, j * CHUNK), b = P((i + 1) * CHUNK, (j + 1) * CHUNK); x.fillRect(a[0] - 0.5, a[1] - 0.5, b[0] - a[0] + 1, b[1] - a[1] + 1); }
+      for (const [k] of keys) { const d = chunkIndex.get(k); x.fillStyle = MAPSTYLE.park; for (const row of d.p || []) { poly(row, 0); x.fill(); } x.fillStyle = MAPSTYLE.water; for (const row of d.w || []) { poly(row, 0); x.fill(); } }
+      x.lineJoin = 'round'; x.lineCap = 'round';
+      for (const [k] of keys) {
+        const d = chunkIndex.get(k);
+        for (const row of d.r || []) {
+          const w = +row[0] > 1 ? +row[0] : 6;
+          x.strokeStyle = w >= 9 ? MAPSTYLE.road : MAPSTYLE.roadMinor;
+          x.lineWidth = Math.max(1.1, w * Math.abs(R.kx) * 0.9);
+          x.beginPath(); let first = true;
+          for (let i = ROAD_PTS; i + 1 < row.length; i += 2) { const q = P(row[i], row[i + 1]); if (!Number.isFinite(q[0])) continue; if (first) { x.moveTo(q[0], q[1]); first = false; } else x.lineTo(q[0], q[1]); }
+          x.stroke();
+        }
+      }
+      x.fillStyle = MAPSTYLE.bld; x.strokeStyle = 'rgba(20,16,12,0.6)'; x.lineWidth = 0.6;
+      for (const [k] of keys) for (const row of chunkIndex.get(k).b || []) { poly(row, BLD_PTS); x.fill(); if (coords.z >= 17) x.stroke(); }
+      if (coords.z >= 16) {
+        // street names along the longest segment of each named road
+        x.font = '600 ' + (coords.z >= 18 ? 12 : 10) + 'px system-ui, sans-serif'; x.fillStyle = '#e9e4d4'; x.strokeStyle = 'rgba(8,10,14,0.85)'; x.lineWidth = 3; x.textAlign = 'center'; x.textBaseline = 'middle';
+        const done = new Set();
+        for (const [k] of keys) for (const row of chunkIndex.get(k).r || []) {
+          const nm = roadName(row); if (!nm || done.has(nm)) continue;
+          let best = null, bl = 0;
+          for (let i = ROAD_PTS + 2; i + 1 < row.length; i += 2) { const a = P(row[i - 2], row[i - 1]), b = P(row[i], row[i + 1]); const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > bl) { bl = l; best = [a, b]; } }
+          if (!best || bl < nm.length * 6.5) continue;
+          const mx = (best[0][0] + best[1][0]) / 2, my = (best[0][1] + best[1][1]) / 2;
+          if (mx < 10 || mx > 246 || my < 6 || my > 250) continue;
+          done.add(nm);
+          let ang = Math.atan2(best[1][1] - best[0][1], best[1][0] - best[0][0]); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
+          x.save(); x.translate(mx, my); x.rotate(ang); x.strokeText(nm, 0, 0); x.fillText(nm, 0, 0); x.restore();
+        }
+      }
+      return t;
+    }
+  });
+  return new VecLayer({ zIndex: 300, maxZoom: 20 });
+}
+function streetAt(x, z, rad) {
+  let best = '', bd = rad;
+  eachDriveSeg(null, (row, x0, z0, x1, z1, w) => { const d = distToSeg(x, z, x0, z0, x1, z1).d - (w || 6) / 2; if (d < bd && roadName(row)) { bd = d; best = roadName(row); } }, x, z);
+  return best;
+}
+function mapPxPerMeter(map) { const c = map.getCenter(); return 256 * Math.pow(2, map.getZoom()) / (40075016.686 * Math.cos(c.lat * Math.PI / 180)); }
+function escHtml(t) { return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+let mapTip = null, mapRevAt = 0;
+function mapStreetPopup(latlng, setDest) {
+  const w = latLonToWorld(latlng.lat, latlng.lng);
+  const name = streetAt(w.x, w.z, Math.max(8, 14 / mapPxPerMeter(driveLeaflet)));
+  const show = (nm) => {
+    const html = '<div class="wd-pop-street"><b>' + escHtml(nm || 'Unnamed spot') + '</b>' + (setDest ? '<span>Destination set</span>' : '<button type="button" class="primary" id="map-go-here">Drive here</button>') + '</div>';
+    const pop = L.popup({ closeButton: false, autoPan: false, className: 'wd-leaf-pop', offset: [0, -6] }).setLatLng(latlng).setContent(html).openOn(driveLeaflet);
+    const b = document.getElementById('map-go-here');
+    if (b) b.onclick = () => { setGpsDest(latlng.lat, latlng.lng); driveLeaflet.closePopup(pop); };
+  };
+  if (name) { show(name); return; }
+  // outside the loaded tiles: ask Nominatim (only on a tap/click, at most every 1.2 s)
+  if (performance.now() - mapRevAt < 1200) { show(''); return; }
+  mapRevAt = performance.now();
+  fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=' + latlng.lat.toFixed(5) + '&lon=' + latlng.lng.toFixed(5), { headers: { Accept: 'application/json' } })
+    .then((r) => r.ok ? r.json() : null).then((j) => show((j && j.address && (j.address.road || j.address.pedestrian || j.address.square)) || (j && j.name) || '')).catch(() => show(''));
+}
 function ensureDriveMap() {
   if (driveLeaflet || typeof L === 'undefined') return driveLeaflet;
-  driveLeaflet = L.map('drive-map-el', { zoomControl: true, attributionControl: true });
+  driveLeaflet = L.map('drive-map-el', { zoomControl: true, attributionControl: true, maxZoom: 19 });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
+    className: 'wd-dark-tiles',
     attribution: '&copy; OpenStreetMap'
   }).addTo(driveLeaflet);
+  mapVecLayer = makeMapVecLayer().addTo(driveLeaflet);
+  mapTip = document.createElement('div'); mapTip.className = 'wd-map-tip'; mapTip.hidden = true;
+  $('drive-map-el').appendChild(mapTip);
+  driveLeaflet.on('mousemove', (e) => {
+    if (phoneUi) return;
+    const w = latLonToWorld(e.latlng.lat, e.latlng.lng);
+    const nm = streetAt(w.x, w.z, Math.max(6, 10 / mapPxPerMeter(driveLeaflet)));
+    if (!nm) { mapTip.hidden = true; return; }
+    mapTip.textContent = nm; mapTip.hidden = false;
+    mapTip.style.left = e.containerPoint.x + 'px'; mapTip.style.top = e.containerPoint.y + 'px';
+  });
+  driveLeaflet.on('mouseout', () => { mapTip.hidden = true; });
   driveCarMarker = L.marker([PLACE_DEFAULT.lat, PLACE_DEFAULT.lon], { icon: carMapIcon(drive.heading, 36), interactive: false }).addTo(driveLeaflet);
   driveRouteCasing = L.polyline([], { color: '#163a36', weight: 16, opacity: 0.55, lineJoin: 'round', lineCap: 'round' });
   driveRouteLine = L.polyline([], { color: GPS_COL, weight: 10, opacity: 1, lineJoin: 'round', lineCap: 'round' });
@@ -13611,7 +13749,7 @@ function ensureDriveMap() {
     const p = driveDestMarker.getLatLng();
     setGpsDest(p.lat, p.lng);
   });
-  driveLeaflet.on('click', (e) => setGpsDest(e.latlng.lat, e.latlng.lng));
+  driveLeaflet.on('click', (e) => { if (phoneUi) mapStreetPopup(e.latlng, false); else { setGpsDest(e.latlng.lat, e.latlng.lng); mapStreetPopup(e.latlng, true); } });
   return driveLeaflet;
 }
 
@@ -13677,6 +13815,7 @@ function openDriveMap() {
       syncDriveMapMarker();
       syncDriveMapServices();
       fogLeafAt = 0; syncDriveMapFog();
+      if (mapVecLayer) mapVecLayer.redraw();
       syncDriveMapGps(!!gps.dest);
       if (!(gps.dest && gps.path && gps.path.length > 1)) driveLeaflet.setView([ll.lat, ll.lon], 17);
     }
@@ -13686,12 +13825,231 @@ function openDriveMap() {
 
 function closeDriveMap() {
   if (!mapOpen) return;
+  map3dExit();
   mapOpen = false;
   paused = false;
   ui.driveMap.hidden = true;
   ui.hud.hidden = false;
   syncPhoneUi();
 }
+
+// ---- 3D map (G → "3D"): the real streamed world seen from a tilted map camera, like a game map.
+// Unexplored areas lie under a dark cloud layer (fog of war); drag = pan, wheel/pinch = zoom,
+// right-drag / two fingers = rotate + tilt; hover or tap a street for its name.
+const map3d = { on: false, tx: 0, tz: 0, dist: 520, yaw: 0, pitch: 0.95, ptrs: new Map(), drag: null, savedFov: 60, objs: null, cloudAt: 0, routeKey: '', tip: null };
+function map3dBuild() {
+  if (map3d.objs) return map3d.objs;
+  const grp = new THREE.Group(); grp.name = 'map3d'; grp.visible = false; grp.userData.skipDrape = true;
+  // cloud layer for unexplored areas
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const cloud = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  cloud.renderOrder = 5;
+  // car arrow
+  const arrowG = new THREE.ConeGeometry(9, 22, 3).rotateX(-Math.PI / 2);
+  const arrow = new THREE.Mesh(arrowG, new THREE.MeshBasicMaterial({ color: 0xe7c56a, fog: false, toneMapped: false }));
+  const arrowRing = new THREE.Mesh(new THREE.TorusGeometry(14, 1.6, 4, 32).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0b8, fog: false, toneMapped: false, transparent: true, opacity: 0.8 }));
+  // destination beam
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 260, 16, 1, true).translate(0, 130, 0), new THREE.MeshBasicMaterial({ color: 0x7ee0d0, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
+  const route = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x7ee0d0, fog: false, toneMapped: false, transparent: true, opacity: 0.95, depthTest: false }));
+  route.renderOrder = 6;
+  grp.add(cloud, arrow, arrowRing, beam, route);
+  scene.add(grp);
+  map3d.objs = { grp, cloud, cv, tex, arrow, arrowRing, beam, route, icons: [] };
+  return map3d.objs;
+}
+function map3dIcon(glyph, col) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d');
+  x.beginPath(); x.arc(32, 32, 28, 0, Math.PI * 2); x.fillStyle = col; x.fill(); x.lineWidth = 4; x.strokeStyle = '#f4f1e8'; x.stroke();
+  x.font = '30px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(glyph, 32, 34);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, fog: false, toneMapped: false }));
+  sp.renderOrder = 7;
+  return sp;
+}
+function map3dSyncIcons() {
+  const o = map3d.objs;
+  for (const s of o.icons) { o.grp.remove(s); s.material.map.dispose(); s.material.dispose(); }
+  o.icons = [];
+  collectServices();
+  for (const s of services.list) {
+    if (Math.hypot(s.x - drive.x, s.z - drive.z) > 1400) continue;
+    const sp = s.kind === 'repair' ? map3dIcon('🔧', '#2f6db5') : s.kind === 'garage' ? map3dIcon('🛠', '#d4783c') : map3dIcon('⛽', '#2e9b5a');
+    sp.position.set(s.x, groundY(s.x, s.z) + 40, s.z); sp.userData.base = 1;
+    o.grp.add(sp); o.icons.push(sp);
+  }
+  const j = cs.job;
+  if (j) {
+    const at = j.phase === 'pickup' ? j.from : j.to;
+    const sp = j.phase === 'pickup' ? map3dIcon(JOB_KIND[j.kind].ico, '#ff9a3c') : map3dIcon('🏠', '#2a8fbf');
+    sp.position.set(at.x, groundY(at.x, at.z) + 46, at.z); sp.userData.base = 1.3;
+    o.grp.add(sp); o.icons.push(sp);
+  }
+}
+function map3dRoute() {
+  const o = map3d.objs, path = gps.path || [];
+  const key = path.length + ':' + (path[0] ? path[0].x.toFixed(0) : '') + ':' + (path.length ? path[path.length - 1].x.toFixed(0) : '');
+  if (key === map3d.routeKey) return;
+  map3d.routeKey = key;
+  const pos = [], idx = [];
+  const W = 5;
+  for (let i = 0; i < path.length; i++) {
+    const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
+    let dx = b.x - a.x, dz = b.z - a.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const y = groundY(path[i].x, path[i].z) + 3;
+    pos.push(path[i].x - dz * W, y, path[i].z + dx * W, path[i].x + dz * W, y, path[i].z - dx * W);
+    if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+  }
+  o.route.geometry.dispose();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  o.route.geometry = g;
+  o.route.visible = path.length > 1;
+}
+function map3dClouds() {
+  const o = map3d.objs, S = 2400, x0 = map3d.tx - S / 2, z0 = map3d.tz - S / 2;
+  o.cloud.position.set(map3d.tx, Math.max(groundY(map3d.tx, map3d.tz), groundY(drive.x, drive.z)) + 130, map3d.tz);
+  const x = o.cv.getContext('2d');
+  x.clearRect(0, 0, 512, 512);
+  const k = 512 / S;
+  x.save(); x.translate(-x0 * k, -z0 * k);
+  // drawFog draws in world*sc space around the car; draw around the map target instead
+  const sx = drive.x, sz = drive.z; drive.x = map3d.tx; drive.z = map3d.tz;
+  try { drawFog(x, k, S * 0.75); } finally { drive.x = sx; drive.z = sz; }
+  x.restore();
+  // tint the fog into soft dark clouds
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgba(28,34,46,0.86)'; x.fillRect(0, 0, 512, 512); x.globalCompositeOperation = 'source-over';
+  o.tex.needsUpdate = true;
+}
+function map3dEnter() {
+  const o = map3dBuild();
+  map3d.on = true;
+  map3d.tx = drive.x; map3d.tz = drive.z; map3d.dist = 520; map3d.yaw = 0; map3d.pitch = 0.95;
+  map3d.savedFov = camera.fov; camera.fov = 45; camera.updateProjectionMatrix();
+  o.grp.visible = true;
+  map3dSyncIcons(); map3d.routeKey = ''; map3dRoute(); map3dClouds();
+  $('drive-map').classList.add('map3d');
+  $('map3d-layer').hidden = false;
+  for (const b of document.querySelectorAll('.map-modes button')) b.classList.toggle('on', b.dataset.mm === '3d');
+}
+function map3dExit() {
+  if (!map3d.on) return;
+  map3d.on = false;
+  if (map3d.objs) map3d.objs.grp.visible = false;
+  camera.fov = map3d.savedFov || 60; camera.updateProjectionMatrix();
+  $('drive-map').classList.remove('map3d');
+  $('map3d-layer').hidden = true;
+  $('map3d-pop').hidden = true; $('map3d-tip').hidden = true;
+  for (const b of document.querySelectorAll('.map-modes button')) b.classList.toggle('on', b.dataset.mm === '2d');
+  if (driveLeaflet) setTimeout(() => driveLeaflet.invalidateSize(), 50);
+}
+function updateMap3d(dt) {
+  const o = map3d.objs;
+  const lim = 1100, dd = Math.hypot(map3d.tx - drive.x, map3d.tz - drive.z);
+  if (dd > lim) { map3d.tx = drive.x + (map3d.tx - drive.x) * lim / dd; map3d.tz = drive.z + (map3d.tz - drive.z) * lim / dd; }
+  const gy = groundY(map3d.tx, map3d.tz);
+  const cp = Math.cos(map3d.pitch), sp = Math.sin(map3d.pitch);
+  camera.position.set(map3d.tx + Math.sin(map3d.yaw) * cp * map3d.dist, gy + sp * map3d.dist, map3d.tz + Math.cos(map3d.yaw) * cp * map3d.dist);
+  camera.lookAt(map3d.tx, gy, map3d.tz);
+  const now = performance.now();
+  if (now - map3d.cloudAt > 400) { map3d.cloudAt = now; map3dClouds(); map3dRoute(); }
+  const s = map3d.dist / 520;
+  o.arrow.position.set(drive.x, groundY(drive.x, drive.z) + 26 * s, drive.z); o.arrow.rotation.y = -drive.heading; o.arrow.scale.setScalar(s);
+  o.arrowRing.position.set(drive.x, groundY(drive.x, drive.z) + 4, drive.z); o.arrowRing.scale.setScalar(s * (1 + Math.sin(now * 0.005) * 0.12));
+  o.beam.visible = !!gps.dest;
+  if (gps.dest) o.beam.position.set(gps.dest.x, groundY(gps.dest.x, gps.dest.z), gps.dest.z);
+  for (const ic of o.icons) ic.scale.setScalar(26 * s * ic.userData.base);
+}
+// pointer → ground point
+const _m3r = new THREE.Raycaster(), _m3v = new THREE.Vector2();
+function map3dGround(clientX, clientY) {
+  const r = renderer.domElement.getBoundingClientRect();
+  _m3v.set((clientX - r.left) / r.width * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+  _m3r.setFromCamera(_m3v, camera);
+  const o = _m3r.ray.origin, d = _m3r.ray.direction;
+  if (d.y > -0.02) return null;
+  let h = groundY(map3d.tx, map3d.tz), x = 0, z = 0;
+  for (let i = 0; i < 4; i++) { const t = (h - o.y) / d.y; x = o.x + d.x * t; z = o.z + d.z * t; h = groundY(x, z); }
+  return { x, z };
+}
+function map3dStreet(clientX, clientY) {
+  const g = map3dGround(clientX, clientY);
+  if (!g) return null;
+  return { g, name: streetAt(g.x, g.z, Math.max(6, map3d.dist * 0.025)) };
+}
+(() => {
+  const el = $('map3d-layer');
+  const tip = $('map3d-tip'), pop = $('map3d-pop');
+  let down = null, moved = 0;
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('pointerdown', (e) => {
+    el.setPointerCapture(e.pointerId);
+    map3d.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), btn: e.button }; moved = 0;
+    if (map3d.ptrs.size === 2) { const p = [...map3d.ptrs.values()]; map3d.pinch = { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), a: Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x), my: (p[0].y + p[1].y) / 2 }; }
+  });
+  el.addEventListener('pointermove', (e) => {
+    const prev = map3d.ptrs.get(e.pointerId);
+    if (!prev) {
+      if (e.pointerType === 'mouse') {
+        if (!pop.hidden) { tip.hidden = true; return; }
+        const r = map3dStreet(e.clientX, e.clientY);
+        if (r && r.name) { tip.textContent = r.name; tip.hidden = false; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; } else tip.hidden = true;
+      }
+      return;
+    }
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    prev.x = e.clientX; prev.y = e.clientY;
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (map3d.ptrs.size === 2 && map3d.pinch) {
+      const p = [...map3d.ptrs.values()];
+      const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), a = Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x), my = (p[0].y + p[1].y) / 2;
+      map3d.dist = THREE.MathUtils.clamp(map3d.dist * map3d.pinch.d / Math.max(20, d), 140, 1300);
+      map3d.yaw -= a - map3d.pinch.a;
+      map3d.pitch = THREE.MathUtils.clamp(map3d.pitch + (my - map3d.pinch.my) * 0.004, 0.45, 1.45);
+      map3d.pinch = { d, a, my };
+      return;
+    }
+    if (e.buttons & 2 || (down && down.btn === 2)) {
+      map3d.yaw -= dx * 0.006;
+      map3d.pitch = THREE.MathUtils.clamp(map3d.pitch + dy * 0.004, 0.45, 1.45);
+      return;
+    }
+    const k = map3d.dist * 0.0021, c = Math.cos(map3d.yaw), s2 = Math.sin(map3d.yaw);
+    // screen right = (cos yaw, -sin yaw) in world xz; screen up = (-sin yaw, -cos yaw)
+    map3d.tx -= (dx * c + dy * s2) * k;
+    map3d.tz -= (-dx * s2 + dy * c) * k;
+    tip.hidden = true;
+  });
+  const up = (e) => {
+    map3d.ptrs.delete(e.pointerId);
+    if (map3d.ptrs.size < 2) map3d.pinch = null;
+    if (!down || moved > 8 || performance.now() - down.t > 600 || down.btn !== 0) { if (!map3d.ptrs.size) down = null; return; }
+    const r = map3dStreet(e.clientX, e.clientY);
+    down = null; tip.hidden = true;
+    if (!r) { pop.hidden = true; return; }
+    const ll = worldToLatLon(r.g.x, r.g.z);
+    pop.innerHTML = '';
+    const b = document.createElement('b'); b.textContent = r.name || 'Unnamed spot';
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'primary'; go.textContent = 'Drive here';
+    go.onclick = (ev) => { ev.stopPropagation(); setGpsDest(ll.lat, ll.lon); pop.hidden = true; map3d.routeKey = ''; };
+    pop.append(b, go);
+    pop.style.left = e.clientX + 'px'; pop.style.top = e.clientY + 'px'; pop.hidden = false;
+  };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', (e) => { map3d.ptrs.delete(e.pointerId); map3d.pinch = null; });
+  el.addEventListener('pointerleave', () => { tip.hidden = true; });
+  el.addEventListener('wheel', (e) => { e.preventDefault(); map3d.dist = THREE.MathUtils.clamp(map3d.dist * Math.exp(e.deltaY * 0.0012), 140, 1300); }, { passive: false });
+  for (const b of document.querySelectorAll('.map-modes button')) b.onclick = () => { if (b.dataset.mm === '3d') map3dEnter(); else map3dExit(); };
+  $('map3d-center').onclick = () => { map3d.tx = drive.x; map3d.tz = drive.z; };
+  $('map3d-rot-l').onclick = () => { map3d.yaw += Math.PI / 4; };
+  $('map3d-rot-r').onclick = () => { map3d.yaw -= Math.PI / 4; };
+  $('map3d-in').onclick = () => { map3d.dist = Math.max(140, map3d.dist / 1.35); };
+  $('map3d-out').onclick = () => { map3d.dist = Math.min(1300, map3d.dist * 1.35); };
+})();
+window.__WD_MAP3D = (st) => { if (st) Object.assign(map3d, st); return { on: map3d.on, tx: map3d.tx, tz: map3d.tz, dist: map3d.dist, yaw: map3d.yaw, pitch: map3d.pitch }; };
+window.__WD_MAP3D_STREET = (cx, cy) => { const r = map3dStreet(cx, cy); return r && { name: r.name, x: r.g.x, z: r.g.z }; };
 
 $('drive-map-close').onclick = () => closeDriveMap();
 $('drive-map-clear').onclick = () => clearGps();

@@ -79,7 +79,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] XP from driving + uncovering: map starts fogged; each new street gives XP and reveals its surroundings; a block fully surrounded by driven streets clears completely (drive streets only, never through gardens) — 11 m fog grid saved per browser, 30 m reveal only while on a carriageway, enclosed areas flood-fill (+XP "Block uncovered"), +20 XP per new street name, drift XP, levels with money bonus
 - [x] Deliveries A → B: food from restaurants/cafés to houses/flats (preferred) or taxi; XP + money on delivery — offers pop up while driving (J asks), pickup at a real café/restaurant, drop at a real building; taxi from level 3; speed bonus vs. par time, crashes cost tip/stars; GPS + glowing ring markers
 - [ ] Whole game loop designed to be addictive and fun; animations in the world's low-poly style — first pass done (+XP/+€ pop-ups, level-up banner, low-poly coin bursts, pulsing job rings, waving passenger); balance after Matej plays
-- [ ] Map (G) in the same style as the minimap, with a 3D "GTA-style" tilted map view from OSM; hovering/tapping a street shows its name (Matej 2026-12-14, 21:58)
+- [x] Map (G) in the same style as the minimap, with a 3D "GTA-style" tilted map view from OSM; hovering/tapping a street shows its name (Matej 2026-12-14, 21:58) — 2D: dark-filtered OSM tiles far away, own minimap-style drawing of every loaded tile with street labels + fog; 3D: the real streamed world from a tilted map camera, dark clouds over unexplored areas, service/job icons, route ribbon, destination beam; drag/pinch/rotate; hover (desktop) or tap (phone → "Drive here") shows the street name
 
 ## For you to look at
 
