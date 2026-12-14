@@ -937,13 +937,37 @@ const mats = {
   rail: new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.78, roughness: 0.28, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   groove: new THREE.MeshLambertMaterial({ color: 0x1c1e22, side: THREE.DoubleSide }),
   park: new THREE.MeshStandardMaterial({ color: 0x5a9a3e, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+  // Water: world-space ripples, Fresnel reflection of the real sky/haze colour, sun glint at the real
+  // solar position, three.js fog. Same flat-shaded low-poly style as the rest of the world.
   water: new THREE.ShaderMaterial({
-    transparent: true,
-    uniforms: { uTime: { value: 0 } },
-    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-    fragmentShader: `varying vec2 vUv; uniform float uTime;
-      void main(){ float w=sin(vUv.x*36.0+uTime*1.4)*0.04+sin(vUv.y*28.0+uTime)*0.04;
-        vec3 c=mix(vec3(0.07,0.24,0.38), vec3(0.18,0.48,0.58), 0.5+w); gl_FragColor=vec4(c,0.88); }`
+    fog: true,
+    side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+      uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0.3, 0.6, -0.4) }, uSky: { value: new THREE.Color(0xb8c8d8) },
+      uDeep: { value: new THREE.Color(0x1f4a5a) }, uShallow: { value: new THREE.Color(0x3f7a80) }, uDay: { value: 1 }, uRain: { value: 0 }
+    }]),
+    vertexShader: `#include <fog_pars_vertex>
+      varying vec3 vW;
+      void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+      }`,
+    fragmentShader: `uniform float uTime; uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uDeep; uniform vec3 uShallow; uniform float uDay; uniform float uRain;
+      varying vec3 vW;
+      #include <fog_pars_fragment>
+      float wv(vec2 p){ return sin(p.x*0.35+uTime*0.9)*0.5 + sin(p.y*0.29-uTime*0.7)*0.5 + sin((p.x+p.y)*0.81+uTime*1.7)*0.25 + sin((p.x-p.y)*1.37-uTime*2.1)*(0.15+uRain*0.3); }
+      void main(){
+        vec2 p = vW.xz; float e = 0.5;
+        vec3 n = normalize(vec3(wv(p-vec2(e,0.0))-wv(p+vec2(e,0.0)), 5.0, wv(p-vec2(0.0,e))-wv(p+vec2(0.0,e))));
+        vec3 v = normalize(cameraPosition - vW);
+        float fr = 0.06 + 0.8 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
+        vec3 base = mix(uDeep, uShallow, 0.4 + 0.25 * n.x) * (0.25 + 0.75 * uDay);
+        vec3 r = reflect(-v, n);
+        float sp = pow(max(dot(r, normalize(uSun)), 0.0), 220.0) * uDay * (1.0 - uRain) * 2.2;
+        vec3 c = mix(base, uSky * (0.35 + 0.65 * uDay), fr) + vec3(1.0, 0.95, 0.85) * sp;
+        gl_FragColor = vec4(c, 1.0);
+        #include <fog_fragment>
+      }`
   }),
   treeTrunk: new THREE.MeshStandardMaterial({ color: 0x5a3a24, roughness: 1 }),
   treeLeaf: new THREE.MeshStandardMaterial({ color: 0x2f6a34, roughness: 0.9 }),
@@ -1922,7 +1946,7 @@ function overpassPartial(j) { return !!(j && j.remark && /runtime error|timed ou
 function coreOverpassQ(bbox, core) {
   const box = bbox.s + ',' + bbox.w + ',' + bbox.n + ',' + bbox.e;
   const coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
-  const extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];relation["type"="restriction"];';
+  const extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];relation["type"="restriction"];';
   const bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:' + (core ? 18 : 28) + '][bbox:' + box + '];(' + bits + ');out geom;';
 }
@@ -4099,8 +4123,8 @@ function splitIntoTiles(packed, bk){
 function fetchBlock(bk, urgent){
   if (blockDone[bk]) return Promise.resolve();
   if (blockInflight[bk]) { if (urgent) promoteNet(bk); return blockInflight[bk]; }
-  var p = netSlot(function(){ return fetchTile(blockBBox(bk)); }, urgent, bk).then(function(json){
-    var tiles = splitIntoTiles(fromOverpass(json), bk);
+  var p = netSlot(function(){ return fetchTile(blockBBox(bk)).then(completeWater); }, urgent, bk).then(function(json){
+    var tiles = splitIntoTiles(tileWater(fromOverpass(json), bk), bk);
     var p2=bk.split(','), bx=+p2[0], bz=+p2[1];
     var cache={};
     var upgraded=[];
@@ -4141,7 +4165,7 @@ function buildKey(key, bbox){
 function overpassQ(bbox, core){
   var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
-  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];relation["type"="restriction"];node["shop"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
+  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];relation["type"="restriction"];node["shop"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
   var bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:'+(core?25:40)+'][maxsize:268435456][bbox:'+box+'];('+bits+');out geom;';
 }
@@ -4309,11 +4333,75 @@ var GREEN_LEISURE={park:1,garden:1,playground:1,pitch:1,common:1,recreation_grou
 var GREEN_LANDUSE={grass:1,meadow:1,village_green:1,recreation_ground:1,forest:1,cemetery:1,orchard:1,allotments:1,vineyard:1,greenfield:1};
 var GREEN_NATURAL={grassland:1,wood:1,scrub:1,heath:1};
 function isGreen(tags){ return !tags.building && (GREEN_LEISURE[tags.leisure] || GREEN_LANDUSE[tags.landuse] || GREEN_NATURAL[tags.natural]); }
+var WATER_LINE_W={stream:2.5, canal:8, ditch:1.2, drain:1.5, brook:1.5};
+function isWaterArea(tags){ return !tags.building && (tags.natural==='water' || tags.waterway==='riverbank' || tags.waterway==='dock' || tags.landuse==='reservoir' || tags.landuse==='basin'); }
+// Big water bodies (Donau, Neue Donau, lakes) are multipolygons with members far outside the block;
+// the OSM API (and sometimes Overpass) only returns the members that touch the block, so the rings
+// never close. Fetch the whole relation once (relation/<id>/full, ~0.4 MB for the Danube) and use it.
+var relFull = {};
+function ringsClose(el){
+  var mems=(el.members||[]).filter(function(m){ return m.type==='way' && m.role!=='inner'; });
+  if (!mems.length) return false;
+  var ends={};
+  mems.forEach(function(m){ var g=m.geometry||[]; if(g.length<2) return; [g[0], g[g.length-1]].forEach(function(p){ var k=p.lat.toFixed(6)+','+p.lon.toFixed(6); ends[k]=(ends[k]||0)+1; }); });
+  for (var k in ends) if (ends[k]%2) return false;
+  return true;
+}
+function completeWater(json){
+  var els=(json&&json.elements)||[], jobs=[];
+  els.forEach(function(el){
+    if (el.type!=='relation' || !isWaterArea(el.tags||{}) || ringsClose(el)) return;
+    if (!relFull[el.id]) relFull[el.id] = fetch(OSM_MAP.replace('map?bbox=', 'relation/'+el.id+'/full')).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); }).then(function(t){
+      var j=osmXmlToJson(t), rel=null;
+      j.elements.forEach(function(e){ if (e.type==='relation' && e.id===el.id) rel=e; });
+      return rel;
+    }).catch(function(){ return null; });
+    jobs.push(relFull[el.id].then(function(rel){ if (rel && rel.members && rel.members.length) el.members=rel.members; }));
+  });
+  return Promise.all(jobs).then(function(){ return json; });
+}
+// Sutherland-Hodgman: polygon [x,z,...] clipped to an axis-aligned rectangle.
+function clipRect(pts, x0, z0, x1, z1){
+  var out=pts;
+  [[0,x0,1],[0,x1,-1],[1,z0,1],[1,z1,-1]].forEach(function(e){
+    var ax=e[0], v=e[1], sg=e[2], inp=out; out=[];
+    var n=inp.length/2; if(!n) return;
+    for (var i=0;i<n;i++){
+      var j=(i+n-1)%n, cx=inp[i*2], cz=inp[i*2+1], px=inp[j*2], pz=inp[j*2+1];
+      var cIn=((ax?cz:cx)-v)*sg>=0, pIn=((ax?pz:px)-v)*sg>=0;
+      if (cIn!==pIn){ var a=ax?pz:px, b=ax?cz:cx, t=(v-a)/((b-a)||1e-9); out.push(px+(cx-px)*t, pz+(cz-pz)*t); }
+      if (cIn) out.push(cx, cz);
+    }
+  });
+  return out;
+}
+// Water polygons larger than a tile are cut per tile, so every tile of the river gets its piece.
+function tileWater(packed, bk){
+  var p=bk.split(','), bx=+p[0], bz=+p[1], out=[];
+  (packed.w||[]).forEach(function(ring){
+    var minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
+    for (var i=0;i<ring.length;i+=2){ minx=Math.min(minx,ring[i]); maxx=Math.max(maxx,ring[i]); minz=Math.min(minz,ring[i+1]); maxz=Math.max(maxz,ring[i+1]); }
+    if (maxx-minx<CHUNK*0.8 && maxz-minz<CHUNK*0.8) { out.push(ring); return; }
+    for (var dx=0;dx<BLOCK;dx++) for (var dz=0;dz<BLOCK;dz++){
+      var x0=(bx*BLOCK+dx)*CHUNK, z0=(bz*BLOCK+dz)*CHUNK, x1=x0+CHUNK, z1=z0+CHUNK;
+      if (maxx<x0||minx>x1||maxz<z0||minz>z1) continue;
+      var c=clipRect(ring, x0, z0, x1, z1);
+      if (c.length>=6 && area(c)>=4) out.push(c);
+    }
+  });
+  packed.w=out;
+  return packed;
+}
 function fromOverpass(json){
   var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[];
   var els=(json&&json.elements)||[];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
+    if (el.type==='relation' && isWaterArea(tags)){
+      var wr=mpRings(el, project);
+      wr.outer.forEach(function(ring){ var wp2=simp(ring,1.5,4000); if(wp2.length>=6 && area(wp2)>=30) w.push(wp2); });
+      continue;
+    }
     if (el.type==='relation' && isGreen(tags)){
       var gr=mpRings(el, project);
       gr.outer.forEach(function(ring){ var gp2=simp(ring,1.5,64); if(gp2.length>=6 && area(gp2)>=30) p.push(gp2); });
@@ -4388,9 +4476,13 @@ function fromOverpass(json){
         if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
         r.push(row);
       }
-    } else if (tags.natural==='water' || tags.waterway){
-      if (pts.length>=6 && pts[0]===pts[pts.length-2]) pts=pts.slice(0,-2);
-      pts=simp(pts,2.5,24); if(pts.length>=6) w.push(pts);
+    } else if (isWaterArea(tags)){
+      // closed water areas only (an open river centre line used to be ear-clipped into a fan)
+      if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]){ pts=simp(pts.slice(0,-2),1.5,2000); if(pts.length>=6) w.push(pts); }
+    } else if (WATER_LINE_W[tags.waterway] && tags.tunnel!=='culvert' && tags.tunnel!=='yes'){
+      // streams, canals, ditches: real width when tagged, else a typical one
+      var ww=parseFloat(tags.width); if(!(ww>0.5)) ww=WATER_LINE_W[tags.waterway];
+      if (pts.length>=4){ var L1=offsetLine(pts, ww/2), R1=offsetLine(pts, -ww/2), poly=L1.slice(); for(var q=R1.length-2;q>=0;q-=2) poly.push(R1[q],R1[q+1]); if(poly.length>=6) w.push(poly); }
     } else if (isGreen(tags)){
       if (pts.length>=6 && pts[0]===pts[pts.length-2]) pts=pts.slice(0,-2);
       pts=simp(pts,1.2,48); if(pts.length>=6 && area(pts)>=30) p.push(pts);
@@ -5428,7 +5520,7 @@ function applySpawnPrefabs(compact) {
 }
 
 function overpassQuery() {
-  return `[out:json][timeout:90][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["building"];way["highway"];way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];node["highway"="street_lamp"];relation["type"="restriction"];);out geom;`;
+  return `[out:json][timeout:90][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["building"];way["highway"];way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];node["highway"="street_lamp"];relation["type"="restriction"];);out geom;`;
 }
 
 async function fetchOverpass(signal) {
@@ -10270,6 +10362,12 @@ function loop() {
   const rawDt = clock.getDelta();
   const dt = Math.min(0.05, rawDt);
   mats.water.uniforms.uTime.value += dt;
+  {
+    const wu = mats.water.uniforms, sd = sun.userData.trueDir || sun.userData.dir;
+    if (sd) { wu.uSun.value.copy(sd); wu.uDay.value = Math.max(0.12, Math.min(1, sd.y * 4 + 0.25)); }
+    if (scene.fog) wu.uSky.value.copy(scene.fog.color);
+    wu.uRain.value = wxState.kind === 'rain' || wxState.kind === 'storm' ? 1 : 0;
+  }
   gameClock += dt;
   clouds.rotation.y += dt * 0.004;
   updateDayNight(dt);
