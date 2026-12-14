@@ -1305,7 +1305,7 @@ async function loadKit() {
   return KIT._p;
 }
 
-function instanceKit(group, proto, matrices, colors) {
+function instanceKit(group, proto, matrices, colors, kind) {
   if (!proto || !proto.meshes || !matrices.length) return;
   const tint = colors && colors.length === matrices.length;
   const c = new THREE.Color();
@@ -1315,6 +1315,7 @@ function instanceKit(group, proto, matrices, colors) {
     inst.castShadow = true;
     inst.receiveShadow = true;
     inst.userData.skipDrape = true;
+    inst.userData.kitKind = kind || proto.kind || 'kit';
     matrices.forEach((m, i) => inst.setMatrixAt(i, m));
     inst.instanceMatrix.needsUpdate = true;
     if (tint && src.tint !== false) {
@@ -2016,33 +2017,63 @@ function nearestRoadAmong(x, z, extra) {
   return nearestRoad(x, z);
 }
 
+const ROAD_CLEAR = 2.4;
+
+function eachDriveSeg(extraRoads, fn) {
+  const seen = new Set();
+  const lists = extraRoads ? [extraRoads, roadIndex] : [roadIndex];
+  for (const list of lists) {
+    if (!list || !list.length) continue;
+    for (const row of list) {
+      if (!row || row.length < 9 || seen.has(row)) continue;
+      seen.add(row);
+      const w = row[0] > 2 ? row[0] : 6.5;
+      for (let i = 7; i < row.length; i += 2) fn(row, row[i - 2], row[i - 1], row[i], row[i + 1], w);
+    }
+  }
+}
+
+function worstRoadHit(x, z, extraRoads, pad) {
+  let gap = -1e9, nx = 0, nz = 0, d = 1e9, w = 6.5;
+  const buf = pad == null ? ROAD_CLEAR : pad;
+  eachDriveSeg(extraRoads, (row, x0, z0, x1, z1, rw) => {
+    const reach = rw * 0.5 + buf + 2;
+    if (x < Math.min(x0, x1) - reach || x > Math.max(x0, x1) + reach) return;
+    if (z < Math.min(z0, z1) - reach || z > Math.max(z0, z1) + reach) return;
+    const seg = distToSeg(x, z, x0, z0, x1, z1);
+    const need = rw * 0.5 + buf;
+    const g = need - seg.d;
+    if (g > gap) {
+      gap = g;
+      d = seg.d;
+      w = rw;
+      const heading = Math.atan2(x1 - x0, -(z1 - z0));
+      const lx = Math.cos(heading), lz = Math.sin(heading);
+      const side = (x - seg.x) * lx + (z - seg.z) * lz;
+      const sgn = side >= 0 ? 1 : -1;
+      nx = lx * sgn;
+      nz = lz * sgn;
+    }
+  });
+  return { gap, nx, nz, d, w };
+}
+
 function nudgeOffCarriageway(cx, cz, hx, hz, extraRoads) {
-  const snap = nearestRoadAmong(cx, cz, extraRoads);
-  if (!snap || !Number.isFinite(snap.d) || snap.d > 80) return { x: cx, z: cz, pushed: 0, d: snap && snap.d };
-  const w = roadWidthOf(snap);
-  const v = vergeNormal(snap, cx, cz);
-  const half = Math.abs(hx * v.nx) + Math.abs(hz * v.nz);
-  const need = w * 0.5 + half + 1.15;
-  if (snap.d >= need) return { x: cx, z: cz, pushed: 0, d: snap.d, w };
-  const push = need - snap.d;
-  return { x: cx + v.nx * push, z: cz + v.nz * push, pushed: push, d: snap.d + push, w };
+  const placed = placeAabbOffRoads(cx, cz, hx, hz, extraRoads);
+  if (!placed) return { x: cx, z: cz, pushed: 0, d: 0 };
+  return { x: placed.x, z: placed.z, pushed: Math.hypot(placed.x - cx, placed.z - cz), d: placed.d, w: placed.w, hw: placed.hw, hd: placed.hd };
 }
 
 function clipPtsOffCarriageway(pts, extraRoads) {
   if (!pts || pts.length < 6) return pts;
   const out = pts.slice();
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < 8; pass++) {
     let moved = 0;
     for (let i = 0; i < out.length; i += 2) {
-      const snap = nearestRoadAmong(out[i], out[i + 1], extraRoads);
-      if (!snap || !Number.isFinite(snap.d) || snap.d > 60) continue;
-      const w = roadWidthOf(snap);
-      const need = w * 0.5 + 1.25;
-      if (snap.d >= need) continue;
-      const v = vergeNormal(snap, out[i], out[i + 1]);
-      const push = need - snap.d;
-      out[i] += v.nx * push;
-      out[i + 1] += v.nz * push;
+      const hit = worstRoadHit(out[i], out[i + 1], extraRoads);
+      if (hit.gap <= 0) continue;
+      out[i] += hit.nx * (hit.gap + 0.12);
+      out[i + 1] += hit.nz * (hit.gap + 0.12);
       moved++;
     }
     if (!moved) break;
@@ -2054,25 +2085,100 @@ function footprintOnCarriageway(pts, extraRoads) {
   if (!pts || pts.length < 6) return false;
   let n = 0;
   for (let i = 0; i < pts.length; i += 2) {
-    const snap = nearestRoadAmong(pts[i], pts[i + 1], extraRoads);
-    if (!snap || !Number.isFinite(snap.d)) continue;
-    if (snap.d < roadWidthOf(snap) * 0.5 + 0.45) n++;
+    const hit = worstRoadHit(pts[i], pts[i + 1], extraRoads, 0.45);
+    if (hit.gap > 0) n++;
   }
   return n >= 2;
 }
 
 function clipBuildingRow(row, extraRoads) {
   if (!row || row.length < 9) return null;
+  if (row._clipDone && row._clipN === roadIndex.length) return row._clipOff;
   const pts = clipPtsOffCarriageway(row.slice(3), extraRoads);
-  if (pts.length < 6) return null;
-  let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
-  for (let i = 0; i < pts.length; i += 2) {
-    minx = Math.min(minx, pts[i]); maxx = Math.max(maxx, pts[i]);
-    minz = Math.min(minz, pts[i + 1]); maxz = Math.max(maxz, pts[i + 1]);
+  let out = null;
+  if (pts.length >= 6) {
+    let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+    for (let i = 0; i < pts.length; i += 2) {
+      minx = Math.min(minx, pts[i]); maxx = Math.max(maxx, pts[i]);
+      minz = Math.min(minz, pts[i + 1]); maxz = Math.max(maxz, pts[i + 1]);
+    }
+    if ((maxx - minx) >= 2.2 && (maxz - minz) >= 2.2 && !footprintOnCarriageway(pts, extraRoads)) {
+      out = row.slice(0, 3).concat(pts);
+    }
   }
-  if ((maxx - minx) < 2.2 || (maxz - minz) < 2.2) return null;
-  if (footprintOnCarriageway(pts, extraRoads)) return null;
-  return row.slice(0, 3).concat(pts);
+  row._clipDone = true;
+  row._clipN = roadIndex.length;
+  row._clipOff = out;
+  return out;
+}
+
+function buildingBlockAabb(row, extraRoads) {
+  if (row._aabbDone && row._aabbN === roadIndex.length) return row._aabbOff;
+  const clipped = clipBuildingRow(row, extraRoads);
+  const b = footprintBounds(clipped || row);
+  let out = null;
+  if (b && Math.min(b.w, b.d) >= 0.5) out = placeAabbOffRoads(b.cx, b.cz, Math.max(1, b.w * 0.5), Math.max(1, b.d * 0.5), extraRoads);
+  row._aabbDone = true;
+  row._aabbN = roadIndex.length;
+  row._aabbOff = out;
+  return out;
+}
+
+function aabbRoadSamples(cx, cz, hw, hd) {
+  return [
+    [cx - hw, cz - hd], [cx + hw, cz - hd], [cx + hw, cz + hd], [cx - hw, cz + hd],
+    [cx, cz - hd], [cx, cz + hd], [cx - hw, cz], [cx + hw, cz]
+  ];
+}
+
+function worstAabbHit(cx, cz, hw, hd, extraRoads) {
+  let best = { gap: -1e9, nx: 0, nz: 0, d: 1e9, w: 6.5 };
+  const samples = aabbRoadSamples(cx, cz, hw, hd);
+  for (let i = 0; i < samples.length; i++) {
+    const hit = worstRoadHit(samples[i][0], samples[i][1], extraRoads);
+    if (hit.gap > best.gap) best = hit;
+  }
+  return best;
+}
+
+function placeAabbOffRoads(cx, cz, hw, hd, extraRoads) {
+  let x = cx, z = cz, sh = hw, sd = hd;
+  for (let i = 0; i < 12; i++) {
+    const hit = worstAabbHit(x, z, sh, sd, extraRoads);
+    if (hit.gap <= 0) return { x, z, hw: sh, hd: sd, d: hit.d, w: hit.w };
+    x += hit.nx * (hit.gap + 0.2);
+    z += hit.nz * (hit.gap + 0.2);
+  }
+  const s0 = sh;
+  for (let i = 0; i < 6; i++) {
+    sh *= 0.84;
+    sd *= 0.84;
+    const hit = worstAabbHit(x, z, sh, sd, extraRoads);
+    if (hit.gap <= 0) return { x, z, hw: sh, hd: sd, d: hit.d, w: hit.w, shrink: sh / s0 };
+    x += hit.nx * Math.max(0, hit.gap);
+    z += hit.nz * Math.max(0, hit.gap);
+  }
+  return null;
+}
+
+function matrixHitsRoad(matrix, proto, extraRoads) {
+  if (!matrix || !proto) return false;
+  const box = new THREE.Box3();
+  for (const src of proto.meshes || []) {
+    if (src.window || !src.geometry) continue;
+    if (!src.geometry.boundingBox) src.geometry.computeBoundingBox();
+    if (src.geometry.boundingBox) box.union(src.geometry.boundingBox);
+  }
+  if (box.isEmpty()) return false;
+  const c = new THREE.Vector3();
+  const corners = [
+    [box.min.x, box.min.z], [box.max.x, box.min.z], [box.max.x, box.max.z], [box.min.x, box.max.z]
+  ];
+  for (let i = 0; i < 4; i++) {
+    c.set(corners[i][0], 0, corners[i][1]).applyMatrix4(matrix);
+    if (worstRoadHit(c.x, c.z, extraRoads, 0.25).gap > 0) return true;
+  }
+  return false;
 }
 
 function lampYawTowardStreet(x, z) {
@@ -2104,12 +2210,13 @@ function meshPrefabs(group, rows) {
     if (!p || !Number.isFinite(p.cx) || !Number.isFinite(p.cz)) continue;
     if (p.pts && p.pts.length >= 6) lots.push(p.pts);
     const kit = pickPrefabKit(p.k, Math.round(p.cx * 10 + p.cz));
-    const placed = placePrefabUniform(kit, p.fw || 10, p.fd || 8);
+    const uni = placePrefabUniform(kit, p.fw || 10, p.fd || 8);
     const hw = Math.max(1.2, (p.fw || 10) * 0.5), hd = Math.max(1.2, (p.fd || 8) * 0.5);
     const extra = group.userData && group.userData.osm && group.userData.osm.r;
-    const nudged = nudgeOffCarriageway(p.cx, p.cz, hw, hd, extra);
-    if (footprintOnCarriageway([nudged.x - hw, nudged.z - hd, nudged.x + hw, nudged.z - hd, nudged.x + hw, nudged.z + hd, nudged.x - hw, nudged.z + hd], extra)) continue;
-    kit.position.set(nudged.x, groundY(nudged.x, nudged.z) + 0.04, nudged.z);
+    const placed = placeAabbOffRoads(p.cx, p.cz, hw, hd, extra);
+    if (!placed) continue;
+    if (placed.shrink) kit.scale.setScalar(Math.max(0.12, kit.scale.x * placed.shrink));
+    kit.position.set(placed.x, groundY(placed.x, placed.z) + 0.04, placed.z);
     kit.userData.prefab = p.k;
     kit.userData.skipDrape = true;
     const labelKinds = { police: 1, church: 1, worship: 1, shop: 1, restaurant: 1, cafe: 1 };
@@ -2126,8 +2233,8 @@ function meshPrefabs(group, rows) {
     const next = prefabLog.filter((e) => e.sig !== sig);
     next.push({
       sig, k: p.k, n: p.n, cx: p.cx, cz: p.cz, fw: p.fw, fd: p.fd,
-      nativeW: +placed.nativeW.toFixed(2), nativeD: +placed.nativeD.toFixed(2),
-      scale: +placed.scale.toFixed(3), src: kit.userData.src || 'procedural'
+      nativeW: +uni.nativeW.toFixed(2), nativeD: +uni.nativeD.toFixed(2),
+      scale: +uni.scale.toFixed(3), src: kit.userData.src || 'procedural'
     });
     prefabLog.length = 0;
     prefabLog.push(...next);
@@ -2540,10 +2647,12 @@ function meshSpawnRes(group) {
       seen.add(Math.round(r.cx) + ',' + Math.round(r.cz));
     }
   }
+  const extra = (group.userData && group.userData.osm && group.userData.osm.r) || [];
   if (window.__WD_KITS_EVERY !== false) {
     const osm = group.userData && group.userData.osm;
     for (const row of (osm && osm.b) || []) {
-      const rec = resRecFromBuilding(row);
+      const clipped = clipBuildingRow(row, extra);
+      const rec = resRecFromBuilding(clipped || row);
       if (!rec) continue;
       const sk = Math.round(rec.cx) + ',' + Math.round(rec.cz);
       if (seen.has(sk)) continue;
@@ -2564,16 +2673,16 @@ function meshSpawnRes(group) {
     const nw = Math.max(0.5, sz.x), nd = Math.max(0.5, sz.z);
     const rot90 = (rec.fw >= rec.fd) !== (nw >= nd);
     const scale = rot90 ? Math.min(rec.fw / nd, rec.fd / nw) : Math.min(rec.fw / nw, rec.fd / nd);
-    const s = Math.max(0.12, scale);
+    let s = Math.max(0.12, scale);
     const hw = Math.max(1.2, rec.fw * 0.5), hd = Math.max(1.2, rec.fd * 0.5);
-    const extra = (group.userData && group.userData.osm && group.userData.osm.r) || [];
-    const nudged = nudgeOffCarriageway(rec.cx, rec.cz, hw, hd, extra);
-    const corners = [nudged.x - hw, nudged.z - hd, nudged.x + hw, nudged.z - hd, nudged.x + hw, nudged.z + hd, nudged.x - hw, nudged.z + hd];
-    if (footprintOnCarriageway(corners, extra)) continue;
-    dummy.position.set(nudged.x, groundY(nudged.x, nudged.z), nudged.z);
+    const placed = placeAabbOffRoads(rec.cx, rec.cz, hw, hd, extra);
+    if (!placed) continue;
+    if (placed.shrink) s *= placed.shrink;
+    dummy.position.set(placed.x, groundY(placed.x, placed.z), placed.z);
     dummy.rotation.set(0, rot90 ? Math.PI / 2 : 0, 0);
     dummy.scale.setScalar(s);
     dummy.updateMatrix();
+    if (matrixHitsRoad(dummy.matrix, proto, extra)) continue;
     buckets[idx].m.push(dummy.matrix.clone());
     buckets[idx].c.push(hashedFacade(0xcbb79a, rec.cx, rec.cz));
     const sig = 'res:' + rec.cx + ',' + rec.cz;
@@ -2586,7 +2695,7 @@ function meshSpawnRes(group) {
     }
   }
   buckets.forEach((b, i) => {
-    if (b.m.length) instanceKit(group, protos[i], b.m, b.c);
+    if (b.m.length) instanceKit(group, protos[i], b.m, b.c, 'res');
   });
 }
 
@@ -2612,6 +2721,7 @@ function meshSpawnYards(group) {
   const [ix, iz] = String(key || '0,0').split(',').map(Number);
   const x0 = ix * CHUNK, z0 = iz * CHUNK, x1 = x0 + CHUNK, z1 = z0 + CHUNK;
   const INF = 12, MERGE = 40;
+  const extra = (group.userData && group.userData.osm && group.userData.osm.r) || [];
   const boxes = [];
   const pads = [];
   const addFoot = (cx, cz, fw, fd) => {
@@ -2621,9 +2731,12 @@ function meshSpawnYards(group) {
     const minx = cx - hx - INF, maxx = cx + hx + INF;
     const minz = cz - hz - INF, maxz = cz + hz + INF;
     if (maxx < x0 - 8 || minx > x1 + 8 || maxz < z0 - 8 || minz > z1 + 8) return;
+    const hit = worstAabbHit(cx, cz, hx, hz, extra);
+    if (hit.gap > hx * 0.55) return;
     boxes.push({ minx, maxx, minz, maxz });
     const px = hx + 2.4, pz = hz + 2.4;
-    pads.push([cx - px, cz - pz, cx + px, cz - pz, cx + px, cz + pz, cx - px, cz + pz]);
+    const pad = clipPtsOffCarriageway([cx - px, cz - pz, cx + px, cz - pz, cx + px, cz + pz, cx - px, cz + pz], extra);
+    if (!footprintOnCarriageway(pad, extra)) pads.push(pad);
   };
   const sp = window.SPAWN_RES;
   if (sp && sp.rs) {
@@ -3651,6 +3764,61 @@ function fan(row, y, pos, idx){
   for (var j=0;j<n;j++) pos.push(row[j*2], y, row[j*2+1]);
   for (var k=0;k<n;k++) idx.push(top, top+1+k, top+1+((k+1)%n));
 }
+function distToSegW(px,pz,x0,z0,x1,z1){
+  var dx=x1-x0, dz=z1-z0, l2=dx*dx+dz*dz||1;
+  var t=((px-x0)*dx+(pz-z0)*dz)/l2; t=Math.max(0,Math.min(1,t));
+  var x=x0+t*dx, z=z0+t*dz;
+  return {d:Math.hypot(px-x,pz-z), x:x, z:z};
+}
+function worstRoadHitW(x,z,roads,pad){
+  var gap=-1e9, nx=0, nz=0, buf=pad==null?1.7:pad;
+  for (var ri=0; ri<(roads||[]).length; ri++){
+    var row=roads[ri]; if(!row||row.length<9) continue;
+    var rw=row[0]>2?row[0]:6.5;
+    for (var i=7;i<row.length;i+=2){
+      var x0=row[i-2], z0=row[i-1], x1=row[i], z1=row[i+1];
+      var reach=rw*0.5+buf+2;
+      if (x<Math.min(x0,x1)-reach||x>Math.max(x0,x1)+reach) continue;
+      if (z<Math.min(z0,z1)-reach||z>Math.max(z0,z1)+reach) continue;
+      var seg=distToSegW(x,z,x0,z0,x1,z1);
+      var g=rw*0.5+buf-seg.d;
+      if (g>gap){
+        gap=g;
+        var heading=Math.atan2(x1-x0,-(z1-z0));
+        var lx=Math.cos(heading), lz=Math.sin(heading);
+        var side=(x-seg.x)*lx+(z-seg.z)*lz;
+        var sgn=side>=0?1:-1;
+        nx=lx*sgn; nz=lz*sgn;
+      }
+    }
+  }
+  return {gap:gap, nx:nx, nz:nz};
+}
+function clipBuildingRowW(row, roads){
+  if (!row||row.length<9) return null;
+  var pts=row.slice(3);
+  for (var pass=0; pass<8; pass++){
+    var moved=0;
+    for (var i=0;i<pts.length;i+=2){
+      var hit=worstRoadHitW(pts[i], pts[i+1], roads);
+      if (hit.gap<=0) continue;
+      pts[i]+=hit.nx*(hit.gap+0.12);
+      pts[i+1]+=hit.nz*(hit.gap+0.12);
+      moved++;
+    }
+    if (!moved) break;
+  }
+  var nOn=0;
+  for (var j=0;j<pts.length;j+=2){ if (worstRoadHitW(pts[j], pts[j+1], roads, 0.45).gap>0) nOn++; }
+  if (nOn>=2) return null;
+  var minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
+  for (var k=0;k<pts.length;k+=2){
+    minx=Math.min(minx,pts[k]); maxx=Math.max(maxx,pts[k]);
+    minz=Math.min(minz,pts[k+1]); maxz=Math.max(maxz,pts[k+1]);
+  }
+  if ((maxx-minx)<2.2||(maxz-minz)<2.2) return null;
+  return row.slice(0,3).concat(pts);
+}
 function postChunk(key, data, source){
   var parts=[], transfer=[];
   function addPart(kind, pos, idx){
@@ -3661,9 +3829,11 @@ function postChunk(key, data, source){
   }
   var groups={};
   (data.b||[]).forEach(function(row){
-    var col=row[1]|0;
+    var clipped=clipBuildingRowW(row, data.r);
+    if (!clipped) return;
+    var col=clipped[1]|0;
     if(!groups[col]) groups[col]={pos:[],idx:[]};
-    extrude(row, groups[col].pos, groups[col].idx);
+    extrude(clipped, groups[col].pos, groups[col].idx);
   });
   Object.keys(groups).forEach(function(k){ addPart('bc'+k, groups[k].pos, groups[k].idx); });
   var rp=[], ri=[], pp=[], pi=[], mp=[], mi=[];
@@ -3707,9 +3877,12 @@ function postChunk(key, data, source){
     }
   });
   (data.b||[]).forEach(function(row){
+    var clipped=clipBuildingRowW(row, data.r);
+    if (!clipped) return;
     var minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
-    for (var i=3;i<row.length;i+=2){ minx=Math.min(minx,row[i]); maxx=Math.max(maxx,row[i]); minz=Math.min(minz,row[i+1]); maxz=Math.max(maxz,row[i+1]); }
-    coll.push((minx+maxx)/2, (minz+maxz)/2, Math.max(1,(maxx-minx)/2), Math.max(1,(maxz-minz)/2), row[0]);
+    for (var i=3;i<clipped.length;i+=2){ minx=Math.min(minx,clipped[i]); maxx=Math.max(maxx,clipped[i]); minz=Math.min(minz,clipped[i+1]); maxz=Math.max(maxz,clipped[i+1]); }
+    if (maxx-minx<0.5||maxz-minz<0.5) return;
+    coll.push((minx+maxx)/2, (minz+maxz)/2, Math.max(1,(maxx-minx)/2), Math.max(1,(maxz-minz)/2), clipped[0]);
   });
   postMessage({type:'chunk', key:key, source:source, parts:parts, trees:trees, lamps:lamps, coll:coll, data:data}, transfer);
 }
@@ -5920,16 +6093,13 @@ function refreshColliders() {
     const data = chunkIndex.get(key);
     if (!data) continue;
     for (const row of data.b) {
-      const xs = [], zs = [];
-      for (let i = 3; i < row.length; i += 2) { xs.push(row[i]); zs.push(row[i + 1]); }
-      const minx = Math.min(...xs), maxx = Math.max(...xs), minz = Math.min(...zs), maxz = Math.max(...zs);
-      const cx = (minx + maxx) / 2, cz = (minz + maxz) / 2;
-      if (Math.hypot(cx - x, cz - z) > 70) continue;
-      const hx = Math.max(1, (maxx - minx) / 2), hz = Math.max(1, (maxz - minz) / 2);
+      const placed = buildingBlockAabb(row, data.r);
+      if (!placed) continue;
+      if (Math.hypot(placed.x - x, placed.z - z) > 70) continue;
       const body = new CANNON.Body({
         mass: 0,
-        shape: new CANNON.Box(new CANNON.Vec3(hx, row[0] / 2, hz)),
-        position: new CANNON.Vec3(cx, groundY(cx, cz) + row[0] / 2, cz)
+        shape: new CANNON.Box(new CANNON.Vec3(placed.hw, row[0] / 2, placed.hd)),
+        position: new CANNON.Vec3(placed.x, groundY(placed.x, placed.z) + row[0] / 2, placed.z)
       });
       physWorld.addBody(body);
       colliders.push(body);
@@ -5998,16 +6168,12 @@ function collideKinematic(nx, nz) {
     const data = chunkIndex.get(key);
     if (!data) continue;
     for (const row of data.b) {
-      let minx = Infinity, maxx = -Infinity, minz = Infinity, maxz = -Infinity;
-      for (let i = 3; i < row.length; i += 2) {
-        const x = row[i], z = row[i + 1];
-        if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
-        minx = Math.min(minx, x); maxx = Math.max(maxx, x);
-        minz = Math.min(minz, z); maxz = Math.max(maxz, z);
-      }
-      if (!Number.isFinite(minx) || maxx - minx < 0.5 || maxz - minz < 0.5) continue;
+      const placed = buildingBlockAabb(row, data.r);
+      if (!placed) continue;
+      const minx = placed.x - placed.hw, maxx = placed.x + placed.hw;
+      const minz = placed.z - placed.hd, maxz = placed.z + placed.hd;
       if (nx + r > minx && nx - r < maxx && nz + r > minz && nz - r < maxz) {
-        const cx = (minx + maxx) / 2, cz = (minz + maxz) / 2;
+        const cx = placed.x, cz = placed.z;
         const dx = nx - cx, dz = nz - cz;
         if (Math.abs(dx) / (maxx - minx + 0.01) > Math.abs(dz) / (maxz - minz + 0.01)) nx += (dx === 0 ? 1 : Math.sign(dx)) * 0.8;
         else nz += (dz === 0 ? 1 : Math.sign(dz)) * 0.8;
@@ -6126,17 +6292,15 @@ function updateDrive(dt) {
   }
   for (const ai of traffic) {
     const d = Math.hypot(ai.x - drive.x, ai.z - drive.z);
-    if (d >= 3.15 || d < 0.05) continue;
+    if (d >= 3.35 || d < 0.05) continue;
     const ux = (ai.x - drive.x) / d, uz = (ai.z - drive.z) / d;
-    const impact = Math.max(6, Math.abs(drive.speed) * 1.15);
-    ai.hitVx = ux * impact;
-    ai.hitVz = uz * impact;
-    ai.wait = 0.35;
-    drive.x -= ux * (3.2 - d);
-    drive.z -= uz * (3.2 - d);
-    drive.vx -= ux * impact * 0.45;
-    drive.vz -= uz * impact * 0.45;
+    const impact = Math.max(4, Math.abs(drive.speed) * 1.1);
+    drive.x -= ux * (3.45 - d);
+    drive.z -= uz * (3.45 - d);
+    drive.vx -= ux * impact * 0.5;
+    drive.vz -= uz * impact * 0.5;
     drive.speed *= 0.72;
+    ai.wait = Math.max(ai.wait, 0.4);
     if (chassis) {
       chassis.velocity.x = drive.vx;
       chassis.velocity.z = drive.vz;
@@ -6608,8 +6772,7 @@ function placeAiOnPath(ai) {
   ai.pz = ai.z;
   ai.x = p.x;
   ai.z = p.z;
-  if (ai.snapH || !Number.isFinite(ai.heading)) ai.heading = h;
-  else ai.heading += shortestAngle(ai.heading, h) * 0.62;
+  ai.heading = h;
   ai.snapH = false;
   return true;
 }
@@ -6710,32 +6873,24 @@ function updateTraffic(dt) {
     if (!pts || pts.length < 9) continue;
     const total = roadLen(pts);
     if (total < 4) continue;
-    if (ai.wait > 0) { ai.wait -= dt; }
-    if (ai.hitVx || ai.hitVz) {
-      ai.x += ai.hitVx * dt;
-      ai.z += ai.hitVz * dt;
-      ai.hitVx *= Math.max(0, 1 - dt * 2.4);
-      ai.hitVz *= Math.max(0, 1 - dt * 2.4);
-      if (Math.hypot(ai.hitVx, ai.hitVz) < 0.4) { ai.hitVx = 0; ai.hitVz = 0; }
-      ai.mesh.position.set(ai.x, groundY(ai.x, ai.z) + (ai.kit ? 0 : 0.7), ai.z);
-      if (ai.wait > 0) continue;
-    }
-    if (ai.wait > 0) continue;
-    const dAhead = Math.hypot(ai.x - drive.x, ai.z - drive.z);
+    if (ai.wait > 0) ai.wait -= dt;
     const posted = postedMs(ai.row) / 3.6;
     ai.speed = posted;
-    let spd = posted * Math.max(0.78, trafficPace());
-    if (dAhead < 6) spd *= 0.55;
-    ai.t += (spd * dt * ai.dir) / total;
-    if (ai.dir >= 0 && ai.t > 0.98) {
-      if (!hopTraffic(ai)) {
-        if (!ai.row[2]) { ai.dir = -1; ai.t = 0.96; ai.snapH = true; }
-        else if (!respawnTraffic(ai)) { ai.t = 0.96; }
-      }
-    } else if (ai.dir < 0 && ai.t < 0.02) {
-      if (!hopTraffic(ai)) {
-        if (!ai.row[2]) { ai.dir = 1; ai.t = 0.04; ai.snapH = true; }
-        else if (!respawnTraffic(ai)) { ai.t = 0.04; }
+    if (ai.wait <= 0) {
+      const dAhead = Math.hypot(ai.x - drive.x, ai.z - drive.z);
+      let spd = posted * Math.max(0.78, trafficPace());
+      if (dAhead < 6) spd *= 0.35;
+      ai.t += (spd * dt * ai.dir) / total;
+      if (ai.dir >= 0 && ai.t > 0.98) {
+        if (!hopTraffic(ai)) {
+          if (!ai.row[2]) { ai.dir = -1; ai.t = 0.96; }
+          else if (!respawnTraffic(ai)) { ai.t = 0.96; }
+        }
+      } else if (ai.dir < 0 && ai.t < 0.02) {
+        if (!hopTraffic(ai)) {
+          if (!ai.row[2]) { ai.dir = 1; ai.t = 0.04; }
+          else if (!respawnTraffic(ai)) { ai.t = 0.04; }
+        }
       }
     }
     placeAiOnPath(ai);
@@ -8041,6 +8196,29 @@ window.__WD_CLEAR_AERIAL = function () { shotCam = null; };
 window.__WD_AERIAL_NORTH = function (h) {
   shotCam = { x: drive.x, y: h || 72, z: drive.z + 8, lx: drive.x, ly: 0, lz: drive.z, fov: 48 };
 };
+window.__WD_GOTO_NAMED = function (name, t, headingDeg) {
+  const want = String(name || '').toLowerCase();
+  let best = null, bestD = 1e9, bestRow = null;
+  const tt = t == null ? 0.45 : t;
+  for (let i = 0; i < roadIndex.length; i++) {
+    const row = roadIndex[i];
+    const n = String((row && row[4]) || '').toLowerCase();
+    if (n.indexOf(want) < 0 || !row || row.length < 9) continue;
+    const p = (typeof pointOnLane === 'function' ? pointOnLane(row, tt, 1, 0) : null) || pointOnRoad(row, tt);
+    if (!p) continue;
+    const d = Math.hypot(p.x - drive.x, p.z - drive.z);
+    if (d < bestD) { bestD = d; best = p; bestRow = row; }
+  }
+  if (!best) return { ok: false, name };
+  drive.x = best.x; drive.z = best.z; drive.vx = 0; drive.vz = 0; drive.speed = 0;
+  drive.heading = headingDeg != null ? headingDeg * Math.PI / 180 : best.heading;
+  drive.y = groundY(drive.x, drive.z) + 1.05;
+  if (chassis) { chassis.position.set(drive.x, drive.y, drive.z); chassis.velocity.set(0, 0, 0); }
+  if (typeof snapCamera === 'function') snapCamera();
+  if (typeof syncCarMesh === 'function') syncCarMesh();
+  if (playMode === 'stream') streamTick();
+  return { ok: true, name: String(bestRow[4] || name), x: +best.x.toFixed(2), z: +best.z.toFixed(2), w: bestRow[0], heading: +drive.heading.toFixed(4), d: +bestD.toFixed(1) };
+};
 window.__WD_GOTO_XZ = function (x, z) {
   drive.x = x; drive.z = z; drive.y = groundY(x, z) + 1.05; drive.speed = 0; drive.vx = 0; drive.vz = 0;
   if (chassis) { chassis.position.set(x, drive.y, z); chassis.velocity.set(0, 0, 0); }
@@ -8379,6 +8557,23 @@ window.__WD_NPC = function (n) {
   }
   return { n: traffic.length, cars: out };
 };
+window.__WD_NPC_ROCK = (function () {
+  const st = { maxBack: 0, samples: 0, start: 0 };
+  return function (reset) {
+    if (reset) { st.maxBack = 0; st.samples = 0; st.start = performance.now(); }
+    for (let i = 0; i < traffic.length; i++) {
+      const ai = traffic[i];
+      const dx = ai.x - (ai.px || ai.x), dz = ai.z - (ai.pz || ai.z);
+      const step = Math.hypot(dx, dz);
+      if (!(step > 0.002) || step > 1.6) continue;
+      const hx = Math.sin(ai.heading), hz = -Math.cos(ai.heading);
+      const along = dx * hx + dz * hz;
+      if (along < st.maxBack) st.maxBack = along;
+      st.samples++;
+    }
+    return { maxBack: +st.maxBack.toFixed(3), samples: st.samples, sec: +((performance.now() - st.start) / 1000).toFixed(2), n: traffic.length };
+  };
+})();
 window.__WD_OSM_LOAD = function () {
   let b = 0, r = 0, ready = 0, fail = 0, ph = 0;
   for (const g of chunks.values()) {
@@ -8420,13 +8615,94 @@ window.__WD_STREET_HITS = function (r) {
       const clipped = clipBuildingRow(row, data && data.r);
       const b = footprintBounds(row);
       if (!b || Math.hypot(b.cx - drive.x, b.cz - drive.z) > r) continue;
+      const aabb = worstAabbHit(b.cx, b.cz, b.w * 0.5, b.d * 0.5, data && data.r);
       const pts = [];
       for (let i = 3; i < row.length; i += 2) pts.push(row[i], row[i + 1]);
       const on = footprintOnCarriageway(pts, data && data.r);
-      if (on) hits.push({ cx: +b.cx.toFixed(1), cz: +b.cz.toFixed(1), w: +b.w.toFixed(1), d: +b.d.toFixed(1), clipped: !!clipped });
+      if (on || aabb.gap > 0) hits.push({
+        cx: +b.cx.toFixed(1), cz: +b.cz.toFixed(1), w: +b.w.toFixed(1), d: +b.d.toFixed(1),
+        polyOn: on, aabbGap: +aabb.gap.toFixed(2), clipped: !!clipped
+      });
     }
   }
-  return { n: hits.length, placed: hits.filter((h) => !h.clipped).length, hits: hits.slice(0, 10) };
+  return { n: hits.length, placed: hits.filter((h) => !h.clipped).length, hits: hits.slice(0, 12) };
+};
+window.__WD_SCAN_STREET = function (r) {
+  r = r || 220;
+  let polyOn = 0, aabbOn = 0, kitOn = 0, n = 0, chunksN = 0;
+  const sample = [];
+  for (const g of chunks.values()) {
+    const data = g.userData && g.userData.osm;
+    if (!data || !data.b) continue;
+    chunksN++;
+    for (const row of data.b) {
+      const b = footprintBounds(row);
+      if (!b || Math.hypot(b.cx - drive.x, b.cz - drive.z) > r) continue;
+      n++;
+      const pts = [];
+      for (let i = 3; i < row.length; i += 2) pts.push(row[i], row[i + 1]);
+      const pOn = footprintOnCarriageway(pts, data.r);
+      const aabb = worstAabbHit(b.cx, b.cz, b.w * 0.5, b.d * 0.5, data.r);
+      const clipped = clipBuildingRow(row, data.r);
+      const placed = clipped ? placeAabbOffRoads(
+        footprintBounds(clipped).cx, footprintBounds(clipped).cz,
+        footprintBounds(clipped).w * 0.5, footprintBounds(clipped).d * 0.5, data.r
+      ) : null;
+      if (pOn) polyOn++;
+      if (aabb.gap > 0) aabbOn++;
+      if (placed) {
+        const after = worstAabbHit(placed.x, placed.z, placed.hw, placed.hd, data.r);
+        if (after.gap > 0) kitOn++;
+      }
+      if ((pOn || aabb.gap > 0.4) && sample.length < 8) {
+        sample.push({
+          cx: +b.cx.toFixed(1), cz: +b.cz.toFixed(1), w: +b.w.toFixed(1), d: +b.d.toFixed(1),
+          polyOn: pOn, aabbGap: +aabb.gap.toFixed(2), kept: !!placed
+        });
+      }
+    }
+  }
+  return { chunks: chunksN, buildings: n, polyOnRoad: polyOn, aabbOnRoad: aabbOn, kitStillOn: kitOn, sample };
+};
+window.__WD_SCAN_KITS = function (r) {
+  r = r || 220;
+  const m = new THREE.Matrix4();
+  const p = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const s = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  let n = 0, on = 0, chunksN = 0;
+  const sample = [];
+  for (const g of chunks.values()) {
+    chunksN++;
+    g.traverse((o) => {
+      if (!o.isInstancedMesh || o.userData.kitKind !== 'res') return;
+      const geo = o.geometry;
+      if (!geo.boundingBox) geo.computeBoundingBox();
+      const bb = geo.boundingBox;
+      if (!bb) return;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        m.decompose(p, q, s);
+        if (Math.hypot(p.x - drive.x, p.z - drive.z) > r) continue;
+        n++;
+        let gap = -1e9;
+        const corners = [
+          [bb.min.x, bb.min.z], [bb.max.x, bb.min.z], [bb.max.x, bb.max.z], [bb.min.x, bb.max.z]
+        ];
+        for (let k = 0; k < 4; k++) {
+          c.set(corners[k][0], 0, corners[k][1]).applyMatrix4(m);
+          const hit = worstRoadHit(c.x, c.z, null, 0.35);
+          if (hit.gap > gap) gap = hit.gap;
+        }
+        if (gap > 0.2) {
+          on++;
+          if (sample.length < 10) sample.push({ x: +p.x.toFixed(1), z: +p.z.toFixed(1), gap: +gap.toFixed(2) });
+        }
+      }
+    });
+  }
+  return { chunks: chunksN, instances: n, onRoad: on, sample };
 };
 window.__WD_MLY = function () {
   let meshes = 0, imgOk = 0, vis = 0;
