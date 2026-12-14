@@ -115,6 +115,11 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       text-shadow: 0 2px 8px #000;
     }
+    #dmg-hud { position: absolute; right: 22px; bottom: 168px; width: 140px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px 4px #000; text-align: center; }
+    #dmg-hud[hidden] { display: none !important; }
+    #dmg-bar { height: 6px; margin-top: 3px; border-radius: 3px; background: rgba(8,10,16,.7); border: 1px solid var(--line); overflow: hidden; }
+    #dmg-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #e8c86a, #e0503a); }
+    body.phone #dmg-hud { width: 72px; bottom: 148px; font-size: 9px; }
     #speed-num { font-size: 42px; font-weight: 700; line-height: 1; }
     #speedo small { color: var(--muted); letter-spacing: .14em; }
     #limit-num {
@@ -397,6 +402,7 @@
       <div id="top-right"><div id="tod">14:00</div><div id="fps">0 FPS</div></div>
       <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span></div>
       <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small>KM/H</small></div>
+      <div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div>
       <div id="stream-ind" hidden>Loading world…</div>
       <div id="touch-ui" hidden>
         <div id="touch-bar">
@@ -8057,9 +8063,10 @@ function pushOutOfPoly(x, z, r, pts) {
 }
 
 function collideKinematic(nx, nz) {
+  if (window.__WD_NO_COLLIDE) return { x: nx, z: nz, hit: false };
   if (!Number.isFinite(nx) || !Number.isFinite(nz)) return { x: finite(drive.x), z: finite(drive.z) };
   const r = 1.2;
-  let hit = false;
+  let hit = false, hitKind = '';
   // On the carriageway itself (incl. building passages / arcades over the road) nothing blocks.
   let onRoad = false;
   eachDriveSeg(null, (row, x0, z0, x1, z1, w) => {
@@ -8076,8 +8083,8 @@ function collideKinematic(nx, nz) {
       if (!res) continue;
       nx = res.x; nz = res.z;
       const into = drive.vx * res.nx + drive.vz * res.nz;
-      if (into < 0) { drive.vx -= res.nx * into * 1.3; drive.vz -= res.nz * into * 1.3; }
-      hit = true;
+      if (into < 0) { drive.vx -= res.nx * into * 1.12; drive.vz -= res.nz * into * 1.12; }
+      hit = true; hitKind = 'wall';
     }
   }
   const tr = 1.55;
@@ -8098,8 +8105,8 @@ function collideKinematic(nx, nz) {
           drive.vx -= ux * along;
           drive.vz -= uz * along;
         }
-        drive.speed *= 0.55;
-        hit = true;
+        drive.vx *= 0.6; drive.vz *= 0.6;
+        hit = true; hitKind = 'tree';
       }
     }
   }
@@ -8108,7 +8115,25 @@ function collideKinematic(nx, nz) {
     drive.vx *= 0.85;
     drive.vz *= 0.85;
   }
-  return { x: finite(nx, drive.x), z: finite(nz, drive.z) };
+  return { x: finite(nx, drive.x), z: finite(nz, drive.z), hit, kind: hitKind };
+}
+
+// Arcade handling (NFS-style). Original model written for World Drive, no third-party code.
+// State: signed speed s along the velocity, heading h, slip angle beta (velocity minus heading,
+// + = velocity right of the nose) and yaw rate r. Grip mode: yaw follows the bicycle model but is
+// capped by lateral grip, slip stays small. Drift mode (handbrake at speed): the rear lets go, yaw is
+// steered directly, the velocity swings slowly toward the nose and speed is mostly kept.
+const ARC = {
+  vmax: 252 / 3.6, a0: 6.3, aExp: 2.0, brake: 12.5, reverse: 4.2, aLat: 11.5, L: 2.51,
+  gripK: 16, driftYaw: 1.6, driftAlign: 1.7, driftK: 1.45, driftKLift: 2.4, betaMax: 1.2,
+  driftIn: 9, driftOut: 0.08, kick: 0.95
+};
+const dmg = { v: 0, shake: 0, lastHit: 0, hits: 0, repairing: false, lastImpact: 0 };
+window.__WD_DMG = () => ({ damage: +dmg.v.toFixed(3), hits: dmg.hits, lastImpact: +dmg.lastImpact.toFixed(1), repairing: dmg.repairing, shake: +dmg.shake.toFixed(2) });
+
+function gripScale() {
+  const wet = finite(wxU.wet.value), snow = finite(wxU.snow.value);
+  return Math.max(0.55, 1 - wet * 0.14 - snow * 0.35);
 }
 
 function updateDrive(dt) {
@@ -8118,39 +8143,102 @@ function updateDrive(dt) {
   const left = keys.KeyA || keys.ArrowLeft;
   const right = keys.KeyD || keys.ArrowRight;
   const hb = keys.Space || touchCtl.hb;
-  const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
-  let lon = drive.vx * fx + drive.vz * fz;
+  const h0 = finite(drive.heading);
+  const fx = Math.sin(h0), fz = -Math.cos(h0);
+  const rx = Math.cos(h0), rz = Math.sin(h0);
+  const vx0 = finite(drive.vx), vz0 = finite(drive.vz);
+  const lon0 = vx0 * fx + vz0 * fz, lat0 = vx0 * rx + vz0 * rz;
+  const vmag = Math.hypot(vx0, vz0);
+  // velocity -> signed speed + slip angle (collisions write vx/vz directly)
+  let s, beta;
+  if (vmag < 0.25) { s = lon0; beta = 0; }
+  else if (lon0 >= -0.2) { s = vmag; beta = Math.atan2(lat0, Math.max(lon0, 1e-3)); }
+  else { s = -vmag; beta = Math.atan2(-lat0, -lon0); }
+  if (!Number.isFinite(beta)) beta = 0;
+  if (Math.abs(beta) > ARC.betaMax) { s *= Math.max(0.4, Math.cos(Math.abs(beta) - ARC.betaMax)); beta = Math.sign(beta) * ARC.betaMax; }
+  if (s < 3) drive.drift = false;
+  const grip = gripScale();
+  const wear = 1 - dmg.v * 0.35;
   drive.throttle = !!fwd;
-  drive.braking = !!(back && lon > 0.25);
+  drive.braking = !!(back && s > 0.25);
   drive.handbrake = !!hb;
-  let latx = drive.vx - lon * fx;
-  let latz = drive.vz - lon * fz;
-  if (fwd) {
-    const n = Math.min(1, Math.abs(lon) / GOLF.vmax);
-    const a = Math.max(0, GOLF.a0 * (1 - Math.pow(n, 1.45)));
-    lon = Math.min(GOLF.vmax, lon + a * dt);
-  } else if (back) {
-    if (lon > 0.25) lon = Math.max(0, lon - GOLF.brake * dt);
-    else lon = Math.max(-8.5, lon - GOLF.reverse * dt);
-  } else {
-    const coast = 0.55 + Math.abs(lon) * 0.03;
-    if (lon > 0) lon = Math.max(0, lon - coast * dt);
-    else lon = Math.min(0, lon + coast * dt);
-  }
-  if (hb) lon = lon > 0 ? Math.max(0, lon - 11 * dt) : lon;
-  const grip = hb ? 2.4 : (12 + Math.min(6, Math.abs(lon) * 0.12));
-  const gdec = Math.exp(-grip * dt);
-  latx *= gdec; latz *= gdec;
-  const steerMax = THREE.MathUtils.lerp(0.42, 0.08, Math.min(Math.abs(lon) / 28, 1));
+  // steering: quick in, quicker back to centre, less lock as speed rises
   let want = (left ? -1 : 0) + (right ? 1 : 0);
   if (Math.abs(touchCtl.steer) > 0.02) want = THREE.MathUtils.clamp(want + touchCtl.steer, -1, 1);
-  drive.steer = THREE.MathUtils.clamp(THREE.MathUtils.damp(finite(drive.steer), want * steerMax, 7, dt), -0.5, 0.5);
-  if (Math.abs(lon) > 0.12) drive.heading += (lon / GOLF.wheelbase) * Math.tan(drive.steer) * dt;
-  drive.heading = finite(drive.heading);
-  const nfx = Math.sin(drive.heading), nfz = -Math.cos(drive.heading);
-  drive.vx = nfx * lon + latx;
-  drive.vz = nfz * lon + latz;
-  drive.speed = lon;
+  const as = Math.abs(s);
+  const steerMax = THREE.MathUtils.lerp(0.48, 0.12, Math.min(as / 36, 1));
+  const steerRate = Math.abs(want) > 0.01 ? 9 : 13;
+  drive.steer = THREE.MathUtils.clamp(THREE.MathUtils.damp(finite(drive.steer), want * steerMax, steerRate, dt), -0.6, 0.6);
+  // drift entry: handbrake at speed with some steering or yaw
+  const r0 = finite(drive.yawRate);
+  if (!drive.drift && hb && s > ARC.driftIn && (Math.abs(want) > 0.05 || Math.abs(r0) > 0.12)) {
+    drive.drift = true;
+    drive.driftT = 0;
+    const dir = Math.abs(want) > 0.05 ? Math.sign(want) : Math.sign(r0);
+    drive.yawRate = r0 + dir * ARC.kick * Math.min(1, s / 18);
+  } else if (!drive.drift && back && !fwd && s > 17 && Math.abs(want) > 0.6) {
+    // brake-tap drift: stab the brake while turning in hard at speed
+    drive.brakeTapT = (drive.brakeTapT || 0) + dt;
+    if (drive.brakeTapT > 0.12) {
+      drive.drift = true; drive.driftT = 0;
+      drive.yawRate = r0 + Math.sign(want) * ARC.kick * 0.7;
+    }
+  } else drive.brakeTapT = 0;
+  // longitudinal
+  const vmax = ARC.vmax * (1 - dmg.v * 0.18);
+  let thrust = 0;
+  if (fwd) {
+    if (s < -0.25) s = Math.min(0, s + ARC.brake * dt);
+    else {
+      const n = Math.min(1, Math.max(0, s) / vmax);
+      thrust = Math.max(0, ARC.a0 * wear * (1 - Math.pow(n, ARC.aExp)));
+    }
+  } else if (back) {
+    if (s > 0.25) s = Math.max(0, s - ARC.brake * Math.min(1, grip + 0.15) * dt);
+    else s = Math.max(-9, s - ARC.reverse * dt);
+  } else {
+    const coast = 0.5 + as * 0.028 + as * as * 0.00035;
+    s = s > 0 ? Math.max(0, s - coast * dt) : Math.min(0, s + coast * dt);
+  }
+  if (hb) {
+    const hbDec = drive.drift ? 3.2 : 8.5;
+    s = s > 0 ? Math.max(0, s - hbDec * dt) : Math.min(0, s + hbDec * dt);
+  }
+  // thrust acts along the nose: the part along the velocity adds speed, the rest swings it round
+  s += thrust * Math.cos(beta) * dt;
+  // yaw
+  let r = finite(drive.yawRate);
+  if (drive.drift) {
+    drive.driftT = (drive.driftT || 0) + dt;
+    const rT = want * ARC.driftYaw * Math.min(1, s / 12) + ARC.driftAlign * Math.sin(beta);
+    r += (rT - r) * (1 - Math.exp(-3.6 * dt));
+    const k = (fwd ? ARC.driftK : ARC.driftKLift) * (0.7 + 0.3 * grip) + (hb ? -0.35 : 0);
+    const omegaV = -k * Math.sin(beta) - (s > 1 ? thrust * Math.sin(beta) / s : 0);
+    beta += (omegaV - r) * dt;
+    s -= (1.3 + 5.0 * Math.abs(Math.sin(beta))) * dt;
+    if ((!hb && Math.abs(beta) < ARC.driftOut && drive.driftT > 0.35) || s < 5) drive.drift = false;
+  } else {
+    let rT = Math.abs(s) > 0.12 ? (s / ARC.L) * Math.tan(drive.steer) : 0;
+    const cap = ARC.aLat * grip / Math.max(as, 1);
+    rT = THREE.MathUtils.clamp(rT, -cap, cap);
+    r += (rT - r) * (1 - Math.exp(-12 * dt));
+    beta -= r * dt * (s >= 0 ? 1 : -1);
+    beta *= Math.exp(-ARC.gripK * grip * dt);
+    if (s > 0) s -= Math.abs(r * s) * 0.04 * dt;
+  }
+  if (Math.abs(beta) > ARC.betaMax) beta = Math.sign(beta) * ARC.betaMax;
+  s = Math.min(s, vmax + 2);
+  drive.yawRate = r;
+  drive.heading = finite(h0 + r * dt);
+  drive.beta = beta;
+  const th = drive.heading + beta + (s < 0 ? Math.PI : 0);
+  const sp = Math.abs(s);
+  drive.vx = Math.sin(th) * sp;
+  drive.vz = -Math.cos(th) * sp;
+  const aLong = (s - drive.speed) / dt;
+  drive.aLong = THREE.MathUtils.damp(finite(drive.aLong), Number.isFinite(aLong) ? THREE.MathUtils.clamp(aLong, -20, 20) : 0, 8, dt);
+  drive.speed = s;
+  const lon = s;
   const sfx = Math.sin(drive.heading), sfz = -Math.cos(drive.heading);
   const srx = Math.cos(drive.heading), srz = Math.sin(drive.heading);
   const refY = drive.y - 1.05;
@@ -8162,9 +8250,10 @@ function updateDrive(dt) {
     surfaceY(drive.x, drive.z, refY) - surfaceY(drive.x + srx * 2.2, drive.z + srz * 2.2, refY),
     2.2
   );
-  drive.roll = THREE.MathUtils.damp(drive.roll, slopeR - drive.steer * Math.min(Math.abs(lon) / 16, 1) * 0.22, 6, dt);
-  const nose = fwd ? 0.035 : ((back && lon > 0.6) ? -0.05 : 0);
-  drive.pitch = THREE.MathUtils.damp(drive.pitch, slopeP - nose, 5, dt);
+  // body roll from cornering load, pitch from acceleration / braking
+  const aLatCar = s * r;
+  drive.roll = THREE.MathUtils.damp(finite(drive.roll), slopeR - THREE.MathUtils.clamp(aLatCar * 0.011, -0.1, 0.1), 7, dt);
+  drive.pitch = THREE.MathUtils.damp(finite(drive.pitch), slopeP - THREE.MathUtils.clamp(drive.aLong * 0.0065, -0.06, 0.06), 6, dt);
   if (fwd) {
     if (!drive.accelHold) {
       drive.accelHold = true;
@@ -8181,9 +8270,14 @@ function updateDrive(dt) {
     resetDrive(true);
     return;
   }
+  const pvx = drive.vx, pvz = drive.vz;
   const nx = drive.x + drive.vx * dt, nz = drive.z + drive.vz * dt;
   const n = collideKinematic(nx, nz);
   drive.x = n.x; drive.z = n.z;
+  if (n.hit) {
+    crashImpact(Math.hypot(drive.vx - pvx, drive.vz - pvz), drive.vx - pvx, drive.vz - pvz, n.kind);
+    resyncAfterHit();
+  }
   drive.y = surfaceY(drive.x, drive.z, drive.y - 1.05) + 1.05;
   if (chassis) {
     chassis.position.set(drive.x, drive.y, drive.z);
@@ -8194,19 +8288,27 @@ function updateDrive(dt) {
     const d = Math.hypot(ai.x - drive.x, ai.z - drive.z);
     if (d >= 3.35 || d < 0.05) continue;
     const ux = (ai.x - drive.x) / d, uz = (ai.z - drive.z) / d;
-    const impact = Math.max(4, Math.abs(drive.speed) * 1.1);
+    const bvx = drive.vx, bvz = drive.vz;
+    const closing = Math.max(0, drive.vx * ux + drive.vz * uz);
+    const impact = Math.max(4, closing * 1.1);
     drive.x -= ux * (3.45 - d);
     drive.z -= uz * (3.45 - d);
-    drive.vx -= ux * impact * 0.5;
-    drive.vz -= uz * impact * 0.5;
-    drive.speed *= 0.72;
-    ai.wait = Math.max(ai.wait, 0.4);
+    drive.vx -= ux * impact * 0.5 + ux * closing * 0.6;
+    drive.vz -= uz * impact * 0.5 + uz * closing * 0.6;
+    drive.vx *= 0.8; drive.vz *= 0.8;
+    ai.wait = Math.max(ai.wait, closing > 6 ? 2.5 : 0.4);
+    crashImpact(Math.hypot(drive.vx - bvx, drive.vz - bvz), drive.vx - bvx, drive.vz - bvz, 'car');
+    resyncAfterHit();
     if (chassis) {
       chassis.velocity.x = drive.vx;
       chassis.velocity.z = drive.vz;
     }
   }
+  updateRepair(dt);
+  dmg.shake = Math.max(0, dmg.shake - dt * 2.2);
   syncCarMesh();
+  updateSkidMarks(dt);
+  updateSmoke(dt);
   const dist = Math.hypot(drive.vx, drive.vz) * dt;
   const spin = (lon >= 0 ? 1 : -1) * dist / 0.31;
   for (let i = 0; i < 4; i++) {
@@ -8214,6 +8316,226 @@ function updateDrive(dt) {
     if (i >= 2) car.wheels[i].rotation.y = drive.steer * 0.72;
   }
 }
+
+// After a collision changed vx/vz: rebuild speed/slip so the next step starts from the bounce.
+function resyncAfterHit() {
+  const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
+  const lon = drive.vx * fx + drive.vz * fz;
+  const v = Math.hypot(drive.vx, drive.vz);
+  drive.speed = lon >= 0 ? v : -v;
+  drive.yawRate = finite(drive.yawRate) * 0.5;
+  if (v > 1 && Math.abs(lon) < v * 0.5) drive.drift = drive.speed > 5;
+}
+
+// ---- crash feel: impact -> shake, sound, damage %, dents ----
+function crashImpact(dv, dvx, dvz, kind) {
+  if (!Number.isFinite(dv)) return;
+  const now = performance.now();
+  if (dv < 2.2) { dmg.v = Math.min(1, dmg.v + dv * 0.0006); return; } // scraping along a wall
+  if (now - dmg.lastHit < 160) return;
+  dmg.lastHit = now;
+  dmg.hits++;
+  dmg.lastImpact = dv * 3.6;
+  const sev = Math.min(1, dv / 22);
+  dmg.shake = Math.max(dmg.shake, 0.25 + sev * 0.9);
+  dmg.v = Math.min(1, dmg.v + Math.pow(Math.max(0, dv - 2.2), 1.3) * 0.0042);
+  // impact direction in car space: dv points away from the obstacle, so the hit came from -dv
+  const h = drive.heading;
+  const lx = -(dvx * Math.cos(h) + dvz * Math.sin(h)) / dv;
+  const lf = -(dvx * Math.sin(h) - dvz * Math.cos(h)) / dv;
+  dentCar(lx, lf, Math.min(0.34, 0.06 + sev * 0.28));
+  if (typeof audioCrash === 'function') audioCrash(sev, kind);
+}
+
+function carDentMeshes() {
+  const root = (car.kitBody && car.kitBody.visible !== false) ? car.kitBody : car.bodyPivot;
+  const out = [];
+  root.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position) out.push(o); });
+  return out;
+}
+
+const _dv = new THREE.Vector3(), _dp = new THREE.Vector3(), _dq = new THREE.Vector3(), _ds = new THREE.Vector3();
+function dentCar(lx, lf, amount) {
+  // lx = right, lf = forward (unit, car space). Point on the body shell where the hit landed.
+  const L = Math.hypot(lx, lf) || 1;
+  lx /= L; lf /= L;
+  const hx = 0.88, hz = 2.05;
+  const t = Math.min(hx / Math.max(Math.abs(lx), 1e-3), hz / Math.max(Math.abs(lf), 1e-3));
+  car.group.updateMatrixWorld(true);
+  // car space: +x right, -z forward (group rotation.y = -heading)
+  _dp.set(lx * t, 0.7, -lf * t);
+  car.group.localToWorld(_dp);
+  _dq.set(-lx, 0, lf); // push inward (car space)
+  _dq.transformDirection(car.group.matrixWorld);
+  for (const m of carDentMeshes()) {
+    const g = m.geometry;
+    if (!g.userData.dentOwn) {
+      m.geometry = g.clone();
+      m.geometry.userData.dentOwn = true;
+      m.geometry.userData.orig = Float32Array.from(m.geometry.attributes.position.array);
+    }
+    const geo = m.geometry, pos = geo.attributes.position, orig = geo.userData.orig;
+    m.updateMatrixWorld(true);
+    const inv = m.matrixWorld.clone().invert();
+    const pL = _dv.copy(_dp).applyMatrix4(inv);
+    m.getWorldScale(_ds);
+    const sc = 1 / Math.max(1e-4, (_ds.x + _ds.y + _ds.z) / 3);
+    const dir = _dq.clone().transformDirection(inv);
+    const R = 1.2 * sc, maxOff = 0.46 * sc, push = amount * sc;
+    let moved = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const d = Math.hypot(x - pL.x, (y - pL.y) * 1.4, z - pL.z);
+      if (d >= R) continue;
+      const f = (1 - d / R); const w = f * f * push;
+      let nx2 = x + dir.x * w, ny2 = y + dir.y * w - w * 0.25, nz2 = z + dir.z * w;
+      const ox = orig[i * 3], oy = orig[i * 3 + 1], oz = orig[i * 3 + 2];
+      const off = Math.hypot(nx2 - ox, ny2 - oy, nz2 - oz);
+      if (off > maxOff) { const k = maxOff / off; nx2 = ox + (nx2 - ox) * k; ny2 = oy + (ny2 - oy) * k; nz2 = oz + (nz2 - oz) * k; }
+      pos.setXYZ(i, nx2, ny2, nz2);
+      moved++;
+    }
+    if (moved) { pos.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere(); }
+  }
+}
+
+function undentCar(k) {
+  for (const m of carDentMeshes()) {
+    const geo = m.geometry;
+    if (!geo.userData.dentOwn) continue;
+    const pos = geo.attributes.position, a = pos.array, o = geo.userData.orig;
+    let left = 0;
+    for (let i = 0; i < a.length; i++) { const d = o[i] - a[i]; if (d !== 0) { a[i] += Math.abs(d) < 1e-4 ? d : d * k; left++; } }
+    pos.needsUpdate = true;
+    if (left) geo.computeVertexNormals();
+  }
+}
+
+function nearFuelStation(x, z, pad) {
+  for (const key of chunkKeysAround(x, z, 60)) {
+    const data = chunkIndex.get(key);
+    if (!data || !data.fu) continue;
+    for (const row of data.fu) {
+      let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+      for (let i = 0; i < row.length; i += 2) {
+        if (row[i] < minx) minx = row[i]; if (row[i] > maxx) maxx = row[i];
+        if (row[i + 1] < minz) minz = row[i + 1]; if (row[i + 1] > maxz) maxz = row[i + 1];
+      }
+      if (x > minx - pad && x < maxx + pad && z > minz - pad && z < maxz + pad) return true;
+    }
+  }
+  return false;
+}
+
+// Repair: stop (under 7 km/h) at a fuel station and the car is fixed over ~3 s.
+function updateRepair(dt) {
+  dmg.repairing = false;
+  if (dmg.v <= 0.001 || Math.abs(drive.speed) > 2) { dmg.fuelT = 0; return; }
+  dmg.fuelT = (dmg.fuelT || 0) + dt;
+  if (dmg.fuelT < 0.6) return;
+  if (dmg.fuelT < 0.7 || dmg.fuelOk == null || (dmg.fuelT % 1) < dt) dmg.fuelOk = nearFuelStation(drive.x, drive.z, 6);
+  if (!dmg.fuelOk) return;
+  dmg.repairing = true;
+  dmg.v = Math.max(0, dmg.v - dt * 0.34);
+  undentCar(Math.min(1, dt * 2.2));
+  if (dmg.v <= 0.001) { dmg.v = 0; undentCar(1); }
+}
+window.__WD_REPAIR = () => { dmg.v = 0; undentCar(1); return window.__WD_DMG(); };
+
+// ---- skid marks: dark quads laid under the rear tyres while sliding or braking hard ----
+const SKID_N = 700;
+let skid = null;
+function updateSkidMarks(dt) {
+  if (!skid) {
+    const geo = new THREE.PlaneGeometry(0.24, 1);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color: 0x0b0b0c, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const mesh = new THREE.InstancedMesh(geo, mat, SKID_N);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 2;
+    mesh.userData.skipDrape = true;
+    scene.add(mesh);
+    skid = { mesh, i: 0, n: 0, last: [null, null], m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), sc: new THREE.Vector3(), p: new THREE.Vector3() };
+  }
+  const s = Math.abs(drive.speed);
+  const sliding = s > 3 && (Math.abs(finite(drive.beta)) > 0.13 || (drive.handbrake && s > 4) || (drive.braking && s > 14));
+  const h = drive.heading, fx = Math.sin(h), fz = -Math.cos(h), rx = Math.cos(h), rz = Math.sin(h);
+  for (let w = 0; w < 2; w++) {
+    const side = w ? 0.74 : -0.74;
+    const px = drive.x - fx * 1.25 + rx * side, pz = drive.z - fz * 1.25 + rz * side;
+    const last = skid.last[w];
+    if (!sliding) { skid.last[w] = null; continue; }
+    if (!last) { skid.last[w] = { x: px, z: pz }; continue; }
+    const dx = px - last.x, dz = pz - last.z, len = Math.hypot(dx, dz);
+    if (len < 0.45) continue;
+    if (len > 12) { skid.last[w] = { x: px, z: pz }; continue; }
+    const cx = (px + last.x) / 2, cz = (pz + last.z) / 2;
+    skid.p.set(cx, surfaceY(cx, cz, drive.y - 1.05) + 0.035, cz);
+    skid.e.set(0, Math.atan2(-dx, -dz), 0);
+    skid.q.setFromEuler(skid.e);
+    skid.sc.set(1, 1, len + 0.05);
+    skid.m.compose(skid.p, skid.q, skid.sc);
+    skid.mesh.setMatrixAt(skid.i, skid.m);
+    skid.i = (skid.i + 1) % SKID_N;
+    skid.n = Math.min(SKID_N, skid.n + 1);
+    skid.mesh.count = skid.n;
+    skid.mesh.instanceMatrix.needsUpdate = true;
+    skid.last[w] = { x: px, z: pz };
+  }
+}
+window.__WD_SKID = () => (skid ? skid.n : 0);
+
+// ---- engine smoke once the car is badly damaged (over 45 %) ----
+let smoke = null;
+function updateSmoke(dt) {
+  if (!smoke) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
+    gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    smoke = { list: [], acc: 0 };
+    for (let i = 0; i < 28; i++) {
+      const m = new THREE.SpriteMaterial({ map: tex, color: 0x5a5a5e, transparent: true, opacity: 0, depthWrite: false });
+      const sp = new THREE.Sprite(m); sp.visible = false; sp.userData.skipDrape = true; scene.add(sp);
+      smoke.list.push({ sp, life: 0, max: 1, vx: 0, vy: 0, vz: 0 });
+    }
+  }
+  const k = Math.max(0, (dmg.v - 0.45) / 0.55);
+  smoke.acc += dt * k * 14;
+  const h = drive.heading, fx = Math.sin(h), fz = -Math.cos(h);
+  while (smoke.acc >= 1) {
+    smoke.acc -= 1;
+    const p = smoke.list.find((q) => q.life <= 0);
+    if (!p) break;
+    p.life = p.max = 1.4 + Math.random() * 0.8;
+    p.sp.position.set(drive.x + fx * 1.5 + (Math.random() - 0.5) * 0.5, drive.y + 0.05, drive.z + fz * 1.5 + (Math.random() - 0.5) * 0.5);
+    p.vx = drive.vx * 0.3 + (Math.random() - 0.5) * 0.6; p.vz = drive.vz * 0.3 + (Math.random() - 0.5) * 0.6; p.vy = 1.1 + Math.random() * 0.6;
+    p.sp.visible = true;
+  }
+  for (const p of smoke.list) {
+    if (p.life <= 0) continue;
+    p.life -= dt;
+    if (p.life <= 0) { p.sp.visible = false; continue; }
+    const a = 1 - p.life / p.max;
+    p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; p.sp.position.z += p.vz * dt;
+    p.sp.scale.setScalar(0.6 + a * 2.6);
+    p.sp.material.opacity = (1 - a) * 0.5 * Math.min(1, a * 6);
+    p.sp.material.color.setHex(dmg.v > 0.8 ? 0x2c2c2e : 0x6a6a6e);
+  }
+}
+window.__WD_FUEL_NEAR = () => {
+  let best = null;
+  for (const data of chunkIndex.values()) for (const row of (data.fu || [])) {
+    let sx = 0, sz = 0, n = 0;
+    for (let i = 0; i < row.length; i += 2) { sx += row[i]; sz += row[i + 1]; n++; }
+    const x = sx / n, z = sz / n, d = Math.hypot(x - drive.x, z - drive.z);
+    if (!best || d < best.d) best = { x, z, d };
+  }
+  return best;
+};
+window.__WD_STEP = (n, dt) => { for (let i = 0; i < (n | 0); i++) updateDrive(dt || 1 / 60); return drive; };
+window.__WD_CRASH = (dv, dvx, dvz, kind) => { crashImpact(dv, dvx, dvz, kind); return window.__WD_DMG(); };
 
 function syncCarMesh() {
   car.group.position.set(finite(drive.x), finite(drive.y) - 1.05, finite(drive.z));
@@ -8233,6 +8555,7 @@ function shortestAngle(a, b) {
 }
 
 function snapCamera() {
+  camRig.off = null;
   camRig.yaw = finite(drive.heading);
   const fx = Math.sin(camRig.yaw), fz = -Math.cos(camRig.yaw);
   camRig.pos.set(drive.x - fx * 7.6, drive.y + 2.5, drive.z - fz * 7.6);
@@ -8256,6 +8579,7 @@ function resetDrive(toNearest) {
   drive.x = x; drive.z = z; drive.y = surfaceY(x, z) + 1.05;
   drive.vx = 0; drive.vz = 0; drive.speed = 0; drive.steer = 0;
   drive.roll = 0; drive.pitch = 0; drive.heading = h;
+  drive.yawRate = 0; drive.beta = 0; drive.drift = false; drive.aLong = 0;
   drive.accelHold = false;
   if (chassis) {
     chassis.position.set(x, drive.y, z);
@@ -8307,6 +8631,7 @@ const camOrbit = { yaw: 0, pitch: 0, active: false, id: null, lx: 0, ly: 0, relA
 })();
 window.__WD_ORBIT = (yaw, pitch) => { camOrbit.yaw = yaw || 0; camOrbit.pitch = pitch || 0; camOrbit.relAt = performance.now() + 3000; return camOrbit; };
 
+const _camLook = new THREE.Vector3();
 function updateCamera(dt) {
   if (!camOrbit.active && performance.now() - camOrbit.relAt > 1100) {
     const k = 1 - Math.exp(-dt * 2.6);
@@ -8326,7 +8651,9 @@ function updateCamera(dt) {
     return;
   }
   const px = drive.x, py = finite(drive.y, 1.05), pz = drive.z;
-  camRig.yaw += shortestAngle(camRig.yaw, drive.heading) * (1 - Math.exp(-dt * (camMode === 1 ? 10 : 2.35)));
+  // chase cam swings toward where the car is travelling while it slides (drift view)
+  const slipYaw = (camMode === 0 && drive.speed > 4) ? THREE.MathUtils.clamp(finite(drive.beta), -1, 1) * 0.62 : 0;
+  camRig.yaw += shortestAngle(camRig.yaw, drive.heading + slipYaw) * (1 - Math.exp(-dt * (camMode === 1 ? 10 : 3.1)));
   const fx = Math.sin(camRig.yaw), fz = -Math.cos(camRig.yaw);
   const hx = Math.sin(drive.heading), hz = -Math.cos(drive.heading);
   let tx, ty, tz, lx, ly, lz, fov;
@@ -8345,7 +8672,8 @@ function updateCamera(dt) {
     const dist = reversing ? 9.4 : (7.4 + spdK * 5.2);
     tx = px - fx * dist; ty = py + (reversing ? 2.8 : (2.35 + spdK * 0.55)); tz = pz - fz * dist;
     lx = px + hx * (reversing ? -3.5 : (6.8 + spdK * 4)); ly = py + (0.72 - spdK * 0.18); lz = pz + hz * (reversing ? -3.5 : (6.8 + spdK * 4));
-    fov = reversing ? 62 : (58 + spdK * 16);
+    const spdF = Math.min(1, Math.abs(drive.speed) * 3.6 / 240);
+    fov = reversing ? 62 : (58 + spdK * 9 + spdF * spdF * 13 + Math.max(0, finite(drive.aLong)) * 0.35);
     const oy = camOrbit.yaw, op = camOrbit.pitch;
     if (Math.abs(oy) > 0.002 || Math.abs(op) > 0.002) {
       const a = camRig.yaw + oy, d = dist * Math.cos(op * 0.8);
@@ -8359,16 +8687,36 @@ function updateCamera(dt) {
   const orbiting = camOrbit.active || Math.abs(camOrbit.yaw) > 0.05;
   const kPos = 1 - Math.exp(-dt * (camMode === 1 ? 9 : (orbiting ? 10 : (drive.speed < -0.6 ? 5.4 : (2.4 - spdK2 * 0.7)))));
   const kLook = 1 - Math.exp(-dt * (camMode === 1 ? 10 : (orbiting ? 12 : 3.6)));
-  camRig.pos.x += (tx - camRig.pos.x) * kPos;
-  camRig.pos.y += (ty - camRig.pos.y) * kPos;
-  camRig.pos.z += (tz - camRig.pos.z) * kPos;
-  camRig.look.x += (lx - camRig.look.x) * kLook;
-  camRig.look.y += (ly - camRig.look.y) * kLook;
-  camRig.look.z += (lz - camRig.look.z) * kLook;
+  // Smooth the camera's offset from the car, not its world position: a world-space follow trails
+  // the car by speed/rate metres (20+ m at 80 km/h), an offset follow keeps it framed at any speed.
+  if (!camRig.off || camRig.offFor !== camMode) {
+    camRig.off = new THREE.Vector3(camRig.pos.x - px, camRig.pos.y - py, camRig.pos.z - pz);
+    camRig.lookOff = new THREE.Vector3(camRig.look.x - px, camRig.look.y - py, camRig.look.z - pz);
+    camRig.offFor = camMode;
+  }
+  const kOff = camMode === 0 && !orbiting ? 1 - Math.exp(-dt * (drive.speed < -0.6 ? 5.4 : 6.5)) : kPos;
+  camRig.off.x += ((tx - px) - camRig.off.x) * kOff;
+  camRig.off.y += ((ty - py) - camRig.off.y) * kOff;
+  camRig.off.z += ((tz - pz) - camRig.off.z) * kOff;
+  camRig.lookOff.x += ((lx - px) - camRig.lookOff.x) * kLook;
+  camRig.lookOff.y += ((ly - py) - camRig.lookOff.y) * kLook;
+  camRig.lookOff.z += ((lz - pz) - camRig.lookOff.z) * kLook;
+  camRig.pos.set(px + camRig.off.x, py + camRig.off.y, pz + camRig.off.z);
+  camRig.look.set(px + camRig.lookOff.x, py + camRig.lookOff.y, pz + camRig.lookOff.z);
   if (!Number.isFinite(camRig.pos.x) || !Number.isFinite(camRig.look.x)) { snapCamera(); return; }
   camera.position.copy(camRig.pos);
   camera.up.set(0, 1, 0);
-  camera.lookAt(camRig.look);
+  // shake: impacts (decaying) plus a light rumble at high speed
+  const spdS = Math.max(0, Math.abs(drive.speed) * 3.6 - 110) / 140;
+  const shk = (dmg.shake * dmg.shake * 0.55) + (camMode === 0 ? Math.min(1, spdS) * 0.028 : 0) + (drive.drift ? 0.012 : 0);
+  if (shk > 0.001) {
+    const t = performance.now() * 0.001;
+    const ox = (Math.sin(t * 47.3) + Math.sin(t * 83.1) * 0.6) * shk;
+    const oy = (Math.sin(t * 59.7 + 1.3) + Math.sin(t * 97.9) * 0.5) * shk * 0.7;
+    camera.position.x += ox; camera.position.y += oy;
+    _camLook.copy(camRig.look); _camLook.x += ox * 0.4; _camLook.y += oy * 0.4;
+    camera.lookAt(_camLook);
+  } else camera.lookAt(camRig.look);
   camera.fov = fov;
   camera.updateProjectionMatrix();
   const sx = finite(sun.userData.dir.x, 0.4), sy = finite(sun.userData.dir.y, 1), sz = finite(sun.userData.dir.z, 0.25);
@@ -8548,8 +8896,10 @@ function setHeadlights(on) {
     l.material.emissiveIntensity = on ? (night ? 6 : 2.2) : 0;
   }
   for (const c of (car.cones || [])) {
-    c.material.opacity = on && night ? 0.16 : (on ? 0.05 : 0);
-    c.visible = on;
+    // The see-through beam cones clipped through walls and read as grey artefacts (Matej's
+    // play-test): the spotlights alone light the road, so the cones stay hidden.
+    c.material.opacity = 0;
+    c.visible = false;
   }
 }
 
@@ -10250,6 +10600,14 @@ function refreshDistrict(force) {
 
 function updateHUD(dt) {
   ui.speed.textContent = String(Math.round(finite(drive.speed) * 3.6));
+  if (!ui.dmg) ui.dmg = { box: $('dmg-hud'), lbl: $('dmg-lbl'), fill: $('dmg-fill'), last: -1, rep: null };
+  const dPct = Math.round(dmg.v * 100);
+  if (dPct !== ui.dmg.last || dmg.repairing !== ui.dmg.rep) {
+    ui.dmg.last = dPct; ui.dmg.rep = dmg.repairing;
+    ui.dmg.box.hidden = dPct <= 0;
+    ui.dmg.lbl.textContent = dmg.repairing ? 'Repairing… ' + dPct + '%' : 'Damage ' + dPct + '%' + (dPct >= 25 ? ' · fix at a fuel station' : '');
+    ui.dmg.fill.style.width = dPct + '%';
+  }
   fpsAcc += 1 / Math.max(dt, 1 / 200);
   fpsN++; fpsT += dt;
   if (fpsT >= 0.4) {
@@ -10376,6 +10734,26 @@ function audioClick(t, f, dur, gain) {
   o.connect(g); g.connect(audio.master); o.start(t); o.stop(t + dur + 0.02);
 }
 
+// Crash: low thump + metal crunch (filtered noise burst) + glass tinkle on hard hits.
+function audioCrash(sev, kind) {
+  if (!audio || mode !== 'play') return;
+  const ctx = audio.ctx, t = ctx.currentTime;
+  if (!audio.crashBuf) audio.crashBuf = noiseBuffer(ctx, 1.2);
+  const g0 = 0.12 + sev * 0.5;
+  const o = ctx.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(95 + sev * 30, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.32);
+  const og = ctx.createGain(); og.gain.setValueAtTime(0, t);
+  og.gain.linearRampToValueAtTime(g0, t + 0.006); og.gain.exponentialRampToValueAtTime(0.0005, t + 0.4);
+  o.connect(og); og.connect(audio.master); o.start(t); o.stop(t + 0.45);
+  const n = ctx.createBufferSource(); n.buffer = audio.crashBuf;
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass';
+  f.frequency.value = kind === 'tree' ? 420 : (kind === 'car' ? 1300 : 900); f.Q.value = 0.9;
+  const ng = ctx.createGain(); ng.gain.setValueAtTime(0, t);
+  ng.gain.linearRampToValueAtTime(g0 * 0.9, t + 0.004); ng.gain.exponentialRampToValueAtTime(0.0005, t + 0.18 + sev * 0.45);
+  n.connect(f); f.connect(ng); ng.connect(audio.master); n.start(t); n.stop(t + 0.75);
+  if (sev > 0.45) for (let i = 0; i < 6; i++) audioClick(t + 0.03 + Math.random() * 0.25, 3200 + Math.random() * 2600, 0.05, 0.012 + sev * 0.02);
+}
+
 function updateAudio() {
   if (!audio) return;
   if (audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
@@ -10389,7 +10767,7 @@ function updateAudio() {
   const kmh = spd * 3.6;
   const thr = drive.throttle ? 1 : 0;
   const braking = !!(drive.braking && spd > 0.5 && !drive.handbrake);
-  const hb = !!(drive.handbrake && spd > 0.4);
+  const hb = !!((drive.handbrake || drive.drift) && spd > 0.4);
   // gearbox
   const up = [0, 6100, 6000, 5900, 5800, 99999], down = [0, 0, 2300, 2500, 2600, 2700];
   let target = Math.max(850, kmh * GEARS[A.gear]);

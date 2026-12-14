@@ -32,10 +32,13 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [ ] Every OSM object gets a game object (shops/POIs: many still only a shopfront sign or nothing)
 - [ ] Polished "finished game" look (ongoing)
 - [ ] Save the whole map for faster loading (beyond the tile cache) — later
-- [ ] Grey headlight-beam shapes in front of the car look like artefacts
-- [x] Game icon (favicon, home-screen icon, manifest); logo with the name is being designed separately
+- [x] Grey headlight-beam shapes in front of the car look like artefacts (see-through beam cones removed; spotlights stay)
+- [x] Game icon (favicon, home-screen icon, manifest) + menu logo (globe as the O) + social preview image
 - [x] Stephansdom tower and other landmarks from OSM building parts
-- [ ] Arcade NFS Most Wanted-style driving + crash damage (in progress)
+- [x] Arcade NFS Most Wanted-style driving: handbrake + brake-tap drift, speed FOV, drift camera, skid marks
+- [x] Crash feel: speed loss, screen shake, crash sound, dents, engine smoke over 45 %, damage % on the HUD, repair by stopping at a fuel station
+- [ ] Lamp posts, signs and bollards are not solid yet (car drives through them)
+- [ ] Damage costs money to repair once the money system exists
 
 ## For you to look at
 
@@ -118,9 +121,19 @@ Checked with live OSM (OSM API; Overpass was down) in Ottakring, Hernals, Neubau
 - **Bridges**: `row._br` → `b_*` parts (deck, rails, piers), `bridgeDeckAt`/`surfaceY` for car/NPC/pedestrians.
 - **Floating fix** in `redrapeLoose`; audit with `__WD_FLOAT_AUDIT()`.
 
+### Claude pass, round 5 (2026-12-14) — arcade handling + crashes
+Original arcade model in `updateDrive` (no third-party code). State: signed speed, heading, slip angle `drive.beta`, yaw rate `drive.yawRate`, `drive.drift`. Tuning in `ARC`.
+- Grip mode: bicycle-model yaw capped by lateral grip (`ARC.aLat` 11.5 m/s² × `gripScale()` for wet/snow), slip decays fast.
+- Drift: handbrake at > 32 km/h with steering (or brake-tap while turning hard at > 60 km/h) → yaw kick; steering sets yaw directly, velocity swings toward the nose (`driftK`, slower with throttle), throttle keeps speed. Exit by straightening or counter-steering.
+- Measured (60 Hz sim, no collisions): 0–100 4.7 s, top ~235–250 km/h, 100–0 in 31 m, 1.1 g grip, handbrake drift at 100 km/h holds 30° at constant speed, 140° hairpin in 3 s, exit 0.4–0.7 s, low-speed turning radius 5 m.
+- Camera: follows the car by offset (no speed lag), swings toward the travel direction while sliding, FOV up to ~80° at top speed, shake on impacts / at high speed.
+- Crashes: `crashImpact(dv)` from wall/tree/NPC velocity change → shake, `audioCrash`, damage (`dmg.v`), `dentCar` (vertex dents on a cloned geometry, capped), `updateSmoke` > 45 %, power/top-speed loss. Repair: stop at a fuel station (`nearFuelStation`, `updateRepair`).
+- Skid marks: instanced quads (`updateSkidMarks`, 700 ring buffer).
+- Debug: `__WD_STEP(n, dt)`, `__WD_DMG()`, `__WD_CRASH(dv, dvx, dvz)`, `__WD_REPAIR()`, `__WD_SKID()`, `__WD_FUEL_NEAR()`.
+
 ## Now
 
-- **Arcade driving physics (NFS Most Wanted feel)** — Matej's focus (2026-12-14). Crisp steering, strong sense of speed, handbrake starts a controlled drift that holds and recovers easily, not a slow sim. Measured: 0–100 time, top speed, turn radius, drift angle hold. References only (check licences, never run their code): DrivePhysicsLab, icurtis1/raycast-vehicle, spacejack/carphysics2d.
+- **Arcade driving physics (NFS Most Wanted feel)** — first version live (round 5); tune by Matej's feel. Matej's focus (2026-12-14). Crisp steering, strong sense of speed, handbrake starts a controlled drift that holds and recovers easily, not a slow sim. Measured: 0–100 time, top speed, turn radius, drift angle hold. References only (check licences, never run their code): DrivePhysicsLab, icurtis1/raycast-vehicle, spacejack/carphysics2d.
 - **Crash feel** — hitting buildings and NPC cars: speed loss, screen shake, visible damage (dents/scratches), damage points that need repair.
 
 ## Next
