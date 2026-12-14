@@ -29,11 +29,13 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] Save spawn / continue where you left off, map tiles cached on the device (IndexedDB)
 - [x] Start picker: car snaps to the nearest street, faces along it, tap to turn 180° (not on one-way)
 - [x] Reichsbrücke: Danube water missing → full river outlines; car fell below the bridge → raised bridge decks with piers
-- [ ] Stephansdom and other landmarks: towers / heights from OSM `building:part`
 - [ ] Every OSM object gets a game object (shops/POIs: many still only a shopfront sign or nothing)
 - [ ] Polished "finished game" look (ongoing)
 - [ ] Save the whole map for faster loading (beyond the tile cache) — later
 - [ ] Grey headlight-beam shapes in front of the car look like artefacts
+- [x] Game icon (favicon, home-screen icon, manifest); logo with the name is being designed separately
+- [x] Stephansdom tower and other landmarks from OSM building parts
+- [ ] Arcade NFS Most Wanted-style driving + crash damage (in progress)
 
 ## For you to look at
 
@@ -118,13 +120,24 @@ Checked with live OSM (OSM API; Overpass was down) in Ottakring, Hernals, Neubau
 
 ## Now
 
+- **Arcade driving physics (NFS Most Wanted feel)** — Matej's focus (2026-12-14). Crisp steering, strong sense of speed, handbrake starts a controlled drift that holds and recovers easily, not a slow sim. Measured: 0–100 time, top speed, turn radius, drift angle hold. References only (check licences, never run their code): DrivePhysicsLab, icurtis1/raycast-vehicle, spacejack/carphysics2d.
+- **Crash feel** — hitting buildings and NPC cars: speed loss, screen shake, visible damage (dents/scratches), damage points that need repair.
+
 ## Next
+
+- **60 FPS** — game loop + LOD while OSM chunks load (now ~20 FPS on software GPU; measure on a real GPU). Shadow map every frame, mesh-job hitches (item 19).
+- **XP and money** — per km driven, new streets/regions/cities discovered (merges items 7 + 8), drifts/stunts, delivery/courier jobs.
+- **Distance / discovery multiplier** — the further from big cities, the more XP per km; offroad requirements in rural areas. Uses the OSM density (`urbanAt`, already live for traffic, pedestrians, birds).
+- **Events by density** — cities: many jobs and more accident risk; countryside: long empty stretches.
+- **Skill tree (3 branches)** — Explorer: fuel efficiency, offroad tyres, radar range, fast-travel points. Racer: turbo start, drift master (more grip while drifting), nitro on motorways. Tycoon: repair discounts, better transport jobs, several garages worldwide.
 
 ## Later
 
+- **Race lists** — open races on fixed tracks with your own tuned car and all upgrades; **fair-play / eSport mode**: same stock car for everyone, pure skill, unlocked at a player level. (Extends items 9 + 10.)
+
 7. **Dust / discovery** — undust streets you have driven; fill the block when every surrounding street is done. Progress for world / Vienna / district. Also record **real phone GPS** routes next to in-game routes.
 8. **XP and pickups** — XP per new street; world objects you collect by driving over them.
-9. **Cars, upgrades, race feel** — more vehicles, upgrades, NFS Underground 2-style race handling. After core world feels right.
+9. **Cars, upgrades** — more vehicles and upgrades (handling itself moved to *Now*).
 10. **Races vs players** — time trial first, then 8-car collision races. After multiplayer exists.
 11. **Multiplayer** — shared world, other drivers visible.
 12. **Mapillary + semantic segmentation** — later: from street photos, extract paint, window position/size, signs, and other Mapillary detections; place them in-game at real size and pose. On hold until a client token. Do not ask for one. Until then, leave Mapillary unused (overlay no-op) to save cost.
