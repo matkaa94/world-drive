@@ -73,7 +73,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] Android fullscreen still not possible (Matej 2026-12-14, 20:28) — fullscreen now starts on the Drive tap (setting "Fullscreen: automatic"), plus "Go fullscreen now" and "Install as app" in Settings; in-app browsers (WhatsApp/Instagram/Facebook) get a hint to open in Chrome
 - [x] Control layout options only in Settings, not on the driving screen (⇄ / ⛶ removed; Settings card now scrolls on phones, Back was unreachable)
 - [x] Phone controls look silly: made see-through, handbrake moved out of the middle (small, above brake), speed-limit sign no longer covers the speed, GPS/damage/road-works badges no longer overlap (checked by box audit on Pixel 7, both steering sides)
-- [ ] Pedestrians fly into buildings when approached; strange behaviour
+- [x] Pedestrians fly into buildings when approached; strange behaviour — they only react when the car is really coming at them (predicted pass < 2.6 m within 1.6 s), take a quick hop-step of max 2 m that is checked against building footprints and the carriageway (freeze in place if there is no room), turn to look at the car, then walk back; walk lines skip stretches inside buildings. Test: 48 peds, 0 inside buildings before/while/after driving at 5 of them
 - [ ] Gas station interaction: refuel + repair at mechanic, paid with in-game currency (per litre / per damage)
 - [ ] Skill tree + optimisation steps; car upgrades at the mechanic
 - [ ] XP from driving + uncovering: map starts fogged; each new street gives XP and reveals its surroundings; a block fully surrounded by driven streets clears completely (drive streets only, never through gardens)

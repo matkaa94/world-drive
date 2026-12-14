@@ -10874,7 +10874,7 @@ function pedPickPath() {
     // street runs straight across every side street and junction, so people used to stroll across
     // roads anywhere. They now turn back at the kerb.
     const s0 = Math.min(len - 1, Math.max(1, best + (Math.random() - 0.5) * 20));
-    const free = (ss) => { const q = pedPointAt({ line, cum }, ss); return carriageGap(q.x, q.z, null) > 0.35; };
+    const free = (ss) => { const q = pedPointAt({ line, cum }, ss); if (carriageGap(q.x, q.z, null) <= 0.35) return false; const w = pedWallFree(q.x, q.z, 0.3); return Math.hypot(w.x - q.x, w.z - q.z) < 0.05; };
     if (!free(s0)) continue;
     let lo = s0, hi = s0;
     while (lo > 0.5 && free(lo - 2)) lo -= 2;
@@ -10895,6 +10895,19 @@ function pedPointAt(pd, s) {
 }
 const _pm = new THREE.Matrix4(), _pq = new THREE.Quaternion(), _pe = new THREE.Euler(), _pv = new THREE.Vector3(), _ps = new THREE.Vector3(1, 1, 1);
 let pedSpawnAt = 0;
+// Keep a pedestrian point outside every building footprint (circle radius r).
+function pedWallFree(x, z, r) {
+  for (const key of chunkKeysAround(x, z, 6)) {
+    const data = chunkIndex.get(key);
+    if (!data || !data.b) continue;
+    for (const poly of chunkBuildingPolys(data)) {
+      if (x + r < poly.minx || x - r > poly.maxx || z + r < poly.minz || z - r > poly.maxz) continue;
+      const res = pushOutOfPoly(x, z, r, poly.pts);
+      if (res) { x = res.x; z = res.z; }
+    }
+  }
+  return { x, z };
+}
 function updatePeds(dt) {
   if (!pedDraw) { if (typeof nearestRoad !== 'function' || !roadIndex.length) return; pedBuildMeshes(); }
   const want = pedTarget();
@@ -10915,20 +10928,64 @@ function updatePeds(dt) {
       p.ph += p.v * dt * 4.2;
     }
     const q = pedPointAt(p, p.s);
-    // jump out of the way of a car coming at them, drift back to the walk line afterwards
+    // Step aside only when the car is really coming at them (predicted pass closer than 2.6 m within
+    // 1.6 s, or the car is right next to them off the road). The step is short (max 2 m), quick, never
+    // into a building or onto the carriageway, and they turn to look at the car while it passes.
+    // Old code: everyone within 10 m of any moving car slid up to 4 m sideways at 5.5 m/s, mostly
+    // straight into the facade behind the pavement.
     const csp = Math.hypot(drive.vx || 0, drive.vz || 0);
-    if (dCar < 10 && csp > 2.5) {
-      const ux = (p.x - drive.x) / Math.max(dCar, 0.1), uz = (p.z - drive.z) / Math.max(dCar, 0.1);
+    let threat = false;
+    if (dCar < 26 && csp > 2) {
+      const rx = p.x - drive.x, rz = p.z - drive.z;
+      const tc = (rx * drive.vx + rz * drive.vz) / (csp * csp);
+      const mx = rx - drive.vx * tc, mz = rz - drive.vz * tc;
+      threat = (tc > 0 && tc < 1.6 && Math.hypot(mx, mz) < 2.6) || dCar < 3.2;
+    }
+    if (threat && !p.scare) {
       const vx = drive.vx / csp, vz = drive.vz / csp;
-      // sideways relative to the car's path, toward the side they are already on
-      const sd = Math.sign(ux * -vz + uz * vx) || 1;
-      p.ox = (p.ox || 0) + (-vz * sd * 5.5 + ux * 1.5) * dt;
-      p.oz = (p.oz || 0) + (vx * sd * 5.5 + uz * 1.5) * dt;
-      const ol = Math.hypot(p.ox, p.oz); if (ol > 4) { p.ox *= 4 / ol; p.oz *= 4 / ol; }
-      p.ph += dt * 9;
-    } else if (p.ox || p.oz) { const k = Math.exp(-0.9 * dt); p.ox *= k; p.oz *= k; if (Math.hypot(p.ox, p.oz) < 0.02) p.ox = p.oz = 0; }
-    if ((p.ox || p.oz) && carriageGap(q.x + p.ox, q.z + p.oz, null) < 0.2) { p.ox *= 0.5; p.oz *= 0.5; }
-    p.x = q.x + (p.ox || 0); p.z = q.z + (p.oz || 0); p.h = p.dir > 0 ? q.h : q.h + Math.PI;
+      const sd0 = Math.sign((p.x - drive.x) * -vz + (p.z - drive.z) * vx) || 1;
+      let pick = null;
+      for (const sd of [sd0, -sd0]) {
+        for (const L of [2, 1.3]) {
+          const tx = q.x - vz * sd * L, tz = q.z + vx * sd * L;
+          const w = pedWallFree(tx, tz, 0.35);
+          if (Math.hypot(w.x - tx, w.z - tz) > 0.05) continue;
+          if (carriageGap(tx, tz, null) < 0.15 && carriageGap(q.x, q.z, null) >= 0.15) continue;
+          pick = { x: tx - q.x, z: tz - q.z }; break;
+        }
+        if (pick) break;
+      }
+      // nowhere to go: freeze and flinch in place
+      p.dodge = pick || { x: 0, z: 0 };
+      p.scare = 1.4 + Math.random() * 0.8;
+      p.wait = Math.max(p.wait, p.scare);
+    }
+    if (p.scare > 0) {
+      p.scare -= dt;
+      if (threat) p.scare = Math.max(p.scare, 0.6);
+      const k = 1 - Math.exp(-7 * dt); // quick hop-step, settles in ~0.4 s
+      p.ox = (p.ox || 0) + (p.dodge.x - (p.ox || 0)) * k;
+      p.oz = (p.oz || 0) + (p.dodge.z - (p.oz || 0)) * k;
+      if (p.scare <= 0) { p.scare = 0; p.dodge = null; }
+    } else if (p.ox || p.oz) {
+      // walk back to the pavement line at normal pace
+      const ol = Math.hypot(p.ox, p.oz), st = Math.min(ol, 0.9 * dt);
+      p.ox -= p.ox / ol * st; p.oz -= p.oz / ol * st;
+      if (ol - st < 0.02) p.ox = p.oz = 0;
+    }
+    let px = q.x + (p.ox || 0), pz = q.z + (p.oz || 0);
+    if (p.ox || p.oz) { const w = pedWallFree(px, pz, 0.3); px = w.x; pz = w.z; p.ox = px - q.x; p.oz = pz - q.z; }
+    p.x = px; p.z = pz;
+    if (p.scare > 0) {
+      // face the car, small backwards lean comes from the hop in the draw step
+      const th = Math.atan2(drive.x - p.x, -(drive.z - p.z));
+      let dh = th - (p.h || 0); dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      p.h = (p.h || 0) + dh * Math.min(1, dt * 8);
+    } else {
+      const th = p.dir > 0 ? q.h : q.h + Math.PI;
+      let dh = th - (p.h == null ? th : p.h); dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+      p.h = (p.h == null ? th : p.h) + dh * Math.min(1, dt * 6);
+    }
   }
   const n = Math.min(PED_MAX, peds.length);
   let recol = false;
@@ -10945,7 +11002,8 @@ function updatePeds(dt) {
     }
     const moving = p.wait <= 0;
     const swing = moving ? Math.sin(p.ph) * 0.45 : 0;
-    const bob = moving ? Math.abs(Math.cos(p.ph)) * 0.04 : 0;
+    let bob = moving ? Math.abs(Math.cos(p.ph)) * 0.04 : 0;
+    if (p.scare > 0 && p.dodge) { const rem = Math.hypot(p.dodge.x - (p.ox || 0), p.dodge.z - (p.oz || 0)); if (rem > 0.15) bob += Math.min(0.18, rem * 0.12); }
     p.gy = surfaceY(p.x, p.z, p.gy != null ? p.gy : groundY(p.x, p.z));
     const y = p.gy + 0.16 + bob;
     _ps.set(p.sc, p.sc, p.sc);
@@ -10960,6 +11018,16 @@ function updatePeds(dt) {
   }
   for (const im of [pedDraw.upper, pedDraw.head, pedDraw.legL, pedDraw.legR]) { im.count = n; im.instanceMatrix.needsUpdate = true; if (recol && im.instanceColor) im.instanceColor.needsUpdate = true; }
 }
+
+window.__WD_PEDS = () => {
+  let inWall = 0, maxOff = 0, scared = 0;
+  for (const p of peds) {
+    if (p.x == null) continue;
+    const w = pedWallFree(p.x, p.z, 0.2); if (Math.hypot(w.x - p.x, w.z - p.z) > 0.05) inWall++;
+    maxOff = Math.max(maxOff, Math.hypot(p.ox || 0, p.oz || 0)); if (p.scare > 0) scared++;
+  }
+  return { n: peds.length, inWall, maxOff: +maxOff.toFixed(2), scared, list: peds.slice(0, 40).map((p) => ({ x: p.x, z: p.z, h: p.h, scare: p.scare || 0, off: Math.hypot(p.ox || 0, p.oz || 0) })) };
+};
 
 // ---- Birds: flocks overhead (more over green/edge areas, crows/pigeons) and pigeons on city
 // pavements that take off when the car comes close. None at night, fewer in rain/snow.
