@@ -8,6 +8,9 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png" />
   <link rel="manifest" href="assets/icons/manifest.webmanifest" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="description" content="Drive anywhere on Earth, built from real OpenStreetMap data." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="World Drive" />
@@ -249,6 +252,44 @@
     #touch-bar button.active, #touch-hb.active {
       background: var(--gold); color: #1a1408; border-color: var(--gold);
     }
+    #touch-fs, #touch-swap { min-width: 48px !important; font-size: 18px !important; }
+    .setting.phone-only { display: none; }
+    body.phone .setting.phone-only { display: flex; }
+    /* split controls: steering strip on one side, pedals on the other (body.steer-right swaps) */
+    #touch-steer, #touch-pedals { display: none; }
+    body.ctl-split #touch-dpad { display: none; }
+    body.ctl-split #touch-steer {
+      display: block; position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom));
+      width: min(40vw, 300px); height: 112px; border-radius: 56px;
+      background: rgba(8,10,16,.62); border: 1px solid var(--line);
+      pointer-events: auto; touch-action: none; user-select: none;
+    }
+    #touch-steer .arm { position: absolute; top: 50%; transform: translateY(-50%); color: var(--gold); font-size: 22px; font-weight: 700; opacity: .7; pointer-events: none; text-shadow: 0 1px 4px #000; }
+    #touch-steer .arm.w { left: 18px; } #touch-steer .arm.e { right: 18px; }
+    #touch-steer.left .arm.w, #touch-steer.right .arm.e { opacity: 1; color: #fff4c8; }
+    #touch-steer-knob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: var(--gold); box-shadow: 0 4px 12px rgba(0,0,0,.35); pointer-events: none; }
+    body.ctl-split #touch-pedals {
+      display: flex; align-items: flex-end; gap: 10px; position: absolute;
+      right: max(12px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); pointer-events: none;
+    }
+    body.ctl-split.steer-right #touch-steer { left: auto; right: max(12px, env(safe-area-inset-right)); }
+    body.ctl-split.steer-right #touch-pedals { right: auto; left: max(12px, env(safe-area-inset-left)); flex-direction: row-reverse; }
+    .pedal { pointer-events: auto; touch-action: none; user-select: none; display: grid; place-items: center; border-radius: 18px; font-size: 12px; font-weight: 700; letter-spacing: .1em; color: #f4f1e8; border: 1px solid var(--line); text-shadow: 0 1px 3px #000; }
+    #touch-gas { width: 84px; height: 150px; background: rgba(46,155,90,.55); }
+    #touch-brake { width: 84px; height: 112px; background: rgba(200,60,50,.5); }
+    .pedal.active { filter: brightness(1.6); transform: scale(.97); }
+    body.ctl-split #touch-hb { position: static; min-width: 64px; min-height: 64px; font-size: 10px; pointer-events: auto; }
+    body.phone.ctl-split #speedo { bottom: 188px; }
+    body.phone.ctl-split.steer-right #speedo { right: auto; left: max(12px, env(safe-area-inset-left)); }
+    body.phone.ctl-split.steer-right #minimap-wrap:not(.big) { left: auto; right: max(12px, env(safe-area-inset-right)); }
+    body.ctl-split #dmg-hud { bottom: 200px; }
+    @media (orientation: landscape) and (max-height: 500px) {
+      body.ctl-split #touch-steer { height: 92px; width: min(36vw, 280px); }
+      body.ctl-split #touch-gas { height: 120px; width: 76px; } body.ctl-split #touch-brake { height: 92px; width: 76px; }
+      body.ctl-split #touch-hb { min-width: 56px; min-height: 56px; }
+      body.phone.ctl-split #speedo { bottom: 160px; }
+      body.phone.ctl-split #minimap-wrap:not(.big) { bottom: 126px; }
+    }
     body.phone { touch-action: manipulation; }
     body.phone button { min-height: 48px; }
     body.phone .card { width: min(560px, 96vw); padding: 22px 16px 18px; }
@@ -428,6 +469,8 @@
           <button type="button" id="touch-pause">Pause</button>
           <button type="button" id="touch-map">Map</button>
           <button type="button" id="touch-traffic">Traffic</button>
+          <button type="button" id="touch-fs" aria-label="Fullscreen">⛶</button>
+          <button type="button" id="touch-swap" aria-label="Swap control sides">⇄</button>
         </div>
         <div id="touch-dpad" aria-label="Drive pad">
           <span class="arm n">▲</span>
@@ -436,7 +479,12 @@
           <span class="arm e">▶</span>
           <div id="touch-dpad-knob"></div>
         </div>
-        <button type="button" id="touch-hb">Handbrake</button>
+        <div id="touch-steer" aria-label="Steering"><span class="arm w">◀</span><span class="arm e">▶</span><div id="touch-steer-knob"></div></div>
+        <div id="touch-pedals">
+          <button type="button" id="touch-hb">Handbrake</button>
+          <div id="touch-brake" class="pedal" aria-label="Brake / reverse">BRAKE</div>
+          <div id="touch-gas" class="pedal" aria-label="Gas">GAS</div>
+        </div>
       </div>
     </div>
     <div id="pause" class="screen" hidden><div class="card">
@@ -458,6 +506,15 @@
         </label>
         <label class="setting">Crash damage
           <select id="set-damage"><option value="on" selected>On (repair at fuel stations / garages)</option><option value="off">Off (crashes only shake)</option></select>
+        </label>
+        <label class="setting phone-only">Phone controls
+          <select id="set-touch"><option value="split" selected>Split: steering one side, gas/brake other</option><option value="pad">Circular pad</option></select>
+        </label>
+        <label class="setting phone-only">Steering on
+          <select id="set-steer-side"><option value="left" selected>Left (gas/brake right)</option><option value="right">Right (gas/brake left)</option></select>
+        </label>
+        <label class="setting phone-only">Fullscreen
+          <button type="button" id="set-fs">Go fullscreen</button>
         </label>
         <label class="setting">Road works &amp; traffic reports
           <select id="set-incidents"><option value="on" selected>On (live road works, closures, accidents)</option><option value="off">Off</option></select>
@@ -719,7 +776,10 @@ const settings = {
   sun: 'real',
   weather: 'real',
   damage: (() => { try { return localStorage.getItem('wd-damage') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })(),
-  incidents: (() => { try { return localStorage.getItem('wd-incidents') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })()
+  incidents: (() => { try { return localStorage.getItem('wd-incidents') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })(),
+  // phone controls: 'split' = steering on one side, gas/brake on the other; 'pad' = old circular pad
+  touchLayout: (() => { try { return localStorage.getItem('wd-touch-layout') === 'pad' ? 'pad' : 'split'; } catch { return 'split'; } })(),
+  steerSide: (() => { try { return localStorage.getItem('wd-steer-side') === 'right' ? 'right' : 'left'; } catch { return 'left'; } })()
 };
 // Residential kit swap (AABB-placed Kenney/procedural houses instead of OSM footprints) is off by default:
 // it dropped OSM height/rotation and forced the road-clip hacks. Set true from the console to compare.
@@ -729,7 +789,7 @@ let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 const keys = Object.create(null);
 const touchCtl = { steer: 0, fwd: false, back: false, hb: false };
 const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · drag to look around · ESC pause';
-const PAUSE_HELP_PHONE = 'Circular pad: up gas, down brake, left/right steer. Handbrake on the right. Tap Pause, Map, or Traffic.';
+const PAUSE_HELP_PHONE = 'Split controls: slide on the steering strip, hold GAS / BRAKE (brake also reverses). ⇄ swaps the sides, ⛶ goes fullscreen. Settings: circular pad instead.';
 
 function detectPhone() {
   if (/(?:^|[?&])phone=1(?:&|$)/.test(location.search)) return true;
@@ -747,8 +807,9 @@ function clearTouchCtl() {
   touchCtl.fwd = false;
   touchCtl.back = false;
   touchCtl.hb = false;
-  const hb = $('touch-hb');
-  if (hb) hb.classList.remove('active');
+  for (const id of ['touch-hb', 'touch-gas', 'touch-brake']) { const el = $(id); if (el) el.classList.remove('active'); }
+  const st = $('touch-steer'); if (st) st.classList.remove('left', 'right');
+  const sk = $('touch-steer-knob'); if (sk) sk.style.transform = '';
   const pad = $('touch-dpad');
   if (pad) pad.classList.remove('fwd', 'back', 'left', 'right');
   const knob = $('touch-dpad-knob');
@@ -12733,6 +12794,71 @@ function bindHold(el, key) {
 
 bindDpad($('touch-dpad'));
 bindHold($('touch-hb'), 'hb');
+bindHold($('touch-gas'), 'fwd');
+bindHold($('touch-brake'), 'back');
+// Steering strip: finger position across the strip = steering (analog), gentle curve near centre.
+(function bindSteer(el) {
+  if (!el) return;
+  let pid = null;
+  const knob = $('touch-steer-knob');
+  function apply(clientX) {
+    const r = el.getBoundingClientRect();
+    const half = Math.max(1, r.width * 0.5 - 30);
+    const x = Math.max(-1, Math.min(1, (clientX - (r.left + r.width / 2)) / half));
+    const v = Math.abs(x) < 0.06 ? 0 : Math.sign(x) * Math.pow(Math.abs(x), 1.25);
+    touchCtl.steer = v;
+    el.classList.toggle('left', v < -0.1);
+    el.classList.toggle('right', v > 0.1);
+    if (knob) knob.style.transform = 'translateX(' + (x * half).toFixed(1) + 'px)';
+  }
+  function clear() { pid = null; touchCtl.steer = 0; el.classList.remove('left', 'right'); if (knob) knob.style.transform = ''; }
+  el.addEventListener('pointerdown', (e) => { if (pid != null && e.pointerId !== pid) return; pid = e.pointerId; try { el.setPointerCapture(pid); } catch { /* older */ } apply(e.clientX); e.preventDefault(); });
+  el.addEventListener('pointermove', (e) => { if (e.pointerId !== pid) return; apply(e.clientX); e.preventDefault(); });
+  const up = (e) => { if (pid != null && e.pointerId !== pid) return; try { el.releasePointerCapture(e.pointerId); } catch { /* older */ } clear(); e.preventDefault(); };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('lostpointercapture', clear);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+})($('touch-steer'));
+function applyTouchLayout() {
+  document.body.classList.toggle('ctl-split', settings.touchLayout === 'split');
+  document.body.classList.toggle('steer-right', settings.steerSide === 'right');
+  if ($('set-touch')) $('set-touch').value = settings.touchLayout;
+  if ($('set-steer-side')) $('set-steer-side').value = settings.steerSide;
+  clearTouchCtl();
+}
+function setTouchPref(k, v, store) {
+  settings[k] = v;
+  try { localStorage.setItem(store, v); } catch { /* private mode */ }
+  applyTouchLayout();
+}
+$('set-touch').onchange = (e) => setTouchPref('touchLayout', e.target.value === 'pad' ? 'pad' : 'split', 'wd-touch-layout');
+$('set-steer-side').onchange = (e) => setTouchPref('steerSide', e.target.value === 'right' ? 'right' : 'left', 'wd-steer-side');
+$('touch-swap').onclick = () => { if (settings.touchLayout !== 'split') setTouchPref('touchLayout', 'split', 'wd-touch-layout'); setTouchPref('steerSide', settings.steerSide === 'right' ? 'left' : 'right', 'wd-steer-side'); };
+// Fullscreen (Android / iPad / desktop). iPhone Safari has no page fullscreen: Add to Home Screen
+// opens the game as a full-screen app instead (manifest display: fullscreen).
+function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function toggleFullscreen() {
+  const d = document, el = d.documentElement;
+  if (isFullscreen()) { (d.exitFullscreen || d.webkitExitFullscreen || (() => {})).call(d); return; }
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (p && p.catch) p.catch(() => {}); } catch { /* not supported */ } };
+  if (req) {
+    try { const p = req.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(lock, fsHint); else lock(); } catch { fsHint(); }
+  } else fsHint();
+}
+function fsHint() {
+  const t = $('inc-txt'), hud = $('inc-hud');
+  if (!hud || !t) return;
+  t.textContent = 'iPhone: tap Share → "Add to Home Screen" to play full screen';
+  hud.classList.remove('acc'); hud.hidden = false; incidents.hudT = 6;
+}
+function syncFsButtons() { const on = isFullscreen(); for (const id of ['touch-fs']) { const b = $(id); if (b) b.classList.toggle('active', on); } if ($('set-fs')) $('set-fs').textContent = on ? 'Exit fullscreen' : 'Go fullscreen'; }
+$('touch-fs').onclick = toggleFullscreen;
+$('set-fs').onclick = toggleFullscreen;
+document.addEventListener('fullscreenchange', syncFsButtons);
+document.addEventListener('webkitfullscreenchange', syncFsButtons);
+applyTouchLayout();
 
 $('touch-pause').onclick = () => {
   if (mode !== 'play') return;
