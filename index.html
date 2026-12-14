@@ -242,6 +242,18 @@
     body.phone #speed-num { font-size: 22px; }
     body.phone #stream-ind { bottom: auto; top: 102px; font-size: 11px; }
     body.phone #pause .help { font-size: 12px; }
+    /* M: big see-through map over the road, driving continues */
+    #minimap-wrap.big, body.phone #minimap-wrap.big {
+      left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%);
+      width: min(72vmin, 620px); height: min(72vmin, 620px);
+      border-radius: 22px; border-color: rgba(231,197,106,.45); box-shadow: none;
+      pointer-events: none;
+    }
+    body.phone #minimap-wrap.big { pointer-events: auto; }
+    #minimap-wrap.big #minimap, body.phone #minimap-wrap.big #minimap {
+      width: 100%; height: 100%; border-radius: 22px; background: transparent;
+    }
+    #minimap-wrap.big #minimap-n { display: none; }
     @media (orientation: landscape) and (max-height: 500px) {
       body.phone #touch-dpad { width: 128px; height: 128px; }
       body.phone #speedo { width: 72px; height: 72px; bottom: 70px; }
@@ -390,7 +402,7 @@
         <button id="btn-pause-settings">Settings</button>
         <button id="btn-menu">Return to Main Menu</button>
       </div>
-      <p class="help">W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M map · ESC pause</p>
+      <p class="help">W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · drag to look around · ESC pause</p>
     </div></div>
     <div id="settings" class="screen" hidden><div class="card">
       <h1 style="font-size:24px">Settings</h1>
@@ -608,7 +620,7 @@ let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 
 const keys = Object.create(null);
 const touchCtl = { steer: 0, fwd: false, back: false, hb: false };
-const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M map · ESC pause';
+const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · drag to look around · ESC pause';
 const PAUSE_HELP_PHONE = 'Circular pad: up gas, down brake, left/right steer. Handbrake on the right. Tap Pause, Map, or Traffic.';
 
 function detectPhone() {
@@ -7701,7 +7713,47 @@ function resetDrive(toNearest) {
   snapCamera();
 }
 
+// Look around: drag with the mouse (left button) or one finger on the game view. The view swings
+// around the car and eases back behind it about a second after you let go.
+const camOrbit = { yaw: 0, pitch: 0, active: false, id: null, lx: 0, ly: 0, relAt: 0 };
+(() => {
+  const el = window;
+  canvas.style.touchAction = 'none';
+  const ov = $('overlay');
+  if (ov) ov.style.touchAction = 'none';
+  el.addEventListener('pointerdown', (e) => {
+    if (mode !== 'play' || paused || mapOpen || camOrbit.active) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const t = e.target;
+    // only drags that start on the game view itself, never on buttons, the d-pad, maps or panels
+    if (t && t !== canvas && t.closest && t.closest('button,a,input,select,textarea,label,#touch-dpad,#touch-ui,#minimap-wrap,#pause,#settings,#drive-map,.panel,[role=dialog]')) return;
+    camOrbit.active = true; camOrbit.id = e.pointerId; camOrbit.lx = e.clientX; camOrbit.ly = e.clientY;
+    e.preventDefault(); // no text selection on the HUD while dragging
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!camOrbit.active || e.pointerId !== camOrbit.id) return;
+    const dx = e.clientX - camOrbit.lx, dy = e.clientY - camOrbit.ly;
+    camOrbit.lx = e.clientX; camOrbit.ly = e.clientY;
+    const k = e.pointerType === 'mouse' ? 0.0065 : 0.009;
+    camOrbit.yaw -= dx * k;
+    camOrbit.yaw = Math.atan2(Math.sin(camOrbit.yaw), Math.cos(camOrbit.yaw));
+    camOrbit.pitch = Math.max(-0.25, Math.min(1.05, camOrbit.pitch + dy * k * 0.7));
+  });
+  const up = (e) => {
+    if (!camOrbit.active || e.pointerId !== camOrbit.id) return;
+    camOrbit.active = false; camOrbit.id = null; camOrbit.relAt = performance.now();
+  };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+})();
+window.__WD_ORBIT = (yaw, pitch) => { camOrbit.yaw = yaw || 0; camOrbit.pitch = pitch || 0; camOrbit.relAt = performance.now() + 3000; return camOrbit; };
+
 function updateCamera(dt) {
+  if (!camOrbit.active && performance.now() - camOrbit.relAt > 1100) {
+    const k = 1 - Math.exp(-dt * 2.6);
+    camOrbit.yaw -= camOrbit.yaw * k;
+    camOrbit.pitch -= camOrbit.pitch * k;
+  }
   if (shotCam) {
     camera.position.set(shotCam.x, shotCam.y, shotCam.z);
     camera.up.set(0, 1, 0);
@@ -7735,10 +7787,19 @@ function updateCamera(dt) {
     tx = px - fx * dist; ty = py + (reversing ? 2.8 : (2.35 + spdK * 0.55)); tz = pz - fz * dist;
     lx = px + hx * (reversing ? -3.5 : (6.8 + spdK * 4)); ly = py + (0.72 - spdK * 0.18); lz = pz + hz * (reversing ? -3.5 : (6.8 + spdK * 4));
     fov = reversing ? 62 : (58 + spdK * 16);
+    const oy = camOrbit.yaw, op = camOrbit.pitch;
+    if (Math.abs(oy) > 0.002 || Math.abs(op) > 0.002) {
+      const a = camRig.yaw + oy, d = dist * Math.cos(op * 0.8);
+      tx = px - Math.sin(a) * d; tz = pz + Math.cos(a) * d;
+      ty = py + 2.35 + spdK * 0.55 + Math.sin(op) * dist;
+      const wgt = Math.min(1, Math.abs(oy) * 1.6 + Math.abs(op) * 1.6);
+      lx += (px - lx) * wgt; ly += (py + 0.9 - ly) * wgt; lz += (pz - lz) * wgt;
+    }
   }
   const spdK2 = Math.min(1, Math.abs(drive.speed) * 3.6 / 130);
-  const kPos = 1 - Math.exp(-dt * (camMode === 1 ? 9 : (drive.speed < -0.6 ? 5.4 : (2.4 - spdK2 * 0.7))));
-  const kLook = 1 - Math.exp(-dt * (camMode === 1 ? 10 : 3.6));
+  const orbiting = camOrbit.active || Math.abs(camOrbit.yaw) > 0.05;
+  const kPos = 1 - Math.exp(-dt * (camMode === 1 ? 9 : (orbiting ? 10 : (drive.speed < -0.6 ? 5.4 : (2.4 - spdK2 * 0.7)))));
+  const kLook = 1 - Math.exp(-dt * (camMode === 1 ? 10 : (orbiting ? 12 : 3.6)));
   camRig.pos.x += (tx - camRig.pos.x) * kPos;
   camRig.pos.y += (ty - camRig.pos.y) * kPos;
   camRig.pos.z += (tz - camRig.pos.z) * kPos;
@@ -8648,30 +8709,58 @@ function updateTraffic(dt) {
   drawNpcs();
 }
 
+let bigMap = false;
+function setBigMap(on) {
+  bigMap = !!on;
+  const wrap = $('minimap-wrap');
+  if (wrap) wrap.classList.toggle('big', bigMap);
+  // canvas backing size follows the CSS size (small: 168 px; big: up to 620 css px at device ratio)
+  requestAnimationFrame(() => {
+    const css = bigMap ? (wrap.clientWidth || 480) : 168;
+    const px = Math.round(css * (bigMap ? Math.min(2, devicePixelRatio || 1) : 1));
+    if (ui.minimap.width !== px) { ui.minimap.width = px; ui.minimap.height = px; }
+    drawMinimap();
+  });
+}
+window.__WD_BIGMAP = (on) => { setBigMap(on == null ? !bigMap : on); return bigMap; };
 function drawMinimap() {
   const wrap = $('minimap-wrap') || ui.minimap;
-  if (!showMinimap) { wrap.style.display = 'none'; return; }
+  if (!showMinimap && !bigMap) { wrap.style.display = 'none'; return; }
   wrap.style.display = 'block';
   ui.minimap.style.display = 'block';
   const ctx = ui.minimap.getContext('2d');
-  const W = 168, sc = 0.55, R = W / 2;
+  const W = ui.minimap.width, R = W / 2;
+  const viewR = bigMap ? 480 : 153; // metres from the car to the edge
+  const sc = R / viewR;
   const hdg = finite(drive.heading);
   ctx.clearRect(0, 0, W, W);
   ctx.save();
   ctx.beginPath();
-  ctx.arc(R, R, R - 1.5, 0, Math.PI * 2);
+  if (bigMap) { const r = W * 0.035; ctx.roundRect ? ctx.roundRect(1, 1, W - 2, W - 2, r) : ctx.rect(1, 1, W - 2, W - 2); }
+  else ctx.arc(R, R, R - 1.5, 0, Math.PI * 2);
   ctx.clip();
-  ctx.fillStyle = '#0c1210';
+  ctx.fillStyle = bigMap ? 'rgba(8,12,14,0.32)' : '#0c1210';
   ctx.fillRect(0, 0, W, W);
   ctx.save();
   ctx.translate(R, R);
   ctx.rotate(-hdg);
   ctx.translate(-finite(drive.x) * sc, -finite(drive.z) * sc);
-  ctx.strokeStyle = '#9aa3ad';
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = bigMap ? 'rgba(226,232,238,0.85)' : '#9aa3ad';
+  ctx.lineWidth = bigMap ? Math.max(1.6, 7 * sc) : 1.4;
+  const reach = viewR * 1.45 + CHUNK;
   for (const key of chunks.keys()) {
     const data = chunkIndex.get(key);
     if (!data) continue;
+    const [kx, kz] = key.split(',').map(Number);
+    if (Math.hypot((kx + 0.5) * CHUNK - drive.x, (kz + 0.5) * CHUNK - drive.z) > reach) continue;
+    if (bigMap) {
+      ctx.fillStyle = 'rgba(90,154,62,0.45)';
+      for (const row of data.p || []) {
+        ctx.beginPath();
+        for (let i = 0; i + 1 < row.length; i += 2) { if (i) ctx.lineTo(row[i] * sc, row[i + 1] * sc); else ctx.moveTo(row[i] * sc, row[i + 1] * sc); }
+        ctx.closePath(); ctx.fill();
+      }
+    }
     for (const row of data.r) {
       ctx.beginPath();
       let first = true;
@@ -8682,7 +8771,7 @@ function drawMinimap() {
       }
       ctx.stroke();
     }
-    ctx.fillStyle = '#6b5a4a';
+    ctx.fillStyle = bigMap ? 'rgba(150,120,95,0.55)' : '#6b5a4a';
     for (const row of data.b) {
       ctx.beginPath();
       let first = true;
@@ -8696,7 +8785,7 @@ function drawMinimap() {
   }
   if (gps.path && gps.path.length > 1) {
     ctx.strokeStyle = '#7ee0d0';
-    ctx.lineWidth = 5.4;
+    ctx.lineWidth = bigMap ? Math.max(4, 9 * sc) : 5.4;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -8710,15 +8799,18 @@ function drawMinimap() {
   }
   ctx.restore();
   ctx.fillStyle = '#e7c56a';
+  const ar = bigMap ? W / 168 * 0.55 : 1;
   ctx.beginPath();
-  ctx.moveTo(R, R - 14); ctx.lineTo(R - 6, R + 8); ctx.lineTo(R + 6, R + 8);
+  ctx.moveTo(R, R - 14 * ar); ctx.lineTo(R - 6 * ar, R + 8 * ar); ctx.lineTo(R + 6 * ar, R + 8 * ar);
   ctx.closePath(); ctx.fill();
   ctx.restore();
-  ctx.beginPath();
-  ctx.arc(R, R, R - 1.5, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(231,197,106,.55)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  if (!bigMap) {
+    ctx.beginPath();
+    ctx.arc(R, R, R - 1.5, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(231,197,106,.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
   const nEl = $('minimap-n');
   if (nEl && wrap) {
     const size = wrap.clientWidth || W;
@@ -9537,6 +9629,12 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyM' && mode === 'play') {
     e.preventDefault();
     if (mapOpen) closeDriveMap();
+    else setBigMap(!bigMap);
+    return;
+  }
+  if (e.code === 'KeyG' && mode === 'play') {
+    e.preventDefault();
+    if (mapOpen) closeDriveMap();
     else openDriveMap();
     return;
   }
@@ -9943,7 +10041,7 @@ $('touch-map').onclick = () => {
 };
 $('touch-traffic').onclick = () => setTrafficMode(settings.traffic === 'Off' ? trafficOnMode : 'Off');
 $('minimap-wrap').addEventListener('click', () => {
-  if (phoneUi && mode === 'play' && !mapOpen) openDriveMap();
+  if (phoneUi && mode === 'play' && !mapOpen) setBigMap(!bigMap);
 });
 try {
   window.matchMedia('(pointer: coarse)').addEventListener('change', syncPhoneUi);
