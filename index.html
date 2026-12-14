@@ -486,8 +486,14 @@ const GOLF = { mass: 1200, wheelbase: 2.51, vmax: 185 / 3.6, a0: 3.15, brake: 8.
 const OVERPASS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter'
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.osm.jp/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
 ];
+const OSM_MAP = 'https://api.openstreetmap.org/api/0.6/map?bbox=';
+const OSM_CACHE_DB = 'wd-osm-v2';
+const osmCacheStats = { hit: 0, miss: 0, put: 0, region: 0 };
+const chunkRetryAt = new Map();
 // AWS Terrain / Mapzen Terrarium (nextzen encoding): height = R*256 + G + B/256 - 32768 metres.
 // Tiles are Web Mercator XYZ; OSM is equirectangular from ORIGIN, so we sample via lat/lon.
 const TERRAIN_Z = 15;
@@ -1455,7 +1461,7 @@ function renderLoadGrid() {
       + '. Terrain and satellite do not block.';
   }
   if (retry) retry.hidden = fail === 0;
-  if (anyway) anyway.hidden = fail === 0;
+  if (anyway) anyway.hidden = fail === 0 || !spawnGate.allowAnyway;
 }
 
 function setSpawnStatus(key, st, reason) {
@@ -1476,6 +1482,180 @@ function retryFailedSpawn() {
     setSpawnStatus(k, 'pending');
     requestStreamChunk(k, true);
   }
+}
+
+function osmCacheKey(chunkKey) {
+  return ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+}
+
+function openOsmDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(OSM_CACHE_DB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('tiles')) db.createObjectStore('tiles');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function osmCacheGet(chunkKey) {
+  try {
+    const db = await openOsmDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('tiles', 'readonly');
+      const q = tx.objectStore('tiles').get(osmCacheKey(chunkKey));
+      q.onsuccess = () => resolve(q.result || null);
+      q.onerror = () => reject(q.error);
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function osmCacheSet(chunkKey, data) {
+  if (!data || (!(data.b && data.b.length) && !(data.r && data.r.length))) return;
+  try {
+    const db = await openOsmDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('tiles', 'readwrite');
+      tx.objectStore('tiles').put(data, osmCacheKey(chunkKey));
+      tx.oncomplete = () => { osmCacheStats.put++; resolve(); };
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch { /* private mode */ }
+}
+
+function sleepMs(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+function coreOverpassQ(bbox, core) {
+  const box = bbox.s + ',' + bbox.w + ',' + bbox.n + ',' + bbox.e;
+  const coreBits = 'way["building"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
+  const extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];relation["type"="restriction"];';
+  const bits = core ? coreBits : (coreBits + extraBits);
+  return '[out:json][timeout:' + (core ? 18 : 28) + '][bbox:' + box + '];(' + bits + ');out geom;';
+}
+
+function osmXmlToJson(text) {
+  const nodes = {};
+  const elements = [];
+  const reNode = /<node\b([^>]*)\/?>/g;
+  let m;
+  while ((m = reNode.exec(text))) {
+    const a = m[1];
+    const id = /id="(-?\d+)"/.exec(a);
+    const lat = /lat="([^"]+)"/.exec(a);
+    const lon = /lon="([^"]+)"/.exec(a);
+    if (id && lat && lon) nodes[id[1]] = { lat: +lat[1], lon: +lon[1] };
+  }
+  const reWay = /<way\b[^>]*>([\s\S]*?)<\/way>/g;
+  while ((m = reWay.exec(text))) {
+    const inner = m[1], tags = {}, geom = [];
+    const reNd = /<nd ref="(-?\d+)"/g;
+    let nd;
+    while ((nd = reNd.exec(inner))) {
+      const n = nodes[nd[1]];
+      if (n) geom.push({ lat: n.lat, lon: n.lon });
+    }
+    const reTg = /<tag k="([^"]*)" v="([^"]*)"/g;
+    let tg;
+    while ((tg = reTg.exec(inner))) tags[tg[1]] = tg[2].replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+    if (geom.length >= 2) elements.push({ type: 'way', tags, geometry: geom });
+  }
+  const reN2 = /<node\b([^>]*)>([\s\S]*?)<\/node>/g;
+  while ((m = reN2.exec(text))) {
+    const a = m[1], inner = m[2];
+    const lat = /lat="([^"]+)"/.exec(a);
+    const lon = /lon="([^"]+)"/.exec(a);
+    const tags = {};
+    const reTg = /<tag k="([^"]*)" v="([^"]*)"/g;
+    let tg;
+    while ((tg = reTg.exec(inner))) tags[tg[1]] = tg[2].replace(/&amp;/g, '&').replace(/&quot;/g, '"');
+    if (lat && lon && Object.keys(tags).length) elements.push({ type: 'node', lat: +lat[1], lon: +lon[1], tags });
+  }
+  return { elements };
+}
+
+async function fetchOsmMapJson(bbox) {
+  const url = OSM_MAP + bbox.w + ',' + bbox.s + ',' + bbox.e + ',' + bbox.n;
+  const res = await fetch(url, { headers: { Accept: 'application/xml' } });
+  if (!res.ok) throw new Error('OSM map HTTP ' + res.status);
+  const text = await res.text();
+  const json = osmXmlToJson(text);
+  if (!json.elements.length) throw new Error('OSM map empty');
+  return json;
+}
+
+async function fetchOverpassJson(bbox, opt) {
+  const coreFirst = !!(opt && opt.coreFirst);
+  let lastErr = 'overpass';
+  const rounds = coreFirst ? [true, false] : [false, true];
+  for (let round = 0; round < rounds.length; round++) {
+    const q = coreOverpassQ(bbox, rounds[round]);
+    const body = 'data=' + encodeURIComponent(q);
+    for (let i = 0; i < OVERPASS.length; i++) {
+      const url = OVERPASS[i];
+      try {
+        if (i || round) await sleepMs(280 + round * 400 + i * 180);
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), (opt && opt.ms) || 16000);
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body,
+          signal: ctrl.signal
+        });
+        clearTimeout(t);
+        if (res.status === 429 || res.status === 504 || res.status === 502) {
+          lastErr = 'HTTP ' + res.status;
+          await sleepMs(600 + i * 400);
+          continue;
+        }
+        if (!res.ok) { lastErr = 'HTTP ' + res.status; continue; }
+        const json = await res.json();
+        if (json && json.elements && json.elements.length) return json;
+        lastErr = 'empty';
+      } catch (e) {
+        lastErr = String(e && e.message ? e.message : e);
+      }
+    }
+  }
+  throw new Error(lastErr);
+}
+
+async function fetchOsmJson(bbox) {
+  try {
+    return await fetchOverpassJson(bbox, { coreFirst: true, ms: 18000 });
+  } catch (e1) {
+    try {
+      return await fetchOsmMapJson(bbox);
+    } catch (e2) {
+      await sleepMs(900);
+      try {
+        return await fetchOverpassJson(bbox, { coreFirst: true, ms: 22000 });
+      } catch (e3) {
+        return await fetchOsmMapJson(bbox);
+      }
+    }
+  }
+}
+
+async function fetchPinOsm(keys) {
+  const boxes = keys.map(chunkBBox);
+  const pad = 0.0008;
+  const bbox = {
+    s: Math.min(...boxes.map((b) => b.s)) - pad,
+    n: Math.max(...boxes.map((b) => b.n)) + pad,
+    w: Math.min(...boxes.map((b) => b.w)) - pad,
+    e: Math.max(...boxes.map((b) => b.e)) + pad
+  };
+  const json = await fetchOsmJson(bbox);
+  const packed = await runWorker({ type: 'overpass', json, origin: { lat: ORIGIN.lat, lon: ORIGIN.lon } });
+  osmCacheStats.region++;
+  return packed;
 }
 
 function carMapIcon(heading, px) {
@@ -1815,20 +1995,84 @@ function pickPrefabKit(kind, seed) {
   return makeShopKit();
 }
 
-function nudgeOffCarriageway(cx, cz, hx, hz) {
-  const snap = nearestRoad(cx, cz);
-  if (!snap || !Number.isFinite(snap.d)) return { x: cx, z: cz, pushed: 0 };
-  const w = snap.w || 6.5;
+function roadWidthOf(snap) {
+  if (!snap) return 6.5;
+  if (snap.w > 1) return snap.w;
+  if (snap.row && snap.row[0] > 1) return snap.row[0];
+  return 6.5;
+}
+
+function vergeNormal(snap, x, z) {
   const alongX = Math.sin(snap.heading), alongZ = -Math.cos(snap.heading);
   const lx = -alongZ, lz = alongX;
-  const side = (cx - snap.x) * lx + (cz - snap.z) * lz;
+  const side = (x - snap.x) * lx + (z - snap.z) * lz;
   const sgn = side >= 0 ? 1 : -1;
-  const nx = lx * sgn, nz = lz * sgn;
-  const half = Math.abs(hx * nx) + Math.abs(hz * nz);
-  const need = w * 0.5 + half + 0.55;
-  if (snap.d >= need) return { x: cx, z: cz, pushed: 0, d: snap.d };
+  return { nx: lx * sgn, nz: lz * sgn, side: sgn };
+}
+
+function nearestRoadAmong(x, z, extra) {
+  const snap = nearestRoadIn(x, z, extra);
+  if (snap && Number.isFinite(snap.d)) return snap;
+  return nearestRoad(x, z);
+}
+
+function nudgeOffCarriageway(cx, cz, hx, hz, extraRoads) {
+  const snap = nearestRoadAmong(cx, cz, extraRoads);
+  if (!snap || !Number.isFinite(snap.d) || snap.d > 80) return { x: cx, z: cz, pushed: 0, d: snap && snap.d };
+  const w = roadWidthOf(snap);
+  const v = vergeNormal(snap, cx, cz);
+  const half = Math.abs(hx * v.nx) + Math.abs(hz * v.nz);
+  const need = w * 0.5 + half + 1.15;
+  if (snap.d >= need) return { x: cx, z: cz, pushed: 0, d: snap.d, w };
   const push = need - snap.d;
-  return { x: cx + nx * push, z: cz + nz * push, pushed: push, d: snap.d + push };
+  return { x: cx + v.nx * push, z: cz + v.nz * push, pushed: push, d: snap.d + push, w };
+}
+
+function clipPtsOffCarriageway(pts, extraRoads) {
+  if (!pts || pts.length < 6) return pts;
+  const out = pts.slice();
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = 0;
+    for (let i = 0; i < out.length; i += 2) {
+      const snap = nearestRoadAmong(out[i], out[i + 1], extraRoads);
+      if (!snap || !Number.isFinite(snap.d) || snap.d > 60) continue;
+      const w = roadWidthOf(snap);
+      const need = w * 0.5 + 1.25;
+      if (snap.d >= need) continue;
+      const v = vergeNormal(snap, out[i], out[i + 1]);
+      const push = need - snap.d;
+      out[i] += v.nx * push;
+      out[i + 1] += v.nz * push;
+      moved++;
+    }
+    if (!moved) break;
+  }
+  return out;
+}
+
+function footprintOnCarriageway(pts, extraRoads) {
+  if (!pts || pts.length < 6) return false;
+  let n = 0;
+  for (let i = 0; i < pts.length; i += 2) {
+    const snap = nearestRoadAmong(pts[i], pts[i + 1], extraRoads);
+    if (!snap || !Number.isFinite(snap.d)) continue;
+    if (snap.d < roadWidthOf(snap) * 0.5 + 0.45) n++;
+  }
+  return n >= 2;
+}
+
+function clipBuildingRow(row, extraRoads) {
+  if (!row || row.length < 9) return null;
+  const pts = clipPtsOffCarriageway(row.slice(3), extraRoads);
+  if (pts.length < 6) return null;
+  let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+  for (let i = 0; i < pts.length; i += 2) {
+    minx = Math.min(minx, pts[i]); maxx = Math.max(maxx, pts[i]);
+    minz = Math.min(minz, pts[i + 1]); maxz = Math.max(maxz, pts[i + 1]);
+  }
+  if ((maxx - minx) < 2.2 || (maxz - minz) < 2.2) return null;
+  if (footprintOnCarriageway(pts, extraRoads)) return null;
+  return row.slice(0, 3).concat(pts);
 }
 
 function lampYawTowardStreet(x, z) {
@@ -1862,7 +2106,9 @@ function meshPrefabs(group, rows) {
     const kit = pickPrefabKit(p.k, Math.round(p.cx * 10 + p.cz));
     const placed = placePrefabUniform(kit, p.fw || 10, p.fd || 8);
     const hw = Math.max(1.2, (p.fw || 10) * 0.5), hd = Math.max(1.2, (p.fd || 8) * 0.5);
-    const nudged = nudgeOffCarriageway(p.cx, p.cz, hw, hd);
+    const extra = group.userData && group.userData.osm && group.userData.osm.r;
+    const nudged = nudgeOffCarriageway(p.cx, p.cz, hw, hd, extra);
+    if (footprintOnCarriageway([nudged.x - hw, nudged.z - hd, nudged.x + hw, nudged.z - hd, nudged.x + hw, nudged.z + hd, nudged.x - hw, nudged.z + hd], extra)) continue;
     kit.position.set(nudged.x, groundY(nudged.x, nudged.z) + 0.04, nudged.z);
     kit.userData.prefab = p.k;
     kit.userData.skipDrape = true;
@@ -2320,7 +2566,10 @@ function meshSpawnRes(group) {
     const scale = rot90 ? Math.min(rec.fw / nd, rec.fd / nw) : Math.min(rec.fw / nw, rec.fd / nd);
     const s = Math.max(0.12, scale);
     const hw = Math.max(1.2, rec.fw * 0.5), hd = Math.max(1.2, rec.fd * 0.5);
-    const nudged = nudgeOffCarriageway(rec.cx, rec.cz, hw, hd);
+    const extra = (group.userData && group.userData.osm && group.userData.osm.r) || [];
+    const nudged = nudgeOffCarriageway(rec.cx, rec.cz, hw, hd, extra);
+    const corners = [nudged.x - hw, nudged.z - hd, nudged.x + hw, nudged.z - hd, nudged.x + hw, nudged.z + hd, nudged.x - hw, nudged.z + hd];
+    if (footprintOnCarriageway(corners, extra)) continue;
     dummy.position.set(nudged.x, groundY(nudged.x, nudged.z), nudged.z);
     dummy.rotation.set(0, rot90 ? Math.PI / 2 : 0, 0);
     dummy.scale.setScalar(s);
@@ -2927,12 +3176,20 @@ var HW_OK = ${JSON.stringify(HW_OK)};
 var LANE_W = ${JSON.stringify(LANE_W)};
 var ORIGIN = ${JSON.stringify(ORIGIN)};
 var OVERPASS = ${JSON.stringify(OVERPASS)};
+var OSM_MAP = ${JSON.stringify(OSM_MAP)};
 var index = {};
 var buildQ=[], buildActive=0, BUILD_N=2;
 self.onmessage = function(ev){
   var msg = ev.data;
   if (msg.type === 'init') { indexCompact(msg.data); postMessage({type:'ready'}); return; }
-  if (msg.type === 'build') { buildQ.push(msg); pumpBuild(); return; }
+  if (msg.type === 'build') {
+    if (msg.packed && (msg.packed.b || msg.packed.r)) {
+      index[msg.key] = msg.packed;
+      postChunk(msg.key, msg.packed, 'cache');
+      return;
+    }
+    buildQ.push(msg); pumpBuild(); return;
+  }
 };
 function pumpBuild(){
   while(buildActive<BUILD_N && buildQ.length){
@@ -3025,27 +3282,72 @@ function overpassQ(bbox, core){
 }
 function fetchOnce(url, q){
   var body = 'data='+encodeURIComponent(q);
-  return fetch(url, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body}).then(function(res){
+  var ctrl = typeof AbortController!=='undefined' ? new AbortController() : null;
+  var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, 14000) : 0;
+  return fetch(url, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body, signal:ctrl&&ctrl.signal}).then(function(res){
+    if (t) clearTimeout(t);
     if (!res.ok) throw new Error('HTTP '+res.status);
     return res.json();
   }).then(function(j){
     if (j && j.elements && j.elements.length) return j;
     throw new Error('empty');
+  }).catch(function(err){
+    if (t) clearTimeout(t);
+    throw err;
+  });
+}
+function delay(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function osmXmlToJson(text){
+  var nodes={}, elements=[], m;
+  var reNode=/<node\\b([^>]*)\\/?>/g;
+  while((m=reNode.exec(text))){
+    var a=m[1], id=/id="(-?\\d+)"/.exec(a), lat=/lat="([^"]+)"/.exec(a), lon=/lon="([^"]+)"/.exec(a);
+    if(id&&lat&&lon) nodes[id[1]]={lat:+lat[1], lon:+lon[1]};
+  }
+  var reWay=/<way\\b[^>]*>([\\s\\S]*?)<\\/way>/g;
+  while((m=reWay.exec(text))){
+    var inner=m[1], tags={}, geom=[], nd, tg;
+    var reNd=/<nd ref="(-?\\d+)"/g;
+    while((nd=reNd.exec(inner))){ var n=nodes[nd[1]]; if(n) geom.push({lat:n.lat, lon:n.lon}); }
+    var reTg=/<tag k="([^"]*)" v="([^"]*)"/g;
+    while((tg=reTg.exec(inner))) tags[tg[1]]=tg[2];
+    if(geom.length>=2) elements.push({type:'way', tags:tags, geometry:geom});
+  }
+  var reN2=/<node\\b([^>]*)>([\\s\\S]*?)<\\/node>/g;
+  while((m=reN2.exec(text))){
+    var a2=m[1], inner2=m[2], lat2=/lat="([^"]+)"/.exec(a2), lon2=/lon="([^"]+)"/.exec(a2), tags2={};
+    var reTg2=/<tag k="([^"]*)" v="([^"]*)"/g, tg2;
+    while((tg2=reTg2.exec(inner2))) tags2[tg2[1]]=tg2[2];
+    if(lat2&&lon2&&Object.keys(tags2).length) elements.push({type:'node', lat:+lat2[1], lon:+lon2[1], tags:tags2});
+  }
+  return {elements:elements};
+}
+function fetchOsmMap(bbox){
+  var url = OSM_MAP + bbox.w+','+bbox.s+','+bbox.e+','+bbox.n;
+  return fetch(url, {headers:{Accept:'application/xml'}}).then(function(res){
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    return res.text();
+  }).then(function(text){
+    var j=osmXmlToJson(text);
+    if(!j.elements.length) throw new Error('empty');
+    return j;
   });
 }
 function fetchTile(bbox){
   function walk(urls, core, attempt){
     if (!urls.length){
       if (!core) return walk(OVERPASS.slice(), true, 0);
-      return Promise.reject(new Error('overpass'));
+      return fetchOsmMap(bbox);
     }
     var url = urls[0], rest = urls.slice(1);
-    return fetchOnce(url, overpassQ(bbox, core)).catch(function(){
-      if (attempt<1) return fetchOnce(url, overpassQ(bbox, true)).catch(function(){ return walk(rest, core, 0); });
-      return walk(rest, core, 0);
+    return delay(attempt? 220+attempt*160 : 0).then(function(){
+      return fetchOnce(url, overpassQ(bbox, core)).catch(function(){
+        if (attempt<1) return delay(400).then(function(){ return fetchOnce(url, overpassQ(bbox, true)); }).catch(function(){ return walk(rest, core, 0); });
+        return walk(rest, core, attempt+1>2?attempt:0);
+      });
     });
   }
-  return walk(OVERPASS.slice(), false, 0);
+  return walk(OVERPASS.slice(), false, 0).catch(function(){ return fetchOsmMap(bbox); });
 }
 function project(lat, lon){
   var mLat=111320, mLon=111320*Math.cos(ORIGIN.lat*Math.PI/180);
@@ -3431,6 +3733,7 @@ function onGeoMessage(ev) {
     inflightChunks.delete(msg.key);
     const cur = chunks.get(msg.key);
     if (cur) { cur.userData.fail = true; cur.userData.ready = false; }
+    chunkRetryAt.set(msg.key, performance.now());
     setSpawnStatus(msg.key, 'fail', msg.reason || 'overpass');
   }
 }
@@ -3472,7 +3775,18 @@ function requestStreamChunk(key, force) {
   inflightChunks.add(key);
   if (!chunks.has(key)) makePlaceholder(key);
   if (spawnGate.blocking && spawnGate.keys.includes(key)) setSpawnStatus(key, 'pending');
-  ensureGeoWorker().postMessage({ type: 'build', key, bbox: chunkBBox(key) });
+  const bbox = chunkBBox(key);
+  osmCacheGet(key).then((packed) => {
+    if (packed && ((packed.b && packed.b.length) || (packed.r && packed.r.length))) {
+      osmCacheStats.hit++;
+      ensureGeoWorker().postMessage({ type: 'build', key, packed, bbox });
+      return;
+    }
+    osmCacheStats.miss++;
+    ensureGeoWorker().postMessage({ type: 'build', key, bbox });
+  }).catch(() => {
+    ensureGeoWorker().postMessage({ type: 'build', key, bbox });
+  });
 }
 
 function applyWorkerParts(group, parts, skipBld) {
@@ -3516,6 +3830,7 @@ function injectStreamChunk(msg) {
   if (msg.data) {
     group.userData.osm = msg.data;
     chunkIndex.set(msg.key, msg.data);
+    osmCacheSet(msg.key, msg.data);
     if (msg.data.r) {
       for (const row of msg.data.r) {
         if (isDriveRow(row) && !roadIndex.includes(row)) roadIndex.push(row);
@@ -3529,7 +3844,7 @@ function injectStreamChunk(msg) {
     if (localPf && localPf.pf && localPf.pf.length && !(data.pf && data.pf.length)) data.pf = localPf.pf;
     enqueueMeshJob(() => {
       if (!chunks.has(msg.key)) return;
-      if (kitsEvery) meshBuildings(group, filterKitBuildings(data.b));
+      if (kitsEvery) meshBuildings(group, filterKitBuildings(data.b || []));
       else if (!hasBldPart) meshBuildings(group, data.b || []);
       meshOsmExtras(group, data);
     });
@@ -3621,7 +3936,20 @@ function streamTick() {
   for (const k of look.keys) {
     const g = chunks.get(k);
     if (!g) { makePlaceholder(k); requestStreamChunk(k); queued++; }
-    else if (!g.userData.ready) { requestStreamChunk(k); queued++; }
+    else if (!g.userData.ready) {
+      if (g.userData.fail) {
+        const at = chunkRetryAt.get(k) || 0;
+        if (performance.now() - at > 2800) {
+          g.userData.fail = false;
+          inflightChunks.delete(k);
+          requestStreamChunk(k, true);
+          queued++;
+        }
+      } else {
+        requestStreamChunk(k);
+        queued++;
+      }
+    }
     if (queued >= 2) break;
   }
   for (const k of [...chunks.keys()]) {
@@ -3647,7 +3975,10 @@ function streamTick() {
   metrics.placeholders = ph;
   metrics.detail = det;
   streaming = inflightChunks.size > 0 || ph > 0;
-  ui.stream.hidden = true;
+  if (ui.stream) {
+    ui.stream.hidden = !streaming || mode !== 'play';
+    if (streaming) ui.stream.textContent = ph ? 'Loading map…' : 'Loading nearby…';
+  }
   const ck = Math.floor(drive.x / CHUNK) + ',' + Math.floor(drive.z / CHUNK);
   if (ck !== colliderChunk) { colliderChunk = ck; refreshColliders(); }
   const filled = look.keys.length && look.keys.every((k) => chunks.get(k) && chunks.get(k).userData.ready);
@@ -3716,15 +4047,26 @@ async function startStreamMode() {
     }
     worldData = compact;
   } else {
-    setLoad(25, 'Streaming OSM around the pin…');
-    compact = { b: [], r: [], w: [], p: [], t: [], tr: [], fu: [], stats: { buildings: 0, roadKm: 0 } };
+    setLoad(25, 'Fetching OSM around the pin…');
+    spawnXZ = { x: 0, z: 0, x2: 0, z2: -12 };
+    drive.heading = Number.isFinite(placeHeading) ? placeHeading : 0;
+    const preKeys = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) preKeys.push(dx + ',' + dz);
+    try {
+      compact = await fetchPinOsm(preKeys);
+      fallbackUsed = 'live OSM (' + ((compact.b && compact.b.length) || 0) + ' buildings)';
+    } catch (err) {
+      console.warn('pin OSM', err);
+      compact = { b: [], r: [], w: [], p: [], t: [], tr: [], fu: [], stats: { buildings: 0, roadKm: 0 } };
+      fallbackUsed = '';
+    }
     worldData = compact;
-    fallbackUsed = '';
   }
   setLoad(32, 'Loading tram rails…');
   compact.tr = await fetchTramRails(compact);
   if (!customStart) mergeOsmSigns(compact);
   indexChunks(compact);
+  for (const [k, data] of chunkIndex) osmCacheSet(k, data);
   if (customStart) {
     spawnXZ = { x: 0, z: 0, x2: 0, z2: -12 };
     drive.heading = Number.isFinite(placeHeading) ? placeHeading : 0;
@@ -3740,49 +4082,53 @@ async function startStreamMode() {
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) pre.push((ix + dx) + ',' + (iz + dz));
   setLoad(55, 'Waiting for nine OSM tiles…');
   spawnGate.blocking = true;
+  spawnGate.allowAnyway = false;
   spawnGate.keys = pre.slice();
   spawnGate.status = new Map(pre.map((k) => [k, 'pending']));
   spawnGate.reason = {};
   renderLoadGrid();
   for (const k of pre) { makePlaceholder(k); requestStreamChunk(k); }
   const tGate = performance.now();
-  let autoRetry = false;
+  let autoN = 0;
   while (true) {
     const ready = pre.filter((k) => spawnGate.status.get(k) === 'ready').length;
     const fail = pre.filter((k) => spawnGate.status.get(k) === 'fail').length;
     const pending = 9 - ready - fail;
-    setLoad(55 + ready * 4.5, 'OSM spawn ' + ready + ' / 9' + (fail ? (' · ' + fail + ' failed') : ''));
+    setLoad(55 + ready * 4.5, 'OSM spawn ' + ready + ' / 9' + (fail ? (' · retrying ' + fail) : (pending ? (' · ' + pending + ' pending') : '')));
     renderLoadGrid();
     if (ready >= 9) break;
-    if (performance.now() - tGate > 40000 && pending > 0) {
+    const waited = performance.now() - tGate;
+    if (pending > 0 && waited > 28000) {
       for (const k of pre) {
         if (spawnGate.status.get(k) === 'pending') setSpawnStatus(k, 'fail', 'timeout');
       }
       continue;
     }
     if (pending === 0 && fail > 0) {
-      if (!autoRetry) {
-        autoRetry = true;
-        retryFailedSpawn();
-        await new Promise((r) => setTimeout(r, 120));
-        continue;
-      }
-      await new Promise((resolve) => {
-        spawnGate._userRetry = () => { retryFailedSpawn(); resolve(); };
-        spawnGate._userContinue = () => {
-          for (const k of pre) {
-            if (spawnGate.status.get(k) !== 'ready') {
-              const g = chunks.get(k);
-              if (g) { g.userData.ready = true; g.userData.fail = true; }
-              setSpawnStatus(k, 'ready', 'anyway');
+      autoN++;
+      retryFailedSpawn();
+      if (waited > 90000 && ready >= 6) {
+        spawnGate.allowAnyway = true;
+        renderLoadGrid();
+        await new Promise((resolve) => {
+          spawnGate._userRetry = () => { retryFailedSpawn(); resolve(); };
+          spawnGate._userContinue = () => {
+            for (const k of pre) {
+              if (spawnGate.status.get(k) !== 'ready') {
+                const g = chunks.get(k);
+                if (g) { g.userData.ready = true; g.userData.fail = true; }
+                setSpawnStatus(k, 'ready', 'anyway');
+              }
             }
-          }
-          resolve();
-        };
-      });
+            resolve();
+          };
+        });
+      } else {
+        await sleepMs(Math.min(8000, 700 + autoN * 500));
+      }
       continue;
     }
-    await new Promise((r) => setTimeout(r, 80));
+    await sleepMs(80);
   }
   spawnGate.blocking = false;
   spawnGate._userRetry = null;
@@ -3794,10 +4140,26 @@ async function startStreamMode() {
   metrics.startupS = dt;
   const readyN = pre.filter((k) => chunks.get(k) && chunks.get(k).userData.ready).length;
   if (customStart) {
-    const snap = nearestRoad(0, 0);
-    if (snap && snap.d < 80) {
-      spawnXZ = { x: snap.x, z: snap.z, x2: snap.x + Math.sin(snap.heading) * 8, z2: snap.z - Math.cos(snap.heading) * 8 };
-      drive.heading = snap.heading;
+    districtLabel = (customStart.label || '').split('·')[0].trim() || districtLabel;
+    districtKey = '';
+    districtCache.clear();
+    refreshDistrict(true);
+    let snap = nearestRoad(0, 0);
+    if (!(snap && snap.d < 220 && snap.row && isThroughRoad(snap.row))) {
+      let best = null, bestD = 1e9;
+      for (const row of roadIndex) {
+        if (!isThroughRoad(row) || row.length < 9) continue;
+        const p = pointOnRoad(row, 0.45);
+        if (!p) continue;
+        const d = Math.hypot(p.x, p.z);
+        if (d < bestD) { bestD = d; best = { x: p.x, z: p.z, heading: p.heading, d }; }
+      }
+      if (best) snap = best;
+    }
+    if (snap && Number.isFinite(snap.x)) {
+      const lane = snapToLane(snap.x, snap.z, snap.heading || 0);
+      spawnXZ = { x: lane.x, z: lane.z, x2: lane.x + Math.sin(lane.heading) * 8, z2: lane.z - Math.cos(lane.heading) * 8 };
+      drive.heading = lane.heading;
       placeCarOnRoad();
     }
   }
@@ -4883,7 +5245,10 @@ function meshBuildings(group, rows) {
   const roofBins = new Map();
   const spires = [];
   const style = buildingStyle || 'simple3d';
-  for (const row of rows) {
+  const extra = (group.userData && group.userData.osm && group.userData.osm.r) || [];
+  for (const raw of rows) {
+    const row = clipBuildingRow(raw, extra);
+    if (!row) continue;
     const g = buildingGeom(row);
     if (!g) continue;
     const b = footprintBounds(row);
@@ -5597,7 +5962,7 @@ function nearestRoad(x, z) {
       }
     }
   }
-  return best ? { ...best, heading, d: bestD, row: hitRow } : { x, z, heading, d: 1e9, row: null };
+  return best ? { ...best, heading, d: bestD, row: hitRow, w: hitRow && hitRow[0] > 1 ? hitRow[0] : 6.5 } : { x, z, heading, d: 1e9, row: null, w: 6.5 };
 }
 
 function distToSeg(px, pz, x0, z0, x1, z1) {
@@ -6167,27 +6532,85 @@ function postedMs(row) {
   return 50;
 }
 
+function roadEndHeading(row, atStart) {
+  if (!row || row.length < 9) return 0;
+  if (atStart) return Math.atan2(row[7] - row[5], -(row[8] - row[6]));
+  const n = row.length;
+  return Math.atan2(row[n - 2] - row[n - 4], -(row[n - 1] - row[n - 3]));
+}
+
 function hopTraffic(ai) {
   const pts = ai.row;
   if (!pts || pts.length < 9) return false;
   const endX = ai.dir >= 0 ? pts[pts.length - 2] : pts[5];
   const endZ = ai.dir >= 0 ? pts[pts.length - 1] : pts[6];
-  let best = null, bestD = 22;
+  let curH = Number.isFinite(ai.heading) ? ai.heading : roadEndHeading(pts, ai.dir < 0);
+  if (!Number.isFinite(ai.heading) && ai.dir < 0) curH += Math.PI;
+  const fx = Math.sin(curH), fz = -Math.cos(curH);
+  let best = null, bestScore = 0.12;
+  const consider = (row, t, dir, hx, hz, dist) => {
+    if (dist > 22) return;
+    const score = fx * hx + fz * hz;
+    if (score > bestScore) { bestScore = score; best = { row, t, dir }; }
+  };
   const pool = arterialRows();
   for (let i = 0; i < pool.length; i++) {
     const row = pool[i];
     if (row === ai.row || !row || row.length < 9) continue;
     const ax = row[5], az = row[6], bx = row[row.length - 2], bz = row[row.length - 1];
-    const dA = Math.hypot(endX - ax, endZ - az);
-    const dB = Math.hypot(endX - bx, endZ - bz);
-    if (dA < bestD) { bestD = dA; best = { row, t: 0.04, dir: 1 }; }
-    if (dB < bestD) { bestD = dB; best = { row, t: 0.96, dir: -1 }; }
+    const hA = roadEndHeading(row, true);
+    const hB = roadEndHeading(row, false);
+    consider(row, 0.04, 1, Math.sin(hA), -Math.cos(hA), Math.hypot(endX - ax, endZ - az));
+    consider(row, 0.96, -1, Math.sin(hB + Math.PI), -Math.cos(hB + Math.PI), Math.hypot(endX - bx, endZ - bz));
+    if (!row[2]) {
+      consider(row, 0.04, -1, Math.sin(hA + Math.PI), -Math.cos(hA + Math.PI), Math.hypot(endX - ax, endZ - az));
+      consider(row, 0.96, 1, Math.sin(hB), -Math.cos(hB), Math.hypot(endX - bx, endZ - bz));
+    }
   }
   if (!best) return false;
   ai.row = best.row;
   ai.t = best.t;
   ai.dir = best.dir;
   ai.speed = postedMs(best.row) / 3.6;
+  ai.snapH = true;
+  return true;
+}
+
+function respawnTraffic(ai) {
+  const pool = arterialRows();
+  let best = null, bestD = 1e9;
+  for (const row of pool) {
+    if (!row || row === ai.row) continue;
+    const t = 0.2 + Math.random() * 0.6;
+    const p = pointOnLane(row, t, 1, ai.lane || 0);
+    if (!p) continue;
+    const d = Math.hypot(p.x - drive.x, p.z - drive.z);
+    if (d > 36 && d < 420 && d < bestD) { bestD = d; best = { row, t: p.t, dir: 1, x: p.x, z: p.z, heading: p.heading }; }
+  }
+  if (!best) return false;
+  ai.row = best.row;
+  ai.t = best.t;
+  ai.dir = best.dir;
+  ai.x = best.x;
+  ai.z = best.z;
+  ai.heading = best.heading;
+  ai.speed = postedMs(best.row) / 3.6;
+  ai.snapH = true;
+  return true;
+}
+
+function placeAiOnPath(ai) {
+  const p = pointOnLane(ai.row, ai.t, ai.dir, ai.lane || 0);
+  if (!p) return false;
+  let h = p.heading;
+  if (ai.dir < 0) h += Math.PI;
+  ai.px = ai.x;
+  ai.pz = ai.z;
+  ai.x = p.x;
+  ai.z = p.z;
+  if (ai.snapH || !Number.isFinite(ai.heading)) ai.heading = h;
+  else ai.heading += shortestAngle(ai.heading, h) * 0.62;
+  ai.snapH = false;
   return true;
 }
 
@@ -6282,15 +6705,10 @@ function spawnTraffic() {
 }
 
 function updateTraffic(dt) {
-  const lightsRed = (timeOfDay * 60) % 24 < 11;
   for (const ai of traffic) {
     const pts = ai.row;
-    const segs = [];
-    let total = 0;
-    for (let i = 7; i < pts.length; i += 2) {
-      const len = Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]);
-      segs.push(len); total += len;
-    }
+    if (!pts || pts.length < 9) continue;
+    const total = roadLen(pts);
     if (total < 4) continue;
     if (ai.wait > 0) { ai.wait -= dt; }
     if (ai.hitVx || ai.hitVz) {
@@ -6304,37 +6722,23 @@ function updateTraffic(dt) {
     }
     if (ai.wait > 0) continue;
     const dAhead = Math.hypot(ai.x - drive.x, ai.z - drive.z);
-    let spd = ai.speed * trafficPace();
+    const posted = postedMs(ai.row) / 3.6;
+    ai.speed = posted;
+    let spd = posted * Math.max(0.78, trafficPace());
     if (dAhead < 6) spd *= 0.55;
-    if (lightsRed && Math.floor(ai.x / 80) === Math.floor(ai.z / 80) && dAhead > 8) { /* stop at crude "intersection" cells */ }
     ai.t += (spd * dt * ai.dir) / total;
     if (ai.dir >= 0 && ai.t > 0.98) {
-      if (hopTraffic(ai)) continue;
-      ai.t = 0.02;
-    } else if (ai.dir < 0 && ai.t < 0.02) {
-      if (hopTraffic(ai)) continue;
-      ai.t = 0.98;
-    }
-    const dist = ai.t * total;
-    let acc = 0;
-    for (let i = 0; i < segs.length; i++) {
-      if (acc + segs[i] >= dist || i === segs.length - 1) {
-        const k = segs[i] ? (dist - acc) / segs[i] : 0;
-        const a = 5 + i * 2;
-        const x0 = pts[a], z0 = pts[a + 1], x1 = pts[a + 2], z1 = pts[a + 3];
-        const cx = x0 + (x1 - x0) * k;
-        const cz = z0 + (z1 - z0) * k;
-        ai.heading = Math.atan2(x1 - x0, -(z1 - z0));
-        if (ai.dir < 0) ai.heading += Math.PI;
-        const off = laneOffsetM(ai.row, ai.dir, ai.lane || 0);
-        const lx = Math.cos(Math.atan2(x1 - x0, -(z1 - z0)));
-        const lz = Math.sin(Math.atan2(x1 - x0, -(z1 - z0)));
-        ai.x = cx + lx * off;
-        ai.z = cz + lz * off;
-        break;
+      if (!hopTraffic(ai)) {
+        if (!ai.row[2]) { ai.dir = -1; ai.t = 0.96; ai.snapH = true; }
+        else if (!respawnTraffic(ai)) { ai.t = 0.96; }
       }
-      acc += segs[i];
+    } else if (ai.dir < 0 && ai.t < 0.02) {
+      if (!hopTraffic(ai)) {
+        if (!ai.row[2]) { ai.dir = 1; ai.t = 0.04; ai.snapH = true; }
+        else if (!respawnTraffic(ai)) { ai.t = 0.04; }
+      }
     }
+    placeAiOnPath(ai);
     ai.mesh.position.set(ai.x, groundY(ai.x, ai.z) + (ai.kit ? 0 : 0.7), ai.z);
     ai.mesh.rotation.y = -ai.heading;
   }
@@ -7953,6 +8357,76 @@ window.__WD_TRAFFIC = function () {
     pace: +trafficPace().toFixed(3),
     vienna: clock
   };
+};
+window.__WD_NPC = function (n) {
+  n = n || 8;
+  const out = [];
+  for (let i = 0; i < traffic.length && out.length < n; i++) {
+    const ai = traffic[i];
+    const dx = ai.x - (ai.px || ai.x), dz = ai.z - (ai.pz || ai.z);
+    const moveH = (Math.abs(dx) + Math.abs(dz) > 0.02) ? Math.atan2(dx, -dz) : ai.heading;
+    const align = Math.cos(shortestAngle(ai.heading, moveH));
+    const posted = postedMs(ai.row);
+    out.push({
+      x: +ai.x.toFixed(2), z: +ai.z.toFixed(2),
+      heading: +(((ai.heading * 180 / Math.PI) % 360 + 360) % 360).toFixed(1),
+      dir: ai.dir, t: +Number(ai.t).toFixed(3),
+      kmh: +(ai.speed * 3.6 * Math.max(0.78, trafficPace())).toFixed(1),
+      posted, off: +laneOffsetM(ai.row, ai.dir, ai.lane || 0).toFixed(2),
+      align: +align.toFixed(3),
+      name: String((ai.row && ai.row[4]) || '')
+    });
+  }
+  return { n: traffic.length, cars: out };
+};
+window.__WD_OSM_LOAD = function () {
+  let b = 0, r = 0, ready = 0, fail = 0, ph = 0;
+  for (const g of chunks.values()) {
+    if (g.userData.ready) ready++;
+    else if (g.userData.fail) fail++;
+    else ph++;
+    const d = g.userData.osm;
+    if (d) { b += (d.b && d.b.length) || 0; r += (d.r && d.r.length) || 0; }
+  }
+  return {
+    origin: { lat: ORIGIN.lat, lon: ORIGIN.lon },
+    custom: !!customStart,
+    label: customStart && customStart.label,
+    chunks: chunks.size, ready, fail, placeholders: ph,
+    buildings: b, roads: r, roadIndex: roadIndex.length,
+    cache: { ...osmCacheStats },
+    gate: window.__WD_SPAWN_GATE()
+  };
+};
+window.__WD_START_PIN = function (lat, lon, label) {
+  customStart = { lat: +lat, lon: +lon, label: label || 'pin' };
+  placePin = { lat: +lat, lon: +lon, label: customStart.label };
+  return customStart;
+};
+window.__WD_BOOT_PIN = function (lat, lon, label) {
+  window.__WD_START_PIN(lat, lon, label);
+  return new Promise((resolve, reject) => {
+    bootPlay(() => {
+      startStreamMode().then(() => resolve(window.__WD_OSM_LOAD())).catch(reject);
+    });
+  });
+};
+window.__WD_STREET_HITS = function (r) {
+  r = r || 70;
+  const hits = [];
+  for (const g of chunks.values()) {
+    const data = g.userData && g.userData.osm;
+    for (const row of (data && data.b) || []) {
+      const clipped = clipBuildingRow(row, data && data.r);
+      const b = footprintBounds(row);
+      if (!b || Math.hypot(b.cx - drive.x, b.cz - drive.z) > r) continue;
+      const pts = [];
+      for (let i = 3; i < row.length; i += 2) pts.push(row[i], row[i + 1]);
+      const on = footprintOnCarriageway(pts, data && data.r);
+      if (on) hits.push({ cx: +b.cx.toFixed(1), cz: +b.cz.toFixed(1), w: +b.w.toFixed(1), d: +b.d.toFixed(1), clipped: !!clipped });
+    }
+  }
+  return { n: hits.length, placed: hits.filter((h) => !h.clipped).length, hits: hits.slice(0, 10) };
 };
 window.__WD_MLY = function () {
   let meshes = 0, imgOk = 0, vis = 0;
