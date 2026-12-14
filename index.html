@@ -1250,13 +1250,48 @@ function drapeInstanced(mesh) {
   mesh.instanceMatrix.needsUpdate = true;
 }
 
+// Objects placed once at groundY (kits, benches, signs, instanced kits): remember their height above
+// the ground on the first drape, then keep that offset when the terrain under them changes later.
+function redrapeLoose(o) {
+  if (o.isInstancedMesh) {
+    const m = o.instanceMatrix.array, n = o.count;
+    if (!o.userData.gOff) {
+      const off = new Float32Array(n);
+      for (let i = 0; i < n; i++) off[i] = m[i * 16 + 13] - groundY(m[i * 16 + 12], m[i * 16 + 14]);
+      o.userData.gOff = off;
+      return;
+    }
+    const off = o.userData.gOff;
+    for (let i = 0; i < n && i < off.length; i++) m[i * 16 + 13] = groundY(m[i * 16 + 12], m[i * 16 + 14]) + off[i];
+    o.instanceMatrix.needsUpdate = true;
+    o.computeBoundingSphere && o.computeBoundingSphere();
+    return;
+  }
+  if (o.position.x === 0 && o.position.z === 0) return; // baked world-space geometry
+  const gy = groundY(o.position.x, o.position.z);
+  if (o.userData.gOff === undefined) o.userData.gOff = o.position.y - gy;
+  else o.position.y = gy + o.userData.gOff;
+}
+window.__WD_CHUNKS = () => chunks;
+// Debug: what is under screen point (ndc x,y)?
+window.__WD_PICK = (nx, ny) => {
+  const rc = new THREE.Raycaster();
+  rc.setFromCamera(new THREE.Vector2(nx, ny), camera);
+  const hits = rc.intersectObjects(scene.children, true).slice(0, 4);
+  return hits.map((h) => {
+    const o = h.object, m = Array.isArray(o.material) ? o.material[0] : o.material;
+    let p = o, path = [];
+    while (p && path.length < 4) { path.push(p.type + (p.name ? ':' + p.name : '') + (Object.keys(p.userData || {}).join('|'))); p = p.parent; }
+    return { d: +h.distance.toFixed(1), y: +h.point.y.toFixed(1), x: +h.point.x.toFixed(1), z: +h.point.z.toFixed(1), mat: m && m.type, col: m && m.color && m.color.getHexString(), path };
+  });
+};
 function drapeObject(root) {
   if (!root || root.userData.placeholder) return;
   root.traverse((o) => {
     if (o.userData && o.userData.sig) o.position.y = groundY(o.position.x, o.position.z);
   });
   for (const o of root.children) {
-    if (o.userData && o.userData.skipDrape) continue;
+    if (o.userData && o.userData.skipDrape) { if (!o.userData.sig) redrapeLoose(o); continue; }
     if (o.isInstancedMesh) drapeInstanced(o);
     else if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) drapeGeometry(o.geometry);
   }
