@@ -8846,6 +8846,54 @@ function setBigMap(on) {
   });
 }
 window.__WD_BIGMAP = (on) => { setBigMap(on == null ? !bigMap : on); return bigMap; };
+// Big map (M) rotates with the car, so it gets a north marker on its edge plus a small compass.
+function drawBigMapNorth(ctx, W, hdg) {
+  const R = W / 2, u = W / 480;
+  const dx = -Math.sin(hdg), dy = -Math.cos(hdg); // screen direction of world north (-z)
+  const m = 26 * u;
+  const t = Math.min((R - m) / Math.max(1e-6, Math.abs(dx)), (R - m) / Math.max(1e-6, Math.abs(dy)));
+  const nx = R + dx * t, ny = R + dy * t;
+  ctx.save();
+  // edge chip
+  ctx.beginPath();
+  ctx.arc(nx, ny, 15 * u, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(8,10,16,0.9)';
+  ctx.fill();
+  ctx.lineWidth = 2.2 * u;
+  ctx.strokeStyle = '#e7c56a';
+  ctx.stroke();
+  ctx.fillStyle = '#f3d78a';
+  ctx.font = '700 ' + Math.round(16 * u) + 'px "Trebuchet MS", "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('N', nx, ny + 1 * u);
+  // compass rose, top right
+  const cx = W - 46 * u, cy = 46 * u, r = 30 * u;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(8,10,16,0.72)';
+  ctx.fill();
+  ctx.lineWidth = 1.5 * u;
+  ctx.strokeStyle = 'rgba(231,197,106,0.7)';
+  ctx.stroke();
+  ctx.translate(cx, cy);
+  ctx.rotate(-hdg);
+  ctx.fillStyle = 'rgba(226,232,238,0.55)';
+  for (let i = 1; i < 4; i++) {
+    const a = i * Math.PI / 2;
+    ctx.fillRect(Math.sin(a) * r * 0.78 - 1.2 * u, -Math.cos(a) * r * 0.78 - 1.2 * u, 2.4 * u, 2.4 * u);
+  }
+  ctx.beginPath();
+  ctx.moveTo(0, -r * 0.82); ctx.lineTo(-6 * u, 0); ctx.lineTo(6 * u, 0); ctx.closePath();
+  ctx.fillStyle = '#d6453c'; ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, r * 0.62); ctx.lineTo(-6 * u, 0); ctx.lineTo(6 * u, 0); ctx.closePath();
+  ctx.fillStyle = '#e2e6ea'; ctx.fill();
+  ctx.fillStyle = '#f3d78a';
+  ctx.font = '700 ' + Math.round(11 * u) + 'px "Trebuchet MS", "Segoe UI", sans-serif';
+  ctx.fillText('N', 0, -r * 0.82 - 0 * u + 0.5);
+  ctx.restore();
+}
 function drawMinimap() {
   const wrap = $('minimap-wrap') || ui.minimap;
   if (!showMinimap && !bigMap) { wrap.style.display = 'none'; return; }
@@ -8927,6 +8975,7 @@ function drawMinimap() {
   ctx.moveTo(R, R - 14 * ar); ctx.lineTo(R - 6 * ar, R + 8 * ar); ctx.lineTo(R + 6 * ar, R + 8 * ar);
   ctx.closePath(); ctx.fill();
   ctx.restore();
+  if (bigMap) drawBigMapNorth(ctx, W, hdg);
   if (!bigMap) {
     ctx.beginPath();
     ctx.arc(R, R, R - 1.5, 0, Math.PI * 2);
