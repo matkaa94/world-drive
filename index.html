@@ -1506,11 +1506,17 @@ function drapeInstanced(mesh) {
 function redrapeLoose(o) {
   if (o.isInstancedMesh) {
     const m = o.instanceMatrix.array, n = o.count;
+    // Offset above ground per instance. Recorded while the height tile under it was still missing,
+    // groundY() said 0 and the offset became the full terrain height (trees ~18 m in the air in
+    // Hernals). Trees, lamps and kits stand on the ground: only small offsets are real.
     if (!o.userData.gOff) {
       const off = new Float32Array(n);
-      for (let i = 0; i < n; i++) off[i] = m[i * 16 + 13] - groundY(m[i * 16 + 12], m[i * 16 + 14]);
+      for (let i = 0; i < n; i++) {
+        const h = heightAt(m[i * 16 + 12], m[i * 16 + 14]);
+        const d = Number.isFinite(h) ? m[i * 16 + 13] - h : 0;
+        off[i] = Math.abs(d) <= 1.0 ? d : 0;
+      }
       o.userData.gOff = off;
-      return;
     }
     const off = o.userData.gOff;
     for (let i = 0; i < n && i < off.length; i++) m[i * 16 + 13] = groundY(m[i * 16 + 12], m[i * 16 + 14]) + off[i];
@@ -1520,8 +1526,12 @@ function redrapeLoose(o) {
   }
   if (o.position.x === 0 && o.position.z === 0) return; // baked world-space geometry
   const gy = groundY(o.position.x, o.position.z);
-  if (o.userData.gOff === undefined) o.userData.gOff = o.position.y - gy;
-  else o.position.y = gy + o.userData.gOff;
+  if (o.userData.gOff === undefined) {
+    const h = heightAt(o.position.x, o.position.z);
+    const d = Number.isFinite(h) ? o.position.y - h : 0;
+    o.userData.gOff = Math.abs(d) <= 1.0 ? d : 0;
+  }
+  o.position.y = gy + o.userData.gOff;
 }
 window.__WD_CHUNKS = () => chunks;
 // Debug: what is under screen point (ndc x,y)?
@@ -11315,6 +11325,31 @@ window.__WD_HIT_NEAR_TREE = function () {
     }
   }
   return best ? { x: best.x, z: best.z, d: +bestD.toFixed(2) } : null;
+};
+// Floating audit: every instanced object (trees, lamps, kits) vs the ground right under it.
+window.__WD_FLOAT_AUDIT = function (maxD) {
+  maxD = maxD || 400;
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+  const bad = [], kinds = {};
+  let n = 0;
+  for (const [key, g] of chunks) {
+    g.updateMatrixWorld(true);
+    g.traverse((o) => {
+      if (!o.isInstancedMesh || o === npcDraw) return;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m); m.premultiply(o.matrixWorld); m.decompose(p, q, sc);
+        if (Math.hypot(p.x - drive.x, p.z - drive.z) > maxD) continue;
+        n++;
+        const dy = p.y - groundY(p.x, p.z);
+        if (Math.abs(dy) > 0.6) {
+          const nm = (o.name || (o.material && o.material.name) || o.geometry.type || '?') + (o.userData.skipDrape ? '[skip]' : '');
+          kinds[nm] = (kinds[nm] || 0) + 1;
+          if (bad.length < 12) bad.push({ key, nm, x: +p.x.toFixed(1), z: +p.z.toFixed(1), dy: +dy.toFixed(2), shown: !!g.userData.shown });
+        }
+      }
+    });
+  }
+  return { checked: n, off: Object.values(kinds).reduce((a, b) => a + b, 0), kinds, sample: bad };
 };
 window.__WD_TREES_NEAR = function (r) {
   r = r || 80;
