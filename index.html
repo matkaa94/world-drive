@@ -2038,18 +2038,47 @@ function nearestRoadIn(x, z, rows) {
   return { x: bx, z: bz, heading, d: bestD, w };
 }
 
-// Put a sign/light post on the kerb next to the nearest road: snap to the centre line, then step
-// out by half the carriageway + 1.2 m on the right-hand side. (Was a 96-probe search, ~7 ms per sign.)
+// Metres from (x, z) to the nearest carriageway edge (negative = standing on the road).
+function carriageGap(x, z, rows) {
+  let gap = 1e9;
+  eachDriveSeg(rows, (row, x0, z0, x1, z1, w) => {
+    const d = distToSeg(x, z, x0, z0, x1, z1).d - w / 2;
+    if (d < gap) gap = d;
+  }, x, z);
+  return gap;
+}
+const vergeStats = { n: 0, moved: 0, bad: 0 };
+// Put a sign/light post on the pavement next to the nearest road: snap to the centre line, step out
+// by half the carriageway + 0.9 m, and make sure the spot is not on ANY carriageway (junctions!).
+// If it is, try the other side and slide along the road until it is clear.
 function vergeXZ(x, z, extraRows) {
-  const snap = nearestRoadIn(x, z, extraRows);
-  if (!snap || !Number.isFinite(snap.x)) return { x, z, heading: 0 };
+  const rows = extraRows && extraRows.length ? extraRows.filter(isDriveRow) : null;
+  const snap = nearestRoadIn(x, z, rows);
+  if (!snap || !Number.isFinite(snap.x) || snap.d > 60) return { x, z, heading: 0 };
   const heading = Number.isFinite(snap.heading) ? snap.heading : 0;
   const w = snap.w || 6.5;
   const rx = Math.cos(heading), rz = Math.sin(heading);
+  const ax = rz, az = -rx;
   const side = ((x - snap.x) * rx + (z - snap.z) * rz) < 0 ? -1 : 1;
-  const off = w * 0.5 + 1.2;
-  return { x: snap.x + rx * off * side, z: snap.z + rz * off * side, heading };
+  const off = w * 0.5 + 0.9;
+  vergeStats.n++;
+  let best = null;
+  for (const slide of [0, 5, -5, 10, -10, 16, -16, 24, -24]) {
+    for (const sd of [side, -side]) {
+      const px = snap.x + ax * slide + rx * off * sd, pz = snap.z + az * slide + rz * off * sd;
+      const gap = carriageGap(px, pz, rows);
+      if (gap >= 0.45) {
+        if (slide || sd !== side) vergeStats.moved++;
+        return { x: px, z: pz, heading: sd === side ? heading : heading + Math.PI };
+      }
+      if (!best || gap > best.gap) best = { gap, x: px, z: pz, heading: sd === side ? heading : heading + Math.PI };
+    }
+  }
+  vergeStats.bad++;
+  best.bad = true;
+  return best;
 }
+window.__WD_VERGE = () => ({ ...vergeStats });
 
 function stitchNamedThrough(roads) {
   if (!roads || roads.length < 2) return;
@@ -6980,13 +7009,14 @@ function meshOsmExtras(group, data) {
   let signs = 0;
   for (const s of data.sg || []) {
     if (signs >= 10 || !(s[2] > 0)) continue;
+    const off = vergeXZ(s[0], s[1], data.r);
+    if (off.bad) continue;
     const g = new THREE.Group();
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.4, 5), poleM);
     pole.position.y = 1.2;
     const disc = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20), speedSignMat(s[2] | 0));
     disc.position.set(0, 2.45, 0.04);
     g.add(pole, disc);
-    const off = vergeXZ(s[0], s[1], data.r);
     g.position.set(off.x, groundY(off.x, off.z), off.z);
     if (Number.isFinite(off.heading)) g.rotation.y = -off.heading;
     group.add(g);
@@ -7125,6 +7155,8 @@ function meshTrafficLights(group, rows) {
   const bakeRoot = new THREE.Group();
   for (const row of rows) {
     const x = row[0], z = row[1], kind = row[2] | 0;
+    const off = vergeXZ(x, z, group.userData.osm && group.userData.osm.r);
+    if (off.bad) continue;
     const g = new THREE.Group();
     if (kind === 1) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.6, 6), poleM);
@@ -7185,7 +7217,6 @@ function meshTrafficLights(group, rows) {
       g.userData.sig = { ns, ew, x, z, cycle: 24 };
       signals.push(g);
     }
-    const off = vergeXZ(x, z, group.userData.osm && group.userData.osm.r);
     g.position.set(off.x, 0, off.z);
     if (Number.isFinite(off.heading)) g.rotation.y = -off.heading;
     bakeRoot.add(g);
@@ -7396,7 +7427,14 @@ function scatterDecor(group, data) {
       if (!near) kept.push(lampPos[i], 0, lampPos[i + 2]);
     }
     lampPos.length = 0;
-    for (const lp of osmLamps) lampPos.push(lp[0], 0, lp[1]);
+    const lr = (data.r || []).filter(isDriveRow);
+    for (const lp of osmLamps) {
+      // OSM lamp nodes are sometimes drawn on the carriageway: move those onto the pavement
+      if (carriageGap(lp[0], lp[1], lr) < 0.3) {
+        const off = vergeXZ(lp[0], lp[1], lr);
+        if (!off.bad) lampPos.push(off.x, 0, off.z);
+      } else lampPos.push(lp[0], 0, lp[1]);
+    }
     lampPos.push(...kept);
   }
   if (lampPos.length) {
