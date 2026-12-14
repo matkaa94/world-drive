@@ -549,6 +549,7 @@ function finishChunk(key, group) {
   terrainWait.delete(key);
   ensureTerrainChunk(ix, iz);
   rebuildTerrainHeights(ix, iz);
+  if (noteUrban(key, group.userData.osm)) recolorTerrainAround(key);
   drapeObject(group);
   group.visible = true;
   group.userData.shown = true;
@@ -1037,7 +1038,73 @@ function makeGroundTex() {
   t.anisotropy = 4;
   return t;
 }
-const terrainMat = new THREE.MeshStandardMaterial({ color: 0x5b6a47, map: makeGroundTex(), roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide });
+const terrainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, map: makeGroundTex(), roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide });
+// Ground between OSM features follows how built-up the place really is: in a Vienna block the space
+// between kerb and facade is paved, in villa areas and the countryside it is grass. Built-up share is
+// measured from the OSM building footprints in 50 m cells (4×4 per chunk), smoothed over 150 m.
+const GROUND_GRASS = new THREE.Color(0x5b6a47), GROUND_PAVED = new THREE.Color(0x8b8781);
+const urbanCells = new Map(); // chunk key -> Float32Array(16) built-up m² per 50 m cell
+function noteUrban(key, data) {
+  const rows = data && data.b;
+  if (!rows) return false;
+  const [ix, iz] = key.split(',').map(Number);
+  const cells = new Float32Array(16);
+  for (const row of rows) {
+    if (!row || row.length < 9) continue;
+    let A2 = 0, sx = 0, sz = 0;
+    const n = (row.length - 3) >> 1;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, ax = row[3 + i * 2], az = row[4 + i * 2], bx = row[3 + j * 2], bz = row[4 + j * 2];
+      A2 += ax * bz - bx * az; sx += ax; sz += az;
+    }
+    const cx = Math.floor((sx / n - ix * CHUNK) / 50), cz = Math.floor((sz / n - iz * CHUNK) / 50);
+    if (cx < 0 || cx > 3 || cz < 0 || cz > 3) continue;
+    cells[cz * 4 + cx] += Math.abs(A2) / 2;
+  }
+  urbanCells.set(key, cells);
+  return true;
+}
+function urbanCellArea(gx, gz) {
+  const c = urbanCells.get(Math.floor(gx / 4) + ',' + Math.floor(gz / 4));
+  if (!c) return -1;
+  return c[(((gz % 4) + 4) % 4) * 4 + (((gx % 4) + 4) % 4)];
+}
+// 0 = grass … 1 = paved, bilinear over 50 m cell centres, each a 3×3 cell (150 m) average.
+function urbanAtCell(gx, gz) {
+  let sum = 0, n = 0;
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+    const a = urbanCellArea(gx + dx, gz + dz);
+    if (a >= 0) { sum += a; n++; }
+  }
+  if (!n) return 0.5;
+  const frac = sum / (n * 2500);
+  const t = Math.max(0, Math.min(1, (frac - 0.12) / 0.16));
+  return t * t * (3 - 2 * t);
+}
+function urbanAt(x, z) {
+  const fx = x / 50 - 0.5, fz = z / 50 - 0.5;
+  const gx = Math.floor(fx), gz = Math.floor(fz), tx = fx - gx, tz = fz - gz;
+  const u00 = urbanAtCell(gx, gz), u10 = urbanAtCell(gx + 1, gz), u01 = urbanAtCell(gx, gz + 1), u11 = urbanAtCell(gx + 1, gz + 1);
+  return (u00 * (1 - tx) + u10 * tx) * (1 - tz) + (u01 * (1 - tx) + u11 * tx) * tz;
+}
+function recolorTerrainAround(key) {
+  const [ix, iz] = key.split(',').map(Number);
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) colorTerrainChunk(ix + dx, iz + dz);
+}
+function colorTerrainChunk(ix, iz) {
+  const mesh = terrainChunks.get(ix + ',' + iz);
+  if (!mesh) return;
+  const segs = 16, verts = segs + 1, geo = mesh.geometry;
+  let col = geo.attributes.color;
+  if (!col) { col = new THREE.BufferAttribute(new Float32Array(verts * verts * 3), 3); geo.setAttribute('color', col); }
+  const c = new THREE.Color();
+  for (let j = 0; j < verts; j++) for (let i = 0; i < verts; i++) {
+    const x = ix * CHUNK + (i / segs) * CHUNK, z = iz * CHUNK + (j / segs) * CHUNK;
+    c.copy(GROUND_GRASS).lerp(GROUND_PAVED, urbanAt(x, z));
+    col.setXYZ(j * verts + i, c.r, c.g, c.b);
+  }
+  col.needsUpdate = true;
+}
 const SAT_Z = 18;
 const SAT_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile';
 const satTileCache = new Map();
@@ -1253,6 +1320,7 @@ function rebuildTerrainHeights(ix, iz) {
   }
   pos.needsUpdate = true;
   mesh.geometry.computeVertexNormals();
+  if (!mesh.geometry.attributes.color) colorTerrainChunk(ix, iz);
 }
 
 async function loadSatTile(z, x, y) {
