@@ -66,6 +66,18 @@ Still open: re-snapshot Vienna with courtyards; shadow map every frame.
 - **M** = big see-through map while driving, **G** = destination map; **drag** to look around the car.
 - Open: the embedded Ottakring snapshot predates the new green/POI tags (spawn area lawns missing until it is re-made).
 
+### Claude pass, round 3 (2026-12-14)
+- **Terrain first**: a chunk stays hidden until the Terrarium tiles under its corners are loaded (or failed twice), then drapes and shows (`terrainReadyFor`, `finishChunk`, `pumpTerrainWait`). `refreshAllTerrain` rebuilds every terrain chunk (distant hills were flat → floating far trees).
+- **Partial Overpass answers** (`remark` with timeout/runtime error, HTTP 200) are failures now; query has `[timeout:40][maxsize:…]`.
+- **Live OSM replaces the snapshot**: worker posts `upgrade` for snapshot tiles once the live block arrives; the old tile stays on screen until the new one is shown (`keepPrev`, `dropChunkRoads`). Police station / shops / grass get their real OSM size and tags once live data loads.
+- **Posts off the carriageway**: `vergeXZ` checks every nearby drive segment (`carriageGap`), flips side or slides along the road; no clear spot → skipped. OSM lamp nodes on a road are moved too. Ottakring: 141/322 → 0.
+- **Big map (M)**: N chip on the map edge + compass (`drawBigMapNorth`).
+- **Sky** (`skyMat`): real sun disc/halo at the solar position, fbm clouds from real `cloud_cover`, stars, grey overcast; horizon == fog colour. No tone mapping in the sky shader on purpose (three.js applies fog after tone mapping). Old blob clouds removed.
+- **Weather**: Open-Meteo `snow_depth`, `temperature_2m`, last 3 h precipitation. `patchWxMaterial` (onBeforeCompile on lit materials, patched lazily only once weather needs it): wet = darker + glossy up-facing surfaces; snow = white up-facing surfaces scaled by snow depth; `wxRoad` materials get slush. Cars excluded (`userData.noWx`). Rain streaks / round snowflakes. Debug: `__WD_WX()`, `__WD_WX_SET({...})`, `__WD_SKY()`, `__WD_VERGE()`, `__WD_SUNDIR()`.
+- Dry asphalt is matte now (was roughness 0.28 + metalness 0.22, always looked wet/black).
+- `/api/mapillary` is not called again after a 404 (GitHub Pages has no proxy).
+- Not verified against the real world from the cloud session (Overpass / OSM / Open-Meteo blocked there). Use the "world-drive" environment (those hosts allowed) for real-world checks.
+
 ## Now
 
 ## Next
