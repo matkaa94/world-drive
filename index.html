@@ -341,7 +341,7 @@
     </div></div>
     <div id="place-picker" class="screen" hidden><div class="card">
       <h1 style="font-size:20px;letter-spacing:.12em">START LOCATION</h1>
-      <p class="muted" style="margin:8px 0 0">Search an address or drop a car. Headlights mark the front. Drive starts facing that heading (same 3×3 stream).</p>
+      <p class="muted" style="margin:8px 0 0">Search an address or tap the map: the car snaps to the nearest street and faces along it. Tap the car to turn it around (not on one-way streets).</p>
       <div id="place-search">
         <input id="place-q" type="text" placeholder="Address or place…" autocomplete="off" />
         <button id="place-find" type="button">Search</button>
@@ -5283,7 +5283,9 @@ async function startStreamMode() {
     if (snap && Number.isFinite(snap.x)) {
       // keep the saved driving direction on a two-way street
       let hd = snap.heading || 0;
-      if (customStart.resume) { const dh = Math.atan2(Math.sin(customStart.resume.heading - hd), Math.cos(customStart.resume.heading - hd)); if (Math.abs(dh) > Math.PI / 2 && !(snap.row && snap.row[2])) hd += Math.PI; }
+      // keep the direction chosen in the start picker (or the saved one) on two-way streets
+      const want = customStart.resume ? customStart.resume.heading : placeHeading;
+      if (Number.isFinite(want)) { const dh = Math.atan2(Math.sin(want - hd), Math.cos(want - hd)); if (Math.abs(dh) > Math.PI / 2 && !(snap.row && snap.row[2])) hd += Math.PI; }
       const lane = snapToLane(snap.x, snap.z, hd);
       spawnXZ = { x: lane.x, z: lane.z, x2: lane.x + Math.sin(lane.heading) * 8, z2: lane.z - Math.cos(lane.heading) * 8 };
       drive.heading = lane.heading;
@@ -10406,15 +10408,69 @@ function placeLabel(lat, lon, name) {
   return (name || 'Pin') + ' · ' + lat.toFixed(5) + ', ' + lon.toFixed(5);
 }
 
+// Start picker: the car always stands on a real OSM street, facing along it (legal direction on
+// one-way streets). Tapping the car turns it 180° where the street allows it.
+const SNAP_HW = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|service)$/;
+let placeSnapSeq = 0, placeOneway = false;
+async function snapToStreet(lat, lon) {
+  const mLat = 111320, mLon = 111320 * Math.cos(lat * Math.PI / 180);
+  for (const r of [70, 250]) {
+    const dLat = r / mLat, dLon = r / mLon;
+    let json = null;
+    try {
+      const res = await fetch(OSM_MAP + (lon - dLon) + ',' + (lat - dLat) + ',' + (lon + dLon) + ',' + (lat + dLat), { headers: { Accept: 'application/xml' } });
+      if (res.ok) json = osmXmlToJson(await res.text());
+    } catch (e) { /* offline */ }
+    if (!json) continue;
+    let best = null;
+    for (const el of json.elements) {
+      const t = el.tags || {};
+      if (el.type !== 'way' || !SNAP_HW.test(t.highway || '') || t.area === 'yes') continue;
+      if (t.highway === 'service' && t.service && t.service !== 'alley') continue;
+      const g = el.geometry;
+      for (let i = 1; i < g.length; i++) {
+        const x0 = (g[i - 1].lon - lon) * mLon, z0 = (lat - g[i - 1].lat) * mLat, x1 = (g[i].lon - lon) * mLon, z1 = (lat - g[i].lat) * mLat;
+        const d = distToSeg(0, 0, x0, z0, x1, z1);
+        // prefer named through streets over service lanes at equal distance
+        const score = d.d + (t.highway === 'service' ? 15 : 0);
+        if (!best || score < best.score) {
+          const ow = t.oneway === 'yes' || t.oneway === '1' || t.oneway === '-1' || t.junction === 'roundabout' || /^motorway/.test(t.highway);
+          let h = Math.atan2(x1 - x0, -(z1 - z0));
+          if (t.oneway === '-1') h += Math.PI;
+          best = { score, x: d.x, z: d.z, h, ow, name: t.name || t.ref || '' };
+        }
+      }
+    }
+    if (best) return { lat: lat - best.z / mLat, lon: lon + best.x / mLon, heading: best.h, oneway: best.ow, name: best.name };
+  }
+  return null;
+}
 function setPlacePin(lat, lon, name) {
   placePin = { lat, lon, label: placeLabel(lat, lon, name) };
-  $('place-pin').textContent = 'Start: ' + placePin.label;
+  $('place-pin').textContent = 'Start: ' + placePin.label + ' · finding the street…';
   if (placeMap) placeMap.panTo([lat, lon]);
-  headingFromOsm(lat, lon).then((h) => {
-    placeHeading = h;
-    if (placeMarker) setMarkerCar(placeMarker, lat, lon, h);
-  });
   if (placeMarker) setMarkerCar(placeMarker, lat, lon, placeHeading);
+  const seq = ++placeSnapSeq;
+  snapToStreet(lat, lon).then((sn) => {
+    if (seq !== placeSnapSeq) return;
+    if (!sn) { $('place-pin').textContent = 'Start: ' + placePin.label + ' · no street found nearby'; return; }
+    // keep the current direction if the new street allows it and it is roughly the same way
+    let h = sn.heading;
+    if (!sn.oneway && Math.cos(placeHeading - h) < -0.2 && name === 'Dropped pin') h += Math.PI;
+    placeHeading = h; placeOneway = sn.oneway;
+    const label = sn.name || name;
+    placePin = { lat: sn.lat, lon: sn.lon, label: placeLabel(sn.lat, sn.lon, label) };
+    $('place-pin').textContent = 'Start: ' + placePin.label + (sn.oneway ? ' · one-way' : ' · tap the car to turn around');
+    if (placeMarker) setMarkerCar(placeMarker, sn.lat, sn.lon, h);
+  });
+}
+window.__WD_PICK_PIN = (lat, lon) => setPlacePin(lat, lon, 'Dropped pin');
+window.__WD_PICK_STATE = () => ({ text: $('place-pin').textContent, headingDeg: Math.round(((placeHeading * 180 / Math.PI) % 360 + 360) % 360), oneway: placeOneway, lat: placePin.lat, lon: placePin.lon });
+window.__WD_PICK_FLIP = () => { flipPlaceCar(); return window.__WD_PICK_STATE(); };
+function flipPlaceCar() {
+  if (placeOneway) { $('place-pin').textContent = 'Start: ' + placePin.label + ' · one-way street, can only face this way'; return; }
+  placeHeading += Math.PI;
+  if (placeMarker) setMarkerCar(placeMarker, placePin.lat, placePin.lon, placeHeading);
 }
 
 function ensurePlaceMap() {
@@ -10429,6 +10485,7 @@ function ensurePlaceMap() {
     const p = placeMarker.getLatLng();
     setPlacePin(p.lat, p.lng, 'Dropped pin');
   });
+  placeMarker.on('click', (e) => { if (e && e.originalEvent) L.DomEvent.stopPropagation(e.originalEvent); flipPlaceCar(); });
   placeMap.on('click', (e) => setPlacePin(e.latlng.lat, e.latlng.lng, 'Dropped pin'));
   return placeMap;
 }
