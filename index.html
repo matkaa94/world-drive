@@ -1757,6 +1757,7 @@ const KIT = {
   signs: [],
   lights: [],
   clouds: [],
+  npc: [],
   player: null
 };
 const prefabLog = [];
@@ -1782,7 +1783,7 @@ function bakeGltf(gltf, opts) {
     }
     const matName = (mat && (mat.name || mat.userData && mat.userData.name)) || (o.name || '');
     if (opts && opts.skipBlack && /black/i.test(String(matName))) return;
-    meshes.push({ geometry: g, material: mat });
+    meshes.push({ geometry: g, material: mat, name: o.name || '' });
   });
   const bakedBox = new THREE.Box3();
   for (const m of meshes) {
@@ -1815,13 +1816,18 @@ async function loadKit() {
   if (KIT._p) return KIT._p;
   KIT._p = (async () => {
     const loader = new GLTFLoader();
-    for (const url of ['assets/kenney/car/hatchback-sports.glb', 'assets/kenney/car/sedan.glb', 'assets/kenney/car/taxi.glb']) {
+    await Promise.all(NPC_TYPES.map(async (t) => {
       try {
-        const baked = bakeGltf(await loadGlb(loader, url), { doubleSide: false });
-        KIT.cars.push(baked);
-        if (!KIT.player && url.indexOf('hatchback') >= 0) KIT.player = baked;
-      } catch (err) { console.warn('kit car', url, err); }
-    }
+        const gl = await loadGlb(loader, 'assets/kenney/car/' + t.f + '.glb');
+        if (t.f === 'hatchback-sports') { const baked = bakeGltf(gl, { doubleSide: false }); KIT.cars.push(baked); KIT.player = baked; }
+        t.v = bakeVehicle(gl, t);
+      } catch (err) { console.warn('kit car', t.f, err); }
+    }));
+    for (const t of NPC_TYPES) if (t.v) KIT.npc.push(t.v);
+    KIT.debris = [];
+    await Promise.all(['debris-bumper', 'debris-door', 'debris-door-window', 'debris-tire', 'debris-plate-a', 'debris-plate-small-a', 'debris-spoiler-a', 'debris-bolt', 'debris-nut'].map(async (f) => {
+      try { const d = bakeGltf(await loadGlb(loader, 'assets/kenney/car/' + f + '.glb'), { doubleSide: true }); d.f = f; KIT.debris.push(d); } catch (err) { console.warn('kit debris', f, err); }
+    }));
     for (const url of ['assets/quaternius/BirchTree_1.glb', 'assets/quaternius/CommonTree_3.glb', 'assets/quaternius/PineTree_1.glb']) {
       try { const t = bakeGltf(await loadGlb(loader, url), { doubleSide: true, skipBlack: true }); t.lodGeo = buildTreeLod(t, url); KIT.trees.push(t); }
       catch (err) { console.warn('kit tree', url, err); }
@@ -1830,16 +1836,17 @@ async function loadKit() {
       try { KIT.clouds.push(bakeGltf(await loadGlb(loader, url), { doubleSide: true })); }
       catch (err) { console.warn('kit cloud', url, err); }
     }
-    for (const url of [
-      'assets/kenney/city-commercial/building-a.glb',
-      'assets/kenney/city-commercial/building-b.glb',
-      'assets/kenney/city-commercial/building-c.glb',
-      'assets/kenney/city-commercial/building-e.glb',
-      'assets/kenney/city-commercial/building-g.glb'
-    ]) {
-      try { KIT.buildings.com.push(bakeGltf(await loadGlb(loader, url))); }
-      catch (err) { console.warn('kit com', url, err); }
-    }
+    const comUrls = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'k', 'l'].map((c) => 'assets/kenney/city-commercial/building-' + c + '.glb');
+    const comBaked = await Promise.all(comUrls.map((url) => loadGlb(loader, url).then((g) => bakeGltf(g)).catch((err) => { console.warn('kit com', url, err); return null; })));
+    for (const c of comBaked) if (c) KIT.buildings.com.push(c);
+    // street props (Kenney City Kit Roads / Commercial, CC0); city-roads models are ~1/6.5 real size
+    KIT.props = {};
+    await Promise.all([
+      ['dumpster', 'city-roads/dumpster'], ['cfence', 'city-roads/construction-fence'], ['clight', 'city-roads/construction-light'],
+      ['cone', 'city-roads/construction-cone'], ['barrier', 'city-roads/construction-barrier'], ['parasol', 'city-commercial/detail-parasol-a'], ['parasol2', 'city-commercial/detail-parasol-b']
+    ].map(async ([k, f]) => {
+      try { KIT.props[k] = bakeGltf(await loadGlb(loader, 'assets/kenney/' + f + '.glb')); } catch (err) { console.warn('kit prop', f, err); }
+    }));
     for (const url of [
       'assets/kenney/city-suburban/building-type-b.glb',
       'assets/kenney/city-suburban/building-type-h.glb',
@@ -1898,6 +1905,7 @@ function instanceKit(group, proto, matrices, colors, kind) {
     lod.near.push(...made);
     lod.far.push(px);
   }
+  return made;
 }
 
 // ---- distance LOD ----
@@ -2218,7 +2226,7 @@ function overpassPartial(j) { return !!(j && j.remark && /runtime error|timed ou
 function coreOverpassQ(bbox, core) {
   const box = bbox.s + ',' + bbox.w + ',' + bbox.n + ',' + bbox.e;
   const coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
-  const extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];relation["type"="restriction"];';
+  const extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];node["amenity"="recycling"];way["landuse"="construction"];relation["type"="restriction"];';
   const bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:' + (core ? 18 : 28) + '][bbox:' + box + '];(' + bits + ');out geom;';
 }
@@ -3052,6 +3060,24 @@ function meshPrefabs(group, rows) {
   const roads = group.userData && group.userData.osm && group.userData.osm.r;
   const D = { pos: [], nor: [], col: [] };
   const styleRows = [];
+  const cafeM = [];
+  // Schanigarten: parasol tables on the pavement in front of cafes / restaurants (only where the
+  // pavement is wide enough to keep the tables off the carriageway)
+  const terrace = (p, f, cx, cz, W) => {
+    if (!f || !KIT.props || !KIT.props.parasol || (p.k !== 'cafe' && p.k !== 'restaurant') || cafeM.length >= 18) return;
+    const n = W >= 7 ? 3 : 2;
+    for (let j = 0; j < n; j++) {
+      const t = (j - (n - 1) / 2) * 2.6;
+      const x = cx + f.nx * 2.3 + f.ex * t, z = cz + f.nz * 2.3 + f.ez * t;
+      if (carriageGap(x, z, null) < 1.3) continue;
+      const d = new THREE.Object3D();
+      d.position.set(x, groundY(x, z), z);
+      d.rotation.y = Math.atan2(f.nx, f.nz) + j * 0.4;
+      d.scale.setScalar(5.5);
+      d.updateMatrix();
+      cafeM.push({ m: d.matrix, x, z });
+    }
+  };
   let signs = 0;
   for (const p of rows) {
     if (!p || !Number.isFinite(p.cx) || !Number.isFinite(p.cz)) continue;
@@ -3125,10 +3151,11 @@ function meshPrefabs(group, rows) {
           const r = Math.max(2.5, Math.min(ob.ha, ob.hb) * 0.6);
           poiPyramid(D, ob.cx, p.h, ob.cz, r, r * 1.1, st[0]);
         }
-        if (f && p.k !== 'church' && p.k !== 'worship') poiShopfront(D, f, Number.isFinite(p.px) ? p.px : f.mx, Number.isFinite(p.pz) ? p.pz : f.mz, st[0], p.k === 'police' ? 2.4 : 2.6);
+        if (f && p.k !== 'church' && p.k !== 'worship') { const sf0 = poiShopfront(D, f, Number.isFinite(p.px) ? p.px : f.mx, Number.isFinite(p.pz) ? p.pz : f.mz, st[0], p.k === 'police' ? 2.4 : 2.6); terrace(p, f, sf0.cx, sf0.cz, sf0.W); }
         if (name && f) { poiSign(group, name, f.mx, f.mz, p.k === 'church' ? 5.5 : 3.9, f.ex, f.ez, f.nx, f.nz, Math.min(f.L, 10)); signs++; }
       } else if (f) {
         const sf = poiShopfront(D, f, p.px, p.pz, accent, 2.6);
+        terrace(p, f, sf.cx, sf.cz, sf.W);
         if (name && signs < 14) { poiSign(group, name, sf.cx, sf.cz, 3.9, f.ex, f.ez, f.nx, f.nz, Math.min(sf.W, 8)); signs++; }
       }
       continue;
@@ -3153,6 +3180,11 @@ function meshPrefabs(group, rows) {
       addDetail(group, lab, 150, placed.x, placed.z);
     }
     group.add(kit);
+  }
+  if (cafeM.length) {
+    const a = cafeM.filter((_, i) => i % 2 === 0), b2 = cafeM.filter((_, i) => i % 2 === 1);
+    instancedProp(group, KIT.props.parasol, a, { r: 0.9, kind: 'fence' });
+    instancedProp(group, KIT.props.parasol2 || KIT.props.parasol, b2, { r: 0.9, kind: 'fence' });
   }
   if (styleRows.length) addBuildingMeshes(group, bldArrays(styleRows, true, []));
   if (D.pos.length) {
@@ -4141,7 +4173,7 @@ function isFuel(tags){
 }
 function fromOverpass(json, o){
   var b=[], r=[], w=[], p=[], t=[], tr=[];
-  var fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[];
+  var fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], xo=[];
   var els = (json && json.elements) || [];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
@@ -4158,6 +4190,7 @@ function fromOverpass(json, o){
       var qn=project(el.lat, el.lon, o);
       if (isFuel(tags)) fu.push([qn[0]-7,qn[1]-6, qn[0]+7,qn[1]-6, qn[0]+7,qn[1]+6, qn[0]-7,qn[1]+6]);
       if (tags.highway==='street_lamp'){ lp.push([qn[0], qn[1]]); continue; }
+      if (tags.amenity==='recycling' && tags.recycling_type!=='centre'){ xo.push([qn[0], qn[1], 1]); continue; }
       if (tags.highway==='traffic_signals'||tags.highway==='stop'||tags.highway==='give_way'||tags.highway==='crossing'){
         var knd=tags.highway==='stop'?1:tags.highway==='give_way'?2:tags.highway==='crossing'?3:0;
         t.push([qn[0], qn[1], knd]);
@@ -4169,6 +4202,16 @@ function fromOverpass(json, o){
     if(!el.geometry || el.geometry.length<2) continue;
     var pts=[];
     for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon, o); pts.push(q[0], q[1]); }
+    if (tags.landuse==='construction' && pts.length>=6){
+      var cN=0, cAcc=0;
+      for (var ci=2; ci<pts.length && cN<90; ci+=2){
+        var cx0=pts[ci-2], cz0=pts[ci-1], cx1=pts[ci], cz1=pts[ci+1], cL=Math.hypot(cx1-cx0, cz1-cz0);
+        if (cL<0.5) continue;
+        var cH=Math.atan2(cx1-cx0, -(cz1-cz0));
+        for (var ct=2.6-cAcc; ct<cL && cN<90; ct+=2.6){ xo.push([cx0+(cx1-cx0)*ct/cL, cz0+(cz1-cz0)*ct/cL, 2, +cH.toFixed(3)]); cN++; }
+        cAcc=(cAcc+cL)%2.6;
+      }
+    }
     if (isFuel(tags)){
       var fp=pts.slice();
       if (fp.length>=6 && fp[0]===fp[fp.length-2] && fp[1]===fp[fp.length-1]) fp=fp.slice(0,-2);
@@ -4177,7 +4220,7 @@ function fromOverpass(json, o){
     classify(tags, pts, b,r,w,p,tr, el.id);
     classifyExtra(tags, pts, fw,sw,pk,drv,plat,sg);
   }
-  return finalize({b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh});
+  return finalize({b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,xo:xo});
 }
 function packRestriction(el, o, rs){
   var tags=el.tags||{}, mems=el.members||[], via=null, fr=null, to=null;
@@ -4255,7 +4298,7 @@ function finalize(d){
       km += Math.hypot(dx,dz);
     }
   }
-  return { bh:d.bh||[], b:d.b||[], r:d.r||[], w:d.w||[], p:d.p||[], t:d.t||[], tr:d.tr||[], fw:d.fw||[], sw:d.sw||[], pk:d.pk||[], lp:d.lp||[], zb:d.zb||[], sg:d.sg||[], drv:d.drv||[], plat:d.plat||[], rs:d.rs||[], fu:d.fu||[], stats:{ buildings:(d.b||[]).length, roadKm: km/1000 } };
+  return { bh:d.bh||[], b:d.b||[], r:d.r||[], w:d.w||[], p:d.p||[], t:d.t||[], tr:d.tr||[], fw:d.fw||[], sw:d.sw||[], pk:d.pk||[], lp:d.lp||[], zb:d.zb||[], sg:d.sg||[], drv:d.drv||[], plat:d.plat||[], rs:d.rs||[], fu:d.fu||[], xo:d.xo||[], stats:{ buildings:(d.b||[]).length, roadKm: km/1000 } };
 }
 `;
 }
@@ -4321,7 +4364,7 @@ function pumpBuild(){
     Promise.resolve(buildKey(job.key, job.bbox)).then(function(){}, function(){}).then(function(){ buildActive--; pumpBuild(); });
   }
 }
-function emptySlice(){ return {bh:[],b:[],r:[],w:[],p:[],t:[],tr:[],fw:[],sw:[],pk:[],lp:[],zb:[],sg:[],drv:[],plat:[],rs:[],fu:[],pf:[]}; }
+function emptySlice(){ return {bh:[],b:[],r:[],w:[],p:[],t:[],tr:[],fw:[],sw:[],pk:[],lp:[],zb:[],sg:[],drv:[],plat:[],rs:[],fu:[],pf:[],xo:[]}; }
 function indexCompact(d){
   index = {};
   try { poiMatch(d); } catch (e) {}
@@ -4360,6 +4403,12 @@ function indexCompact(d){
     var k=Math.floor(row[0]/CHUNK)+','+Math.floor(row[1]/CHUNK);
     if (!index[k]) index[k] = emptySlice();
     index[k].lp.push(row);
+  });
+  (d.xo||[]).forEach(function(row){
+    var k=Math.floor(row[0]/CHUNK)+','+Math.floor(row[1]/CHUNK);
+    if (!index[k]) index[k] = emptySlice();
+    if (!index[k].xo) index[k].xo = [];
+    index[k].xo.push(row);
   });
   (d.zb||[]).forEach(function(row){
     var k=Math.floor(row[0]/CHUNK)+','+Math.floor(row[1]/CHUNK);
@@ -4425,7 +4474,7 @@ function splitIntoTiles(packed, bk){
   var offs={b:3,bh:0,r:5,w:0,p:0,fw:1,sw:2,drv:1,plat:0,fu:0};
   Object.keys(offs).forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ var k=cen(row, offs[kind]); if(k) put(kind,row,k); }); });
   (packed.pk||[]).forEach(function(row){ var k=cen(row, typeof row[0]==='string'?1:0); if(k) put('pk',row,k); });
-  ['t','lp','zb','sg'].forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ put(kind,row,pt(row[0],row[1])); }); });
+  ['t','lp','zb','sg','xo'].forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ put(kind,row,pt(row[0],row[1])); }); });
   (packed.rs||[]).forEach(function(r){ put('rs', r, pt(r.vx, r.vz)); });
   (packed.pf||[]).forEach(function(q){ if (isFinite(q.cx) && isFinite(q.cz)) put('pf', q, pt(q.cx, q.cz)); });
   (packed.tr||[]).forEach(function(row){ for(var i=2;i<row.length;i+=2){ put('tr',[row[i-2],row[i-1],row[i],row[i+1]], pt((row[i-2]+row[i])/2,(row[i-1]+row[i+1])/2)); } });
@@ -4476,7 +4525,7 @@ function buildKey(key, bbox){
 function overpassQ(bbox, core){
   var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
-  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];relation["type"="restriction"];node["shop"];way["shop"="car_repair"];node["amenity"="vehicle_inspection"];node["craft"="car_repair"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
+  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];node["amenity"="recycling"];way["landuse"="construction"];relation["type"="restriction"];node["shop"];way["shop"="car_repair"];node["amenity"="vehicle_inspection"];node["craft"="car_repair"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
   var bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:'+(core?25:40)+'][maxsize:268435456][bbox:'+box+'];('+bits+');out geom;';
 }
@@ -4704,7 +4753,7 @@ function tileWater(packed, bk){
   return packed;
 }
 function fromOverpass(json){
-  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], bparts=[];
+  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], bparts=[], xo=[];
   var els=(json&&json.elements)||[];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
@@ -4751,6 +4800,7 @@ function fromOverpass(json){
       var qn=project(el.lat, el.lon);
       if (isFuel(tags)){ var fp=fuelPts(el, qn); if (fp) fu.push(fp); }
       if (tags.highway==='street_lamp'){ lp.push([qn[0], qn[1]]); continue; }
+      if (tags.amenity==='recycling' && tags.recycling_type!=='centre'){ xo.push([qn[0], qn[1], 1]); continue; }
       if (tags.highway==='traffic_signals'||tags.highway==='stop'||tags.highway==='give_way'||tags.highway==='crossing'){
         var knd=tags.highway==='stop'?1:tags.highway==='give_way'?2:tags.highway==='crossing'?3:0;
         t.push([qn[0], qn[1], knd]);
@@ -4763,6 +4813,16 @@ function fromOverpass(json){
     if(!el.geometry||el.geometry.length<2) continue;
     var pts=[];
     for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon); pts.push(q[0], q[1]); }
+    if (tags.landuse==='construction' && pts.length>=6){
+      var cN=0, cAcc=0;
+      for (var ci=2; ci<pts.length && cN<90; ci+=2){
+        var cx0=pts[ci-2], cz0=pts[ci-1], cx1=pts[ci], cz1=pts[ci+1], cL=Math.hypot(cx1-cx0, cz1-cz0);
+        if (cL<0.5) continue;
+        var cH=Math.atan2(cx1-cx0, -(cz1-cz0));
+        for (var ct=2.6-cAcc; ct<cL && cN<90; ct+=2.6){ xo.push([cx0+(cx1-cx0)*ct/cL, cz0+(cz1-cz0)*ct/cL, 2, +cH.toFixed(3)]); cN++; }
+        cAcc=(cAcc+cL)%2.6;
+      }
+    }
     if (isFuel(tags)){ var fp2=fuelPts(el); if (fp2) fu.push(fp2); }
     if (!tags.building && poiKind(tags)==='repair' && pts.length>=6){
       var rx=0, rz=0, rn=0; for (var ri=0;ri<pts.length;ri+=2){ rx+=pts[ri]; rz+=pts[ri+1]; rn++; }
@@ -4858,7 +4918,7 @@ function fromOverpass(json){
     fm.forEach(function(f){ for (var i=0;i<keep.length;i++) if (Math.hypot(keep[i].x-f.x, keep[i].z-f.z)<35) return; keep.push(f); });
     fu=keep.map(function(f){ return f.r; });
   }
-  var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf};
+  var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf,xo:xo};
   poiMatch(out);
   return out;
 }
@@ -5904,6 +5964,7 @@ function applyOsmExtra(compact, extra) {
   compact.plat = extra.plat || [];
   compact.rs = extra.rs || [];
   compact.fu = extra.fu || compact.fu || [];
+  compact.xo = extra.xo || compact.xo || [];
   applySatWidths(compact.r, extra);
   return compact;
 }
@@ -5917,7 +5978,7 @@ function applySpawnPrefabs(compact) {
 }
 
 function overpassQuery() {
-  return `[out:json][timeout:90][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["building"];way["highway"];way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];node["highway"="street_lamp"];relation["type"="restriction"];);out geom;`;
+  return `[out:json][timeout:90][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["building"];way["highway"];way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];node["highway"="street_lamp"];node["amenity"="recycling"];way["landuse"="construction"];relation["type"="restriction"];);out geom;`;
 }
 
 async function fetchOverpass(signal) {
@@ -6193,8 +6254,8 @@ function indexChunks(data) {
   const add = (ix, iz, kind, item) => {
     const k = ix + ',' + iz;
     let c = chunkIndex.get(k);
-    if (!c) { c = { b: [], r: [], w: [], p: [], t: [], tr: [], fw: [], sw: [], pk: [], lp: [], zb: [], sg: [], drv: [], plat: [], fu: [], pf: [] }; chunkIndex.set(k, c); }
-    c[kind].push(item);
+    if (!c) { c = { b: [], r: [], w: [], p: [], t: [], tr: [], fw: [], sw: [], pk: [], lp: [], zb: [], sg: [], drv: [], plat: [], fu: [], pf: [], xo: [] }; chunkIndex.set(k, c); }
+    (c[kind] || (c[kind] = [])).push(item);
   };
   const putPoly = (arr, kind, off) => {
     for (const row of arr || []) {
@@ -6220,6 +6281,9 @@ function indexChunks(data) {
   for (const row of data.pk || []) {
     const off = (typeof row[0] === 'string') ? 1 : 0;
     putPoly([row], 'pk', off);
+  }
+  for (const row of data.xo || []) {
+    if (row && Number.isFinite(row[0])) add(Math.floor(row[0] / CHUNK), Math.floor(row[1] / CHUNK), 'xo', row);
   }
   for (const row of data.lp || []) {
     if (row && Number.isFinite(row[0])) add(Math.floor(row[0] / CHUNK), Math.floor(row[1] / CHUNK), 'lp', row);
@@ -7647,12 +7711,64 @@ function meshOsmExtras(group, data) {
     addPole(group, { x: off.x, z: off.z, r: 0.08, kind: 'sign', obj: g });
     signs++;
   }
+  meshStreetObjects(group, data.xo || [], data.r);
   meshFuelStations(group, data.fu || []);
   meshPrefabs(group, data.pf || []);
   // meshSpawnYards (invented AABB "yard" grass, ~120 ms per tile on the main thread) removed:
   // it was not OSM data and painted over sidewalks; OSM parks/grass still come from meshSpawnLeisure + data.p.
   meshSpawnLeisure(group);
   meshSpawnRes(group);
+}
+
+// OSM street objects: recycling points (amenity=recycling) -> a row of containers at the kerb;
+// construction sites (landuse=construction) -> site fence panels along the outline with warning lights.
+// Instanced per tile, hidden on far tiles, containers solid, fence panels knock over.
+function instancedProp(group, proto, mats, pole) {
+  if (!proto || !mats.length) return;
+  const made = instanceKit(group, proto, mats.map((m) => m.m)) || [];
+  for (const im of made) { im.userData.skipDrape = true; (group.userData.farHide || (group.userData.farHide = [])).push(im); }
+  if (pole) mats.forEach((m, k) => addPole(group, { x: m.x, z: m.z, r: pole.r, kind: pole.kind, solid: !!pole.solid, inst: made, idx: k }));
+}
+function meshStreetObjects(group, rows, roads) {
+  const P = KIT.props;
+  if (!P || !rows.length) return;
+  const S = 6.5;
+  const dummy = new THREE.Object3D();
+  const bins = { dumpster: [], cfence: [], clight: [] };
+  const put = (bin, x, z, yaw, sc) => {
+    dummy.position.set(x, groundY(x, z), z);
+    dummy.rotation.set(0, yaw, 0);
+    dummy.scale.setScalar(sc || S);
+    dummy.updateMatrix();
+    bins[bin].push({ m: dummy.matrix.clone(), x, z });
+  };
+  let fenceN = 0;
+  for (const row of rows) {
+    const x = row[0], z = row[1], kind = row[2];
+    if (kind === 1 && bins.dumpster.length < 24) {
+      const off = vergeXZ(x, z, roads);
+      if (off.bad) continue;
+      const h = Number.isFinite(off.heading) ? off.heading : 0;
+      const ex = Math.sin(h), ez = -Math.cos(h);
+      // vergeXZ gives the kerb line; containers are ~1.9 m deep, so step a metre further from the road
+      const sn = nearestRoad(off.x, off.z);
+      if (sn && Number.isFinite(sn.x)) { const ox = off.x - sn.x, oz = off.z - sn.z, ol = Math.hypot(ox, oz); if (ol > 0.1) { off.x += ox / ol * 1.0; off.z += oz / ol * 1.0; } }
+      for (let j = -1; j <= 1; j++) {
+        const cx = off.x + ex * j * 2.2, cz = off.z + ez * j * 2.2;
+        if (carriageGap(cx, cz, null) < 0.9) continue; // stays on the pavement / parking strip
+        put('dumpster', cx, cz, -h);
+      }
+    } else if (kind === 2 && fenceN < 160) {
+      if (carriageGap(x, z, null) < 0.4) continue; // a site fence never stands on the carriageway
+      const h = row[3] || 0;
+      put('cfence', x, z, Math.PI - h);
+      fenceN++;
+      if (fenceN % 6 === 0) put('clight', x + Math.cos(h) * 0.5, z + Math.sin(h) * 0.5, -h);
+    }
+  }
+  instancedProp(group, P.dumpster, bins.dumpster, { r: 0.95, kind: 'bin', solid: true });
+  instancedProp(group, P.cfence, bins.cfence, { r: 0.7, kind: 'fence' });
+  instancedProp(group, P.clight, bins.clight, { r: 0.25, kind: 'fence' });
 }
 
 function meshRoads(group, rows) {
@@ -8773,10 +8889,12 @@ function updateDrive(dt) {
   // The NPC is shoved and spun (ai.k*), the player gets the opposite impulse and a yaw kick.
   {
     const DIM = carDims();
-    const mP = (CAR_SPECS[carChoice] || CAR_SPECS.starter).mass || 1300, mN = 1300;
+    const mP = (CAR_SPECS[carChoice] || CAR_SPECS.starter).mass || 1300;
     for (const ai of traffic) {
-      if (Math.abs(ai.x - drive.x) > 6 || Math.abs(ai.z - drive.z) > 6) continue;
-      const c = obbContact(drive.x, drive.z, drive.heading, DIM.hl, DIM.hw, ai.x, ai.z, ai.heading, 2.1, 0.9);
+      const reach = (ai.hl || 2.1) + 4;
+      if (Math.abs(ai.x - drive.x) > reach || Math.abs(ai.z - drive.z) > reach) continue;
+      const mN = ai.mass || 1300;
+      const c = obbContact(drive.x, drive.z, drive.heading, DIM.hl, DIM.hw, ai.x, ai.z, ai.heading, ai.hl || 2.1, ai.hw || 0.9);
       if (!c) continue;
       const nx = c.nx, nz = c.nz; // from the NPC toward the player
       const wP = mN / (mP + mN), wN = mP / (mP + mN);
@@ -8813,6 +8931,7 @@ function updateDrive(dt) {
   updateFallingPoles(dt);
   tyreSmoke(dt);
   updateFx(dt);
+  updateDebris(dt);
   updateSmoke(dt);
   const dist = Math.hypot(drive.vx, drive.vz) * dt;
   const spin = (lon >= 0 ? 1 : -1) * dist / 0.31;
@@ -8850,8 +8969,75 @@ function crashImpact(dv, dvx, dvz, kind) {
   const lx = -(dvx * Math.cos(h) + dvz * Math.sin(h)) / dv;
   const lf = -(dvx * Math.sin(h) - dvz * Math.cos(h)) / dv;
   if (dmgOn) dentCar(lx, lf, Math.min(0.34, 0.06 + sev * 0.28));
+  if (dv > 6.5) spawnDebris(lx, lf, dv);
   if (typeof audioCrash === 'function') audioCrash(sev, kind);
 }
+
+// ---- crash debris (Kenney Car Kit pieces): bumper, doors, tyre, panels, bolts fly off hard hits ----
+const debris = { list: [], pool: [] };
+function spawnDebris(lx, lf, dv) {
+  if (!KIT.debris || !KIT.debris.length) return;
+  const h = drive.heading, fx = Math.sin(h), fz = -Math.cos(h), rx = Math.cos(h), rz = Math.sin(h);
+  const L = Math.hypot(lx, lf) || 1;
+  const px = drive.x + rx * (lx / L) * 0.95 + fx * (lf / L) * 2.0;
+  const pz = drive.z + rz * (lx / L) * 0.95 + fz * (lf / L) * 2.0;
+  const n = Math.min(7, 1 + Math.floor((dv - 6.5) / 3.5));
+  const big = KIT.debris.filter((d) => !/bolt|nut/.test(d.f)), small = KIT.debris.filter((d) => /bolt|nut/.test(d.f));
+  for (let k = 0; k < n + 2; k++) {
+    const pick = k < n ? big[Math.floor(Math.random() * big.length)] : (small.length ? small[Math.floor(Math.random() * small.length)] : null);
+    if (!pick) continue;
+    let e = debris.pool.pop();
+    if (!e) {
+      if (debris.list.length >= 36) e = debris.list.shift(); // recycle the oldest piece
+      else e = { g: new THREE.Group() };
+    }
+    e.g.clear();
+    for (const m of pick.meshes) { const mesh = new THREE.Mesh(m.geometry, m.material); mesh.castShadow = true; e.g.add(mesh); }
+    e.g.scale.setScalar(1.15);
+    e.g.visible = true;
+    if (!e.g.parent) scene.add(e.g);
+    const sp = 1.5 + Math.random() * 3.5;
+    const a = Math.random() * Math.PI * 2;
+    e.x = px + (Math.random() - 0.5) * 0.8; e.z = pz + (Math.random() - 0.5) * 0.8; e.y = groundY(e.x, e.z) + 0.6 + Math.random() * 0.5;
+    e.vx = drive.vx * 0.55 + Math.cos(a) * sp; e.vz = drive.vz * 0.55 + Math.sin(a) * sp; e.vy = 2 + Math.random() * (2 + dv * 0.12);
+    e.ax = (Math.random() - 0.5) * 14; e.ay = (Math.random() - 0.5) * 10; e.az = (Math.random() - 0.5) * 14;
+    e.t = 0; e.life = 14 + Math.random() * 6; e.rest = false;
+    e.g.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+    debris.list.push(e);
+  }
+}
+function updateDebris(dt) {
+  for (let i = debris.list.length - 1; i >= 0; i--) {
+    const e = debris.list[i];
+    e.t += dt;
+    if (e.t > e.life || Math.hypot(e.x - drive.x, e.z - drive.z) > 400) {
+      e.g.visible = false; debris.list.splice(i, 1); debris.pool.push(e); continue;
+    }
+    const gy = groundY(e.x, e.z);
+    if (!e.rest) {
+      e.vy -= 9.81 * dt;
+      e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt;
+      e.g.rotation.x += e.ax * dt; e.g.rotation.y += e.ay * dt; e.g.rotation.z += e.az * dt;
+      if (e.y < gy + 0.04) {
+        e.y = gy + 0.04;
+        e.vy = -e.vy * 0.28; e.vx *= 0.62; e.vz *= 0.62; e.ax *= 0.5; e.ay *= 0.5; e.az *= 0.5;
+        if (Math.abs(e.vy) < 0.6 && Math.hypot(e.vx, e.vz) < 0.5) {
+          e.rest = true; e.vy = 0;
+          // settle flat: keep the yaw, drop the tumble
+          e.g.rotation.x = Math.round(e.g.rotation.x / Math.PI) * Math.PI; e.g.rotation.z = Math.round(e.g.rotation.z / Math.PI) * Math.PI;
+        }
+      }
+    } else {
+      // the player can kick resting pieces along
+      const dx = e.x - drive.x, dz = e.z - drive.z, d = Math.hypot(dx, dz);
+      const sp = Math.hypot(drive.vx, drive.vz);
+      if (d < 1.6 && sp > 2) { e.rest = false; e.vx = drive.vx * 0.8 + dx / (d || 1) * 2; e.vz = drive.vz * 0.8 + dz / (d || 1) * 2; e.vy = 1.5 + sp * 0.06; e.ax = (Math.random() - 0.5) * 12; e.az = (Math.random() - 0.5) * 12; }
+    }
+    const sink = e.t > e.life - 1.2 ? (e.t - (e.life - 1.2)) * 0.35 : 0; // last second: sink into the road
+    e.g.position.set(e.x, e.y - sink, e.z);
+  }
+}
+window.__WD_DEBRIS = (dv) => { if (dv) spawnDebris(0, 1, dv); return { active: debris.list.length, pooled: debris.pool.length, kit: (KIT.debris || []).length }; };
 
 function carDentMeshes() {
   const root = car.activeBody || ((car.kitBody && car.kitBody.visible !== false) ? car.kitBody : car.bodyPivot);
@@ -10118,67 +10304,168 @@ function tgSeeded(seed) {
   return () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 }
 
-// --- car meshes: one InstancedMesh per kit-car part, so all NPCs cost a handful of draw calls ---
+// --- car meshes: one InstancedMesh per vehicle type body + one per wheel side, so all NPCs cost a
+// few draw calls. Kenney Car Kit (CC0) models are scaled to real widths and stretched up to 1.35x in
+// length toward real lengths (the kit cars are stubby); wheels stay round and spin with speed.
 const NPC_MAX = 80;
-const npcDraw = { groups: [], dummy: new THREE.Object3D() };
+const NPC_TYPES = [
+  // f: model, w: share of traffic, L/W: real length/width (m), m: mass (kg)
+  { f: 'sedan', w: 20, L: 4.6, W: 1.8, m: 1400 },
+  { f: 'hatchback-sports', w: 14, L: 4.1, W: 1.78, m: 1250 },
+  { f: 'sedan-sports', w: 6, L: 4.5, W: 1.82, m: 1450 },
+  { f: 'suv', w: 11, L: 4.6, W: 1.88, m: 1900 },
+  { f: 'suv-luxury', w: 7, L: 4.9, W: 1.95, m: 2100 },
+  { f: 'taxi', w: 8, L: 4.7, W: 1.8, m: 1500 },
+  { f: 'van', w: 8, L: 5.0, W: 1.95, m: 2000 },
+  { f: 'police', w: 3, L: 4.8, W: 1.85, m: 1600 },
+  { f: 'truck', w: 4, L: 5.3, W: 1.95, m: 2100 },
+  { f: 'truck-flat', w: 2, L: 5.3, W: 1.95, m: 2100 },
+  { f: 'delivery', w: 6, L: 6.0, W: 2.05, m: 3500 },
+  { f: 'delivery-flat', w: 2, L: 6.0, W: 2.05, m: 3200 },
+  { f: 'garbage-truck', w: 2, L: 8.0, W: 2.5, m: 14000 },
+  { f: 'ambulance', w: 2, L: 6.0, W: 2.1, m: 3500 },
+  { f: 'firetruck', w: 1, L: 8.0, W: 2.5, m: 15000 }
+];
+function bakeVehicle(gltf, t) {
+  const b = bakeGltf(gltf, { doubleSide: false });
+  const sz = b.size;
+  const s = t.W / Math.max(0.2, sz.x);
+  const k = Math.min(1.35, Math.max(1, t.L / Math.max(0.5, sz.z * s)));
+  const bodyG = [], wheels = [];
+  let wL = null, wR = null, mat = null, r = 0.33;
+  for (const m of b.meshes) {
+    const g = m.geometry;
+    if (/wheel-(front|back)/i.test(m.name || '')) { // not the spare wheel on the SUV's tailgate
+      g.computeBoundingBox();
+      const c = g.boundingBox.getCenter(new THREE.Vector3());
+      r = (g.boundingBox.max.y - g.boundingBox.min.y) * 0.5 * s;
+      const right = c.x < 0; // kit: wheel-*-right sits at -x
+      wheels.push({ x: c.x * s, y: c.y * s, z: c.z * s * k, right });
+      if (right ? !wR : !wL) {
+        const wg = g.clone();
+        wg.translate(-c.x, -c.y, -c.z);
+        wg.scale(s, s, s);
+        if (right) wR = { geometry: wg, material: m.material }; else wL = { geometry: wg, material: m.material };
+      }
+    } else {
+      g.scale(s, s, s * k);
+      bodyG.push(g);
+      mat = mat || m.material;
+    }
+  }
+  let body;
+  try { body = [{ geometry: bodyG.length === 1 ? bodyG[0] : mergeGeometries(bodyG, false), material: mat }]; } catch (e) { body = null; }
+  if (!body || !body[0].geometry) body = b.meshes.filter((m) => !/wheel-(front|back)/i.test(m.name || '')).map((m) => ({ geometry: m.geometry, material: m.material }));
+  return { t, body, wL, wR, wheels, r, len: sz.z * s * k, wid: sz.x * s, hgt: sz.y * s };
+}
+const npcDraw = { groups: [], types: [], dummy: new THREE.Object3D(), last: 0, totalW: 0 };
+function npcHash(n) { const x = Math.sin((n + 1) * 12.9898) * 43758.5453; return x - Math.floor(x); }
+// Vehicle type of an NPC (stable per car id) + its real size and mass for gaps and collisions.
+function npcType(ai) {
+  if (ai.vt) return ai.vt;
+  if (!npcDraw.types.length) return null;
+  let r = npcHash(ai.kind) * npcDraw.totalW;
+  let T = npcDraw.types[0];
+  for (const ty of npcDraw.types) { r -= ty.v.t.w; if (r <= 0) { T = ty; break; } }
+  ai.vt = T;
+  ai.len = T.v.len; ai.hl = T.v.len / 2; ai.hw = T.v.wid / 2; ai.mass = T.v.t.m;
+  return T;
+}
+function npcClear(a, b) { return ((a.len || 4.05) + (b.len || 4.05)) / 2 + 0.55; }
 function ensureNpcDraw() {
   if (npcDraw.groups.length) return;
-  const protos = KIT.cars.length ? KIT.cars : [null];
-  for (const proto of protos) {
-    const parts = [];
-    if (proto && proto.meshes.length) {
-      const sc = 4.05 / Math.max(proto.size.z, proto.size.x, 0.5);
-      for (const src of proto.meshes) {
-        const im = new THREE.InstancedMesh(src.geometry, src.material, NPC_MAX);
-        im.count = 0;
-        im.castShadow = true;
-        im.frustumCulled = false;
-        im.userData.skipDrape = true;
-        im.userData.noWx = true;
-        scene.add(im);
-        parts.push(im);
-      }
-      parts.scale = sc;
-      parts.flip = Math.PI;
-    } else {
-      const im = new THREE.InstancedMesh(aiGeo, aiMats[0], NPC_MAX);
-      im.count = 0;
-      im.castShadow = true;
-      im.frustumCulled = false;
-      im.userData.noWx = true;
-      scene.add(im);
-      parts.push(im);
-      parts.scale = 1; parts.flip = 0; parts.lift = 0.7;
+  const mk = (geo, mat, n) => {
+    const im = new THREE.InstancedMesh(geo, mat, n);
+    im.count = 0;
+    im.castShadow = true;
+    im.frustumCulled = false;
+    im.userData.skipDrape = true;
+    im.userData.noWx = true;
+    scene.add(im);
+    return im;
+  };
+  if (KIT.npc && KIT.npc.length) {
+    for (const v of KIT.npc) {
+      const body = v.body.map((m) => mk(m.geometry, m.material, NPC_MAX));
+      const wL = v.wL ? mk(v.wL.geometry, v.wL.material, NPC_MAX * 2) : null;
+      const wR = v.wR ? mk(v.wR.geometry, v.wR.material, NPC_MAX * 2) : null;
+      const parts = body.concat([wL, wR].filter(Boolean));
+      const ty = { v, body, wL, wR, parts, n: 0, nw: [0, 0] };
+      npcDraw.types.push(ty);
+      npcDraw.totalW += v.t.w;
+      npcDraw.groups.push(parts);
     }
-    npcDraw.groups.push(parts);
+    return;
   }
+  const im = mk(aiGeo, aiMats[0], NPC_MAX);
+  im.userData.skipDrape = false;
+  const parts = [im];
+  parts.scale = 1; parts.flip = 0; parts.lift = 0.7;
+  npcDraw.groups.push(parts);
 }
 
+const _npcW = new THREE.Matrix4(), _npcR = new THREE.Matrix4();
 function drawNpcs() {
   ensureNpcDraw();
-  const counts = npcDraw.groups.map(() => 0);
   const d = npcDraw.dummy;
+  const now = performance.now();
+  const dt = Math.min(0.1, Math.max(0, (now - (npcDraw.last || now)) / 1000));
+  npcDraw.last = now;
+  if (npcDraw.types.length) {
+    for (const ty of npcDraw.types) { ty.n = 0; ty.nw[0] = 0; ty.nw[1] = 0; }
+    for (const ai of traffic) {
+      const ty = npcType(ai);
+      const dCam = Math.hypot(ai.x - drive.x, ai.z - drive.z);
+      if (dCam > 480 || ty.n >= NPC_MAX) continue;
+      const i = ty.n++;
+      ai.gy = surfaceY(ai.x, ai.z, ai.gy != null ? ai.gy : groundY(ai.x, ai.z));
+      d.position.set(ai.x, ai.gy, ai.z);
+      d.rotation.set(0, -ai.heading + Math.PI, 0);
+      d.scale.setScalar(1);
+      d.updateMatrix();
+      for (const im of ty.body) im.setMatrixAt(i, d.matrix);
+      if (dCam > 160) { // wheels are hidden inside the arches anyway at that distance: no spin
+        for (const w of ty.v.wheels) {
+          const im = w.right ? ty.wR : ty.wL; if (!im) continue;
+          _npcW.makeTranslation(w.x, w.y, w.z);
+          im.setMatrixAt(ty.nw[w.right ? 1 : 0]++, _npcW.premultiply(d.matrix));
+        }
+        continue;
+      }
+      ai.spin = ((ai.spin || 0) + (ai.v || 0) * dt / ty.v.r) % (Math.PI * 2);
+      _npcR.makeRotationX(ai.spin);
+      for (const w of ty.v.wheels) {
+        const im = w.right ? ty.wR : ty.wL; if (!im) continue;
+        _npcW.makeTranslation(w.x, w.y, w.z).multiply(_npcR).premultiply(d.matrix);
+        im.setMatrixAt(ty.nw[w.right ? 1 : 0]++, _npcW);
+      }
+    }
+    for (const ty of npcDraw.types) {
+      for (const im of ty.body) { im.count = ty.n; im.visible = ty.n > 0; im.instanceMatrix.needsUpdate = true; }
+      if (ty.wL) { ty.wL.count = ty.nw[0]; ty.wL.visible = ty.nw[0] > 0; ty.wL.instanceMatrix.needsUpdate = true; }
+      if (ty.wR) { ty.wR.count = ty.nw[1]; ty.wR.visible = ty.nw[1] > 0; ty.wR.instanceMatrix.needsUpdate = true; }
+    }
+    return;
+  }
+  const parts = npcDraw.groups[0];
+  let n = 0;
   for (const ai of traffic) {
-    const gi = ai.kind % npcDraw.groups.length;
-    const parts = npcDraw.groups[gi];
-    const dCam = Math.hypot(ai.x - drive.x, ai.z - drive.z);
-    if (dCam > 480) continue;
-    const i = counts[gi]++;
-    if (i >= NPC_MAX) continue;
+    if (Math.hypot(ai.x - drive.x, ai.z - drive.z) > 480 || n >= NPC_MAX) continue;
     ai.gy = surfaceY(ai.x, ai.z, ai.gy != null ? ai.gy : groundY(ai.x, ai.z));
     d.position.set(ai.x, ai.gy + (parts.lift || 0), ai.z);
     d.rotation.set(0, -ai.heading + parts.flip, 0);
     d.scale.setScalar(parts.scale);
     d.updateMatrix();
-    for (const im of parts) im.setMatrixAt(i, d.matrix);
+    for (const im of parts) im.setMatrixAt(n, d.matrix);
+    n++;
   }
-  npcDraw.groups.forEach((parts, gi) => {
-    for (const im of parts) {
-      im.count = Math.min(NPC_MAX, counts[gi]);
-      im.instanceMatrix.needsUpdate = true;
-    }
-  });
+  for (const im of parts) { im.count = n; im.instanceMatrix.needsUpdate = true; }
 }
+window.__WD_NPC_TYPES = () => {
+  const by = {};
+  for (const ai of traffic) { const t = npcType(ai); const k = t ? t.v.t.f : 'box'; by[k] = (by[k] || 0) + 1; }
+  return { types: npcDraw.types.map((ty) => ({ f: ty.v.t.f, len: +ty.v.len.toFixed(2), wid: +ty.v.wid.toFixed(2), hgt: +ty.v.hgt.toFixed(2), wheels: ty.v.wheels.length, r: +ty.v.r.toFixed(2) })), cars: by };
+};
 
 window.__WD_TRAFFIC_STEP = function (n, dt) { for (let i = 0; i < (n || 1); i++) { gameClock += dt || 0.05; updateTraffic(dt || 0.05); } return window.__WD_TG(); };
 window.__WD_TG = function () {
@@ -10652,17 +10939,17 @@ function updateTraffic(dt) {
     if (ai.conn) {
       const remain = ai.conn.path.len - ai.cs;
       const lead = leaderOn(ai.next, -remain, ai);
-      if (lead) { gap = remain + lead.s - 4.6; vLead = lead.ai.v; }
+      if (lead) { gap = remain + lead.s - npcClear(ai, lead.ai); vLead = lead.ai.v; }
       v0 = Math.min(v0, ai.conn.vMax);
     } else {
       const lead = leaderOn(link, ai.s, ai);
       const trimA = ai.connPlan ? ai.connPlan.trimA : 0;
       const toLine = link.path.len - trimA - ai.s;
       ai.why = '';
-      if (lead) { gap = lead.s - ai.s - 4.6; vLead = lead.ai.v; ai.why = 'lead'; }
+      if (lead) { gap = lead.s - ai.s - npcClear(ai, lead.ai); vLead = lead.ai.v; ai.why = 'lead'; }
       else if (ai.next) {
         const l2 = leaderOn(ai.next, -1e9, ai);
-        if (l2) { gap = toLine + (ai.connPlan ? ai.connPlan.path.len : 0) + l2.s - 4.6; vLead = l2.ai.v; ai.why = 'lead2'; }
+        if (l2) { gap = toLine + (ai.connPlan ? ai.connPlan.path.len : 0) + l2.s - npcClear(ai, l2.ai); vLead = l2.ai.v; ai.why = 'lead2'; }
       }
       if (ai.connPlan) {
         // brake for the coming turn
@@ -10699,7 +10986,7 @@ function updateTraffic(dt) {
       const dx = drive.x - ai.x, dz = drive.z - ai.z;
       const along = dx * hx + dz * hz, side = Math.abs(dx * hz - dz * hx);
       if (along > 0 && along < 40 && side < 2.2) {
-        const g = along - 4.6;
+        const g = along - ((ai.len || 4.05) / 2 + 2.55);
         if (g < gap) { gap = g; vLead = Math.max(0, pv * (pfx * hx + pfz * hz)); ai.why = 'player'; }
       }
     }
@@ -13148,9 +13435,9 @@ window.__WD_SPEED = function () {
   };
 };
 window.__WD_OSM_EXTRA = function () {
-  const c = { fw: 0, sw: 0, pk: 0, lp: 0, zb: 0, sg: 0, drv: 0, plat: 0, fu: 0, rs: gpsRestrictions.length };
+  const c = { fw: 0, sw: 0, pk: 0, lp: 0, zb: 0, sg: 0, drv: 0, plat: 0, fu: 0, xo: 0, rs: gpsRestrictions.length };
   for (const data of chunkIndex.values()) {
-    for (const k of ['fw', 'sw', 'pk', 'lp', 'zb', 'sg', 'drv', 'plat', 'fu']) c[k] += (data[k] && data[k].length) || 0;
+    for (const k of ["fw", "sw", "pk", "lp", "zb", "sg", "drv", "plat", "fu", "xo"]) c[k] += (data[k] && data[k].length) || 0;
   }
   let service = 0;
   for (const row of roadIndex) if (!isDriveRow(row) || String(row[4] || '') === 'service') service++;
