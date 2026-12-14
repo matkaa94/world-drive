@@ -2067,7 +2067,7 @@ function overpassPartial(j) { return !!(j && j.remark && /runtime error|timed ou
 function coreOverpassQ(bbox, core) {
   const box = bbox.s + ',' + bbox.w + ',' + bbox.n + ',' + bbox.e;
   const coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
-  const extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];relation["type"="restriction"];';
+  const extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];relation["type"="restriction"];';
   const bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:' + (core ? 18 : 28) + '][bbox:' + box + '];(' + bits + ');out geom;';
 }
@@ -4032,7 +4032,7 @@ function classify(tags, pts, b,r,w,p,tr, osmId){
     var h=10.5;
     if (tags.height){ var hh=parseFloat(tags.height); if(!isNaN(hh)) h=hh; }
     else if (tags['building:levels']){ var lv=parseFloat(String(tags['building:levels']).split(';')[0]); if(!isNaN(lv)) h=lv*3.5; }
-    h=Math.max(3.5, Math.min(h,70));
+    h=Math.max(3.5, Math.min(h,260));
     var col=wallColour(tags);
     var roof=roofCode(tags);
     b.push([+h.toFixed(1), col, roof].concat(pts));
@@ -4286,7 +4286,7 @@ function buildKey(key, bbox){
 function overpassQ(bbox, core){
   var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
-  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];relation["type"="restriction"];node["shop"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
+  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];relation["type"="restriction"];node["shop"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
   var bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:'+(core?25:40)+'][maxsize:268435456][bbox:'+box+'];('+bits+');out geom;';
 }
@@ -4514,7 +4514,7 @@ function tileWater(packed, bk){
   return packed;
 }
 function fromOverpass(json){
-  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[];
+  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], bparts=[];
   var els=(json&&json.elements)||[];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
@@ -4535,7 +4535,7 @@ function fromOverpass(json){
         var h=10.5;
         if (tags.height){ var hh=parseFloat(tags.height); if(!isNaN(hh)) h=hh; }
         else if (tags['building:levels']){ var lv=parseFloat(String(tags['building:levels']).split(';')[0]); if(!isNaN(lv)) h=lv*3.5; }
-        h=Math.max(3.5, Math.min(h,70));
+        h=Math.max(3.5, Math.min(h,260));
         b.push([+h.toFixed(1), wallColour(tags), roofCode(tags)].concat(pts));
         if (CIVIC_BLD.test(tags.building)) b[b.length-1]._civ=1;
         var rk=poiKind(tags); if (rk) pf.push({k:rk, n:tags.name||'', cx:pts[0], cz:pts[1], bi:b.length-1, own:1});
@@ -4574,13 +4574,27 @@ function fromOverpass(json){
     var pts=[];
     for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon); pts.push(q[0], q[1]); }
     if (isFuel(tags)){ var fp2=fuelPts(el); if (fp2) fu.push(fp2); }
+    if (!tags.building && tags['building:part'] && tags['building:part']!=='no'){
+      // OSM Simple 3D Buildings: parts carry the real shape of landmarks (Stephansdom: Südturm 138 m,
+      // nave roof 60 m, chapels …). Drawn instead of the plain outline (see below).
+      if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]) pts=pts.slice(0,-2);
+      pts=simp(pts,0.6,48); if(pts.length<6 || area(pts)<4) continue;
+      var mh=parseFloat(tags.min_height); if (mh>3) continue;
+      var ph=parseFloat(tags.height), lv2=parseFloat(String(tags['building:levels']||'').split(';')[0]);
+      if (!(ph>0)) ph = lv2>0 ? lv2*3.5 : NaN;
+      if (!(ph>0)) continue;
+      var rc=roofCode(tags), rh=parseFloat(tags['roof:height']);
+      var wh = rc && rh>0 && rh<ph ? ph-rh : ph;
+      bparts.push([+Math.max(2, Math.min(wh, 170)).toFixed(1), wallColour(tags), rc].concat(pts));
+      continue;
+    }
     if (tags.building && !isFuel(tags)){
       if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]) pts=pts.slice(0,-2);
       pts=simp(pts,1.15,36); if(pts.length<6 || area(pts)<16) continue;
       var h=10.5;
       if (tags.height){ var hh=parseFloat(tags.height); if(!isNaN(hh)) h=hh; }
       else if (tags['building:levels']){ var lv=parseFloat(String(tags['building:levels']).split(';')[0]); if(!isNaN(lv)) h=lv*3.5; }
-      h=Math.max(3.5, Math.min(h,70));
+      h=Math.max(3.5, Math.min(h,260));
       var col=wallColour(tags);
       b.push([+h.toFixed(1), col, roofCode(tags)].concat(pts));
       if (CIVIC_BLD.test(tags.building)) b[b.length-1]._civ=1;
@@ -4623,6 +4637,23 @@ function fromOverpass(json){
       if (side==='both'||side==='left'||side==='right'||side==='yes') sw.push([side, mm.w].concat(pts));
       if (mm.ms>0) sg.push([pts[0], pts[1], mm.ms]);
     }
+  }
+  if (bparts.length){
+    // outlines that contain parts drop to the lowest part height so the parts show (row index kept
+    // because POIs point at it)
+    var inside=function(pts,x,z){ var c=false; for(var i=0,j=pts.length-2;i<pts.length;j=i,i+=2){ var xi=pts[i],zi=pts[i+1],xj=pts[j],zj=pts[j+1]; if(((zi>z)!==(zj>z)) && x<(xj-xi)*(z-zi)/((zj-zi)||1e-9)+xi) c=!c; } return c; };
+    b.forEach(function(row){
+      var pts=row.slice(3), minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9, low=1e9;
+      for (var i=0;i<pts.length;i+=2){ minx=Math.min(minx,pts[i]); maxx=Math.max(maxx,pts[i]); minz=Math.min(minz,pts[i+1]); maxz=Math.max(maxz,pts[i+1]); }
+      bparts.forEach(function(pr){
+        var sx=0,sz=0,n=0; for (var k=3;k<pr.length;k+=2){ sx+=pr[k]; sz+=pr[k+1]; n++; }
+        var cx=sx/n, cz=sz/n;
+        if (cx<minx||cx>maxx||cz<minz||cz>maxz) return;
+        if (inside(pts,cx,cz)) low=Math.min(low, pr[0]);
+      });
+      if (low<1e9){ row[0]=Math.min(row[0], Math.max(2, low-0.5)); row[2]=0; row._hasParts=1; }
+    });
+    bparts.forEach(function(pr){ b.push(pr); });
   }
   var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf};
   poiMatch(out);
@@ -5684,7 +5715,7 @@ function applySpawnPrefabs(compact) {
 }
 
 function overpassQuery() {
-  return `[out:json][timeout:90][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["building"];way["highway"];way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];node["highway"="street_lamp"];relation["type"="restriction"];);out geom;`;
+  return `[out:json][timeout:90][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["building"];way["highway"];way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];node["highway"="street_lamp"];relation["type"="restriction"];);out geom;`;
 }
 
 async function fetchOverpass(signal) {
