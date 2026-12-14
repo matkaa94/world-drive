@@ -1594,6 +1594,23 @@ async function osmCacheGet(chunkKey) {
   }
 }
 
+// Tiles the stream worker already has in memory (it keeps every downloaded block).
+const workerHasTile = new Set();
+// One IndexedDB transaction per downloaded block, so cache writes never queue up in front of reads.
+async function osmCacheSetMany(list) {
+  if (!list.length) return;
+  try {
+    const db = await openOsmDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('tiles', 'readwrite');
+      const st = tx.objectStore('tiles');
+      for (const [k, d] of list) st.put(d, osmCacheKey(k));
+      tx.oncomplete = () => { osmCacheStats.put += list.length; resolve(); };
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch { /* private mode */ }
+}
+
 async function osmCacheSet(chunkKey, data) {
   if (!data || (!(data.b && data.b.length) && !(data.r && data.r.length))) return;
   try {
@@ -3477,7 +3494,9 @@ self.onmessage = function(ev){
   var msg = ev.data;
   if (msg.type === 'init') { indexCompact(msg.data); postMessage({type:'ready'}); return; }
   if (msg.type === 'prefetch') {
-    (msg.keys||[]).forEach(function(k){ var bk=blockOf(k); if(!blockDone[bk] && !blockInflight[bk] && !(index[k] && (index[k]._fetched || sliceHas(k)))) fetchBlock(bk).catch(function(){}); });
+    var dropped=[];
+    (msg.keys||[]).forEach(function(k){ var bk=blockOf(k); if(blockDone[bk] || blockInflight[bk] || (index[k] && (index[k]._fetched || sliceHas(k)))) return; if(bgQueued()>=2){ dropped.push(k); return; } fetchBlock(bk, false).catch(function(){}); });
+    if (dropped.length) postMessage({type:'prefetch-drop', keys:dropped});
     return;
   }
   if (msg.type === 'build') {
@@ -3568,17 +3587,28 @@ function blockBBox(bk){
   var lon0=ORIGIN.lon+x0/mLon, lon1=ORIGIN.lon+x1/mLon, lat0=ORIGIN.lat-z1/mLat, lat1=ORIGIN.lat-z0/mLat;
   return {s:Math.min(lat0,lat1), n:Math.max(lat0,lat1), w:Math.min(lon0,lon1), e:Math.max(lon0,lon1)};
 }
-function netSlot(fn){
+function netSlot(fn, urgent, tag){
   return new Promise(function(resolve, reject){
-    netQ.push(function(){
+    var job=function(){
       netActive++;
       var wait=Math.max(0, 900-(Date.now()-lastNetAt));
       delay(wait).then(function(){ lastNetAt=Date.now(); return fn(); }).then(resolve, reject).then(function(){ netActive--; pumpNet(); });
-    });
+    };
+    job.tag=tag; job.urgent=!!urgent;
+    if (urgent) { var i=0; while(i<netQ.length && netQ[i].urgent) i++; netQ.splice(i,0,job); } else netQ.push(job);
     pumpNet();
   });
 }
 function pumpNet(){ while(netActive<NET_MAX && netQ.length) netQ.shift()(); }
+function bgQueued(){ var n=0; for(var i=0;i<netQ.length;i++) if(!netQ[i].urgent) n++; return n; }
+// A tile is needed now: move its block's queued background request to the front.
+function promoteNet(tag){
+  for (var i=0;i<netQ.length;i++) if (netQ[i].tag===tag) {
+    var j=netQ.splice(i,1)[0]; j.urgent=true;
+    var k=0; while(k<netQ.length && netQ[k].urgent) k++;
+    netQ.splice(k,0,j); return;
+  }
+}
 function splitIntoTiles(packed, bk){
   var tiles={};
   function own(k){ return blockOf(k)===bk; }
@@ -3593,10 +3623,10 @@ function splitIntoTiles(packed, bk){
   (packed.tr||[]).forEach(function(row){ for(var i=2;i<row.length;i+=2){ put('tr',[row[i-2],row[i-1],row[i],row[i+1]], pt((row[i-2]+row[i])/2,(row[i-1]+row[i+1])/2)); } });
   return tiles;
 }
-function fetchBlock(bk){
+function fetchBlock(bk, urgent){
   if (blockDone[bk]) return Promise.resolve();
-  if (blockInflight[bk]) return blockInflight[bk];
-  var p = netSlot(function(){ return fetchTile(blockBBox(bk)); }).then(function(json){
+  if (blockInflight[bk]) { if (urgent) promoteNet(bk); return blockInflight[bk]; }
+  var p = netSlot(function(){ return fetchTile(blockBBox(bk)); }, urgent, bk).then(function(json){
     var tiles = splitIntoTiles(fromOverpass(json), bk);
     var p2=bk.split(','), bx=+p2[0], bz=+p2[1];
     var cache={};
@@ -3619,7 +3649,7 @@ function fetchBlock(bk){
 function buildKey(key, bbox){
   var data = index[key];
   if (sliceHas(key) || (data && data._fetched)) { postChunk(key, data, 'snapshot'); return Promise.resolve(); }
-  return fetchBlock(blockOf(key)).then(function(){
+  return fetchBlock(blockOf(key), true).then(function(){
     postChunk(key, index[key] || emptySlice(), 'live');
   }).catch(function(err){
     postMessage({type:'chunk-fail', key:key, reason:String(err && err.message || err || 'overpass')});
@@ -3632,16 +3662,18 @@ function overpassQ(bbox, core){
   var bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:'+(core?16:22)+'][bbox:'+box+'];('+bits+');out geom;';
 }
-function fetchOnce(url, q){
+var epCool = {};
+function fetchOnce(url, q, ms){
   var body = 'data='+encodeURIComponent(q);
   var ctrl = typeof AbortController!=='undefined' ? new AbortController() : null;
-  var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, 14000) : 0;
+  var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, ms || 9000) : 0;
   return fetch(url, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body, signal:ctrl&&ctrl.signal}).then(function(res){
     if (t) clearTimeout(t);
+    if (res.status===429 || res.status===504) epCool[url]=Date.now()+30000;
     if (!res.ok) throw new Error('HTTP '+res.status);
     return res.json();
   }).then(function(j){
-    if (j && j.elements && j.elements.length) return j;
+    if (j && j.elements) return j;
     throw new Error('empty');
   }).catch(function(err){
     if (t) clearTimeout(t);
@@ -3685,21 +3717,17 @@ function fetchOsmMap(bbox){
     return j;
   });
 }
+// Try up to two Overpass mirrors that are not cooling down after a 429/504, then the OSM API.
 function fetchTile(bbox){
-  function walk(urls, core, attempt){
-    if (!urls.length){
-      if (!core) return walk(OVERPASS.slice(), true, 0);
-      return fetchOsmMap(bbox);
-    }
-    var url = urls[0], rest = urls.slice(1);
-    return delay(attempt? 220+attempt*160 : 0).then(function(){
-      return fetchOnce(url, overpassQ(bbox, core)).catch(function(){
-        if (attempt<1) return delay(400).then(function(){ return fetchOnce(url, overpassQ(bbox, true)); }).catch(function(){ return walk(rest, core, 0); });
-        return walk(rest, core, attempt+1>2?attempt:0);
-      });
-    });
+  var eps = OVERPASS.filter(function(u){ return !(epCool[u] > Date.now()); });
+  if (!eps.length) eps = OVERPASS.slice();
+  var start = Math.floor(Math.random()*eps.length);
+  var order = eps.slice(start).concat(eps.slice(0,start)).slice(0,2);
+  function walk(i){
+    if (i >= order.length) return fetchOsmMap(bbox);
+    return fetchOnce(order[i], overpassQ(bbox, false), 9000).catch(function(){ return walk(i+1); });
   }
-  return walk(OVERPASS.slice(), false, 0).catch(function(){ return fetchOsmMap(bbox); });
+  return walk(0).catch(function(){ return delay(1500).then(function(){ return fetchOnce(OVERPASS[0], overpassQ(bbox, true), 12000); }); });
 }
 function project(lat, lon){
   var mLat=111320, mLon=111320*Math.cos(ORIGIN.lat*Math.PI/180);
@@ -4151,11 +4179,22 @@ function onGeoMessage(ev) {
   if (!msg) return;
   if (msg.type === 'ready') { geoWorkerReady = true; return; }
   if (msg.type === 'chunk') injectStreamChunk(msg);
-  if (msg.type === 'block' && msg.tiles) {
-    for (const k of Object.keys(msg.tiles)) {
-      const t = msg.tiles[k];
-      if (t && ((t.b && t.b.length) || (t.r && t.r.length))) osmCacheSet(k, t);
+  if (msg.type === 'prefetch-drop') {
+    for (const k of msg.keys || []) {
+      ringPrefetch.sent.delete(k);
+      const i = routePrefetch.keys.indexOf(k);
+      if (i >= 0) routePrefetch.sent = Math.min(routePrefetch.sent, i);
     }
+    return;
+  }
+  if (msg.type === 'block' && msg.tiles) {
+    const keep = [];
+    for (const k of Object.keys(msg.tiles)) {
+      workerHasTile.add(k);
+      const t = msg.tiles[k];
+      if (t && ((t.b && t.b.length) || (t.r && t.r.length))) keep.push([k, t]);
+    }
+    osmCacheSetMany(keep);
   }
   if (msg.type === 'chunk-fail') {
     inflightChunks.delete(msg.key);
@@ -4204,7 +4243,9 @@ function requestStreamChunk(key, force) {
   if (!chunks.has(key)) makePlaceholder(key);
   if (spawnGate.blocking && spawnGate.keys.includes(key)) setSpawnStatus(key, 'pending');
   const bbox = chunkBBox(key);
-  osmCacheGet(key).then((packed) => {
+  // The worker already holds this tile (block download or prefetch): build at once, skip IndexedDB.
+  if (workerHasTile.has(key)) { ensureGeoWorker().postMessage({ type: 'build', key, bbox }); return; }
+  Promise.race([osmCacheGet(key), sleepMs(300).then(() => null)]).then((packed) => {
     if (packed && ((packed.b && packed.b.length) || (packed.r && packed.r.length))) {
       osmCacheStats.hit++;
       ensureGeoWorker().postMessage({ type: 'build', key, packed, bbox });
@@ -4389,10 +4430,68 @@ function prefetchRouteCorridor(pts) {
   routePrefetch.keys = keys;
   routePrefetch.sent = 0;
 }
+// Background download ring: OSM data for ~1.1 km around the car and up to 2.7 km ahead (speed based), one key per 600 m block,
+// so by the time a tile has to be meshed its data is already here. Low priority in the worker queue.
+const ringPrefetch = { sent: new Set(), at: 0 };
+function pumpRingPrefetch() {
+  const now = performance.now();
+  if (now - ringPrefetch.at < 700) return;
+  ringPrefetch.at = now;
+  const B = CHUNK * 3;
+  const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
+  const cand = [];
+  const bx0 = Math.floor(drive.x / B), bz0 = Math.floor(drive.z / B);
+  for (let dx = -5; dx <= 5; dx++) for (let dz = -5; dz <= 5; dz++) {
+    const bx = bx0 + dx, bz = bz0 + dz;
+    const cx = (bx + 0.5) * B - drive.x, cz = (bz + 0.5) * B - drive.z;
+    const d = Math.hypot(cx, cz), along = cx * fx + cz * fz;
+    const reach = 1300 + Math.min(1400, Math.abs(drive.speed || 0) * 60);
+    if (d > 1100 && !(along > 0 && d < reach && Math.abs(cx * fz - cz * fx) < 700)) continue;
+    const key = (bx * 3 + 1) + ',' + (bz * 3 + 1);
+    if (ringPrefetch.sent.has(key)) continue;
+    cand.push([d - Math.max(0, along) * 0.5, key]);
+  }
+  cand.sort((a, b) => a[0] - b[0]);
+  const batch = cand.slice(0, 3).map((c) => c[1]);
+  if (!batch.length) return;
+  batch.forEach((k) => ringPrefetch.sent.add(k));
+  ensureGeoWorker().postMessage({ type: 'prefetch', keys: batch });
+}
+
+// Fog hides the edge of what is built: pull fog.far in to the nearest unfinished tile edge.
+const streamFog = { cap: 1e9, target: 1e9, at: 0 };
+function updateStreamFog(dt) {
+  const now = performance.now();
+  if (now - streamFog.at > 250) {
+    streamFog.at = now;
+    let best = 1e9;
+    const R = 1400;
+    const i0 = Math.floor((drive.x - R) / CHUNK), i1 = Math.floor((drive.x + R) / CHUNK);
+    const j0 = Math.floor((drive.z - R) / CHUNK), j1 = Math.floor((drive.z + R) / CHUNK);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const x0 = i * CHUNK, z0 = j * CHUNK;
+      const ex = Math.max(x0 - drive.x, 0, drive.x - (x0 + CHUNK));
+      const ez = Math.max(z0 - drive.z, 0, drive.z - (z0 + CHUNK));
+      const d = Math.hypot(ex, ez);
+      if (d >= best) continue;
+      const g = chunks.get(i + ',' + j);
+      const built = g && g.userData.ready && !meshJobQ.some((f) => f._key === i + ',' + j);
+      if (!built) best = d;
+    }
+    streamFog.target = Math.max(260, best + 60);
+  }
+  const k = Math.min(1, dt * (streamFog.target < streamFog.cap ? 4 : 0.6));
+  streamFog.cap += (streamFog.target - streamFog.cap) * k;
+  if (scene.fog && streamFog.cap < scene.fog.far) {
+    scene.fog.far = streamFog.cap;
+    scene.fog.near = Math.min(scene.fog.near, streamFog.cap * 0.35);
+  }
+}
+
 function pumpRoutePrefetch() {
   if (routePrefetch.sent >= routePrefetch.keys.length) return;
   const now = performance.now();
-  if (now - routePrefetch.at < 400 || inflightChunks.size > 4) return;
+  if (now - routePrefetch.at < 900 || inflightChunks.size > 4) return;
   routePrefetch.at = now;
   const batch = routePrefetch.keys.slice(routePrefetch.sent, routePrefetch.sent + 9);
   routePrefetch.sent += batch.length;
@@ -4435,6 +4534,7 @@ function streamTick() {
     if (queued >= 4) break;
   }
   pumpRoutePrefetch();
+  pumpRingPrefetch();
   for (const k of [...chunks.keys()]) {
     const [ix, iz] = k.split(',').map(Number);
     const cx = (ix + 0.5) * CHUNK, cz = (iz + 0.5) * CHUNK;
@@ -4513,7 +4613,7 @@ async function startStreamMode() {
   roadIndex.length = 0;
   inflightChunks.clear();
   geoWorkerReady = false;
-  if (geoWorker) { geoWorker.terminate(); geoWorker = null; }
+  if (geoWorker) { geoWorker.terminate(); geoWorker = null; workerHasTile.clear(); }
   applyStartOrigin();
   let compact = null;
   if (!customStart) {
@@ -8838,7 +8938,7 @@ function returnToMenu() {
   paused = false;
   ui.hud.hidden = true;
   inflightChunks.clear();
-  if (geoWorker) { geoWorker.terminate(); geoWorker = null; geoWorkerReady = false; }
+  if (geoWorker) { geoWorker.terminate(); geoWorker = null; geoWorkerReady = false; workerHasTile.clear(); }
   clearWorldMeshes();
   show(ui.menu);
 }
@@ -8881,6 +8981,7 @@ function loop() {
   gameClock += dt;
   clouds.rotation.y += dt * 0.004;
   updateDayNight(dt);
+  if (playMode === 'stream' && (mode === 'play' || mode === 'stream-ready')) updateStreamFog(dt);
   updateWxParticles(dt);
   updateSignals();
   if (mode === 'menu' || mode === 'about' || (mode === 'settings' && settingsFrom === 'menu') || mode === 'loading' || mode === 'benchmark') {
