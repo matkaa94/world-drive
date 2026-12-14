@@ -1613,7 +1613,7 @@ function sleepMs(ms) {
 
 function coreOverpassQ(bbox, core) {
   const box = bbox.s + ',' + bbox.w + ',' + bbox.n + ',' + bbox.e;
-  const coreBits = 'way["building"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
+  const coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
   const extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];relation["type"="restriction"];';
   const bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:' + (core ? 18 : 28) + '][bbox:' + box + '];(' + bits + ');out geom;';
@@ -3218,6 +3218,7 @@ function setLoad(p, msg) {
 
 function workerSrc() {
   return `
+${mpRings.toString()}
 self.onmessage = function(ev){
   var msg = ev.data;
   try {
@@ -3321,12 +3322,18 @@ function isFuel(tags){
 }
 function fromOverpass(json, o){
   var b=[], r=[], w=[], p=[], t=[], tr=[];
-  var fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[];
+  var fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[];
   var els = (json && json.elements) || [];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
     if (el.type==='relation' && (tags.type==='restriction' || tags.restriction)){
       packRestriction(el, o, rs); continue;
+    }
+    if (el.type==='relation' && tags.building){
+      var mr=mpRings(el, function(la,lo){ return project(la, lo, o); });
+      mr.outer.forEach(function(ring){ classify(tags, ring, b,r,w,p,tr, el.id); });
+      mr.inner.forEach(function(ring){ if (ring.length>=6 && area(ring)>=12) bh.push(simp(ring,1.0,36)); });
+      continue;
     }
     if ((el.type==='node'||el.lat!=null) && el.lat!=null){
       var qn=project(el.lat, el.lon, o);
@@ -3351,7 +3358,7 @@ function fromOverpass(json, o){
     classify(tags, pts, b,r,w,p,tr, el.id);
     classifyExtra(tags, pts, fw,sw,pk,drv,plat,sg);
   }
-  return finalize({b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu});
+  return finalize({b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh});
 }
 function packRestriction(el, o, rs){
   var tags=el.tags||{}, mems=el.members||[], via=null, fr=null, to=null;
@@ -3429,7 +3436,7 @@ function finalize(d){
       km += Math.hypot(dx,dz);
     }
   }
-  return { b:d.b||[], r:d.r||[], w:d.w||[], p:d.p||[], t:d.t||[], tr:d.tr||[], fw:d.fw||[], sw:d.sw||[], pk:d.pk||[], lp:d.lp||[], zb:d.zb||[], sg:d.sg||[], drv:d.drv||[], plat:d.plat||[], rs:d.rs||[], fu:d.fu||[], stats:{ buildings:(d.b||[]).length, roadKm: km/1000 } };
+  return { bh:d.bh||[], b:d.b||[], r:d.r||[], w:d.w||[], p:d.p||[], t:d.t||[], tr:d.tr||[], fw:d.fw||[], sw:d.sw||[], pk:d.pk||[], lp:d.lp||[], zb:d.zb||[], sg:d.sg||[], drv:d.drv||[], plat:d.plat||[], rs:d.rs||[], fu:d.fu||[], stats:{ buildings:(d.b||[]).length, roadKm: km/1000 } };
 }
 `;
 }
@@ -3450,10 +3457,13 @@ function runWorker(payload) {
 
 function streamWorkerSrc() {
   return `
+${mpRings.toString()}
 ${bldLin.toString()}
 ${bldFacade.toString()}
 ${bldEarClip.toString()}
 ${bldObb.toString()}
+${bldInside.toString()}
+${bldBridgeHoles.toString()}
 ${bldArrays.toString()}
 var CHUNK = 200;
 var HW_OK = ${JSON.stringify(HW_OK)};
@@ -3486,7 +3496,7 @@ function pumpBuild(){
     Promise.resolve(buildKey(job.key, job.bbox)).then(function(){}, function(){}).then(function(){ buildActive--; pumpBuild(); });
   }
 }
-function emptySlice(){ return {b:[],r:[],w:[],p:[],t:[],tr:[],fw:[],sw:[],pk:[],lp:[],zb:[],sg:[],drv:[],plat:[],rs:[],fu:[],pf:[]}; }
+function emptySlice(){ return {bh:[],b:[],r:[],w:[],p:[],t:[],tr:[],fw:[],sw:[],pk:[],lp:[],zb:[],sg:[],drv:[],plat:[],rs:[],fu:[],pf:[]}; }
 function indexCompact(d){
   index = {};
   function add(kind, row, off){
@@ -3575,7 +3585,7 @@ function splitIntoTiles(packed, bk){
   function put(kind, row, k){ if(!own(k)) return; if(!tiles[k]) tiles[k]=emptySlice(); if(!tiles[k][kind]) tiles[k][kind]=[]; tiles[k][kind].push(row); }
   function cen(row, off){ var sx=0,sz=0,n=0; for(var i=off;i+1<row.length;i+=2){ sx+=row[i]; sz+=row[i+1]; n++; } return n? Math.floor(sx/n/CHUNK)+','+Math.floor(sz/n/CHUNK) : null; }
   function pt(x,z){ return Math.floor(x/CHUNK)+','+Math.floor(z/CHUNK); }
-  var offs={b:3,r:5,w:0,p:0,fw:1,sw:2,drv:1,plat:0,fu:0};
+  var offs={b:3,bh:0,r:5,w:0,p:0,fw:1,sw:2,drv:1,plat:0,fu:0};
   Object.keys(offs).forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ var k=cen(row, offs[kind]); if(k) put(kind,row,k); }); });
   (packed.pk||[]).forEach(function(row){ var k=cen(row, typeof row[0]==='string'?1:0); if(k) put('pk',row,k); });
   ['t','lp','zb','sg'].forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ put(kind,row,pt(row[0],row[1])); }); });
@@ -3617,7 +3627,7 @@ function buildKey(key, bbox){
 }
 function overpassQ(bbox, core){
   var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
-  var coreBits = 'way["building"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
+  var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
   var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];relation["type"="restriction"];';
   var bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:'+(core?16:22)+'][bbox:'+box+'];('+bits+');out geom;';
@@ -3794,10 +3804,23 @@ function isFuel(tags){
   return tags.amenity==='fuel' || tags.amenity==='charging_station' || tags.building==='fuel' || tags.amenity==='fuel_station';
 }
 function fromOverpass(json){
-  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[];
+  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[];
   var els=(json&&json.elements)||[];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
+    if (el.type==='relation' && tags.building){
+      var mr=mpRings(el, project);
+      mr.outer.forEach(function(ring){
+        var pts=simp(ring,1.15,36); if(pts.length<6 || area(pts)<16) return;
+        var h=10.5;
+        if (tags.height){ var hh=parseFloat(tags.height); if(!isNaN(hh)) h=hh; }
+        else if (tags['building:levels']){ var lv=parseFloat(String(tags['building:levels']).split(';')[0]); if(!isNaN(lv)) h=lv*3.5; }
+        h=Math.max(3.5, Math.min(h,70));
+        b.push([+h.toFixed(1), wallColour(tags), roofCode(tags)].concat(pts));
+      });
+      mr.inner.forEach(function(ring){ if (ring.length>=6 && area(ring)>=12) bh.push(simp(ring,1.0,36)); });
+      continue;
+    }
     if (el.type==='relation' && (tags.type==='restriction' || tags.restriction)){
       var mems=el.members||[], via=null, fr=null, to=null;
       for (var mi=0;mi<mems.length;mi++){
@@ -3871,7 +3894,7 @@ function fromOverpass(json){
       if (mm.ms>0) sg.push([pts[0], pts[1], mm.ms]);
     }
   }
-  return {b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu};
+  return {b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh};
 }
 function proceduralChunk(key){
   var p = key.split(','); var ix=+p[0], iz=+p[1];
@@ -4056,7 +4079,7 @@ function postChunk(key, data, source){
     parts.push({kind:kind, pos:p, idx:ix});
     transfer.push(p.buffer, ix.buffer);
   }
-  var bld = bldArrays(data.b || []);
+  var bld = bldArrays(data.b || [], true, data.bh || []);
   if (bld.n) {
     parts.push({kind:'bld', bld:bld});
     transfer.push(bld.wall.pos.buffer, bld.wall.nor.buffer, bld.wall.uv.buffer, bld.wall.col.buffer, bld.wall.bid.buffer,
@@ -5232,6 +5255,41 @@ function disposeChunk(key) {
 // ---- Building mesher (shared by main thread and the stream worker via Function#toString) ----
 // One pass over OSM footprint rows [h, colour, roofCode, x0,z0, x1,z1, …] → flat typed arrays for
 // two draw calls per chunk (walls + roofs). Real OSM footprints, never moved or clipped.
+// OSM multipolygon relation (out geom) → closed outer/inner rings in world x/z.
+// Member ways can be split anywhere; join them end to end.
+function mpRings(el, proj) {
+  var outer = [], inner = [];
+  var mems = el.members || [];
+  for (var i = 0; i < mems.length; i++) {
+    var m = mems[i];
+    if (m.type !== 'way' || !m.geometry || m.geometry.length < 2) continue;
+    var pts = [];
+    for (var k = 0; k < m.geometry.length; k++) { var q = proj(m.geometry[k].lat, m.geometry[k].lon); pts.push(q[0], q[1]); }
+    (m.role === 'inner' ? inner : outer).push(pts);
+  }
+  function join(list) {
+    var rings = [], open = list.slice();
+    var same = function (a, ai, b, bi) { return Math.abs(a[ai] - b[bi]) < 0.3 && Math.abs(a[ai + 1] - b[bi + 1]) < 0.3; };
+    while (open.length) {
+      var cur = open.shift().slice();
+      var guard = 0;
+      while (!same(cur, 0, cur, cur.length - 2) && guard++ < 200) {
+        var found = false;
+        for (var j = 0; j < open.length; j++) {
+          var o = open[j], n = o.length;
+          if (same(cur, cur.length - 2, o, 0)) { cur = cur.concat(o.slice(2)); }
+          else if (same(cur, cur.length - 2, o, n - 2)) { var r = []; for (var t = n - 4; t >= 0; t -= 2) r.push(o[t], o[t + 1]); cur = cur.concat(r); }
+          else continue;
+          open.splice(j, 1); found = true; break;
+        }
+        if (!found) break;
+      }
+      if (cur.length >= 8 && same(cur, 0, cur, cur.length - 2)) rings.push(cur.slice(0, -2));
+    }
+    return rings;
+  }
+  return { outer: join(outer), inner: join(inner) };
+}
 function bldLin(c) {
   const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
   return [f((c >> 16) & 255), f((c >> 8) & 255), f(c & 255)];
@@ -5266,6 +5324,8 @@ function bldEarClip(pts) {
       for (let j = 0; j < V.length; j++) {
         const p = V[j];
         if (p === a || p === b || p === c) continue;
+        // bridge vertices of courtyards are duplicated positions: they never block an ear
+        if ((X(p) === X(a) && Z(p) === Z(a)) || (X(p) === X(b) && Z(p) === Z(b)) || (X(p) === X(c) && Z(p) === Z(c))) continue;
         if (inside(p, a, b, c)) { ok = false; break; }
       }
       if (!ok) continue;
@@ -5305,7 +5365,60 @@ function bldObb(pts) {
   }
   return best;
 }
-function bldArrays(rows, wantRoofs) {
+// Point-in-polygon (pts = [x0,z0,…]).
+function bldInside(pts, x, z) {
+  let c = false;
+  for (let i = 0, n = pts.length / 2, j = n - 1; i < n; j = i++) {
+    const xi = pts[i * 2], zi = pts[i * 2 + 1], xj = pts[j * 2], zj = pts[j * 2 + 1];
+    if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi)) c = !c;
+  }
+  return c;
+}
+// Merge holes into the outer ring with bridge edges so the ear clipper can triangulate a roof with
+// courtyards. outer: positive area; holes: any orientation. Returns a single (weakly simple) ring.
+function bldBridgeHoles(outer, holes) {
+  let ring = outer.slice();
+  const segHit = (ax, az, bx, bz, cx, cz, dx, dz) => {
+    const d1 = (bx - ax) * (cz - az) - (bz - az) * (cx - ax), d2 = (bx - ax) * (dz - az) - (bz - az) * (dx - ax);
+    const d3 = (dx - cx) * (az - cz) - (dz - cz) * (ax - cx), d4 = (dx - cx) * (bz - cz) - (dz - cz) * (bx - cx);
+    return ((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) && ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9));
+  };
+  const sorted = holes.slice().sort((a, b) => Math.max(...b.filter((_, i) => !(i & 1))) - Math.max(...a.filter((_, i) => !(i & 1))));
+  for (let h of sorted) {
+    // hole must run clockwise (negative area) inside a CCW outer ring
+    let A = 0;
+    for (let i = 0, n = h.length / 2; i < n; i++) { const j = (i + 1) % n; A += h[i * 2] * h[j * 2 + 1] - h[j * 2] * h[i * 2 + 1]; }
+    if (A > 0) { const r = []; for (let i = h.length - 2; i >= 0; i -= 2) r.push(h[i], h[i + 1]); h = r; }
+    let hi = 0;
+    for (let i = 2; i < h.length; i += 2) if (h[i] > h[hi]) hi = i;
+    const hx = h[hi], hz = h[hi + 1];
+    let best = -1, bd = 1e18;
+    const all = [ring].concat(sorted.filter((o) => o !== h));
+    for (let i = 0; i < ring.length; i += 2) {
+      const d = (ring[i] - hx) ** 2 + (ring[i + 1] - hz) ** 2;
+      if (d >= bd) continue;
+      let blocked = false;
+      for (const poly of all) {
+        for (let k = 0, n = poly.length / 2; k < n && !blocked; k++) {
+          const m = (k + 1) % n;
+          if (segHit(hx, hz, ring[i], ring[i + 1], poly[k * 2], poly[k * 2 + 1], poly[m * 2], poly[m * 2 + 1])) blocked = true;
+        }
+        if (blocked) break;
+      }
+      if (!blocked) { bd = d; best = i; }
+    }
+    if (best < 0) continue;
+    const holeSeq = h.slice(hi).concat(h.slice(0, hi));
+    ring = ring.slice(0, best + 2).concat(holeSeq, [hx, hz], ring.slice(best));
+  }
+  return ring;
+}
+function bldArrays(rows, wantRoofs, holes) {
+  const holeList = (holes || []).map((h) => {
+    let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+    for (let i = 0; i < h.length; i += 2) { minx = Math.min(minx, h[i]); maxx = Math.max(maxx, h[i]); minz = Math.min(minz, h[i + 1]); maxz = Math.max(maxz, h[i + 1]); }
+    return { h, minx, maxx, minz, maxz, used: false };
+  });
   const W = { pos: [], nor: [], uv: [], col: [], bid: [] };
   const R = { pos: [], nor: [], col: [], bid: [] };
   const foot = [];
@@ -5350,6 +5463,17 @@ function bldArrays(rows, wantRoofs) {
       for (let i = n - 1; i >= 0; i--) rev.push(pts[i * 2], pts[i * 2 + 1]);
       pts = rev;
     }
+    let myHoles = [];
+    if (holeList.length) {
+      let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9;
+      for (let i = 0; i < pts.length; i += 2) { bx0 = Math.min(bx0, pts[i]); bx1 = Math.max(bx1, pts[i]); bz0 = Math.min(bz0, pts[i + 1]); bz1 = Math.max(bz1, pts[i + 1]); }
+      for (const hl of holeList) {
+        if (hl.used || hl.minx < bx0 || hl.maxx > bx1 || hl.minz < bz0 || hl.maxz > bz1) continue;
+        if (!bldInside(pts, (hl.minx + hl.maxx) / 2, (hl.minz + hl.maxz) / 2) && !bldInside(pts, hl.h[0], hl.h[1])) continue;
+        hl.used = true;
+        myHoles.push(hl.h);
+      }
+    }
     nB++;
     foot.push(pts.slice());
     const facade = bldLin(bldFacade(row[1] | 0, cx, cz));
@@ -5358,16 +5482,25 @@ function bldArrays(rows, wantRoofs) {
     // Roof choice: pitched only where OSM tags it AND the footprint is close to a rectangle.
     const code = row[2] | 0;
     let obb = null;
-    if (wantRoofs !== false && code > 0 && n <= 12) {
+    if (wantRoofs !== false && code > 0 && n <= 12 && !myHoles.length) {
       obb = bldObb(pts);
       if (!obb || (Math.abs(A2) / 2) / Math.max(1, obb.area) < 0.82 || Math.min(obb.ha, obb.hb) < 2) obb = null;
     }
     // Walls (+ a darker plinth band for weight on the ground).
     const PL = Math.min(3.2, h * 0.3);
+    const wallRings = [pts];
+    for (const hr of myHoles) {
+      // courtyard walls face into the yard: ring must have negative area for (dz,-dx) to point inward
+      let A = 0;
+      for (let i = 0, m = hr.length / 2; i < m; i++) { const j = (i + 1) % m; A += hr[i * 2] * hr[j * 2 + 1] - hr[j * 2] * hr[i * 2 + 1]; }
+      if (A > 0) { const r = []; for (let i = hr.length - 2; i >= 0; i -= 2) r.push(hr[i], hr[i + 1]); wallRings.push(r); } else wallRings.push(hr);
+    }
+    for (const wr of wallRings) {
+    const wn = wr.length / 2;
     let s = 0;
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      const x0 = pts[i * 2], z0 = pts[i * 2 + 1], x1 = pts[j * 2], z1 = pts[j * 2 + 1];
+    for (let i = 0; i < wn; i++) {
+      const j = (i + 1) % wn;
+      const x0 = wr[i * 2], z0 = wr[i * 2 + 1], x1 = wr[j * 2], z1 = wr[j * 2 + 1];
       const L = Math.hypot(x1 - x0, z1 - z0);
       if (L < 0.01) continue;
       const u0 = s / (BAY * TEX), u1 = (s + L) / (BAY * TEX);
@@ -5378,6 +5511,7 @@ function bldArrays(rows, wantRoofs) {
       const v0 = PL / (FLOOR * TEX), v1 = h / (FLOOR * TEX);
       tri(W, x0, PL, z0, x1, h, z1, x1, PL, z1, mid, facade, mid, [u0, v0, u1, v1, u1, v0]);
       tri(W, x0, PL, z0, x0, h, z0, x1, h, z1, mid, facade, facade, [u0, v0, u0, v1, u1, v1]);
+    }
     }
     const roofCol = bldLin((row[1] | 0) === 0x5a5d62 ? 0x6a6e74 : (((bldFacade(row[1] | 0, cx, cz) >> 1) & 0x7f7f7f) | 0x302418));
     const flatCol = bldLin(0x8a8580);
@@ -5420,12 +5554,13 @@ function bldArrays(rows, wantRoofs) {
       // The OBB can be a little larger than the footprint; close the gap with the flat cap.
     }
     // Flat roof cap (also under pitched roofs so nothing is see-through).
-    const tris = bldEarClip(pts);
+    const capPts = myHoles.length ? bldBridgeHoles(pts, myHoles) : pts;
+    const tris = bldEarClip(capPts);
     const fc = obb ? roofCol : flatCol;
     for (let t = 0; t < tris.length; t += 3) {
       const a = tris[t], b = tris[t + 1], c = tris[t + 2];
       // CCW in x/z with +y up → (a,c,b) faces up
-      tri(R, pts[a * 2], h, pts[a * 2 + 1], pts[c * 2], h, pts[c * 2 + 1], pts[b * 2], h, pts[b * 2 + 1], fc, fc, fc);
+      tri(R, capPts[a * 2], h, capPts[a * 2 + 1], capPts[c * 2], h, capPts[c * 2 + 1], capPts[b * 2], h, capPts[b * 2 + 1], fc, fc, fc);
     }
     if (!obb && h >= 6 && n <= 40) {
       // low parapet rim so flat roofs read as roofs, not cut-off boxes
@@ -5993,7 +6128,11 @@ function requestMapillaryChunk(key, group, data) {
 }
 
 function meshBuildings(group, rows) {
-  if (buildingStyle !== 'aerial') { addBuildingMeshes(group, bldArrays(rows)); return; }
+  if (buildingStyle !== 'aerial') {
+    const osm = group.userData && group.userData.osm;
+    addBuildingMeshes(group, bldArrays(rows, true, (osm && osm.bh) || []));
+    return;
+  }
   const wallBins = new Map();
   const roofBins = new Map();
   const spires = [];

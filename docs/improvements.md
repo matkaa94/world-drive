@@ -48,7 +48,13 @@ Branch `claude/project-thread-y7qae6`. Measured with headless Chrome (software G
 - **NPC traffic rewritten:** lane graph from shared OSM nodes (`tgBuild`), Bézier turns, IDM car-following, curve slowdown, lights/STOP/give-way at real junctions, junction box + exit-room checks, instanced car meshes. `gameClock` drives lights and NPC timers. Debug: `__WD_TG()`, `__WD_TRAFFIC_STEP(n, dt)`, `__WD_PROF(reset)`.
 - Numbers (same drive, software GPU): worst frame 1347 → ~330–470 ms, p95 1180 → ~290 ms, mesh-job backlog ~630 → ~70.
 
-Still open: multipolygon (courtyard) buildings are not fetched; `meshOsmExtras` is the biggest remaining main-thread job (~50 ms on software CPU); Overpass per 200 m tile still makes many requests.
+Follow-up (same day):
+- **Streaming:** worker fetches one Overpass request per 3×3-tile block (600 m), max 2 in flight, 0.9 s apart; empty tiles remembered; blocks never re-requested; tiles cached in IndexedDB. Lookahead = 1 km box + speed-scaled cone (500–1500 m) + next 1.5 km of the GPS route. GPS destination → OSRM route → corridor prefetch. Start area 5×5 tiles (1×1 km), loading waits for their meshes. Mesh jobs nearest-tile-first.
+- **Courtyard buildings:** `relation["building"]["type"="multipolygon"]` fetched; `mpRings` joins member ways; inner rings go to `data.bh` and become courtyard walls + a roof with holes (`bldBridgeHoles`). The embedded Vienna snapshot has no relations, so this only shows on live-streamed tiles.
+- **Main-thread cost:** `vergeXZ` snaps to the kerb (was 96 probes), `nearestRoadIn` uses the road grid, terrain lookups are allocation-free.
+- **Test build:** GitHub Pages workflow deploys `main` and `claude/**` pushes → https://matkaa94.github.io/world-drive/
+
+Still open: re-snapshot Vienna with courtyards; drape objects again when late terrain tiles arrive; shadow map every frame.
 
 ## Now
 
