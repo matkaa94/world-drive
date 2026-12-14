@@ -903,23 +903,28 @@ function terrainPixel(tx, ty, px, py) {
   return t[y * 256 + x];
 }
 
+// Allocation-free bilinear Terrarium lookup (called for every draped vertex, so it must be cheap).
+let hTileKey = '', hTile = null, hTx = -1, hTy = -1;
+function hPix(tx, ty, px, py) {
+  if (tx !== hTx || ty !== hTy) {
+    hTx = tx; hTy = ty; hTileKey = tx + ',' + ty;
+    hTile = terrainTiles.get(hTileKey) || null;
+    if (!hTile) { requestTerrainTile(tx, ty); hTx = hTy = -1; return null; }
+  }
+  return hTile ? hTile[py * 256 + px] : null;
+}
 function heightMSL(lat, lon) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return terrainBase;
-  const t = lonLatToTile(lon, lat, TERRAIN_Z);
-  const gx = t.xf * 256, gy = t.yf * 256;
+  const n = 32768 * 256; // 2^TERRAIN_Z tiles × 256 px
+  const gx = (lon + 180) / 360 * n;
+  const latRad = lat * Math.PI / 180;
+  const gy = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
   const ix = Math.floor(gx), iy = Math.floor(gy);
   const fx = gx - ix, fy = gy - iy;
-  const sample = (gx0, gy0) => {
-    const tx = Math.floor(gx0 / 256), ty = Math.floor(gy0 / 256);
-    const px = ((gx0 % 256) + 256) % 256, py = ((gy0 % 256) + 256) % 256;
-    const key = tx + ',' + ty;
-    if (!terrainTiles.has(key)) requestTerrainTile(tx, ty);
-    return terrainPixel(tx, ty, px, py);
-  };
-  const h00 = sample(ix, iy), h10 = sample(ix + 1, iy), h01 = sample(ix, iy + 1), h11 = sample(ix + 1, iy + 1);
-  const used = [h00, h10, h01, h11].filter((h) => h != null);
-  if (!used.length) return terrainBase;
-  const a = h00 == null ? used[0] : h00;
+  const s = (x, y) => hPix(Math.floor(x / 256), Math.floor(y / 256), x & 255, y & 255);
+  const h00 = s(ix, iy), h10 = s(ix + 1, iy), h01 = s(ix, iy + 1), h11 = s(ix + 1, iy + 1);
+  const a = h00 != null ? h00 : (h10 != null ? h10 : (h01 != null ? h01 : h11));
+  if (a == null) return terrainBase;
   const b = h10 == null ? a : h10;
   const c = h01 == null ? a : h01;
   const d = h11 == null ? b : h11;
@@ -927,8 +932,8 @@ function heightMSL(lat, lon) {
 }
 
 function heightAt(x, z) {
-  const ll = worldToLatLon(x, z);
-  return heightMSL(ll.lat, ll.lon) - terrainBase;
+  const mLat = 111320, mLon = 111320 * Math.cos(ORIGIN.lat * Math.PI / 180);
+  return heightMSL(ORIGIN.lat - z / mLat, ORIGIN.lon + x / mLon) - terrainBase;
 }
 
 function groundY(x, z) {
@@ -1198,11 +1203,11 @@ function drapeGeometry(geo) {
     geo.userData.baseY = by;
   }
   const by = geo.userData.baseY;
-  for (let i = 0; i < pos.count; i++) {
-    pos.setY(i, by[i] + groundY(pos.getX(i), pos.getZ(i)));
-  }
+  const arr = pos.array;
+  for (let i = 0; i < pos.count; i++) arr[i * 3 + 1] = by[i] + groundY(arr[i * 3], arr[i * 3 + 2]);
   pos.needsUpdate = true;
-  geo.computeVertexNormals();
+  if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+  geo.computeBoundingSphere();
 }
 
 function drapeInstanced(mesh) {
@@ -1832,48 +1837,29 @@ function renderGpsHud() {
 }
 
 function nearestRoadIn(x, z, rows) {
+  // grid lookup (ROAD_CELL) plus the tile's own rows instead of scanning every road in roadIndex
   let bestD = 1e9, bx = x, bz = z, heading = 0, w = 6.5;
-  const lists = [];
-  if (rows && rows.length) lists.push(rows);
-  if (roadIndex.length) lists.push(roadIndex);
-  for (const list of lists) {
-    for (const row of list) {
-      if (!row || row.length < 9) continue;
-      for (let i = 7; i < row.length; i += 2) {
-        const d = distToSeg(x, z, row[i - 2], row[i - 1], row[i], row[i + 1]);
-        if (d.d < bestD) {
-          bestD = d.d; bx = d.x; bz = d.z; w = row[0] > 2 ? row[0] : 6.5;
-          heading = Math.atan2(row[i] - row[i - 2], -(row[i + 1] - row[i - 1]));
-        }
-      }
+  eachDriveSeg(rows && rows.length ? rows : null, (row, x0, z0, x1, z1, rw) => {
+    const d = distToSeg(x, z, x0, z0, x1, z1);
+    if (d.d < bestD) {
+      bestD = d.d; bx = d.x; bz = d.z; w = rw > 2 ? rw : 6.5;
+      heading = Math.atan2(x1 - x0, -(z1 - z0));
     }
-  }
+  }, x, z);
   return { x: bx, z: bz, heading, d: bestD, w };
 }
 
+// Put a sign/light post on the kerb next to the nearest road: snap to the centre line, then step
+// out by half the carriageway + 1.2 m on the right-hand side. (Was a 96-probe search, ~7 ms per sign.)
 function vergeXZ(x, z, extraRows) {
   const snap = nearestRoadIn(x, z, extraRows);
-  const heading = snap && Number.isFinite(snap.heading) ? snap.heading : 0;
-  const w = (snap && snap.w) || 6.5;
-  let best = null, bestD = 1e9;
-  const consider = (ox, oz) => {
-    let on = true;
-    try { on = onCarriageway(ox, oz); } catch { on = true; }
-    if (on) return;
-    const d = Math.hypot(ox - x, oz - z);
-    if (d < bestD) { bestD = d; best = { x: ox, z: oz, heading }; }
-  };
-  const radii = [Math.max(7, w * 0.5 + 5.2), w * 0.5 + 7.2, 12, 15, 18, 22];
-  for (const r of radii) {
-    for (let i = 0; i < 16; i++) {
-      const a = i * Math.PI / 8;
-      consider(x + Math.cos(a) * r, z + Math.sin(a) * r);
-    }
-    if (best) return best;
-  }
-  if (best) return best;
-  const hx = Math.sin(heading), hz = -Math.cos(heading);
-  return { x: x - hz * (w * 0.5 + 8), z: z + hx * (w * 0.5 + 8), heading };
+  if (!snap || !Number.isFinite(snap.x)) return { x, z, heading: 0 };
+  const heading = Number.isFinite(snap.heading) ? snap.heading : 0;
+  const w = snap.w || 6.5;
+  const rx = Math.cos(heading), rz = Math.sin(heading);
+  const side = ((x - snap.x) * rx + (z - snap.z) * rz) < 0 ? -1 : 1;
+  const off = w * 0.5 + 1.2;
+  return { x: snap.x + rx * off * side, z: snap.z + rz * off * side, heading };
 }
 
 function stitchNamedThrough(roads) {
@@ -4279,10 +4265,10 @@ function injectStreamChunk(msg) {
       if (!chunks.has(msg.key)) return;
       meshOsmExtras(group, data);
     }, msg.key);
+    enqueueMeshJob(() => { if (chunks.has(msg.key)) scatterDecor(group, data); }, msg.key);
+    enqueueMeshJob(() => { if (chunks.has(msg.key)) meshTrafficLights(group, data.t || []); }, msg.key);
     enqueueMeshJob(() => {
       if (!chunks.has(msg.key)) return;
-      scatterDecor(group, data);
-      meshTrafficLights(group, data.t || []);
       drapeObject(group);
       requestMapillaryChunk(msg.key, group, data);
     }, msg.key);
