@@ -1,0 +1,101 @@
+# World Drive — agent start
+
+Hand this file to a new agent. Read `docs/improvements.md` next. Do not dump secrets.
+
+## What it is
+
+World Drive is a browser driving game over real OpenStreetMap streets. You spawn in Vienna and can drive anywhere OSM + terrain tiles reach. One HTML file, no bundler.
+
+## Live and remotes
+
+| Role | URL |
+| --- | --- |
+| Play (public, no Cursor sign-in) | https://world-drive.apps.grok.bot |
+| Origin git (source of truth for deploys) | https://origin.cursor.com/git/matej-njc/world-drive |
+| GitHub (mirror + Claude/agent handoff) | https://github.com/matkaa94/world-drive |
+
+GitHub is a mirror. Do not treat a GitHub push as a production deploy. Publish stays on Origin / Cursor Cloud (`world-drive` app).
+
+## Spawn
+
+Wattgasse × Ottakringer Straße, Ottakring, Vienna.
+
+- **48.2125 N, 16.3075 E** (`DEFAULT_ORIGIN` in `index.html`)
+- Heading 0 = north (−Z)
+- **1 world unit = 1 metre**
+
+Helpers in the page (not always on `window`): `__WD_GOTO_NAMED`, `__WD_DRIVE`, `__WD_STATE`, `__WD_REGION_BYTES`, `__WD_PROBE_OVERPASS`, `__WD_HITCH_WATCH`, `__WD_WATCH_JUNC`, `__WD_JUNCTION`.
+
+## Stack
+
+Single file: `index.html` (Three.js r187 + Cannon-es, CDN).
+
+| Piece | What |
+| --- | --- |
+| OSM Overpass | Roads, buildings, tags. Endpoint rotation + OSM API 0.6 XML fallback |
+| IndexedDB `wd-osm-v2` | Chunk cache |
+| AWS Terrarium z15 | Height (`R*256 + G + B/256 - 32768` m) |
+| ESRI World Imagery | Satellite **surface only** on the terrain mesh |
+| Kenney kits | Instanced extras; uniform `setScalar` — never stretch |
+| OSRM | GPS path |
+| `api/mapillary.js` | Exists, **on hold**. Do not enable. Do not ask for a token |
+
+Chunks: **200 m**. Load radius 600 m, drop 1200 m, cache max 64 chunks.
+
+## Prefs (always)
+
+- **OSM tags are the source of truth.** Kits decorate; they do not invent geometry that contradicts tags.
+- **Uniform kit scale only.** Never non-uniform stretch to a footprint.
+- **Satellite = ground texture.** Never a building or facade.
+- **Mapillary on hold.** Never ask Matej for a Mapillary token.
+
+## Architecture (workers / stream / lookahead)
+
+Main thread owns the car, Cannon, Three scene, NPCs, and HUD.
+
+- **`ensureGeoWorker`** — web worker builds OSM mesh/job payloads off the main thread so Overpass JSON parse + triangulation does not hitch the drive loop as hard.
+- **`streamTick`** — each tick: terrain around the car (700 m, skip-if-exists, max 3 create jobs), drop far terrain, then `lookaheadKeys()` for OSM chunks.
+- **`lookaheadKeys`** — current 200 m cell + 3×3 neighbors + 2 cells ahead in heading (and shoulders) + first GPS path cells. Sorted by heading so the road in front loads first. D-pad uses the same lookahead.
+- **`requestStreamChunk`** — Overpass bbox for that 200 m tile → cache → worker → instantiate. Placeholders until `ready`.
+- **Road spatial grid** `ROAD_CELL = 80` — nearest-road / on-carriageway / NPC clip query nearby cells instead of scanning all `roadIndex`.
+- **Clip cache** — keyed on `extraRoads` identity, not `roadIndex.length` (length-only keys went stale when extra roads were swapped in).
+- **NPCs** — OSM way rails. `hopTraffic` at path ends onto a nearby arterial. Lights: kind 0 traffic_signals (N–S vs E–W, 24 s cycle), 1 stop, 2 give_way, 3 crossing. `npcMayEnter` yield + slot. `remainingOnPath` plus nearest control 12 m ahead (mid-block lights).
+- **Live cap** — `trafficCount = 14 + 36 * vol` (~47 at Vienna morning peak). High mode 48. Far NPCs skip heavy work.
+
+200 m tiles are a **payload / mesh / lookahead** budget, not an OSM accuracy claim. A 1000 m Overpass bbox was ~1.43 MB and ~38 s — do not make that the default. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus ~1.1 MB sat + terrain; kits ~1.86 MB shared.
+
+## Known problems
+
+- **Overpass 429 / 504 / CORS** — rotate endpoints, fall back to OSM XML, rely on IndexedDB. A cold area can still stall.
+- **Hitch ~1 s** — first stream into a new area. Software Swiftshader in Cloud Agents is ~20 FPS; pump is often 8–25 ms. Real GPU is smoother. Do not treat Cloud FPS as the live-user number.
+- **Prague HUD Ottakring leftover** — driving in Prague can still show Ottakring in the HUD.
+- **Software ~20 FPS** — expected on Swiftshader; not a game-logic regression by itself.
+- **Junction F/B history** — hop-fail used to U-turn; every face used to go on green together. Lights / yield / slot shipped; still watch junctions if cars bunch or reverse.
+- **Kit AABB corners** — street-clear clips the kit AABB against the **nearest** road. Corners can still sit on the carriageway because the footprint is not tested against every nearby segment.
+
+## Do-not-do list
+
+- Do not ask for a Mapillary token or turn Mapillary on.
+- Do not stretch kits (`setScalar` only).
+- Do not use satellite as walls or facades.
+- Do not override OSM tags with kit heuristics.
+- Do not ship 1000 m tiles as the default chunk size.
+- Do not dump secrets, Origin x-access-tokens, `MAPILLARY_CLIENT_TOKEN`, or other app-bind values into git or chat.
+- Do not deploy production from GitHub; Origin is the deploy remote.
+- Do not “fix” only one brown facade at Wattgasse — if buildings sit on the road, find the general cause (last time: kit AABB + nearest-road clip).
+- Do not rewrite git history on Origin `main`.
+- Do not enable the Mapillary proxy (security: unbounded if left on). Do not expand the inline Vienna kit blobs unless Matej asks.
+
+## Layout
+
+```
+index.html          game (almost everything)
+api/mapillary.js    unused / on hold
+docs/PROJECT.md     this file
+docs/improvements.md live vs later vs leftovers
+README.md           short play + pointer here
+```
+
+## Verify
+
+Play https://world-drive.apps.grok.bot (hard-refresh). Local: static-serve `index.html` (this environment has used port 4174 when 4173 hung). Drive Wattgasse, then a signalized junction. Check OSM roads, kit scale, sat on ground only, NPCs on rails and at lights.
