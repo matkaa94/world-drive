@@ -37,8 +37,18 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] Stephansdom tower and other landmarks from OSM building parts
 - [x] Arcade NFS Most Wanted-style driving: handbrake + brake-tap drift, speed FOV, drift camera, skid marks
 - [x] Crash feel: speed loss, screen shake, crash sound, dents, engine smoke over 45 %, damage % on the HUD, repair by stopping at a fuel station
-- [ ] Lamp posts, signs and bollards are not solid yet (car drives through them)
+- [x] Lamp posts and speed signs snap off when hit; traffic lights, sign posts and EV chargers are solid
 - [ ] Damage costs money to repair once the money system exists
+- [x] Pedestrian shirt colours changed while passing (colour was tied to the instance slot)
+- [x] Pages deploys failing ("Fetching artifact metadata failed"): build + deploy jobs, deploy retries twice
+- [x] More fuel stations than real: EV charging posts counted as stations + node/area/canopy duplicates → chargers are now kerbside posts, one lot per station
+- [x] Crash damage on/off in Settings
+- [x] Repair at real fuel stations and car repair shops (shop=car_repair, tyres, vehicle inspection), shown on minimap + M map (click = route there); roadside garage built if none within 1.5 km
+- [x] Car choice in the menu: starter hatch (190 km/h, 0–100 ~7.5 s) or supercar (335 km/h, 0–100 ~2.5 s)
+- [x] Night shadows from the left headlight and the nearest street lamp (2 on High)
+- [x] Pedestrians jump out of the way of the car
+- [ ] Sounds from the Sonniss GameAudioGDC bundles (parked by Matej 2026-12-14; host not reachable from the cloud, needs files uploaded: engine loop, skid, crashes, glass, rain light/heavy, city ambience, wind, UI clicks)
+- [ ] Wheel arches / supercar detail pass; kit car wheels do not spin (kit has no separate wheels)
 
 ## For you to look at
 
@@ -130,6 +140,14 @@ Original arcade model in `updateDrive` (no third-party code). State: signed spee
 - Crashes: `crashImpact(dv)` from wall/tree/NPC velocity change → shake, `audioCrash`, damage (`dmg.v`), `dentCar` (vertex dents on a cloned geometry, capped), `updateSmoke` > 45 %, power/top-speed loss. Repair: stop at a fuel station (`nearFuelStation`, `updateRepair`).
 - Skid marks: instanced quads (`updateSkidMarks`, 700 ring buffer).
 - Debug: `__WD_STEP(n, dt)`, `__WD_DMG()`, `__WD_CRASH(dv, dvx, dvz)`, `__WD_REPAIR()`, `__WD_SKID()`, `__WD_FUEL_NEAR()`.
+
+### Claude pass, round 6 (2026-12-14)
+- Pedestrians: colours stored per person (`p.col`), slot owner check in `updatePeds`; dodge offset `p.ox/p.oz`.
+- Fuel: `isFuel` no longer includes `amenity=charging_station` (now `pf` kind `ev`, drawn as a kerb post); worker dedupe of fuel lots within 35 m; `meshFuelStations.seen` stops tile-edge duplicates; spawn Overpass fuel fetch removed. Around Ottakring OSM has 4 fuel stations (Shell, Eni, Turmöl, KAWE) + 15 chargers + 8 car repair shops.
+- Services: `collectServices`, `nearestService`, `ensureServiceNear` (roadside garage), `drawMinimapServices`, `syncDriveMapServices`. Debug `__WD_SERVICES()`, `__WD_SERVICE_FORCE()`.
+- Poles: `addPole` + 40 m cell index (`polesNear`), `knockPole` / `updateFallingPoles`. Debug `__WD_POLES()`, `__WD_POLE_NEAR()`.
+- Cars: `CAR_SPECS`, `carChoice` (localStorage `wd-car`), `applyCarChoice`, `buildSupercar` (lofted hull). Damage setting `settings.damage` (localStorage `wd-damage`).
+- Night shadows: headlight spot 0 casts (1024², 50 m); `lampSpots` (512², downward) for the nearest lamps.
 
 ## Now
 

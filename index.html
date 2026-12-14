@@ -51,6 +51,12 @@
     h1 { font-size: 42px; letter-spacing: .18em; font-weight: 700; color: var(--gold); text-align: center; }
     .tag { text-align: center; color: var(--muted); margin: 8px 0 28px; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
     .stack { display: flex; flex-direction: column; gap: 12px; }
+    .car-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px; }
+    .car-pick .car-opt { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px; text-transform: none; letter-spacing: .02em; }
+    .car-pick .car-opt b { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; }
+    .car-pick .car-opt small { font-size: 11px; opacity: .75; }
+    .car-pick .car-opt.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); background: rgba(231,197,106,.12); }
+    body.phone .car-pick .car-opt small { font-size: 9.5px; }
     button {
       appearance: none; border: 1px solid var(--line); background: rgba(231,197,106,.08);
       color: var(--ink); padding: 12px 18px; border-radius: 10px; font: inherit; letter-spacing: .08em;
@@ -190,6 +196,9 @@
     #load-grid span.fail { background: #6b1f1f; color: #ffd0d0; border-color: #e07a7a; }
     #btn-load-retry { width: 100%; margin-top: 8px; }
     .wd-car-icon { background: none !important; border: none !important; }
+    .wd-svc-icon { background: none !important; border: none !important; }
+    .wd-svc { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; border: 2px solid #f4f1e8; box-shadow: 0 2px 6px rgba(0,0,0,.5); background: #2e9b5a; cursor: pointer; }
+    .wd-svc.repair { background: #2f6db5; } .wd-svc.garage { background: #d4783c; }
     .wd-car-mark { transform-origin: 50% 50%; }
     .leaflet-marker-icon.wd-car-icon { margin-left: 0 !important; }
     .leaflet-container { background: #1a1e28; font: inherit; }
@@ -306,6 +315,10 @@
       <p class="tag">Drive anywhere on Earth</p>
       <p id="build-info" style="margin:-6px 0 14px;text-align:center;font-size:12px;letter-spacing:.06em;opacity:.65">__WD_BUILD__</p>
       <script>(function(){var b=document.getElementById('build-info');if(b&&b.textContent.indexOf('__')===0)b.textContent='Local dev build';})();</script>
+      <div class="car-pick" role="radiogroup" aria-label="Car">
+        <button type="button" class="car-opt" data-car="starter"><b>Starter hatch</b><small>190 km/h · 0–100 in 8 s · forgiving</small></button>
+        <button type="button" class="car-opt" data-car="super"><b>Supercar</b><small>335 km/h · 0–100 in 2.6 s · max grip</small></button>
+      </div>
       <div class="stack">
         <button class="primary" id="btn-continue" hidden>Continue driving</button>
         <button class="primary" id="btn-play">Play Ottakring</button>
@@ -436,6 +449,9 @@
       <div style="margin:16px 0 22px">
         <label class="setting">Graphics
           <select id="set-graphics"><option>Low</option><option selected>Medium</option><option>High</option></select>
+        </label>
+        <label class="setting">Crash damage
+          <select id="set-damage"><option value="on" selected>On (repair at fuel stations / garages)</option><option value="off">Off (crashes only shake)</option></select>
         </label>
         <label class="setting">Shadows
           <select id="set-shadows"><option value="on" selected>On</option><option value="off">Off</option></select>
@@ -692,7 +708,8 @@ const settings = {
   cycle: 0,
   volume: 0.35,
   sun: 'real',
-  weather: 'real'
+  weather: 'real',
+  damage: (() => { try { return localStorage.getItem('wd-damage') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })()
 };
 // Residential kit swap (AABB-placed Kenney/procedural houses instead of OSM footprints) is off by default:
 // it dropped OSM height/rotation and forced the road-clip hacks. Set true from the console to compare.
@@ -1880,6 +1897,7 @@ function applyPlayerKit() {
   g.userData.skipDrape = true;
   car.group.add(g);
   car.kitBody = g;
+  if (typeof applyCarChoice === 'function') applyCarChoice();
 }
 
 function applyKitClouds() {
@@ -1949,6 +1967,7 @@ const chunkIndex = new Map();
 const colliders = [];
 const traffic = [];
 const lightsPool = [];
+const lampSpots = [];
 const roadIndex = [];
 let spawnXZ = { x: 0, z: 0 };
 let streaming = false;
@@ -2822,6 +2841,7 @@ const POI_STYLE = {
   police: [0x1d4f8c, 0xe8eaee], church: [0x6a5348, 0xd4c4a8], worship: [0x4a7a8a, 0xcfc6b4],
   pharmacy: [0x2e8b3a, 0xeeeeea], shop: [0xb4232a, 0xd8cbb8], restaurant: [0x8a3a2a, 0xd9c7a8],
   cafe: [0x6a4a2a, 0xe0d2b8], bank: [0x2a3a6a, 0xd0ccc4], post: [0xe0b020, 0xd8d0c0],
+  repair: [0x2f6db5, 0xd8d4cc], ev: [0x2e9b5a, 0xe8eaee],
   school: [0xd49a2a, 0xe0c890], hospital: [0xc0282a, 0xf0f0ee], civic: [0x5a5a7a, 0xd8cfc0], fire: [0xb4232a, 0xc8483a]
 };
 const POI_SHOP_COLS = [0xb4232a, 0x2a6a9a, 0x2e8b3a, 0xd4783c, 0x6a3a8a, 0x2a2c30];
@@ -2899,6 +2919,22 @@ function poiSign(group, text, x, z, y, ex, ez, nx, nz, w) {
   group.add(holder);
 }
 
+function poiFrontEdgeDir(x, z, roads) {
+  let best = null, bd = 1e9;
+  for (const row of roads || []) {
+    for (let i = 5; i + 3 < row.length; i += 2) {
+      const r = distToSeg(x, z, row[i], row[i + 1], row[i + 2], row[i + 3]);
+      if (r.d < bd) { bd = r.d; best = [row[i], row[i + 1], row[i + 2], row[i + 3]]; }
+    }
+  }
+  if (!best) return { ex: 1, ez: 0, nx: 0, nz: 1 };
+  let ex = best[2] - best[0], ez = best[3] - best[1]; const l = Math.hypot(ex, ez) || 1; ex /= l; ez /= l;
+  // normal pointing toward the road
+  let nx = -ez, nz = ex;
+  const r = distToSeg(x, z, best[0], best[1], best[2], best[3]);
+  if (r.x != null && ((r.x - x) * nx + (r.z - z) * nz) < 0) { nx = -nx; nz = -nz; }
+  return { ex, ez, nx, nz };
+}
 function meshPrefabs(group, rows) {
   if (!rows || !rows.length) return;
   const lots = [];
@@ -2909,6 +2945,17 @@ function meshPrefabs(group, rows) {
   for (const p of rows) {
     if (!p || !Number.isFinite(p.cx) || !Number.isFinite(p.cz)) continue;
     if (p.m === 'none' || p.m === 'dup') continue;
+    if (p.m === 'ev') {
+      // EV charging post at the kerb (Wien Energie style): green body, white head, dark screen
+      const at = placeAabbOffRoads(p.cx, p.cz, 0.4, 0.3, roads);
+      if (!at) continue;
+      const fr = roads ? poiFrontEdgeDir(at.x, at.z, roads) : { ex: 1, ez: 0, nx: 0, nz: 1 };
+      poiBox(D, at.x, 0.75, at.z, fr.ex, fr.ez, fr.nx, fr.nz, 0.22, 0.75, 0.14, 0x2e9b5a);
+      poiBox(D, at.x, 1.62, at.z, fr.ex, fr.ez, fr.nx, fr.nz, 0.24, 0.12, 0.16, 0xe8eaee);
+      poiBox(D, at.x + fr.nx * 0.15, 1.15, at.z + fr.nz * 0.15, fr.ex, fr.ez, fr.nx, fr.nz, 0.13, 0.16, 0.01, 0x1a2430);
+      addPole(group, { x: at.x, z: at.z, r: 0.3, kind: 'ev', solid: true });
+      continue;
+    }
     const st = POI_STYLE[p.k] || POI_STYLE.shop;
     const seed = Math.abs(Math.round(p.cx * 7 + p.cz * 13));
     const accent = (p.k === 'shop') ? POI_SHOP_COLS[seed % POI_SHOP_COLS.length] : st[0];
@@ -3600,6 +3647,11 @@ function meshFuelStations(group, rows) {
       sx += row[i]; sz += row[i + 1]; n++;
     }
     const cx = sx / n, cz = sz / n;
+    // the same station can come in twice (a forecourt crossing a tile edge is in both tiles)
+    const reg = meshFuelStations.seen || (meshFuelStations.seen = []);
+    for (let i = reg.length - 1; i >= 0; i--) if (!reg[i].g.parent && reg[i].g !== group) reg.splice(i, 1);
+    if (reg.some((r) => Math.hypot(r.x - cx, r.z - cz) < 35)) { lots.pop(); continue; }
+    reg.push({ x: cx, z: cz, g: group });
     const fw = Math.max(4, maxx - minx), fd = Math.max(4, maxz - minz);
     const kit = makeFuelKit();
     const nativeW = kit.userData.kitSize.x, nativeD = kit.userData.kitSize.z;
@@ -3971,7 +4023,7 @@ function roofCode(tags){
   return 0;
 }
 function isFuel(tags){
-  return tags.amenity==='fuel' || tags.amenity==='charging_station' || tags.building==='fuel' || tags.amenity==='fuel_station';
+  return tags.amenity==='fuel' || tags.building==='fuel' || tags.amenity==='fuel_station';
 }
 function fromOverpass(json, o){
   var b=[], r=[], w=[], p=[], t=[], tr=[];
@@ -4310,7 +4362,7 @@ function buildKey(key, bbox){
 function overpassQ(bbox, core){
   var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
-  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];relation["type"="restriction"];node["shop"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
+  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];relation["type"="restriction"];node["shop"];way["shop"="car_repair"];node["amenity"="vehicle_inspection"];node["craft"="car_repair"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
   var bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:'+(core?25:40)+'][maxsize:268435456][bbox:'+box+'];('+bits+');out geom;';
 }
@@ -4472,7 +4524,7 @@ function fuelPts(el, qn){
   return [qn[0]-7,qn[1]-6, qn[0]+7,qn[1]-6, qn[0]+7,qn[1]+6, qn[0]-7,qn[1]+6];
 }
 function isFuel(tags){
-  return tags.amenity==='fuel' || tags.amenity==='charging_station' || tags.building==='fuel' || tags.amenity==='fuel_station';
+  return tags.amenity==='fuel' || tags.building==='fuel' || tags.amenity==='fuel_station';
 }
 var GREEN_LEISURE={park:1,garden:1,playground:1,pitch:1,common:1,recreation_ground:1,dog_park:1,golf_course:1};
 var GREEN_LANDUSE={grass:1,meadow:1,village_green:1,recreation_ground:1,forest:1,cemetery:1,orchard:1,allotments:1,vineyard:1,greenfield:1};
@@ -4598,6 +4650,10 @@ function fromOverpass(json){
     var pts=[];
     for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon); pts.push(q[0], q[1]); }
     if (isFuel(tags)){ var fp2=fuelPts(el); if (fp2) fu.push(fp2); }
+    if (!tags.building && poiKind(tags)==='repair' && pts.length>=6){
+      var rx=0, rz=0, rn=0; for (var ri=0;ri<pts.length;ri+=2){ rx+=pts[ri]; rz+=pts[ri+1]; rn++; }
+      pf.push({k:'repair', n:tags.name||tags.brand||'', cx:rx/rn, cz:rz/rn});
+    }
     if (!tags.building && tags['building:part'] && tags['building:part']!=='no'){
       // OSM Simple 3D Buildings: parts carry the real shape of landmarks (Stephansdom: Südturm 138 m,
       // nave roof 60 m, chapels …). Drawn instead of the plain outline (see below).
@@ -4678,6 +4734,15 @@ function fromOverpass(json){
       if (low<1e9){ row[0]=Math.min(row[0], Math.max(2, low-0.5)); row[2]=0; row._hasParts=1; }
     });
     bparts.forEach(function(pr){ b.push(pr); });
+  }
+  // One station = one lot: OSM often has the station node + the forecourt area + the canopy
+  // (building=fuel) for the same place. Keep the biggest outline, drop anything within 35 m of it.
+  if (fu.length>1){
+    var fm=fu.map(function(r){ var sx=0,sz=0,n=0; for(var i=0;i<r.length;i+=2){ sx+=r[i]; sz+=r[i+1]; n++; } return {r:r, x:sx/n, z:sz/n, a:Math.abs(area(r))}; });
+    fm.sort(function(a,b){ return b.a-a.a; });
+    var keep=[];
+    fm.forEach(function(f){ for (var i=0;i<keep.length;i++) if (Math.hypot(keep[i].x-f.x, keep[i].z-f.z)<35) return; keep.push(f); });
+    fu=keep.map(function(f){ return f.r; });
   }
   var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf};
   poiMatch(out);
@@ -5568,7 +5633,6 @@ async function startStreamMode() {
   spawnGate._userRetry = null;
   if ($('load-chunks')) $('load-chunks').hidden = true;
   spawnTraffic();
-  fetchFuelAroundSpawn();
   fetchWeather(ORIGIN.lat, ORIGIN.lon);
   const dt = (performance.now() - t0) / 1000;
   metrics.startupS = dt;
@@ -5844,7 +5908,6 @@ async function generateWorld() {
   await buildAround(spawnXZ.x, spawnXZ.z, LOAD_R, true);
   placeCarOnRoad();
   spawnTraffic();
-  fetchFuelAroundSpawn();
   fetchWeather(ORIGIN.lat, ORIGIN.lon);
   const dt = (performance.now() - t0) / 1000;
   lastBenchmark = {
@@ -6331,6 +6394,8 @@ function poiKind(tags) {
     doctors: 'hospital', dentist: 'hospital', townhall: 'civic', library: 'civic', cinema: 'civic', theatre: 'civic',
     community_centre: 'civic', fire_station: 'fire' };
   if (AM[am]) return AM[am];
+  if (am === 'charging_station') return 'ev';
+  if (tags.shop === 'car_repair' || tags.shop === 'tyres' || am === 'vehicle_inspection' || tags.craft === 'car_repair') return 'repair';
   if (tags.shop) return (tags.shop === 'chemist') ? 'pharmacy' : 'shop';
   if (tags.healthcare) return 'hospital';
   if (bd === 'school' || bd === 'kindergarten') return 'school';
@@ -6361,6 +6426,7 @@ function poiMatch(data) {
   };
   for (const p of pf) {
     if (!p || p.m || !Number.isFinite(p.cx) || !Number.isFinite(p.cz)) continue;
+    if (p.k === 'ev') { p.m = 'ev'; continue; }
     let bi = -1;
     if (p.bi != null && rows[p.bi]) bi = p.bi;
     if (bi < 0) {
@@ -6381,7 +6447,7 @@ function poiMatch(data) {
       }
     }
     delete p.bi;
-    if (bi < 0) { p.m = p.pts && p.pts.length >= 6 ? 'lot' : 'none'; continue; }
+    if (bi < 0) { p.m = (p.pts && p.pts.length >= 6) || p.k === 'repair' ? 'lot' : 'none'; continue; }
     if (used[bi]) { p.m = 'dup'; continue; }
     used[bi] = 1;
     const row = rows[bi], pts = ptsOf(row), h = +row[0] || 10.5;
@@ -7460,6 +7526,7 @@ function meshOsmExtras(group, data) {
     g.position.set(off.x, groundY(off.x, off.z), off.z);
     if (Number.isFinite(off.heading)) g.rotation.y = -off.heading;
     group.add(g);
+    addPole(group, { x: off.x, z: off.z, r: 0.08, kind: 'sign', obj: g });
     signs++;
   }
   meshFuelStations(group, data.fu || []);
@@ -7660,6 +7727,7 @@ function meshTrafficLights(group, rows) {
     g.position.set(off.x, 0, off.z);
     if (Number.isFinite(off.heading)) g.rotation.y = -off.heading;
     bakeRoot.add(g);
+    addPole(group, { x: off.x, z: off.z, r: kind === 0 || kind > 3 ? 0.22 : 0.08, kind: 'signal', solid: true });
   }
   group.userData.signals = signals;
   // Bake every pole/sign/lamp into one merged mesh per material (was ~14 draw calls per signal).
@@ -7895,7 +7963,10 @@ function scatterDecor(group, data) {
         dummy.updateMatrix();
         matsL.push(dummy.matrix.clone());
       }
+      const before = group.children.length;
       instanceKit(group, proto, matsL);
+      const lampMeshes = group.children.slice(before).filter((o) => o.isInstancedMesh);
+      for (let k = 0; k < matsL.length; k++) addPole(group, { x: lampPos[k * 3], z: lampPos[k * 3 + 2], r: 0.18, kind: 'lamp', inst: lampMeshes, idx: k });
     } else {
       const mesh = new THREE.InstancedMesh(LAMP_G, mats.lamp, count);
       let n = 0;
@@ -7903,6 +7974,7 @@ function scatterDecor(group, data) {
         dummy.position.set(lampPos[i], 0, lampPos[i + 2]);
         dummy.rotation.y = lampYawTowardStreet(lampPos[i], lampPos[i + 2]);
         dummy.updateMatrix();
+        addPole(group, { x: lampPos[i], z: lampPos[i + 2], r: 0.18, kind: 'lamp', inst: [mesh], idx: n });
         mesh.setMatrixAt(n++, dummy.matrix);
       }
       group.add(mesh);
@@ -8110,12 +8182,33 @@ function collideKinematic(nx, nz) {
       }
     }
   }
+  // poles: traffic lights / sign posts / EV chargers are solid; lamp posts and speed signs snap off
+  let knocked = false;
+  {
+    for (const p of polesNear(nx, nz)) {
+      if (p.down) continue;
+      const d = Math.hypot(nx - p.x, nz - p.z);
+      const rad = p.r + 1.05;
+      if (d >= rad || d < 0.02) continue;
+      const ux = (nx - p.x) / d, uz = (nz - p.z) / d;
+      if (p.solid) {
+        nx = p.x + ux * rad; nz = p.z + uz * rad;
+        const into = drive.vx * ux + drive.vz * uz;
+        if (into < 0) { drive.vx -= ux * into * 1.15; drive.vz -= uz * into * 1.15; }
+        hit = true; hitKind = 'pole';
+      } else {
+        knockPole(p, drive.vx, drive.vz);
+        drive.vx *= 0.84; drive.vz *= 0.84;
+        knocked = true;
+      }
+    }
+  }
   if (hit) {
     drive.speed *= 0.85;
     drive.vx *= 0.85;
     drive.vz *= 0.85;
   }
-  return { x: finite(nx, drive.x), z: finite(nz, drive.z), hit, kind: hitKind };
+  return { x: finite(nx, drive.x), z: finite(nz, drive.z), hit: hit || knocked, kind: hit ? hitKind : 'lamp' };
 }
 
 // Arcade handling (NFS-style). Original model written for World Drive, no third-party code.
@@ -8128,8 +8221,169 @@ const ARC = {
   gripK: 16, driftYaw: 1.6, driftAlign: 1.7, driftK: 1.45, driftKLift: 2.4, betaMax: 1.2,
   driftIn: 9, driftOut: 0.08, kick: 0.95
 };
+// ---- Car choice: starter hatch (Golf-4 class, slow) or supercar (fastest, best grip/brakes) ----
+const CAR_SPECS = {
+  starter: { label: 'Starter hatch', vmax: 190 / 3.6, a0: 4.3, aExp: 1.7, brake: 10.5, aLat: 9.8, driftYaw: 1.45, kick: 0.85, steerHi: 0.48, steerLo: 0.11, fragile: 1.0, gearScale: 1.0 },
+  super: { label: 'Supercar', vmax: 335 / 3.6, a0: 11.5, aExp: 2.3, brake: 15.5, aLat: 14.5, driftYaw: 1.8, kick: 1.05, steerHi: 0.46, steerLo: 0.13, fragile: 0.8, gearScale: 0.62 }
+};
+let carChoice = (() => { try { return localStorage.getItem('wd-car') === 'super' ? 'super' : 'starter'; } catch { return 'starter'; } })();
+function applyCarSpec() {
+  const sp = CAR_SPECS[carChoice] || CAR_SPECS.starter;
+  for (const k of ['vmax', 'a0', 'aExp', 'brake', 'aLat', 'driftYaw', 'kick']) ARC[k] = sp[k];
+  ARC.steerHi = sp.steerHi; ARC.steerLo = sp.steerLo;
+}
+// Low-poly supercar in the game's style: wedge body, glass canopy, rear wing, wide wheels.
+function buildSupercar() {
+  const g = new THREE.Group();
+  const paint = new THREE.MeshStandardMaterial({ color: 0xffb000, metalness: 0.3, roughness: 0.32, envMapIntensity: 1.1 });
+  const carbon = new THREE.MeshStandardMaterial({ color: 0x18191c, metalness: 0.4, roughness: 0.5 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x15202c, metalness: 0.9, roughness: 0.08, envMapIntensity: 1.3 });
+  const led = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e0, emissiveIntensity: 1.6 });
+  const tail = new THREE.MeshStandardMaterial({ color: 0xc01020, emissive: 0x900010, emissiveIntensity: 1.2 });
+  // Lofted hull: cross-sections along the car (z, half width, bottom, beltline, top) joined with
+  // flat-shaded quads, so the nose tapers and the rear haunches flare like a real supercar.
+  const loft = (secs, ring, mat) => {
+    const pos = [];
+    const R = secs.map((sc) => ring(sc));
+    const quad = (a, b2, c, d) => pos.push(...a, ...b2, ...c, ...a, ...c, ...d);
+    for (let i = 0; i + 1 < R.length; i++) {
+      const A = R[i], B = R[i + 1], n = A.length;
+      for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; quad(A[k], B[k], B[k2], A[k2]); }
+    }
+    for (const [Rg, flip] of [[R[0], true], [R[R.length - 1], false]]) {
+      const n = Rg.length, c = Rg.reduce((s2, v) => [s2[0] + v[0] / n, s2[1] + v[1] / n, s2[2] + v[2] / n], [0, 0, 0]);
+      for (let k = 0; k < n; k++) { const k2 = (k + 1) % n; if (flip) pos.push(...c, ...Rg[k2], ...Rg[k]); else pos.push(...c, ...Rg[k], ...Rg[k2]); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.side = THREE.DoubleSide;
+    return m;
+  };
+  const hullRing = ([z, w, bot, belt, top]) => [[-0.9 * w, bot, z], [-w, belt, z], [-0.8 * w, top, z], [0.8 * w, top, z], [w, belt, z], [0.9 * w, bot, z]];
+  const body = loft([
+    [-2.34, 0.74, 0.2, 0.32, 0.4], [-2.12, 0.9, 0.17, 0.42, 0.52], [-1.3, 0.95, 0.17, 0.52, 0.68],
+    [-0.6, 0.97, 0.17, 0.58, 0.79], [0.5, 0.98, 0.17, 0.6, 0.84], [1.25, 1.03, 0.17, 0.64, 0.88],
+    [2.0, 1.0, 0.2, 0.66, 0.9], [2.34, 0.9, 0.3, 0.62, 0.86]
+  ], hullRing, paint);
+  const cabRing = ([z, w, y0, top]) => [[-w, y0, z], [-0.72 * w, top, z], [0.72 * w, top, z], [w, y0, z]];
+  const canopy = loft([[-0.62, 0.62, 0.78, 0.8], [-0.05, 0.66, 0.8, 1.12], [0.75, 0.64, 0.83, 1.12], [1.45, 0.52, 0.87, 0.9]], cabRing, glass);
+  const roof = loft([[-0.02, 0.44, 1.12, 1.135], [0.72, 0.43, 1.12, 1.135]], cabRing, paint);
+  g.add(body, canopy, roof);
+  const box = (w, h, d, x, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  box(2.0, 0.05, 0.34, 0, 1.13, 2.05, carbon); // wing
+  box(0.06, 0.25, 0.16, -0.55, 0.99, 2.05, carbon);
+  box(0.06, 0.25, 0.16, 0.55, 0.99, 2.05, carbon);
+  box(0.06, 0.32, 0.36, -1.0, 0.98, 2.04, carbon); // end plates
+  box(0.06, 0.32, 0.36, 1.0, 0.98, 2.04, carbon);
+  box(1.86, 0.12, 0.25, 0, 0.28, 2.24, carbon); // diffuser
+  box(1.9, 0.08, 0.3, 0, 0.17, -2.2, carbon); // splitter
+  box(0.08, 0.22, 0.9, -1.0, 0.56, 0.75, carbon); // side intakes
+  box(0.08, 0.22, 0.9, 1.0, 0.56, 0.75, carbon);
+  box(0.5, 0.05, 0.06, -0.62, 0.52, -2.31, led); // LED headlights
+  box(0.5, 0.05, 0.06, 0.62, 0.52, -2.31, led);
+  box(1.7, 0.06, 0.05, 0, 0.74, 2.33, tail); // light bar
+  box(0.14, 0.1, 0.05, -0.12, 0.5, 2.35, carbon); box(0.14, 0.1, 0.05, 0.12, 0.5, 2.35, carbon); // exhausts
+  const tireG = new THREE.CylinderGeometry(0.36, 0.36, 0.32, 18); tireG.rotateZ(Math.PI / 2);
+  const rimG = new THREE.CylinderGeometry(0.24, 0.24, 0.33, 10); rimG.rotateZ(Math.PI / 2);
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x0f0f10, roughness: 0.85 });
+  const rimM = new THREE.MeshStandardMaterial({ color: 0x2a2c30, metalness: 0.85, roughness: 0.25 });
+  const wheels = [];
+  for (const [x, z] of [[-0.93, 1.42], [0.93, 1.42], [-0.93, -1.38], [0.93, -1.38]]) {
+    const hub = new THREE.Group();
+    const t = new THREE.Mesh(tireG, rubber); t.castShadow = true;
+    hub.add(t, new THREE.Mesh(rimG, rimM));
+    hub.position.set(x, 0.36, z);
+    g.add(hub);
+    wheels.push(hub);
+  }
+  g.userData.skipDrape = true;
+  return { group: g, wheels };
+}
+let superCar = null;
+function applyCarChoice() {
+  applyCarSpec();
+  const sup = carChoice === 'super';
+  if (sup && !superCar) { superCar = buildSupercar(); car.group.add(superCar.group); }
+  if (!car.wheelsDefault) car.wheelsDefault = car.wheels;
+  if (superCar) superCar.group.visible = sup;
+  if (car.kitBody) car.kitBody.visible = !sup;
+  car.bodyPivot.visible = !sup && !car.kitBody;
+  for (const w of car.wheelsDefault) w.visible = !sup && !car.kitBody;
+  car.wheels = sup ? superCar.wheels : car.wheelsDefault;
+  car.activeBody = sup ? superCar.group : (car.kitBody || car.bodyPivot);
+  const nose = sup ? -2.42 : -2.05;
+  car.spots.forEach((sp) => { sp.position.z = nose; });
+  if (car.fill) car.fill.position.z = sup ? -2.6 : -1.7;
+  dmg.v = 0;
+  const lbl = $('car-choice-note');
+  if (lbl) lbl.textContent = (CAR_SPECS[carChoice] || CAR_SPECS.starter).label;
+}
+function setCarChoice(c) {
+  carChoice = c === 'super' ? 'super' : 'starter';
+  try { localStorage.setItem('wd-car', carChoice); } catch { /* private mode */ }
+  for (const b of document.querySelectorAll('.car-opt')) b.classList.toggle('on', b.dataset.car === carChoice);
+  applyCarChoice();
+}
+window.__WD_CAR = (c) => { if (c) setCarChoice(c); return { car: carChoice, vmaxKmh: Math.round(ARC.vmax * 3.6), a0: ARC.a0, aLat: ARC.aLat }; };
+
 const dmg = { v: 0, shake: 0, lastHit: 0, hits: 0, repairing: false, lastImpact: 0 };
 window.__WD_DMG = () => ({ damage: +dmg.v.toFixed(3), hits: dmg.hits, lastImpact: +dmg.lastImpact.toFixed(1), repairing: dmg.repairing, shake: +dmg.shake.toFixed(2) });
+
+// Poles are indexed by 40 m cell, not by the chunk that built them: lamps from a tile's data can
+// stand outside that tile, so a per-chunk lookup around the car missed them.
+function poleCellMap() { return addPole.cells || (addPole.cells = new Map()); }
+function addPole(group, p) {
+  const poleCells = poleCellMap();
+  p.g = group;
+  (group.userData.poles || (group.userData.poles = [])).push(p);
+  const k = Math.floor(p.x / 40) + ',' + Math.floor(p.z / 40);
+  let c = poleCells.get(k); if (!c) poleCells.set(k, c = []);
+  c.push(p);
+}
+function polesNear(x, z) {
+  const poleCells = poleCellMap();
+  const out = [], ix = Math.floor(x / 40), iz = Math.floor(z / 40);
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+    const k = (ix + dx) + ',' + (iz + dz), c = poleCells.get(k);
+    if (!c) continue;
+    for (let i = c.length - 1; i >= 0; i--) { if (!c[i].g.parent) { c.splice(i, 1); continue; } out.push(c[i]); }
+  }
+  return out;
+}
+const fallingPoles = [];
+const _kq = new THREE.Quaternion(), _kax = new THREE.Vector3(), _km = new THREE.Matrix4(), _kt = new THREE.Matrix4(), _kti = new THREE.Matrix4(), _kp = new THREE.Vector3();
+function knockPole(p, vx, vz) {
+  p.down = true;
+  const v = Math.hypot(vx, vz) || 1;
+  const f = { p, t: 0, dx: vx / v, dz: vz / v, base: [] };
+  if (p.inst) for (const m of p.inst) { const M = new THREE.Matrix4(); m.getMatrixAt(p.idx, M); f.base.push(M); }
+  else if (p.obj) { p.obj.updateMatrix(); f.base.push(p.obj.matrix.clone()); p.obj.matrixAutoUpdate = false; }
+  _kp.setFromMatrixPosition(f.base[0] || new THREE.Matrix4());
+  f.py = _kp.y;
+  fallingPoles.push(f);
+  if (typeof audioCrash === 'function') audioCrash(0.15, 'pole');
+}
+function updateFallingPoles(dt) {
+  for (let i = fallingPoles.length - 1; i >= 0; i--) {
+    const f = fallingPoles[i];
+    f.t += dt;
+    const ang = Math.min(Math.PI / 2 - 0.06, 2.6 * f.t * f.t + 1.2 * f.t);
+    // tip over around the base, away from the car
+    _kax.set(f.dz, 0, -f.dx).normalize();
+    _kq.setFromAxisAngle(_kax, -ang);
+    _kt.makeTranslation(f.p.x, f.py, f.p.z); _kti.makeTranslation(-f.p.x, -f.py, -f.p.z);
+    _km.makeRotationFromQuaternion(_kq);
+    const R = _kt.clone().multiply(_km).multiply(_kti);
+    if (f.p.inst) f.p.inst.forEach((m, k) => { m.setMatrixAt(f.p.idx, R.clone().multiply(f.base[k])); m.instanceMatrix.needsUpdate = true; });
+    else if (f.p.obj) { f.p.obj.matrix.copy(R.multiply(f.base[0])); f.p.obj.matrixWorldNeedsUpdate = true; }
+    if (ang >= Math.PI / 2 - 0.061) fallingPoles.splice(i, 1);
+  }
+}
+window.__WD_POLE_NEAR = () => { let best = null, bd = 1e9; for (const g of chunks.values()) for (const p of (g.userData.poles || [])) { if (p.solid || p.down) continue; const d = Math.hypot(p.x - drive.x, p.z - drive.z); if (d < bd) { bd = d; best = { x: p.x, z: p.z, kind: p.kind, d: Math.round(d) }; } } return best; };
+window.__WD_SHADOWS = () => { const out = []; scene.traverse((o) => { if (o.isLight && o.castShadow) out.push(o.type + (o.intensity ? '' : '(off)')); }); return out; };
+window.__WD_POLE_DBG = () => { const p = __WD_POLE_NEAR(); let owner = null; for (const [k, g] of chunks) if ((g.userData.poles || []).some((q) => q.x === p.x && q.z === p.z)) owner = { k, pos: g.position.toArray() }; return { p, owner, around: chunkKeysAround(p.x, p.z, 30) }; };
+window.__WD_POLES = () => { let n = 0, solid = 0, down = 0; for (const g of chunks.values()) for (const p of (g.userData.poles || [])) { n++; if (p.solid) solid++; if (p.down) down++; } return { n, solid, down }; };
 
 function gripScale() {
   const wet = finite(wxU.wet.value), snow = finite(wxU.snow.value);
@@ -8166,7 +8420,7 @@ function updateDrive(dt) {
   let want = (left ? -1 : 0) + (right ? 1 : 0);
   if (Math.abs(touchCtl.steer) > 0.02) want = THREE.MathUtils.clamp(want + touchCtl.steer, -1, 1);
   const as = Math.abs(s);
-  const steerMax = THREE.MathUtils.lerp(0.48, 0.12, Math.min(as / 36, 1));
+  const steerMax = THREE.MathUtils.lerp(ARC.steerHi || 0.48, ARC.steerLo || 0.12, Math.min(as / 36, 1));
   const steerRate = Math.abs(want) > 0.01 ? 9 : 13;
   drive.steer = THREE.MathUtils.clamp(THREE.MathUtils.damp(finite(drive.steer), want * steerMax, steerRate, dt), -0.6, 0.6);
   // drift entry: handbrake at speed with some steering or yaw
@@ -8308,6 +8562,7 @@ function updateDrive(dt) {
   dmg.shake = Math.max(0, dmg.shake - dt * 2.2);
   syncCarMesh();
   updateSkidMarks(dt);
+  updateFallingPoles(dt);
   updateSmoke(dt);
   const dist = Math.hypot(drive.vx, drive.vz) * dt;
   const spin = (lon >= 0 ? 1 : -1) * dist / 0.31;
@@ -8331,24 +8586,25 @@ function resyncAfterHit() {
 function crashImpact(dv, dvx, dvz, kind) {
   if (!Number.isFinite(dv)) return;
   const now = performance.now();
-  if (dv < 2.2) { dmg.v = Math.min(1, dmg.v + dv * 0.0006); return; } // scraping along a wall
+  const dmgOn = settings.damage !== 'off';
+  if (dv < 2.2) { if (dmgOn) dmg.v = Math.min(1, dmg.v + dv * 0.0006); return; } // scraping along a wall
   if (now - dmg.lastHit < 160) return;
   dmg.lastHit = now;
   dmg.hits++;
   dmg.lastImpact = dv * 3.6;
   const sev = Math.min(1, dv / 22);
   dmg.shake = Math.max(dmg.shake, 0.25 + sev * 0.9);
-  dmg.v = Math.min(1, dmg.v + Math.pow(Math.max(0, dv - 2.2), 1.3) * 0.0042);
+  if (dmgOn) dmg.v = Math.min(1, dmg.v + Math.pow(Math.max(0, dv - 2.2), 1.3) * 0.0042 * (CAR_SPECS[carChoice] || CAR_SPECS.starter).fragile);
   // impact direction in car space: dv points away from the obstacle, so the hit came from -dv
   const h = drive.heading;
   const lx = -(dvx * Math.cos(h) + dvz * Math.sin(h)) / dv;
   const lf = -(dvx * Math.sin(h) - dvz * Math.cos(h)) / dv;
-  dentCar(lx, lf, Math.min(0.34, 0.06 + sev * 0.28));
+  if (dmgOn) dentCar(lx, lf, Math.min(0.34, 0.06 + sev * 0.28));
   if (typeof audioCrash === 'function') audioCrash(sev, kind);
 }
 
 function carDentMeshes() {
-  const root = (car.kitBody && car.kitBody.visible !== false) ? car.kitBody : car.bodyPivot;
+  const root = car.activeBody || ((car.kitBody && car.kitBody.visible !== false) ? car.kitBody : car.bodyPivot);
   const out = [];
   root.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position) out.push(o); });
   return out;
@@ -8427,15 +8683,154 @@ function nearFuelStation(x, z, pad) {
   return false;
 }
 
-// Repair: stop (under 7 km/h) at a fuel station and the car is fixed over ~3 s.
+// ---- Service points: real fuel stations (amenity=fuel) and car repair shops (shop=car_repair,
+// tyres, vehicle inspection) from OSM. Stop next to one to repair. If none is within reach of the
+// car, a garage is built beside a fitting road nearby so there is always one to drive to.
+const services = { list: [], at: 0, popups: [], popAt: 0 };
+function collectServices() {
+  const out = [];
+  for (const data of chunkIndex.values()) {
+    for (const row of data.fu || []) {
+      let sx = 0, sz = 0, n = 0, rad = 0;
+      for (let i = 0; i < row.length; i += 2) { sx += row[i]; sz += row[i + 1]; n++; }
+      const cx = sx / n, cz = sz / n;
+      for (let i = 0; i < row.length; i += 2) rad = Math.max(rad, Math.hypot(row[i] - cx, row[i + 1] - cz));
+      out.push({ x: cx, z: cz, r: Math.min(30, rad) + 6, kind: row._popup ? 'garage' : 'fuel', name: row._name || (row._popup ? 'Roadside garage' : 'Fuel station') });
+    }
+    for (const p of data.pf || []) {
+      if (p.k !== 'repair') continue;
+      const x = Number.isFinite(p.px) ? p.px : p.cx, z = Number.isFinite(p.pz) ? p.pz : p.cz;
+      if (!Number.isFinite(x)) continue;
+      out.push({ x, z, r: 16, kind: 'repair', name: p.n || 'Car repair' });
+    }
+  }
+  // the same place can arrive from two tiles; keep one
+  const keep = [];
+  for (const s of out) if (!keep.some((k) => Math.hypot(k.x - s.x, k.z - s.z) < 25)) keep.push(s);
+  services.list = keep;
+  services.at = performance.now();
+  return keep;
+}
+function nearestService(x, z) {
+  if (performance.now() - services.at > 2000) collectServices();
+  let best = null, bd = 1e9;
+  for (const s of services.list) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s; } }
+  return best ? Object.assign({ d: bd }, best) : null;
+}
+// Build a roadside garage 180–700 m away when no real station/repair shop is within 1.5 km.
+function ensureServiceNear() {
+  const now = performance.now();
+  if (now - services.popAt < 4000) return;
+  services.popAt = now;
+  if (playMode !== 'stream' && playMode !== 'drive' && !roadIndex.length) return;
+  const near = nearestService(drive.x, drive.z);
+  if (near && near.d < 1500) return;
+  const ready = chunkKeysAround(drive.x, drive.z, 400).filter((k) => chunks.get(k) && chunks.get(k).userData.ready).length;
+  if (ready < 9) return;
+  const cand = [];
+  for (const row of roadIndex) {
+    if (!isDriveRow(row) || +row[3] >= 80 || row._br) continue;
+    for (let i = 5; i + 3 < row.length; i += 2) {
+      const ax = row[i], az = row[i + 1], bx = row[i + 2], bz = row[i + 3];
+      const L = Math.hypot(bx - ax, bz - az);
+      if (L < 26) continue;
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2, d = Math.hypot(mx - drive.x, mz - drive.z);
+      if (d < 180 || d > 700) continue;
+      cand.push({ row, ax, az, bx, bz, L, mx, mz, d });
+    }
+  }
+  cand.sort((a, b) => Math.abs(a.d - 350) - Math.abs(b.d - 350));
+  for (const c of cand.slice(0, 160)) {
+    const ux = (c.bx - c.ax) / c.L, uz = (c.bz - c.az) / c.L;
+    for (const side of [1, -1]) {
+      const nx = -uz * side, nz = ux * side;
+      const off = (+c.row[0] || 7) / 2 + 2 + 7;
+      const cx = c.mx + nx * off, cz = c.mz + nz * off;
+      const hw = 9, hd = 6.5;
+      const pts = [];
+      for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pts.push(+(cx + ux * hw * a + nx * hd * b).toFixed(1), +(cz + uz * hw * a + nz * hd * b).toFixed(1));
+      // lot must be clear of carriageways and buildings
+      let ok = true;
+      for (let i = 0; i < pts.length && ok; i += 2) if (carriageGap(pts[i], pts[i + 1], null) < 1.2) ok = false;
+      if (ok && carriageGap(cx, cz, null) < 4) ok = false;
+      if (ok) {
+        for (const key of chunkKeysAround(cx, cz, 30)) {
+          const data = chunkIndex.get(key);
+          if (!data) continue;
+          for (const poly of chunkBuildingPolys(data)) {
+            if (cx + 12 < poly.minx || cx - 12 > poly.maxx || cz + 12 < poly.minz || cz - 12 > poly.maxz) continue;
+            if (bldInside(poly.pts, cx, cz) || pts.some((v, i) => !(i & 1) && bldInside(poly.pts, v, pts[i + 1]))) { ok = false; break; }
+          }
+          if (!ok) break;
+        }
+      }
+      if (!ok) continue;
+      const key = Math.floor(cx / CHUNK) + ',' + Math.floor(cz / CHUNK);
+      const g = chunks.get(key);
+      const data = chunkIndex.get(key);
+      if (!g || !g.userData.ready || !data) continue;
+      pts._popup = 1; pts._name = 'Roadside garage';
+      data.fu = data.fu || [];
+      data.fu.push(pts);
+      meshFuelStations(g, [pts]);
+      services.popups.push({ x: cx, z: cz, key });
+      collectServices();
+      driveMapServicesDirty = true;
+      return;
+    }
+  }
+}
+window.__WD_SERVICES = () => { collectServices(); const n = nearestService(drive.x, drive.z); return { count: services.list.length, fuel: services.list.filter((s) => s.kind === 'fuel').length, repair: services.list.filter((s) => s.kind === 'repair').length, popups: services.popups.length, nearest: n && { kind: n.kind, name: n.name, d: Math.round(n.d), x: Math.round(n.x), z: Math.round(n.z) } }; };
+window.__WD_SERVICE_FORCE = () => { services.list = services.list.filter(() => false); services.at = performance.now() + 1e9; services.popAt = 0; ensureServiceNear(); services.at = 0; return window.__WD_SERVICES(); };
+
+let driveMapServicesDirty = true, driveServiceLayer = null;
+function syncDriveMapServices() {
+  if (!driveLeaflet || typeof L === 'undefined') return;
+  collectServices();
+  if (!driveServiceLayer) driveServiceLayer = L.layerGroup().addTo(driveLeaflet);
+  driveServiceLayer.clearLayers();
+  for (const s of services.list) {
+    const ll = worldToLatLon(s.x, s.z);
+    const glyph = s.kind === 'repair' ? '🔧' : (s.kind === 'garage' ? '🛠' : '⛽');
+    const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-svc ' + s.kind + '">' + glyph + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] });
+    const m = L.marker([ll.lat, ll.lon], { icon, title: s.name + ' (click to route here)' });
+    m.on('click', (e) => { L.DomEvent.stopPropagation(e); setGpsDest(ll.lat, ll.lon); });
+    m.bindTooltip(s.name + (s.kind === 'fuel' ? ' · fuel + repair' : ' · repair'), { direction: 'top', offset: [0, -14] });
+    driveServiceLayer.addLayer(m);
+  }
+  driveMapServicesDirty = false;
+}
+function drawMinimapServices(ctx, R, sc, hdg, bigMap) {
+  const c = Math.cos(-hdg), s2 = Math.sin(-hdg);
+  const lim = bigMap ? R * 0.96 : R - 8;
+  for (const s of services.list) {
+    const dx = (s.x - drive.x) * sc, dz = (s.z - drive.z) * sc;
+    let x = dx * c - dz * s2, y = dx * s2 + dz * c;
+    const d = Math.hypot(x, y);
+    const edge = d > lim;
+    if (edge) { if (bigMap) continue; x *= lim / d; y *= lim / d; }
+    const r = bigMap ? 9 : 6;
+    ctx.beginPath(); ctx.arc(R + x, R + y, r, 0, Math.PI * 2);
+    ctx.fillStyle = s.kind === 'repair' ? '#2f6db5' : (s.kind === 'garage' ? '#d4783c' : '#2e9b5a');
+    ctx.globalAlpha = edge ? 0.75 : 1; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#f4f1e8'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold ' + (bigMap ? 11 : 8) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(s.kind === 'fuel' ? 'F' : 'R', R + x, R + y + 0.5);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// Repair: stop (under 7 km/h) at a fuel station or repair shop and the car is fixed over ~3 s.
 function updateRepair(dt) {
   dmg.repairing = false;
+  ensureServiceNear();
   if (dmg.v <= 0.001 || Math.abs(drive.speed) > 2) { dmg.fuelT = 0; return; }
   dmg.fuelT = (dmg.fuelT || 0) + dt;
   if (dmg.fuelT < 0.6) return;
-  if (dmg.fuelT < 0.7 || dmg.fuelOk == null || (dmg.fuelT % 1) < dt) dmg.fuelOk = nearFuelStation(drive.x, drive.z, 6);
-  if (!dmg.fuelOk) return;
+  const n = nearestService(drive.x, drive.z);
+  if (!n || n.d > n.r) return;
   dmg.repairing = true;
+  dmg.repairAt = n.name;
   dmg.v = Math.max(0, dmg.v - dt * 0.34);
   undentCar(Math.min(1, dt * 2.2));
   if (dmg.v <= 0.001) { dmg.v = 0; undentCar(1); }
@@ -8883,13 +9278,19 @@ function setHeadlights(on) {
   headlights.on = on;
   const night = skyMat.uniforms.uT.value < 0.18;
   const intensity = on ? (night ? 72 : 28) : 0;
-  for (const s of car.spots) {
+  // Night: the left headlight casts real shadows (one 1024² map, only 50 m deep) so poles, people
+  // and parked cars throw shadows down the street in the beam.
+  const shadowOk = renderer.shadowMap.enabled && settings.graphics !== 'Low';
+  car.spots.forEach((s, i) => {
     s.intensity = intensity;
     s.distance = night ? 58 : 38;
     s.angle = 0.46;
     s.penumbra = 0.42;
     s.decay = 1.2;
-  }
+    const cast = on && night && shadowOk && i === 0;
+    if (cast && !s.shadow.map) { s.shadow.mapSize.set(1024, 1024); s.shadow.camera.near = 0.6; s.shadow.camera.far = 50; s.shadow.bias = -0.0005; s.shadow.normalBias = 0.03; }
+    s.castShadow = cast;
+  });
   if (car.fill) car.fill.intensity = on ? (night ? 18 : 4) : 0;
   for (const l of car.lamps) {
     l.material.emissive = new THREE.Color(on ? 0xfff6d0 : 0x000000);
@@ -9059,9 +9460,26 @@ function updateStreetLights(dusk, night) {
     if (g.userData.lamps) pts.push(...g.userData.lamps);
   }
   pts.sort((a, b) => a.distanceToSquared(car.group.position) - b.distanceToSquared(car.group.position));
+  // The nearest street lamps (1 on Medium, 2 on High) are downward spotlights with real shadows;
+  // the rest stay cheap point lights without shadows.
+  const nShadow = renderer.shadowMap.enabled && night ? (settings.graphics === 'High' ? 2 : settings.graphics === 'Low' ? 0 : 1) : 0;
+  while (lampSpots.length < 2) {
+    const sp = new THREE.SpotLight(0xffd89a, 0, 30, 1.05, 0.55, 1.3);
+    sp.shadow.mapSize.set(512, 512); sp.shadow.camera.near = 0.5; sp.shadow.camera.far = 14; sp.shadow.bias = -0.0006; sp.shadow.normalBias = 0.04;
+    scene.add(sp, sp.target);
+    lampSpots.push(sp);
+  }
+  lampSpots.forEach((sp, i) => {
+    const q = pts[i];
+    if (i < nShadow && q) {
+      const y = groundY(q.x, q.z);
+      sp.position.set(q.x, y + 5.0, q.z); sp.target.position.set(q.x, y, q.z); sp.target.updateMatrixWorld();
+      sp.intensity = 60; sp.castShadow = true;
+    } else { sp.intensity = 0; sp.castShadow = false; }
+  });
   for (let i = 0; i < lightsPool.length; i++) {
     const l = lightsPool[i];
-    if (dusk && pts[i]) {
+    if (dusk && pts[i] && i >= nShadow) {
       l.position.set(pts[i].x, groundY(pts[i].x, pts[i].z) + 5.15, pts[i].z);
       l.intensity = night ? 42 : 18;
       l.distance = night ? 36 : 26;
@@ -9701,7 +10119,19 @@ function updatePeds(dt) {
       p.ph += p.v * dt * 4.2;
     }
     const q = pedPointAt(p, p.s);
-    p.x = q.x; p.z = q.z; p.h = p.dir > 0 ? q.h : q.h + Math.PI;
+    // jump out of the way of a car coming at them, drift back to the walk line afterwards
+    const csp = Math.hypot(drive.vx || 0, drive.vz || 0);
+    if (dCar < 10 && csp > 2.5) {
+      const ux = (p.x - drive.x) / Math.max(dCar, 0.1), uz = (p.z - drive.z) / Math.max(dCar, 0.1);
+      const vx = drive.vx / csp, vz = drive.vz / csp;
+      // sideways relative to the car's path, toward the side they are already on
+      const sd = Math.sign(ux * -vz + uz * vx) || 1;
+      p.ox = (p.ox || 0) + (-vz * sd * 5.5 + ux * 1.5) * dt;
+      p.oz = (p.oz || 0) + (vx * sd * 5.5 + uz * 1.5) * dt;
+      const ol = Math.hypot(p.ox, p.oz); if (ol > 4) { p.ox *= 4 / ol; p.oz *= 4 / ol; }
+      p.ph += dt * 9;
+    } else if (p.ox || p.oz) { const k = Math.exp(-0.9 * dt); p.ox *= k; p.oz *= k; if (Math.hypot(p.ox, p.oz) < 0.02) p.ox = p.oz = 0; }
+    p.x = q.x + (p.ox || 0); p.z = q.z + (p.oz || 0); p.h = p.dir > 0 ? q.h : q.h + Math.PI;
   }
   const n = Math.min(PED_MAX, peds.length);
   let recol = false;
@@ -10193,6 +10623,7 @@ function drawMinimap() {
     ctx.stroke();
   }
   ctx.restore();
+  drawMinimapServices(ctx, R, sc, hdg, bigMap);
   ctx.fillStyle = '#e7c56a';
   const ar = bigMap ? W / 168 * 0.55 : 1;
   ctx.beginPath();
@@ -10625,7 +11056,9 @@ function updateHUD(dt) {
   if (dPct !== ui.dmg.last || dmg.repairing !== ui.dmg.rep) {
     ui.dmg.last = dPct; ui.dmg.rep = dmg.repairing;
     ui.dmg.box.hidden = dPct <= 0;
-    ui.dmg.lbl.textContent = dmg.repairing ? 'Repairing… ' + dPct + '%' : 'Damage ' + dPct + '%' + (dPct >= 25 ? ' · fix at a fuel station' : '');
+    let hint = '';
+    if (dPct >= 25) { const n = nearestService(drive.x, drive.z); hint = n ? ' · ' + (n.kind === 'fuel' ? 'fuel station' : 'garage') + ' ' + (n.d < 1000 ? Math.round(n.d / 10) * 10 + ' m' : (n.d / 1000).toFixed(1) + ' km') : ''; }
+    ui.dmg.lbl.textContent = dmg.repairing ? 'Repairing… ' + dPct + '%' : 'Damage ' + dPct + '%' + hint;
     ui.dmg.fill.style.width = dPct + '%';
   }
   fpsAcc += 1 / Math.max(dt, 1 / 200);
@@ -10788,12 +11221,13 @@ function updateAudio() {
   const thr = drive.throttle ? 1 : 0;
   const braking = !!(drive.braking && spd > 0.5 && !drive.handbrake);
   const hb = !!((drive.handbrake || drive.drift) && spd > 0.4);
-  // gearbox
+  // gearbox (supercar: taller gears, so the same rpm covers more speed)
+  const kmhG = kmh * ((CAR_SPECS[carChoice] || CAR_SPECS.starter).gearScale || 1);
   const up = [0, 6100, 6000, 5900, 5800, 99999], down = [0, 0, 2300, 2500, 2600, 2700];
-  let target = Math.max(850, kmh * GEARS[A.gear]);
+  let target = Math.max(850, kmhG * GEARS[A.gear]);
   if (A.gear < 5 && target > up[A.gear] && thr) { A.gear++; A.shiftT = 0.22; }
-  else if (A.gear > 1 && kmh * GEARS[A.gear] < down[A.gear]) { A.gear--; A.shiftT = 0.12; }
-  target = Math.max(850, kmh * GEARS[A.gear]);
+  else if (A.gear > 1 && kmhG * GEARS[A.gear] < down[A.gear]) { A.gear--; A.shiftT = 0.12; }
+  target = Math.max(850, kmhG * GEARS[A.gear]);
   if (kmh < 14) target = Math.max(target, 850 + thr * 1700 * (1 - kmh / 14)); // clutch slipping while pulling away
   if (drive.speed < -0.3) target = Math.max(850, kmh * 14);
   if (A.shiftT > 0) { A.shiftT -= dt; target *= 0.78; }
@@ -11337,6 +11771,7 @@ function openDriveMap() {
       driveLeaflet.invalidateSize();
       const ll = worldToLatLon(drive.x, drive.z);
       syncDriveMapMarker();
+      syncDriveMapServices();
       syncDriveMapGps(!!gps.dest);
       if (!(gps.dest && gps.path && gps.path.length > 1)) driveLeaflet.setView([ll.lat, ll.lon], 17);
     }
@@ -11438,6 +11873,14 @@ if ($('btn-load-anyway')) $('btn-load-anyway').onclick = () => {
   if (typeof spawnGate._userContinue === 'function') spawnGate._userContinue();
 };
 $('set-graphics').onchange = (e) => { settings.graphics = e.target.value; applyGraphics(); };
+for (const b of document.querySelectorAll('.car-opt')) b.onclick = () => { setCarChoice(b.dataset.car); if (typeof audioUi === 'function') audioUi(); };
+setCarChoice(carChoice);
+$('set-damage').value = settings.damage;
+$('set-damage').onchange = (e) => {
+  settings.damage = e.target.value === 'off' ? 'off' : 'on';
+  try { localStorage.setItem('wd-damage', settings.damage); } catch { /* private mode */ }
+  if (settings.damage === 'off') { dmg.v = 0; undentCar(1); }
+};
 $('set-shadows').onchange = (e) => { settings.shadows = e.target.value === 'on'; applyGraphics(); };
 $('set-traffic').onchange = (e) => setTrafficMode(e.target.value);
 $('btn-pause-traffic').onclick = () => setTrafficMode(settings.traffic === 'Off' ? trafficOnMode : 'Off');
