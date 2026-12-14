@@ -650,7 +650,7 @@ const phMat = new THREE.MeshStandardMaterial({ color: 0x7a7a7a, roughness: 1 });
 const phRoadMat = new THREE.MeshStandardMaterial({ color: 0x5c5c5c, roughness: 0.95 });
 const metrics = {
   mode: '', startupS: 0, fps: 0, fpsMin: 99, fpsSum: 0, fpsN: 0,
-  hitches: [], placeholders: 0, detail: 0, fillAt100: null, fillAt150: null
+  hitches: [], hitchN: 0, hitchMax: 0, placeholders: 0, detail: 0, fillAt100: null, fillAt150: null
 };
 window.__WD_METRICS = metrics;
 window.__WD_DRIVE = null;
@@ -982,8 +982,10 @@ async function preloadTerrainBBox(bbox, waitMs) {
 function ensureTerrainChunk(ix, iz) {
   const key = ix + ',' + iz;
   let mesh = terrainChunks.get(key);
+  if (mesh) return mesh;
   const segs = 16;
   const verts = segs + 1;
+  let created = true;
   if (!mesh) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts * verts * 3), 3));
@@ -1008,19 +1010,25 @@ function ensureTerrainChunk(ix, iz) {
     terrainRoot.add(mesh);
     terrainChunks.set(key, mesh);
   }
+  rebuildTerrainHeights(ix, iz);
+  if (created) requestSatChunk(ix, iz, mesh);
+  return mesh;
+}
+
+function rebuildTerrainHeights(ix, iz) {
+  const mesh = terrainChunks.get(ix + ',' + iz);
+  if (!mesh) return;
+  const segs = 16, verts = segs + 1;
   const pos = mesh.geometry.attributes.position;
   for (let j = 0; j < verts; j++) {
     for (let i = 0; i < verts; i++) {
       const x = ix * CHUNK + (i / segs) * CHUNK;
       const z = iz * CHUNK + (j / segs) * CHUNK;
-      const o = j * verts + i;
-      pos.setXYZ(o, x, groundY(x, z), z);
+      pos.setXYZ(j * verts + i, x, groundY(x, z), z);
     }
   }
   pos.needsUpdate = true;
   mesh.geometry.computeVertexNormals();
-  requestSatChunk(ix, iz, mesh);
-  return mesh;
 }
 
 async function loadSatTile(z, x, y) {
@@ -1108,10 +1116,28 @@ async function requestSatChunk(ix, iz, mesh) {
   }
 }
 
+const terrainQueued = new Set();
 function ensureTerrainAround(x, z, radius) {
   const i0 = Math.floor((x - radius) / CHUNK), i1 = Math.floor((x + radius) / CHUNK);
   const j0 = Math.floor((z - radius) / CHUNK), j1 = Math.floor((z + radius) / CHUNK);
-  for (let ix = i0; ix <= i1; ix++) for (let iz = j0; iz <= j1; iz++) ensureTerrainChunk(ix, iz);
+  let made = 0;
+  for (let ix = i0; ix <= i1; ix++) {
+    for (let iz = j0; iz <= j1; iz++) {
+      const key = ix + ',' + iz;
+      if (terrainChunks.has(key) || terrainQueued.has(key)) continue;
+      if (made >= 1) {
+        if (terrainQueued.size >= 3) continue;
+        terrainQueued.add(key);
+        enqueueMeshJob(() => {
+          terrainQueued.delete(key);
+          ensureTerrainChunk(ix, iz);
+        });
+        continue;
+      }
+      ensureTerrainChunk(ix, iz);
+      made++;
+    }
+  }
   const ll = worldToLatLon(x, z);
   const t = lonLatToTile(ll.lon, ll.lat, TERRAIN_Z);
   for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) requestTerrainTile(t.tx + dx, t.ty + dy);
@@ -1170,11 +1196,24 @@ function drapeObject(root) {
 }
 
 function refreshAllTerrain() {
+  const ix0 = Math.floor(((drive && drive.x) || 0) / CHUNK);
+  const iz0 = Math.floor(((drive && drive.z) || 0) / CHUNK);
+  const keys = [];
   for (const key of terrainChunks.keys()) {
     const [ix, iz] = key.split(',').map(Number);
-    ensureTerrainChunk(ix, iz);
+    if (Math.abs(ix - ix0) > 2 || Math.abs(iz - iz0) > 2) continue;
+    keys.push(key);
   }
-  for (const g of chunks.values()) drapeObject(g);
+  const step = () => {
+    const t0 = performance.now();
+    while (keys.length && performance.now() - t0 < 5) {
+      const key = keys.shift();
+      const [ix, iz] = key.split(',').map(Number);
+      rebuildTerrainHeights(ix, iz);
+    }
+    if (keys.length) enqueueMeshJob(step);
+  };
+  step();
 }
 
 let physWorld = null;
@@ -2018,17 +2057,64 @@ function nearestRoadAmong(x, z, extra) {
 }
 
 const ROAD_CLEAR = 2.4;
+const ROAD_CELL = 80;
+let roadGrid = new Map();
+let roadGridN = -1;
 
-function eachDriveSeg(extraRoads, fn) {
+function roadCellKey(x, z) {
+  return (x / ROAD_CELL | 0) + ':' + (z / ROAD_CELL | 0);
+}
+
+function rebuildRoadGrid() {
+  if (roadGridN === roadIndex.length) return;
+  roadGrid = new Map();
+  for (let ri = 0; ri < roadIndex.length; ri++) {
+    const row = roadIndex[ri];
+    if (!row || row.length < 9) continue;
+    const w = row[0] > 2 ? row[0] : 6.5;
+    for (let i = 7; i < row.length; i += 2) {
+      const x0 = row[i - 2], z0 = row[i - 1], x1 = row[i], z1 = row[i + 1];
+      const minx = Math.min(x0, x1), maxx = Math.max(x0, x1);
+      const minz = Math.min(z0, z1), maxz = Math.max(z0, z1);
+      const ix0 = minx / ROAD_CELL | 0, ix1 = maxx / ROAD_CELL | 0;
+      const iz0 = minz / ROAD_CELL | 0, iz1 = maxz / ROAD_CELL | 0;
+      for (let ix = ix0; ix <= ix1; ix++) {
+        for (let iz = iz0; iz <= iz1; iz++) {
+          const k = ix + ':' + iz;
+          let list = roadGrid.get(k);
+          if (!list) { list = []; roadGrid.set(k, list); }
+          list.push(row, x0, z0, x1, z1, w);
+        }
+      }
+    }
+  }
+  roadGridN = roadIndex.length;
+}
+
+function eachDriveSeg(extraRoads, fn, px, pz) {
   const seen = new Set();
-  const lists = extraRoads ? [extraRoads, roadIndex] : [roadIndex];
-  for (const list of lists) {
-    if (!list || !list.length) continue;
-    for (const row of list) {
-      if (!row || row.length < 9 || seen.has(row)) continue;
-      seen.add(row);
+  const emit = (row, x0, z0, x1, z1, w) => {
+    const k = x0.toFixed(1) + ',' + z0.toFixed(1) + ',' + x1.toFixed(1) + ',' + z1.toFixed(1);
+    if (seen.has(k)) return;
+    seen.add(k);
+    fn(row, x0, z0, x1, z1, w);
+  };
+  if (extraRoads && extraRoads.length) {
+    for (let ri = 0; ri < extraRoads.length; ri++) {
+      const row = extraRoads[ri];
+      if (!row || row.length < 9) continue;
       const w = row[0] > 2 ? row[0] : 6.5;
-      for (let i = 7; i < row.length; i += 2) fn(row, row[i - 2], row[i - 1], row[i], row[i + 1], w);
+      for (let i = 7; i < row.length; i += 2) emit(row, row[i - 2], row[i - 1], row[i], row[i + 1], w);
+    }
+  }
+  if (px == null || pz == null) return;
+  rebuildRoadGrid();
+  const cx = px / ROAD_CELL | 0, cz = pz / ROAD_CELL | 0;
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -1; dz <= 1; dz++) {
+      const list = roadGrid.get((cx + dx) + ':' + (cz + dz));
+      if (!list) continue;
+      for (let i = 0; i < list.length; i += 6) emit(list[i], list[i + 1], list[i + 2], list[i + 3], list[i + 4], list[i + 5]);
     }
   }
 }
@@ -2054,7 +2140,7 @@ function worstRoadHit(x, z, extraRoads, pad) {
       nx = lx * sgn;
       nz = lz * sgn;
     }
-  });
+  }, x, z);
   return { gap, nx, nz, d, w };
 }
 
@@ -2093,7 +2179,7 @@ function footprintOnCarriageway(pts, extraRoads) {
 
 function clipBuildingRow(row, extraRoads) {
   if (!row || row.length < 9) return null;
-  if (row._clipDone && row._clipN === roadIndex.length) return row._clipOff;
+  if (row._clipSrc === extraRoads && row._clipDone) return row._clipOff;
   const pts = clipPtsOffCarriageway(row.slice(3), extraRoads);
   let out = null;
   if (pts.length >= 6) {
@@ -2107,19 +2193,19 @@ function clipBuildingRow(row, extraRoads) {
     }
   }
   row._clipDone = true;
-  row._clipN = roadIndex.length;
+  row._clipSrc = extraRoads;
   row._clipOff = out;
   return out;
 }
 
 function buildingBlockAabb(row, extraRoads) {
-  if (row._aabbDone && row._aabbN === roadIndex.length) return row._aabbOff;
+  if (row._aabbSrc === extraRoads && row._aabbDone) return row._aabbOff;
   const clipped = clipBuildingRow(row, extraRoads);
   const b = footprintBounds(clipped || row);
   let out = null;
   if (b && Math.min(b.w, b.d) >= 0.5) out = placeAabbOffRoads(b.cx, b.cz, Math.max(1, b.w * 0.5), Math.max(1, b.d * 0.5), extraRoads);
   row._aabbDone = true;
-  row._aabbN = roadIndex.length;
+  row._aabbSrc = extraRoads;
   row._aabbOff = out;
   return out;
 }
@@ -2661,11 +2747,17 @@ function meshSpawnRes(group) {
     }
   }
   if (!recs.length) return;
+  meshSpawnResPlace(group, recs, extra, 0);
+}
+
+function meshSpawnResPlace(group, recs, extra, start) {
   const protos = resProtos();
-  const buckets = protos.map(() => ({ m: [], c: [] }));
+  const buckets = group._resBuckets || (group._resBuckets = protos.map(() => ({ m: [], c: [] })));
   const dummy = new THREE.Object3D();
   const cap = settings.graphics === 'Low' ? 80 : 140;
-  for (let i = 0; i < recs.length && i < cap; i++) {
+  const t0 = performance.now();
+  let i = start || 0;
+  for (; i < recs.length && i < cap; i++) {
     const rec = recs[i];
     const idx = Math.min(protos.length - 1, pickResIndex(rec));
     const proto = protos[idx];
@@ -2676,27 +2768,38 @@ function meshSpawnRes(group) {
     let s = Math.max(0.12, scale);
     const hw = Math.max(1.2, rec.fw * 0.5), hd = Math.max(1.2, rec.fd * 0.5);
     const placed = placeAabbOffRoads(rec.cx, rec.cz, hw, hd, extra);
-    if (!placed) continue;
-    if (placed.shrink) s *= placed.shrink;
-    dummy.position.set(placed.x, groundY(placed.x, placed.z), placed.z);
-    dummy.rotation.set(0, rot90 ? Math.PI / 2 : 0, 0);
-    dummy.scale.setScalar(s);
-    dummy.updateMatrix();
-    if (matrixHitsRoad(dummy.matrix, proto, extra)) continue;
-    buckets[idx].m.push(dummy.matrix.clone());
-    buckets[idx].c.push(hashedFacade(0xcbb79a, rec.cx, rec.cz));
-    const sig = 'res:' + rec.cx + ',' + rec.cz;
-    if (!resLog.some((e) => e.sig === sig)) {
-      resLog.push({
-        sig, k: rec.k, cx: rec.cx, cz: rec.cz, fw: rec.fw, fd: rec.fd,
-        proto: idx, scale: +s.toFixed(3),
-        src: proto.src || (idx < 3 ? 'kenney' : 'procedural')
-      });
+    if (placed) {
+      if (placed.shrink) s *= placed.shrink;
+      dummy.position.set(placed.x, groundY(placed.x, placed.z), placed.z);
+      dummy.rotation.set(0, rot90 ? Math.PI / 2 : 0, 0);
+      dummy.scale.setScalar(s);
+      dummy.updateMatrix();
+      if (!matrixHitsRoad(dummy.matrix, proto, extra)) {
+        buckets[idx].m.push(dummy.matrix.clone());
+        buckets[idx].c.push(hashedFacade(0xcbb79a, rec.cx, rec.cz));
+        const sig = 'res:' + rec.cx + ',' + rec.cz;
+        if (!resLog.some((e) => e.sig === sig)) {
+          resLog.push({
+            sig, k: rec.k, cx: rec.cx, cz: rec.cz, fw: rec.fw, fd: rec.fd,
+            proto: idx, scale: +s.toFixed(3),
+            src: proto.src || (idx < 3 ? 'kenney' : 'procedural')
+          });
+        }
+      }
     }
+    if (performance.now() - t0 > 4) { i++; break; }
   }
-  buckets.forEach((b, i) => {
-    if (b.m.length) instanceKit(group, protos[i], b.m, b.c, 'res');
+  if (i < recs.length && i < cap) {
+    enqueueMeshJob(() => {
+      if (!chunks.has(group.userData.key)) return;
+      meshSpawnResPlace(group, recs, extra, i);
+    });
+    return;
+  }
+  buckets.forEach((b, bi) => {
+    if (b.m.length) instanceKit(group, protos[bi], b.m, b.c, 'res');
   });
+  group._resBuckets = null;
 }
 
 function applySpawnRes(compact) {
@@ -2823,7 +2926,10 @@ function meshFuelStations(group, rows) {
   if (lots.length) meshPolys(group, lots, mats.parking || mats.pave, 0.07);
 }
 
+let arterialCache = [];
+let arterialCacheN = -1;
 function arterialRows() {
+  if (arterialCacheN === roadIndex.length) return arterialCache;
   const out = [];
   for (const row of roadIndex) {
     if (!isThroughRoad(row)) continue;
@@ -2831,7 +2937,9 @@ function arterialRows() {
     const w = row[0] || 0;
     if (w >= 6.2 || /stra(ß|ss)e|gürtel|alley/i.test(name)) out.push(row);
   }
-  return out.length ? out : roadIndex.filter(isThroughRoad);
+  arterialCache = out.length ? out : roadIndex.filter(isThroughRoad);
+  arterialCacheN = roadIndex.length;
+  return arterialCache;
 }
 
 function roadLen(row) {
@@ -2936,7 +3044,8 @@ const meshJobQ = [];
 function enqueueMeshJob(fn) { meshJobQ.push(fn); }
 function pumpMeshJobs(budgetMs) {
   const t0 = performance.now();
-  while (meshJobQ.length && performance.now() - t0 < (budgetMs || 5)) {
+  const budget = budgetMs || 5;
+  while (meshJobQ.length && performance.now() - t0 < budget) {
     try { meshJobQ.shift()(); } catch (err) { console.warn('mesh job', err); }
   }
 }
@@ -3979,7 +4088,8 @@ function applyWorkerParts(group, parts, skipBld) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(part.pos, 3));
     geo.setIndex(new THREE.BufferAttribute(part.idx, 1));
-    if (kind.indexOf('bc') !== 0) geo.computeVertexNormals();
+    if (kind.indexOf('bc') !== 0 && part.pos.length <= 18000) geo.computeVertexNormals();
+    else if (kind.indexOf('bc') !== 0) enqueueMeshJob(() => { try { geo.computeVertexNormals(); } catch (e) {} });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = false;
     mesh.receiveShadow = false;
@@ -3999,7 +4109,7 @@ function injectStreamChunk(msg) {
   group.userData.ready = true;
   group.userData.coll = msg.coll || [];
   const kitsEvery = window.__WD_KITS_EVERY !== false;
-  applyWorkerParts(group, msg.parts, kitsEvery);
+  enqueueMeshJob(() => { if (chunks.has(msg.key)) applyWorkerParts(group, msg.parts, kitsEvery); });
   if (msg.data) {
     group.userData.osm = msg.data;
     chunkIndex.set(msg.key, msg.data);
@@ -4015,10 +4125,17 @@ function injectStreamChunk(msg) {
     const data = msg.data;
     const localPf = chunkIndex.get(msg.key);
     if (localPf && localPf.pf && localPf.pf.length && !(data.pf && data.pf.length)) data.pf = localPf.pf;
+    const bldRows = kitsEvery ? filterKitBuildings(data.b || []) : ((!hasBldPart) ? (data.b || []) : []);
+    const BLD_BATCH = 6;
+    for (let i = 0; i < bldRows.length; i += BLD_BATCH) {
+      const slice = bldRows.slice(i, i + BLD_BATCH);
+      enqueueMeshJob(() => {
+        if (!chunks.has(msg.key)) return;
+        meshBuildings(group, slice);
+      });
+    }
     enqueueMeshJob(() => {
       if (!chunks.has(msg.key)) return;
-      if (kitsEvery) meshBuildings(group, filterKitBuildings(data.b || []));
-      else if (!hasBldPart) meshBuildings(group, data.b || []);
       meshOsmExtras(group, data);
     });
     enqueueMeshJob(() => {
@@ -5794,24 +5911,29 @@ function meshTrafficLights(group, rows) {
       const pole = new THREE.Mesh(poleG, poleM);
       const box = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.2, 1.05), boxM);
       box.position.set(0, 6.05, 0);
-      const rMat = new THREE.MeshBasicMaterial({ color: 0x551111 });
-      const aMat = new THREE.MeshBasicMaterial({ color: 0x553308 });
-      const gMat = new THREE.MeshBasicMaterial({ color: 0x114411 });
-      const faces = [[0, 0.58], [0, -0.58], [0.58, 0], [-0.58, 0]];
-      for (const [lx, lz] of faces) {
-        const r = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), rMat);
-        const a = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), aMat);
-        const gn = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), gMat);
-        r.position.set(lx, 6.78, lz);
-        a.position.set(lx, 6.05, lz);
-        gn.position.set(lx, 5.32, lz);
+      const mkLamp = () => ({
+        r: new THREE.MeshBasicMaterial({ color: 0x551111 }),
+        a: new THREE.MeshBasicMaterial({ color: 0x553308 }),
+        g: new THREE.MeshBasicMaterial({ color: 0x114411 })
+      });
+      const ns = mkLamp(), ew = mkLamp();
+      const faces = [
+        { lx: 0, lz: 0.58, m: ns },
+        { lx: 0, lz: -0.58, m: ns },
+        { lx: 0.58, lz: 0, m: ew },
+        { lx: -0.58, lz: 0, m: ew }
+      ];
+      for (const f of faces) {
+        const r = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), f.m.r);
+        const a = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), f.m.a);
+        const gn = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), f.m.g);
+        r.position.set(f.lx, 6.78, f.lz);
+        a.position.set(f.lx, 6.05, f.lz);
+        gn.position.set(f.lx, 5.32, f.lz);
         g.add(r, a, gn);
       }
       g.add(pole, box);
-      g.userData.sig = {
-        r: { material: rMat }, a: { material: aMat }, g: { material: gMat },
-        phase: Math.abs((x * 12.9898 + z * 78.233) % 24), cycle: 24
-      };
+      g.userData.sig = { ns, ew, x, z, cycle: 24 };
       signals.push(g);
     }
     const off = vergeXZ(x, z, group.userData.osm && group.userData.osm.r);
@@ -6109,29 +6231,24 @@ function refreshColliders() {
 
 function nearestRoadMeta(x, z) {
   let best = null, bestD = 1e9;
-  for (const row of roadIndex) {
-    for (let i = 7; i < row.length; i += 2) {
-      const d = distToSeg(x, z, row[i - 2], row[i - 1], row[i], row[i + 1]);
-      if (d.d < bestD) { bestD = d.d; best = row; }
-    }
-  }
+  eachDriveSeg(null, (row, x0, z0, x1, z1) => {
+    const d = distToSeg(x, z, x0, z0, x1, z1);
+    if (d.d < bestD) { bestD = d.d; best = row; }
+  }, x, z);
   return best;
 }
 
 function nearestRoad(x, z) {
   let best = null, bestD = 1e9, heading = drive.heading, hitRow = null;
-  for (const row of roadIndex) {
-    for (let i = 7; i < row.length; i += 2) {
-      const x0 = row[i - 2], z0 = row[i - 1], x1 = row[i], z1 = row[i + 1];
-      const d = distToSeg(x, z, x0, z0, x1, z1);
-      if (d.d < bestD) {
-        bestD = d.d;
-        best = { x: d.x, z: d.z };
-        heading = Math.atan2(x1 - x0, -(z1 - z0));
-        hitRow = row;
-      }
+  eachDriveSeg(null, (row, x0, z0, x1, z1) => {
+    const d = distToSeg(x, z, x0, z0, x1, z1);
+    if (d.d < bestD) {
+      bestD = d.d;
+      best = { x: d.x, z: d.z };
+      heading = Math.atan2(x1 - x0, -(z1 - z0));
+      hitRow = row;
     }
-  }
+  }, x, z);
   return best ? { ...best, heading, d: bestD, row: hitRow, w: hitRow && hitRow[0] > 1 ? hitRow[0] : 6.5 } : { x, z, heading, d: 1e9, row: null, w: 6.5 };
 }
 
@@ -6145,14 +6262,13 @@ function distToSeg(px, pz, x0, z0, x1, z1) {
 }
 
 function onCarriageway(x, z) {
-  for (const row of roadIndex) {
-    const w = row[0];
-    for (let i = 7; i < row.length; i += 2) {
-      const d = distToSeg(x, z, row[i - 2], row[i - 1], row[i], row[i + 1]);
-      if (d.d < w * 0.5 + 3.2) return true;
-    }
-  }
-  return false;
+  let hit = false;
+  eachDriveSeg(null, (row, x0, z0, x1, z1, w) => {
+    if (hit) return;
+    const d = distToSeg(x, z, x0, z0, x1, z1);
+    if (d.d < w * 0.5 + 3.2) hit = true;
+  }, x, z);
+  return hit;
 }
 
 function finite(v, fb) {
@@ -6641,7 +6757,7 @@ function updateStreetLights(dusk, night) {
   }
 }
 
-const TRAFFIC_N = { Off: 0, Low: 16, Medium: 40, High: 80 };
+const TRAFFIC_N = { Off: 0, Low: 16, Medium: 32, High: 48 };
 const TRAFFIC_HOUR_WD = [0.08,0.06,0.05,0.05,0.06,0.14,0.40,0.84,0.98,0.76,0.56,0.54,0.56,0.58,0.62,0.74,0.94,1.00,0.86,0.60,0.40,0.26,0.16,0.10];
 const TRAFFIC_HOUR_SA = [0.10,0.08,0.06,0.05,0.05,0.08,0.18,0.28,0.42,0.54,0.60,0.64,0.66,0.62,0.56,0.52,0.50,0.48,0.42,0.32,0.24,0.18,0.14,0.12];
 const TRAFFIC_HOUR_SU = [0.08,0.06,0.05,0.05,0.05,0.06,0.10,0.16,0.22,0.30,0.38,0.42,0.44,0.42,0.38,0.34,0.30,0.26,0.22,0.18,0.14,0.12,0.10,0.08];
@@ -6671,7 +6787,7 @@ function liveTrafficVolume() {
 
 function trafficCount() {
   if (settings.traffic === 'Off') return 0;
-  if (settings.traffic === 'Live') return Math.max(12, Math.round(22 + liveTrafficVolume() * 96));
+  if (settings.traffic === 'Live') return Math.max(10, Math.round(14 + liveTrafficVolume() * 36));
   return TRAFFIC_N[settings.traffic] || 0;
 }
 
@@ -6703,6 +6819,70 @@ function roadEndHeading(row, atStart) {
   return Math.atan2(row[n - 2] - row[n - 4], -(row[n - 1] - row[n - 3]));
 }
 
+const LIGHT_CYCLE = 24;
+const LIGHT_GREEN = 9;
+const LIGHT_AMBER = 3;
+
+function headingAxis(heading) {
+  const hx = Math.sin(heading), hz = -Math.cos(heading);
+  return Math.abs(hz) >= Math.abs(hx) ? 0 : 1;
+}
+
+function lightStateForAxis(axis, tSec) {
+  let t = ((tSec % LIGHT_CYCLE) + LIGHT_CYCLE) % LIGHT_CYCLE;
+  if (axis === 1) t = (t + LIGHT_CYCLE * 0.5) % LIGHT_CYCLE;
+  if (t < LIGHT_GREEN) return 'g';
+  if (t < LIGHT_GREEN + LIGHT_AMBER) return 'a';
+  return 'r';
+}
+
+function paintSigLamps(lamps, st) {
+  if (!lamps) return;
+  lamps.r.color.setHex(st === 'r' ? 0xff2211 : 0x3a1010);
+  lamps.a.color.setHex(st === 'a' ? 0xffaa22 : 0x3a2a08);
+  lamps.g.color.setHex(st === 'g' ? 0x33ff55 : 0x0c2a10);
+}
+
+function nearestControl(x, z, r) {
+  let best = null, bestD = r || 22;
+  for (const key of chunkKeysAround(x, z, 90)) {
+    const data = chunkIndex.get(key);
+    if (!data || !data.t) continue;
+    for (let i = 0; i < data.t.length; i++) {
+      const row = data.t[i];
+      const d = Math.hypot(row[0] - x, row[1] - z);
+      if (d < bestD) { bestD = d; best = { x: row[0], z: row[1], kind: row[2] | 0, d }; }
+    }
+  }
+  return best;
+}
+
+function junctionKey(x, z) {
+  return (Math.round(x / 16)) + ':' + (Math.round(z / 16));
+}
+
+function nearbyArterial(x, z, r) {
+  rebuildRoadGrid();
+  const seen = new Set();
+  const out = [];
+  const reach = r || 36;
+  const span = Math.ceil(reach / ROAD_CELL) + 1;
+  const c0 = x / ROAD_CELL | 0, c1 = z / ROAD_CELL | 0;
+  for (let dx = -span; dx <= span; dx++) {
+    for (let dz = -span; dz <= span; dz++) {
+      const list = roadGrid.get((c0 + dx) + ':' + (c1 + dz));
+      if (!list) continue;
+      for (let i = 0; i < list.length; i += 6) {
+        const row = list[i];
+        if (!row || seen.has(row) || !isThroughRoad(row)) continue;
+        seen.add(row);
+        out.push(row);
+      }
+    }
+  }
+  return out;
+}
+
 function hopTraffic(ai) {
   const pts = ai.row;
   if (!pts || pts.length < 9) return false;
@@ -6711,13 +6891,13 @@ function hopTraffic(ai) {
   let curH = Number.isFinite(ai.heading) ? ai.heading : roadEndHeading(pts, ai.dir < 0);
   if (!Number.isFinite(ai.heading) && ai.dir < 0) curH += Math.PI;
   const fx = Math.sin(curH), fz = -Math.cos(curH);
-  let best = null, bestScore = 0.12;
+  let best = null, bestScore = 0.18;
   const consider = (row, t, dir, hx, hz, dist) => {
     if (dist > 22) return;
     const score = fx * hx + fz * hz;
     if (score > bestScore) { bestScore = score; best = { row, t, dir }; }
   };
-  const pool = arterialRows();
+  const pool = nearbyArterial(endX, endZ, 28);
   for (let i = 0; i < pool.length; i++) {
     const row = pool[i];
     if (row === ai.row || !row || row.length < 9) continue;
@@ -6737,6 +6917,56 @@ function hopTraffic(ai) {
   ai.dir = best.dir;
   ai.speed = postedMs(best.row) / 3.6;
   ai.snapH = true;
+  ai.yieldWait = 0;
+  return true;
+}
+
+function junctionConnected(ai) {
+  const pts = ai.row;
+  if (!pts || pts.length < 9) return false;
+  const endX = ai.dir >= 0 ? pts[pts.length - 2] : pts[5];
+  const endZ = ai.dir >= 0 ? pts[pts.length - 1] : pts[6];
+  const pool = nearbyArterial(endX, endZ, 24);
+  for (let i = 0; i < pool.length; i++) {
+    const row = pool[i];
+    if (row === ai.row || !row || row.length < 9) continue;
+    const ax = row[5], az = row[6], bx = row[row.length - 2], bz = row[row.length - 1];
+    if (Math.hypot(endX - ax, endZ - az) < 20 || Math.hypot(endX - bx, endZ - bz) < 20) return true;
+  }
+  return !!nearestControl(endX, endZ, 18);
+}
+
+function npcAhead(ai) {
+  const hx = Math.sin(ai.heading), hz = -Math.cos(ai.heading);
+  for (let i = 0; i < traffic.length; i++) {
+    const other = traffic[i];
+    if (other === ai) continue;
+    const dx = other.x - ai.x, dz = other.z - ai.z;
+    const along = dx * hx + dz * hz;
+    if (along < 1.4 || along > 11) continue;
+    const side = Math.abs(dx * hz - dz * hx);
+    if (side < 2.6) return true;
+  }
+  return false;
+}
+
+function npcMayEnter(ai, slots) {
+  const hx = Math.sin(ai.heading), hz = -Math.cos(ai.heading);
+  const lookX = ai.x + hx * 12, lookZ = ai.z + hz * 12;
+  const ctrl = nearestControl(lookX, lookZ, 20) || nearestControl(ai.x, ai.z, 14);
+  const jx = ctrl ? ctrl.x : lookX, jz = ctrl ? ctrl.z : lookZ;
+  const jk = junctionKey(jx, jz);
+  const arm = headingAxis(ai.heading);
+  const occupant = slots.get(jk);
+  if (occupant && occupant !== ai && Math.hypot(occupant.x - jx, occupant.z - jz) < 9) return false;
+  if (ctrl && ctrl.kind === 0) {
+    const st = lightStateForAxis(arm, performance.now() / 1000);
+    if (st !== 'g') return false;
+  }
+  if (ctrl && (ctrl.kind === 1 || ctrl.kind === 2)) {
+    if (!ai.yieldWait) ai.yieldWait = ctrl.kind === 1 ? 0.85 : 0.45;
+    if (ai.yieldWait > 0) return false;
+  }
   return true;
 }
 
@@ -6863,39 +7093,78 @@ function spawnTraffic() {
     const s = take[i];
     const made = kitCarMesh(i);
     scene.add(made.mesh);
-    traffic.push({ mesh: made.mesh, kit: made.kit, row: s.row, t: s.t, dir: s.dir || 1, lane: s.lane || 0, speed: postedMs(s.row) / 3.6, x: s.x, z: s.z, heading: 0, wait: 0, hitVx: 0, hitVz: 0 });
+    traffic.push({ mesh: made.mesh, kit: made.kit, row: s.row, t: s.t, dir: s.dir || 1, lane: s.lane || 0, speed: postedMs(s.row) / 3.6, x: s.x, z: s.z, heading: 0, wait: 0, hitVx: 0, hitVz: 0, _i: i, yieldWait: 0 });
   }
 }
 
+let trafficTick = 0;
 function updateTraffic(dt) {
+  trafficTick++;
+  const slots = new Map();
+  for (let i = 0; i < traffic.length; i++) {
+    const ai = traffic[i];
+    const inBox = (ai.dir >= 0 && ai.t < 0.1) || (ai.dir < 0 && ai.t > 0.9);
+    if (!inBox) continue;
+    const hx = Math.sin(ai.heading), hz = -Math.cos(ai.heading);
+    const lookX = ai.x + hx * 6, lookZ = ai.z + hz * 6;
+    const ctrl = nearestControl(lookX, lookZ, 16) || nearestControl(ai.x, ai.z, 10);
+    const jk = junctionKey(ctrl ? ctrl.x : lookX, ctrl ? ctrl.z : lookZ);
+    if (!slots.has(jk)) slots.set(jk, ai);
+  }
   for (const ai of traffic) {
     const pts = ai.row;
     if (!pts || pts.length < 9) continue;
     const total = roadLen(pts);
     if (total < 4) continue;
+    const dCam = Math.hypot(ai.x - drive.x, ai.z - drive.z);
+    if (dCam > 520) {
+      ai.mesh.visible = false;
+      if ((trafficTick + (ai._i || 0)) % 5 !== 0) continue;
+    } else {
+      ai.mesh.visible = true;
+      if (dCam > 340 && (trafficTick + (ai._i || 0)) % 3 !== 0) continue;
+    }
     if (ai.wait > 0) ai.wait -= dt;
+    if (ai.yieldWait > 0) ai.yieldWait -= dt;
     const posted = postedMs(ai.row) / 3.6;
     ai.speed = posted;
-    if (ai.wait <= 0) {
+    const remain = (ai.dir >= 0 ? (1 - ai.t) : ai.t) * total;
+    const hx = Math.sin(ai.heading), hz = -Math.cos(ai.heading);
+    const aheadCtrl = nearestControl(ai.x + hx * 12, ai.z + hz * 12, 16);
+    const approaching = (aheadCtrl && aheadCtrl.d < 18) || remain < 22 || (ai.dir >= 0 && ai.t > 0.86) || (ai.dir < 0 && ai.t < 0.14);
+    let hold = ai.wait > 0;
+    if (!hold && npcAhead(ai)) hold = true;
+    if (!hold && approaching && !npcMayEnter(ai, slots)) hold = true;
+    if (!hold) {
       const dAhead = Math.hypot(ai.x - drive.x, ai.z - drive.z);
       let spd = posted * Math.max(0.78, trafficPace());
       if (dAhead < 6) spd *= 0.35;
       ai.t += (spd * dt * ai.dir) / total;
       if (ai.dir >= 0 && ai.t > 0.98) {
-        if (!hopTraffic(ai)) {
-          if (!ai.row[2]) { ai.dir = -1; ai.t = 0.96; }
+        if (approaching && !npcMayEnter(ai, slots)) {
+          ai.t = 0.96;
+          ai.wait = 0.12;
+        } else if (!hopTraffic(ai)) {
+          if (junctionConnected(ai)) { ai.t = 0.96; ai.wait = 0.18; }
+          else if (!ai.row[2]) { ai.dir = -1; ai.t = 0.96; }
           else if (!respawnTraffic(ai)) { ai.t = 0.96; }
         }
       } else if (ai.dir < 0 && ai.t < 0.02) {
-        if (!hopTraffic(ai)) {
-          if (!ai.row[2]) { ai.dir = 1; ai.t = 0.04; }
+        if (approaching && !npcMayEnter(ai, slots)) {
+          ai.t = 0.04;
+          ai.wait = 0.12;
+        } else if (!hopTraffic(ai)) {
+          if (junctionConnected(ai)) { ai.t = 0.04; ai.wait = 0.18; }
+          else if (!ai.row[2]) { ai.dir = 1; ai.t = 0.04; }
           else if (!respawnTraffic(ai)) { ai.t = 0.04; }
         }
       }
     }
     placeAiOnPath(ai);
-    ai.mesh.position.set(ai.x, groundY(ai.x, ai.z) + (ai.kit ? 0 : 0.7), ai.z);
-    ai.mesh.rotation.y = -ai.heading;
+    if (dCam < 420) {
+      ai.mesh.position.set(ai.x, groundY(ai.x, ai.z) + (ai.kit ? 0 : 0.7), ai.z);
+      ai.mesh.rotation.y = -ai.heading;
+    }
   }
 }
 
@@ -6985,13 +7254,13 @@ function drawMinimap() {
 
 function nearestStreetName(x, z) {
   let best = '', bestD = 28;
-  for (const row of roadIndex) {
-    const label = roadName(row) || 'residential';
-    for (let i = 7; i < row.length; i += 2) {
-      const d = distToSeg(x, z, row[i - 2], row[i - 1], row[i], row[i + 1]);
-      if (d.d < bestD) { bestD = d.d; best = label; }
+  eachDriveSeg(null, (row, x0, z0, x1, z1) => {
+    const d = distToSeg(x, z, x0, z0, x1, z1);
+    if (d.d < bestD) {
+      bestD = d.d;
+      best = roadName(row) || 'residential';
     }
-  }
+  }, x, z);
   if (!best) return 'Off-road';
   return best;
 }
@@ -7389,8 +7658,10 @@ function updateHUD(dt) {
       else limEl.hidden = true;
     }
   }
-  const street = nearestStreetName(drive.x, drive.z);
-  $('street-name').textContent = street;
+  if (fpsT === 0 || !updateHUD._street) {
+    updateHUD._street = nearestStreetName(drive.x, drive.z);
+  }
+  $('street-name').textContent = updateHUD._street;
   refreshDistrict(false);
   if ($('loc-area')) $('loc-area').textContent = districtLabel || '—';
   const ll = worldToLatLon(finite(drive.x), finite(drive.z));
@@ -7399,7 +7670,7 @@ function updateHUD(dt) {
     $('loc-coords').textContent = ll.lat.toFixed(5) + ', ' + ll.lon.toFixed(5) + ' · ' + Math.round(deg) + '°';
   }
   updateGpsNav(false);
-  drawMinimap();
+  if ((trafficTick & 1) === 0) drawMinimap();
 }
 
 function noiseBuffer(ctx, seconds) {
@@ -7646,23 +7917,30 @@ demoBuildings();
 
 function updateSignals() {
   const t = performance.now() / 1000;
+  const ns = lightStateForAxis(0, t);
+  const ew = lightStateForAxis(1, t);
   for (const g of chunks.values()) {
     for (const s of g.userData.signals || []) {
       const sig = s.userData.sig;
       if (!sig) continue;
-      const cyc = sig.cycle || 24;
-      const ph = (t + sig.phase) % cyc;
-      const st = ph < cyc * 0.5 ? 'g' : (ph < cyc * 0.62 ? 'a' : 'r');
-      sig.r.material.color.setHex(st === 'r' ? 0xff2211 : 0x3a1010);
-      sig.a.material.color.setHex(st === 'a' ? 0xffaa22 : 0x3a2a08);
-      sig.g.material.color.setHex(st === 'g' ? 0x33ff55 : 0x0c2a10);
+      if (sig.ns && sig.ew) {
+        paintSigLamps(sig.ns, ns);
+        paintSigLamps(sig.ew, ew);
+      } else if (sig.r && sig.r.material) {
+        const st = ns;
+        sig.r.material.color.setHex(st === 'r' ? 0xff2211 : 0x3a1010);
+        sig.a.material.color.setHex(st === 'a' ? 0xffaa22 : 0x3a2a08);
+        sig.g.material.color.setHex(st === 'g' ? 0x33ff55 : 0x0c2a10);
+      }
     }
   }
 }
 
 function loop() {
   requestAnimationFrame(loop);
-  pumpMeshJobs(mode === 'play' ? (meshJobQ.length > 4 ? 10 : 6) : 14);
+  const pumpT0 = performance.now();
+  pumpMeshJobs(mode === 'play' ? (meshJobQ.length > 4 ? 8 : 5) : 14);
+  const pumpMs = performance.now() - pumpT0;
   if (terrainDirty) { terrainDirty = false; refreshAllTerrain(); }
   const rawDt = clock.getDelta();
   const dt = Math.min(0.05, rawDt);
@@ -7683,8 +7961,18 @@ function loop() {
     updateCamera(dt);
     if (playMode === 'stream') streamTick();
     else if (performance.now() - lastStreamAt > 280) { lastStreamAt = performance.now(); refreshStreaming(); }
-    if (rawDt > 0.05 && metrics.hitches.length < 40) {
-      metrics.hitches.push({ dt: +rawDt.toFixed(3), kmh: +(Math.abs(drive.speed) * 3.6).toFixed(0) });
+    if (rawDt > 0.08) {
+      metrics.hitchN = (metrics.hitchN || 0) + 1;
+      metrics.hitchMax = Math.max(metrics.hitchMax || 0, rawDt);
+      if (metrics.hitches.length < 40) {
+        metrics.hitches.push({
+          dt: +rawDt.toFixed(3),
+          kmh: +(Math.abs(drive.speed) * 3.6).toFixed(0),
+          pump: +pumpMs.toFixed(1),
+          jobs: meshJobQ.length,
+          inflight: inflightChunks.size
+        });
+      }
     }
     updateHUD(dt);
     updateAudio();
@@ -8592,6 +8880,152 @@ window.__WD_OSM_LOAD = function () {
     cache: { ...osmCacheStats },
     gate: window.__WD_SPAWN_GATE()
   };
+};
+window.__WD_HITCH_WATCH = function (sec) {
+  sec = sec || 10;
+  metrics.hitches.length = 0;
+  metrics.hitchN = 0;
+  metrics.hitchMax = 0;
+  metrics.fpsMin = 99;
+  metrics.fpsSum = 0;
+  metrics.fpsN = 0;
+  const t0 = performance.now();
+  return new Promise((resolve) => {
+    const tick = () => {
+      if (performance.now() - t0 < sec * 1000) requestAnimationFrame(tick);
+      else resolve({
+        sec: +((performance.now() - t0) / 1000).toFixed(2),
+        hitchN: metrics.hitchN || 0,
+        hitchMax: +(metrics.hitchMax || 0).toFixed(3),
+        fps: +metrics.fps.toFixed(1),
+        fpsMin: +metrics.fpsMin.toFixed(1),
+        fpsAvg: metrics.fpsN ? +(metrics.fpsSum / metrics.fpsN).toFixed(1) : 0,
+        kmh: Math.round(finite(drive.speed) * 3.6),
+        hitches: metrics.hitches.slice(0, 8)
+      });
+    };
+    requestAnimationFrame(tick);
+  });
+};
+window.__WD_WATCH_JUNC = function (sec) {
+  sec = sec || 32;
+  window.__WD_NPC_ROCK(true);
+  const samples = [];
+  const t0 = performance.now();
+  return new Promise((resolve) => {
+    const tick = () => {
+      const now = performance.now();
+      if (!samples.length || now - samples[samples.length - 1].at > 1800) {
+        window.__WD_NPC_ROCK();
+        const j = window.__WD_JUNCTION(48);
+        samples.push({
+          at: now,
+          sec: +((now - t0) / 1000).toFixed(2),
+          ns: j.ns, ew: j.ew, n: j.n,
+          waiting: j.cars.filter((c) => c.approaching && (c.light === 'r' || c.light === 'a' || c.wait > 0 || c.yieldWait > 0)).length,
+          going: j.cars.filter((c) => c.approaching && c.light === 'g').length,
+          rock: window.__WD_NPC_ROCK().maxBack,
+          hitchN: metrics.hitchN, hitchMax: +(metrics.hitchMax || 0).toFixed(3)
+        });
+      }
+      if (now - t0 < sec * 1000) requestAnimationFrame(tick);
+      else resolve({ samples, rock: window.__WD_NPC_ROCK(), hitchN: metrics.hitchN, hitchMax: +(metrics.hitchMax || 0).toFixed(3) });
+    };
+    tick();
+  });
+};
+window.__WD_METRICS_RESET = function () {
+  metrics.hitches.length = 0;
+  metrics.hitchN = 0;
+  metrics.hitchMax = 0;
+  metrics.fpsMin = 99;
+  metrics.fpsSum = 0;
+  metrics.fpsN = 0;
+  return { fps: metrics.fps, hitchN: 0, hitchMax: 0 };
+};
+window.__WD_REGION_BYTES = function (radiusM) {
+  radiusM = radiusM == null ? 300 : radiusM;
+  const keys = chunkKeysAround(drive.x, drive.z, radiusM);
+  let json = 0, b = 0, r = 0, sig = 0, present = 0;
+  const tiles = [];
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    const d = chunkIndex.get(k);
+    if (!d) { tiles.push({ k, missing: true }); continue; }
+    present++;
+    const rec = { b: d.b, r: d.r, w: d.w, p: d.p, t: d.t, tr: d.tr, fw: d.fw, sw: d.sw, pk: d.pk, lp: d.lp };
+    const s = JSON.stringify(rec);
+    json += s.length;
+    b += (d.b && d.b.length) || 0;
+    r += (d.r && d.r.length) || 0;
+    sig += (d.t && d.t.length) || 0;
+    tiles.push({ k, bytes: s.length, buildings: (d.b && d.b.length) || 0, roads: (d.r && d.r.length) || 0 });
+  }
+  const m200 = keys.filter(Boolean).length;
+  const json1km = json * (25 / Math.max(1, present));
+  return {
+    radiusM, chunkM: CHUNK, tiles: keys.length, present,
+    osmJsonBytes: json,
+    osmJsonKB: +(json / 1024).toFixed(1),
+    gzipEstKB: +(json * 0.25 / 1024).toFixed(1),
+    pbfEstKB: +(json * 0.12 / 1024).toFixed(1),
+    idbTiles: present,
+    buildings: b, roads: r, signals: sig,
+    satCacheTiles: satTileCache.size,
+    satEstKB600: 16 * 48,
+    terrainTiles: terrainTiles.size,
+    terrainZ: TERRAIN_Z,
+    terrainEstKB600: 4 * 70,
+    kitGLB: 'shared once, not per region',
+    compare1km: {
+      tiles200: m200,
+      tiles1000: 1,
+      osmJsonKB_200x9: +(json / 1024).toFixed(1),
+      osmJsonKB_1000est: +(json1km / 1024).toFixed(1),
+      overpassCalls: { tiles200: m200, tiles1000: 1 },
+      meshJobs: { tiles200: m200, tiles1000: 1 },
+      note: 'OSM node precision is independent of tile size. 1000 m packs ~25× a 200 m tile into one Overpass+mesh burst.'
+    },
+    tiles
+  };
+};
+window.__WD_PROBE_OVERPASS = async function (meters) {
+  meters = meters || 200;
+  const ll = worldToLatLon(drive.x, drive.z);
+  const dlat = meters / 111320;
+  const dlon = meters / (111320 * Math.cos(ll.lat * Math.PI / 180));
+  const s = ll.lat - dlat / 2, n = ll.lat + dlat / 2, w = ll.lon - dlon / 2, e = ll.lon + dlon / 2;
+  const q = '[out:json][timeout:25];(way["highway"](' + s + ',' + w + ',' + n + ',' + e + ');way["building"](' + s + ',' + w + ',' + n + ',' + e + ');node["highway"~"traffic_signals|stop|give_way"](' + s + ',' + w + ',' + n + ',' + e + '););out body;>;out skel qt;';
+  const t0 = performance.now();
+  try {
+    const res = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: q });
+    const text = await res.text();
+    return { meters, ms: +(performance.now() - t0).toFixed(0), bytes: text.length, kb: +(text.length / 1024).toFixed(1), status: res.status, ok: res.ok };
+  } catch (err) {
+    return { meters, ms: +(performance.now() - t0).toFixed(0), error: String(err && err.message || err) };
+  }
+};
+window.__WD_JUNCTION = function (r) {
+  r = r || 40;
+  const now = performance.now() / 1000;
+  const ns = lightStateForAxis(0, now), ew = lightStateForAxis(1, now);
+  const cars = [];
+  for (let i = 0; i < traffic.length; i++) {
+    const ai = traffic[i];
+    if (Math.hypot(ai.x - drive.x, ai.z - drive.z) > r) continue;
+    const remain = (ai.dir >= 0 ? (1 - ai.t) : ai.t) * roadLen(ai.row);
+    const approaching = remain < 22 || (ai.dir >= 0 && ai.t > 0.86) || (ai.dir < 0 && ai.t < 0.14);
+    const ctrl = nearestControl(ai.x, ai.z, 22);
+    cars.push({
+      x: +ai.x.toFixed(1), z: +ai.z.toFixed(1), t: +Number(ai.t).toFixed(3),
+      heading: +(((ai.heading * 180 / Math.PI) % 360 + 360) % 360).toFixed(0),
+      axis: headingAxis(ai.heading), approaching, wait: +((ai.wait || 0)).toFixed(2),
+      yieldWait: +((ai.yieldWait || 0)).toFixed(2),
+      light: ctrl && ctrl.kind === 0 ? lightStateForAxis(headingAxis(ai.heading), now) : null,
+      ctrl: ctrl ? { kind: ctrl.kind, d: +ctrl.d.toFixed(1) } : null
+    });
+  }
+  return { ns, ew, n: cars.length, cars, hitchN: metrics.hitchN, hitchMax: +(metrics.hitchMax || 0).toFixed(3), fps: metrics.fps };
 };
 window.__WD_START_PIN = function (lat, lon, label) {
   customStart = { lat: +lat, lon: +lon, label: label || 'pin' };
