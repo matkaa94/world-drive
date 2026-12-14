@@ -9608,6 +9608,10 @@ function pedBuildMeshes() {
   const head = new THREE.IcosahedronGeometry(0.13, 1); head.translate(0, 1.62, 0);
   const leg = new THREE.BoxGeometry(0.16, 0.84, 0.18); leg.translate(0, -0.42, 0);
   pedDraw = {
+    // colours belong to the person (p.col), not to the instance slot: the list is spliced when
+    // someone walks out of range, which shifted everyone behind into another slot and colour
+    pick: () => ({ shirt: SHIRTS[(Math.random() * SHIRTS.length) | 0], skin: SKIN[(Math.random() * SKIN.length) | 0], pants: PANTS[(Math.random() * PANTS.length) | 0] }),
+    owner: new Array(PED_MAX).fill(null), tmpC: new THREE.Color(),
     upper: mk(upper, (i) => SHIRTS[(rnd(i, 1) * SHIRTS.length) | 0]),
     head: mk(head, (i) => SKIN[(rnd(i, 2) * SKIN.length) | 0]),
     legL: mk(leg, (i) => PANTS[(rnd(i, 3) * PANTS.length) | 0]),
@@ -9684,7 +9688,7 @@ function updatePeds(dt) {
   if (peds.length < want && performance.now() - pedSpawnAt > 120) {
     pedSpawnAt = performance.now();
     const pd = pedPickPath();
-    if (pd) peds.push(Object.assign(pd, { dir: Math.random() < 0.5 ? 1 : -1, v: 1.05 + Math.random() * 0.55, ph: Math.random() * 6.28, sc: 0.92 + Math.random() * 0.16, wait: 0 }));
+    if (pd) peds.push(Object.assign(pd, { col: pedDraw.pick(), dir: Math.random() < 0.5 ? 1 : -1, v: 1.05 + Math.random() * 0.55, ph: Math.random() * 6.28, sc: 0.92 + Math.random() * 0.16, wait: 0 }));
   }
   for (let i = peds.length - 1; i >= 0; i--) {
     const p = peds[i];
@@ -9700,8 +9704,18 @@ function updatePeds(dt) {
     p.x = q.x; p.z = q.z; p.h = p.dir > 0 ? q.h : q.h + Math.PI;
   }
   const n = Math.min(PED_MAX, peds.length);
+  let recol = false;
   for (let i = 0; i < n; i++) {
     const p = peds[i];
+    if (pedDraw.owner[i] !== p) {
+      pedDraw.owner[i] = p; recol = true;
+      if (!p.col) p.col = pedDraw.pick();
+      const c = pedDraw.tmpC;
+      pedDraw.upper.setColorAt(i, c.setHex(p.col.shirt));
+      pedDraw.head.setColorAt(i, c.setHex(p.col.skin));
+      pedDraw.legL.setColorAt(i, c.setHex(p.col.pants));
+      pedDraw.legR.setColorAt(i, c.setHex(p.col.pants));
+    }
     const moving = p.wait <= 0;
     const swing = moving ? Math.sin(p.ph) * 0.45 : 0;
     const bob = moving ? Math.abs(Math.cos(p.ph)) * 0.04 : 0;
@@ -9717,7 +9731,7 @@ function updatePeds(dt) {
     _pq.setFromEuler(_pe.set(-swing, -p.h, 0, 'YXZ'));
     _pm.compose(_pv.set(p.x + fx, y + 0.86 * p.sc, p.z + fz), _pq, _ps); pedDraw.legR.setMatrixAt(i, _pm);
   }
-  for (const im of [pedDraw.upper, pedDraw.head, pedDraw.legL, pedDraw.legR]) { im.count = n; im.instanceMatrix.needsUpdate = true; }
+  for (const im of [pedDraw.upper, pedDraw.head, pedDraw.legL, pedDraw.legR]) { im.count = n; im.instanceMatrix.needsUpdate = true; if (recol && im.instanceColor) im.instanceColor.needsUpdate = true; }
 }
 
 // ---- Birds: flocks overhead (more over green/edge areas, crows/pigeons) and pigeons on city
@@ -9865,6 +9879,12 @@ function adjustTrafficToDensity() {
     }
   }
 }
+window.__WD_PED_COLORS = () => {
+  if (!pedDraw) return null;
+  const c = new THREE.Color(); let bad = 0; const n = pedDraw.upper.count;
+  for (let i = 0; i < n; i++) { pedDraw.upper.getColorAt(i, c); if (peds[i] && peds[i].col && c.getHex() !== peds[i].col.shirt) bad++; }
+  return { n, mismatched: bad };
+};
 window.__WD_DENSITY = () => ({ here: +urbanAt(drive.x, drive.z).toFixed(2), around: +densityFactor().toFixed(2), cars: traffic.length, carTarget: trafficTarget(), peds: peds.length, pedTarget: pedTarget() });
 
 function spawnTraffic() {
