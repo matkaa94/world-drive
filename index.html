@@ -8,6 +8,16 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png" />
   <link rel="manifest" href="assets/icons/manifest.webmanifest" />
+  <meta name="description" content="Drive anywhere on Earth, built from real OpenStreetMap data." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="World Drive" />
+  <meta property="og:description" content="Drive anywhere on Earth, built from real OpenStreetMap data." />
+  <meta property="og:url" content="https://matkaa94.github.io/world-drive/" />
+  <meta property="og:image" content="https://matkaa94.github.io/world-drive/assets/social-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://matkaa94.github.io/world-drive/assets/social-preview.png" />
   <meta name="theme-color" content="#0a3a8c" />
   <style>
     :root {
@@ -35,6 +45,9 @@
       border: 1px solid var(--line); border-radius: 18px;
       box-shadow: 0 24px 80px rgba(0,0,0,.45); backdrop-filter: blur(12px);
     }
+    h1.logo { margin: -8px auto 2px; line-height: 0; text-align: center; }
+    h1.logo img { width: min(440px, 100%); height: auto; display: inline-block; }
+    body.phone h1.logo img { width: min(300px, 80vw); }
     h1 { font-size: 42px; letter-spacing: .18em; font-weight: 700; color: var(--gold); text-align: center; }
     .tag { text-align: center; color: var(--muted); margin: 8px 0 28px; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; }
     .stack { display: flex; flex-direction: column; gap: 12px; }
@@ -284,7 +297,7 @@
   <div id="no-webgl" hidden><div class="card"><h1>WORLD DRIVE</h1><p class="muted" style="margin-top:16px;text-align:center">Please use Chrome or Firefox.</p></div></div>
   <div id="overlay">
     <div id="menu" class="screen"><div class="card">
-      <h1>WORLD DRIVE</h1>
+      <h1 class="logo"><img src="assets/logo/world-drive-logo-512w.png" srcset="assets/logo/world-drive-logo-512w.png 512w, assets/logo/world-drive-logo-1024w.png 1024w" sizes="(max-width: 600px) 80vw, 440px" width="512" height="187" alt="World Drive" /></h1>
       <p class="tag">Drive anywhere on Earth</p>
       <p id="build-info" style="margin:-6px 0 14px;text-align:center;font-size:12px;letter-spacing:.06em;opacity:.65">__WD_BUILD__</p>
       <script>(function(){var b=document.getElementById('build-info');if(b&&b.textContent.indexOf('__')===0)b.textContent='Local dev build';})();</script>
