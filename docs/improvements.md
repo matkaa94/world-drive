@@ -70,6 +70,16 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [ ] Next FPS pass if Matej's GPU still drops: per-tile merge of small top-level layers (~15 materials per tile), low-detail Kenney buildings as far LOD for kit shops
 - [ ] Wheel arches / supercar detail pass; kit car wheels do not spin (kit has no separate wheels)
 
+- [x] Android fullscreen still not possible (Matej 2026-12-14, 20:28) — fullscreen now starts on the Drive tap (setting "Fullscreen: automatic"), plus "Go fullscreen now" and "Install as app" in Settings; in-app browsers (WhatsApp/Instagram/Facebook) get a hint to open in Chrome
+- [x] Control layout options only in Settings, not on the driving screen (⇄ / ⛶ removed; Settings card now scrolls on phones, Back was unreachable)
+- [x] Phone controls look silly: made see-through, handbrake moved out of the middle (small, above brake), speed-limit sign no longer covers the speed, GPS/damage/road-works badges no longer overlap (checked by box audit on Pixel 7, both steering sides)
+- [ ] Pedestrians fly into buildings when approached; strange behaviour
+- [ ] Gas station interaction: refuel + repair at mechanic, paid with in-game currency (per litre / per damage)
+- [ ] Skill tree + optimisation steps; car upgrades at the mechanic
+- [ ] XP from driving + uncovering: map starts fogged; each new street gives XP and reveals its surroundings; a block fully surrounded by driven streets clears completely (drive streets only, never through gardens)
+- [ ] Deliveries A → B: food from restaurants/cafés to houses/flats (preferred) or taxi; XP + money on delivery
+- [ ] Whole game loop designed to be addictive and fun; animations in the world's low-poly style
+
 ## For you to look at
 
 1. **Prefab typed buildings at spawn** — Wattgasse × Ottakringer. Police, church, shops, lamps. Waiting on your look.

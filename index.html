@@ -47,6 +47,7 @@
       width: min(560px, 92vw); padding: 36px 40px; background: var(--panel);
       border: 1px solid var(--line); border-radius: 18px;
       box-shadow: 0 24px 80px rgba(0,0,0,.45); backdrop-filter: blur(12px);
+      max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
     }
     h1.logo { margin: -8px auto 2px; line-height: 0; text-align: center; }
     h1.logo img { width: min(440px, 100%); height: auto; display: inline-block; }
@@ -149,6 +150,8 @@
     }
     #pause, #settings { background: rgba(4,6,10,.72); }
     label.setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; color: var(--muted); }
+    .setting.fs-row { gap: 10px; padding: 8px 0; flex-wrap: wrap; }
+    .setting.fs-row button { flex: 1; min-height: 40px; }
     select, input[type=range] { accent-color: var(--gold); background: #151820; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
     #no-webgl { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: #0b0d12; }
     .help { margin-top: 18px; color: var(--muted); font-size: 12px; line-height: 1.5; }
@@ -252,7 +255,6 @@
     #touch-bar button.active, #touch-hb.active {
       background: var(--gold); color: #1a1408; border-color: var(--gold);
     }
-    #touch-fs, #touch-swap { min-width: 48px !important; font-size: 18px !important; }
     .setting.phone-only { display: none; }
     body.phone .setting.phone-only { display: flex; }
     /* split controls: steering strip on one side, pedals on the other (body.steer-right swaps) */
@@ -337,6 +339,40 @@
       body.phone #speedo { width: 72px; height: 72px; bottom: 70px; }
       body.phone #minimap-wrap { width: 76px; height: 76px; bottom: 152px; }
       body.phone #minimap { width: 76px; height: 76px; }
+    }
+    /* phone HUD v2: see-through controls, handbrake stacked above brake, no overlapping badges */
+    body.phone #touch-bar button { min-width: 0; min-height: 40px; padding: 8px 12px; font-size: 11px; background: rgba(8,10,16,.32); border-color: rgba(231,197,106,.28); backdrop-filter: none; }
+    body.ctl-split #touch-steer { background: rgba(8,10,16,.2); border-color: rgba(231,197,106,.22); }
+    body.ctl-split #touch-steer .arm { opacity: .45; }
+    body.ctl-split #touch-steer-knob { background: rgba(231,197,106,.5); box-shadow: 0 0 0 2px rgba(231,197,106,.35); }
+    body.ctl-split #touch-steer.left #touch-steer-knob, body.ctl-split #touch-steer.right #touch-steer-knob { background: rgba(231,197,106,.75); }
+    body.ctl-split #touch-pedals { display: grid; grid-template-columns: auto auto; grid-template-areas: "hb gas" "brake gas"; gap: 8px; align-items: end; }
+    body.ctl-split.steer-right #touch-pedals { grid-template-areas: "gas hb" "gas brake"; }
+    body.ctl-split #touch-hb { grid-area: hb; width: 100%; min-width: 0; min-height: 0; height: 44px; padding: 0; border-radius: 14px; font-size: 10px; letter-spacing: .08em; background: rgba(8,10,16,.24); border-color: rgba(231,197,106,.3); color: rgba(244,241,232,.85); }
+    body.ctl-split #touch-hb.active { background: rgba(231,197,106,.7); color: #1a1408; }
+    body.ctl-split #touch-brake { grid-area: brake; background: rgba(200,60,50,.24); }
+    body.ctl-split #touch-gas { grid-area: gas; height: auto; align-self: stretch; background: rgba(46,155,90,.26); }
+    body.ctl-split .pedal { border-color: rgba(255,255,255,.18); color: rgba(244,241,232,.85); }
+    body.ctl-split .pedal.active { filter: none; transform: scale(.97); }
+    body.ctl-split #touch-brake.active { background: rgba(220,70,55,.55); }
+    body.ctl-split #touch-gas.active { background: rgba(60,180,105,.55); }
+    body.phone #speedo { background: rgba(8,10,16,.45); }
+    body.phone #limit-num { right: auto; left: -34px; top: 0; width: 30px; height: 30px; font-size: 11px; border-width: 3px; }
+    body.phone.ctl-split.steer-right #limit-num { left: auto; right: -34px; }
+    body.phone #loc-coords, body.phone #traffic-line { display: none; }
+    body.phone.ctl-split #dmg-hud { bottom: 282px; }
+    body.phone.ctl-split.steer-right #dmg-hud { right: auto; left: max(12px, env(safe-area-inset-left)); }
+    body.phone #inc-hud { top: 98px; }
+    body.phone #gps-hud { top: 58px; left: max(12px, env(safe-area-inset-left)); transform: none; align-items: flex-start; }
+    body.phone.ctl-split.steer-right #gps-hud { left: auto; right: max(12px, env(safe-area-inset-right)); align-items: flex-end; }
+    body.phone #stream-ind { top: auto; bottom: max(6px, env(safe-area-inset-bottom)); font-size: 10px; padding: 4px 10px; }
+    @media (orientation: landscape) and (max-height: 500px) {
+      body.ctl-split #touch-hb { height: 40px; }
+      body.ctl-split #touch-brake { height: 80px; }
+      body.phone.ctl-split #dmg-hud { bottom: 238px; }
+      body.phone #gps-sign { width: 56px; height: 56px; border-radius: 12px; }
+      body.phone #gps-sign svg { width: 38px; height: 38px; }
+      body.phone #gps-dist { font-size: 14px; min-width: 0; }
     }
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
@@ -469,8 +505,6 @@
           <button type="button" id="touch-pause">Pause</button>
           <button type="button" id="touch-map">Map</button>
           <button type="button" id="touch-traffic">Traffic</button>
-          <button type="button" id="touch-fs" aria-label="Fullscreen">⛶</button>
-          <button type="button" id="touch-swap" aria-label="Swap control sides">⇄</button>
         </div>
         <div id="touch-dpad" aria-label="Drive pad">
           <span class="arm n">▲</span>
@@ -514,8 +548,10 @@
           <select id="set-steer-side"><option value="left" selected>Left (gas/brake right)</option><option value="right">Right (gas/brake left)</option></select>
         </label>
         <label class="setting phone-only">Fullscreen
-          <button type="button" id="set-fs">Go fullscreen</button>
+          <select id="set-autofs"><option value="on" selected>Automatic when you start driving</option><option value="off">Off</option></select>
         </label>
+        <div class="setting phone-only fs-row"><button type="button" id="set-fs">Go fullscreen now</button><button type="button" id="set-install" hidden>Install as app (full screen)</button></div>
+        <p class="muted phone-only" id="fs-note" hidden></p>
         <label class="setting">Road works &amp; traffic reports
           <select id="set-incidents"><option value="on" selected>On (live road works, closures, accidents)</option><option value="off">Off</option></select>
         </label>
@@ -779,7 +815,8 @@ const settings = {
   incidents: (() => { try { return localStorage.getItem('wd-incidents') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })(),
   // phone controls: 'split' = steering on one side, gas/brake on the other; 'pad' = old circular pad
   touchLayout: (() => { try { return localStorage.getItem('wd-touch-layout') === 'pad' ? 'pad' : 'split'; } catch { return 'split'; } })(),
-  steerSide: (() => { try { return localStorage.getItem('wd-steer-side') === 'right' ? 'right' : 'left'; } catch { return 'left'; } })()
+  steerSide: (() => { try { return localStorage.getItem('wd-steer-side') === 'right' ? 'right' : 'left'; } catch { return 'left'; } })(),
+  autoFs: (() => { try { return localStorage.getItem('wd-autofs') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })()
 };
 // Residential kit swap (AABB-placed Kenney/procedural houses instead of OSM footprints) is off by default:
 // it dropped OSM height/rotation and forced the road-clip hacks. Set true from the console to compare.
@@ -789,7 +826,7 @@ let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 const keys = Object.create(null);
 const touchCtl = { steer: 0, fwd: false, back: false, hb: false };
 const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · drag to look around · ESC pause';
-const PAUSE_HELP_PHONE = 'Split controls: slide on the steering strip, hold GAS / BRAKE (brake also reverses). ⇄ swaps the sides, ⛶ goes fullscreen. Settings: circular pad instead.';
+const PAUSE_HELP_PHONE = 'Slide on the steering strip, hold GAS / BRAKE (brake also reverses). Settings: swap sides, circular pad, fullscreen.';
 
 function detectPhone() {
   if (/(?:^|[?&])phone=1(?:&|$)/.test(location.search)) return true;
@@ -12834,30 +12871,63 @@ function setTouchPref(k, v, store) {
 }
 $('set-touch').onchange = (e) => setTouchPref('touchLayout', e.target.value === 'pad' ? 'pad' : 'split', 'wd-touch-layout');
 $('set-steer-side').onchange = (e) => setTouchPref('steerSide', e.target.value === 'right' ? 'right' : 'left', 'wd-steer-side');
-$('touch-swap').onclick = () => { if (settings.touchLayout !== 'split') setTouchPref('touchLayout', 'split', 'wd-touch-layout'); setTouchPref('steerSide', settings.steerSide === 'right' ? 'left' : 'right', 'wd-steer-side'); };
-// Fullscreen (Android / iPad / desktop). iPhone Safari has no page fullscreen: Add to Home Screen
-// opens the game as a full-screen app instead (manifest display: fullscreen).
-function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
-function toggleFullscreen() {
-  const d = document, el = d.documentElement;
-  if (isFullscreen()) { (d.exitFullscreen || d.webkitExitFullscreen || (() => {})).call(d); return; }
+
+// Fullscreen. Android Chrome / iPad / desktop: Fullscreen API, requested from a tap (automatic when
+// driving starts on a phone). In-app browsers (Android WebView: links opened from chat apps) and
+// iPhone Safari cannot do page fullscreen: there the game offers "Install as app" (manifest
+// display: fullscreen) or explains how to open it in Chrome / add it to the home screen.
+function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement) || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches; }
+const fsEnv = (() => {
+  const ua = navigator.userAgent || '';
+  return { webview: /; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp|Telegram|GSA\//i.test(ua), ios: /iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1 && !/iPad/.test(ua) && false), iphone: /iPhone|iPod/.test(ua) };
+})();
+function fsSupported() { const el = document.documentElement; return !!(el.requestFullscreen || el.webkitRequestFullscreen) && !fsEnv.iphone; }
+function fsHint(force) {
+  const note = $('fs-note');
+  let msg = '';
+  if (fsEnv.iphone) msg = 'iPhone: tap Share → "Add to Home Screen". The game then opens full screen like an app.';
+  else if (fsEnv.webview) msg = 'This in-app browser cannot go full screen. Open the link in Chrome (⋮ → Open in Chrome), then tap Go fullscreen or Install as app.';
+  else if (force) msg = 'Full screen was refused by the browser. Try Install as app, or Chrome ⋮ → Add to Home screen.';
+  if (note) { note.textContent = msg; note.hidden = !msg; }
+  if (msg && mode === 'play') { const t = $('inc-txt'), hud = $('inc-hud'); if (t && hud) { t.textContent = msg; hud.classList.remove('acc'); hud.hidden = false; incidents.hudT = 7; } }
+}
+function enterFullscreen(fromAuto) {
+  if (isFullscreen()) return;
+  const el = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
   const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (p && p.catch) p.catch(() => {}); } catch { /* not supported */ } };
-  if (req) {
-    try { const p = req.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(lock, fsHint); else lock(); } catch { fsHint(); }
-  } else fsHint();
+  if (!req || fsEnv.iphone) { if (!fromAuto) fsHint(true); return; }
+  try {
+    const p = req.call(el, { navigationUI: 'hide' });
+    if (p && p.then) p.then(lock, () => { if (!fromAuto) fsHint(true); }); else lock();
+  } catch { if (!fromAuto) fsHint(true); }
 }
-function fsHint() {
-  const t = $('inc-txt'), hud = $('inc-hud');
-  if (!hud || !t) return;
-  t.textContent = 'iPhone: tap Share → "Add to Home Screen" to play full screen';
-  hud.classList.remove('acc'); hud.hidden = false; incidents.hudT = 6;
+function toggleFullscreen() {
+  const d = document;
+  if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+  enterFullscreen(false);
 }
-function syncFsButtons() { const on = isFullscreen(); for (const id of ['touch-fs']) { const b = $(id); if (b) b.classList.toggle('active', on); } if ($('set-fs')) $('set-fs').textContent = on ? 'Exit fullscreen' : 'Go fullscreen'; }
-$('touch-fs').onclick = toggleFullscreen;
+function syncFsButtons() {
+  if ($('set-fs')) $('set-fs').textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? 'Exit fullscreen' : 'Go fullscreen now';
+  if ($('set-autofs')) $('set-autofs').value = settings.autoFs;
+}
 $('set-fs').onclick = toggleFullscreen;
+$('set-autofs').onchange = (e) => { settings.autoFs = e.target.value === 'off' ? 'off' : 'on'; try { localStorage.setItem('wd-autofs', settings.autoFs); } catch { /* private */ } };
 document.addEventListener('fullscreenchange', syncFsButtons);
 document.addEventListener('webkitfullscreenchange', syncFsButtons);
+// Automatic: the tap that starts driving (or any big menu button) also asks for fullscreen on phones.
+document.addEventListener('click', (e) => {
+  if (!phoneUi || settings.autoFs === 'off' || isFullscreen()) return;
+  const t = e.target && e.target.closest && e.target.closest('#btn-play, #btn-stream-drive, #btn-resume, button.primary, .car-opt');
+  if (t) enterFullscreen(true);
+}, true);
+// Android Chrome install prompt -> real full-screen app (manifest display: fullscreen, landscape)
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if ($('set-install')) $('set-install').hidden = false; });
+$('set-install').onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch { /* dismissed */ } installEvt = null; $('set-install').hidden = true; };
+fsHint(false);
+syncFsButtons();
+window.__WD_FS = () => ({ fs: isFullscreen(), supported: fsSupported(), env: fsEnv, auto: settings.autoFs, install: !!installEvt });
 applyTouchLayout();
 
 $('touch-pause').onclick = () => {
