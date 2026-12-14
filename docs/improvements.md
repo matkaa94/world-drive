@@ -54,13 +54,21 @@ Follow-up (same day):
 - **Main-thread cost:** `vergeXZ` snaps to the kerb (was 96 probes), `nearestRoadIn` uses the road grid, terrain lookups are allocation-free.
 - **Test build:** GitHub Pages workflow deploys `main` and `claude/**` pushes → https://matkaa94.github.io/world-drive/
 
-Still open: re-snapshot Vienna with courtyards; drape objects again when late terrain tiles arrive; shadow map every frame.
+Still open: re-snapshot Vienna with courtyards; shadow map every frame.
+
+### Claude pass, round 2 (2026-12-14)
+- **Seamless streaming:** background prefetch ring (~1.1 km + up to 2.7 km ahead), needed tiles jump the network queue, tiles the worker already holds skip IndexedDB (was a 39 s stall), fog hides unbuilt edges, Overpass mirror failover with cooldown.
+- **Late terrain:** chunks are re-draped when height tiles arrive (fixes world floating above the car and floating trees/benches).
+- **Tagged buildings:** OSM POIs (shop, amenity, place_of_worship …) are matched to their building in `poiMatch`: small box-like → kit scaled to footprint/height, landmarks (police, church …) → real footprint in kit colours + details, shops in big blocks → shopfront. Police Wattgasse has no OSM outline → kit on its lot.
+- **Ground:** satellite drape removed; OSM green areas (parks, gardens, pitches, meadows, forest, cemeteries, relations) ear-clipped.
+- **Sidewalks:** raised 16 cm, paving texture, kerb faces, cut at junctions.
+- **Audio:** engine with 5-speed gearbox, intake, road/wind, brake squeal, handbrake ratchet + skid.
+- **M** = big see-through map while driving, **G** = destination map; **drag** to look around the car.
+- Open: the embedded Ottakring snapshot predates the new green/POI tags (spawn area lawns missing until it is re-made).
 
 ## Now
 
 ## Next
-
-4. **M = big transparent minimap** — M does not pause. Enlarge the bottom-left minimap, keep driving, HUD stays see-through.
 
 ## Later
 
