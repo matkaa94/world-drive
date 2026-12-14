@@ -1472,6 +1472,114 @@ function dropFarTerrain(x, z) {
   }
 }
 
+// ---- Bridges: OSM bridge=* roads become raised decks. Connected bridge ways form one chain; the deck
+// runs straight between the ground heights at the chain's two ends plus a gentle arch, so the
+// Reichsbrücke spans the Danube instead of following the river bed. Car, NPCs and walkers use
+// surfaceY(), which picks the deck when they are on (or driving onto) it.
+const BRIDGE_DECK_MAT = new THREE.MeshStandardMaterial({ color: 0xa9a59c, roughness: 0.92, side: THREE.DoubleSide });
+const BRIDGE_RAIL_MAT = new THREE.MeshStandardMaterial({ color: 0x4d555c, roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide });
+const bridgeRows = new Map(); // id -> row
+const bridgeGeos = new Set();
+let bridgeSegGrid = new Map(), bridgeDirty = false;
+const BR_CELL = 40;
+function noteBridgeRows(rows) {
+  for (const row of rows || []) {
+    if (!row || !row._br || row.length < 9) continue;
+    const id = row._id || (row[5] + ',' + row[6] + ',' + row[row.length - 2]);
+    if (!bridgeRows.has(id)) { bridgeRows.set(id, row); bridgeDirty = true; }
+  }
+}
+function rebuildBridges() {
+  bridgeDirty = false;
+  const rows = [...bridgeRows.values()];
+  const ek = (x, z) => Math.round(x * 2) + ',' + Math.round(z * 2);
+  const ends = new Map();
+  rows.forEach((row, i) => {
+    for (const k of [ek(row[5], row[6]), ek(row[row.length - 2], row[row.length - 1])]) { if (!ends.has(k)) ends.set(k, []); ends.get(k).push(i); }
+  });
+  const used = new Array(rows.length).fill(false);
+  const chains = [];
+  const deg = (k) => (ends.get(k) || []).length;
+  // walk from rows that have a free end (degree 1); leftovers (loops) are single-row chains
+  const order = rows.map((r, i) => i).sort((a, b) => {
+    const fa = deg(ek(rows[a][5], rows[a][6])) === 1 || deg(ek(rows[a][rows[a].length - 2], rows[a][rows[a].length - 1])) === 1 ? 0 : 1;
+    const fb = deg(ek(rows[b][5], rows[b][6])) === 1 || deg(ek(rows[b][rows[b].length - 2], rows[b][rows[b].length - 1])) === 1 ? 0 : 1;
+    return fa - fb;
+  });
+  for (const start of order) {
+    if (used[start]) continue;
+    const pts = [];
+    let cur = start, row = rows[cur];
+    let fwd = deg(ek(row[5], row[6])) === 1 || deg(ek(row[row.length - 2], row[row.length - 1])) !== 1;
+    let guard = 0;
+    while (cur != null && !used[cur] && guard++ < 200) {
+      used[cur] = true; row = rows[cur];
+      const p = [];
+      for (let i = 5; i + 1 < row.length; i += 2) p.push([row[i], row[i + 1]]);
+      if (!fwd) p.reverse();
+      for (const q of p) { const last = pts[pts.length - 1]; if (!last || Math.hypot(last[0] - q[0], last[1] - q[1]) > 0.3) pts.push(q); }
+      const tail = p[p.length - 1], nb = (ends.get(ek(tail[0], tail[1])) || []).filter((j) => !used[j]);
+      if (nb.length !== 1) break;
+      cur = nb[0]; const r2 = rows[cur];
+      fwd = ek(r2[5], r2[6]) === ek(tail[0], tail[1]);
+    }
+    if (pts.length < 2) continue;
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    chains.push({ pts, cum, L: cum[cum.length - 1], w: Math.max(4, +rows[start][0] || 7) });
+  }
+  const grid = new Map();
+  chains.forEach((c) => {
+    for (let i = 1; i < c.pts.length; i++) {
+      const [ax, az] = c.pts[i - 1], [bx, bz] = c.pts[i];
+      const x0 = Math.floor((Math.min(ax, bx) - 20) / BR_CELL), x1 = Math.floor((Math.max(ax, bx) + 20) / BR_CELL);
+      const z0 = Math.floor((Math.min(az, bz) - 20) / BR_CELL), z1 = Math.floor((Math.max(az, bz) + 20) / BR_CELL);
+      for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) {
+        const k = gx + ',' + gz;
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k).push({ c, i });
+      }
+    }
+  });
+  bridgeSegGrid = grid;
+  // decks drawn before the rest of their bridge had loaded: redo them with the complete chain
+  for (const g of [...bridgeGeos]) { if (!g.attributes || !g.attributes.position) { bridgeGeos.delete(g); continue; } enqueueMeshJob(() => drapeGeometry(g)); }
+}
+function chainDeckY(c, s) {
+  const a = c.pts[0], b = c.pts[c.pts.length - 1];
+  const ya = groundY(a[0], a[1]), yb = groundY(b[0], b[1]);
+  const t = c.L > 0 ? Math.max(0, Math.min(1, s / c.L)) : 0;
+  const arch = Math.min(6, Math.max(0.6, c.L * 0.012)) * Math.sin(Math.PI * t);
+  return ya + (yb - ya) * t + arch;
+}
+// Deck under (x,z) if within the bridge width + margin: { y, lat } (lat = distance from centre line).
+function bridgeDeckAt(x, z, margin) {
+  if (bridgeDirty) rebuildBridges();
+  const list = bridgeSegGrid.get(Math.floor(x / BR_CELL) + ',' + Math.floor(z / BR_CELL));
+  if (!list) return null;
+  let best = null;
+  for (const { c, i } of list) {
+    const [ax, az] = c.pts[i - 1], [bx, bz] = c.pts[i];
+    const d = distToSeg(x, z, ax, az, bx, bz);
+    if (d.d > c.w / 2 + 0.9 + (margin || 0)) continue;
+    if (!best || d.d < best.lat) {
+      const s = c.cum[i - 1] + Math.hypot(d.x - ax, d.z - az);
+      best = { y: chainDeckY(c, s), lat: d.d };
+    }
+  }
+  return best;
+}
+// Height of what you stand on: the bridge deck when you are on it (or level with it), else the ground.
+function surfaceY(x, z, refY) {
+  const g = groundY(x, z);
+  if (!bridgeSegGrid.size && !bridgeDirty) return g;
+  const d = bridgeDeckAt(x, z, 0);
+  if (!d) return g;
+  if (refY != null && refY < d.y - 2.5) return g; // driving under the bridge
+  return Math.max(g, d.y + 0.2);
+}
+window.__WD_BRIDGES = () => { if (bridgeDirty) rebuildBridges(); return { rows: bridgeRows.size, cells: bridgeSegGrid.size, here: bridgeDeckAt(drive.x, drive.z, 0), ground: groundY(drive.x, drive.z), carY: drive.y }; };
+
 function drapeGeometry(geo) {
   const pos = geo.attributes.position;
   if (!pos) return;
@@ -1483,7 +1591,10 @@ function drapeGeometry(geo) {
   }
   const by = geo.userData.baseY;
   const arr = pos.array;
-  for (let i = 0; i < pos.count; i++) arr[i * 3 + 1] = by[i] + groundY(arr[i * 3], arr[i * 3 + 2]);
+  if (geo.userData.bridge) {
+    bridgeGeos.add(geo);
+    for (let i = 0; i < pos.count; i++) { const x = arr[i * 3], z = arr[i * 3 + 2]; const d = bridgeDeckAt(x, z, 4); arr[i * 3 + 1] = by[i] + (d ? d.y : groundY(x, z)); }
+  } else for (let i = 0; i < pos.count; i++) arr[i * 3 + 1] = by[i] + groundY(arr[i * 3], arr[i * 3 + 2]);
   pos.needsUpdate = true;
   if (!geo.getAttribute('normal')) geo.computeVertexNormals();
   geo.computeBoundingSphere();
@@ -4482,6 +4593,7 @@ function fromOverpass(json){
         var m=roadMeta(tags);
         var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
         row._id=el.id; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb;
+        if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') row._br=1;
         var sv=String(tags.service||'');
         if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
         r.push(row);
@@ -4718,8 +4830,45 @@ function postChunk(key, data, source){
       bld.roof.pos.buffer, bld.roof.nor.buffer, bld.roof.col.buffer, bld.roof.bid.buffer);
   }
   var rp=[], ri=[], pp=[], pi=[], mp=[], mi=[];
+  var Brp=[], Bri=[], Bpp=[], Bpi=[], Bmp=[], Bmi=[], Bdp=[], Bdi=[], Bxp=[], Bxi=[];
   (data.r||[]).forEach(function(row){
     var pts=row.slice(5), w=row[0], lanes=row[1]|0, ow=row[2]|0;
+    if (row._br){
+      // Bridge: same road look, plus deck slab, side faces, railings and piers. y here is relative
+      // to the deck height the main thread computes along the whole bridge (bridgeDeckY).
+      var hw=(w+1.8)/2;
+      ribbon(pts, w+1.8, 0.08, Bpp, Bpi);
+      ribbon(pts, w+0.45, 0.16, Bmp, Bmi);
+      ribbon(pts, w, 0.2, Brp, Bri);
+      if (lanes>=2){ var lw=w/lanes; for (var lj=1; lj<lanes; lj++) dashedOffset(pts, 0.24, -w/2 + lj*lw, Bmp, Bmi); }
+      ribbon(pts, w+1.8, -1.3, Bdp, Bdi);
+      [hw, -hw].forEach(function(o){
+        var L=offsetLine(pts, o);
+        for (var k=2;k<L.length;k+=2){
+          var a=L[k-2], b=L[k-1], c=L[k], d=L[k+1], n0=Bdp.length/3;
+          Bdp.push(a,0.08,b, c,0.08,d, c,-1.3,d, a,-1.3,b); Bdi.push(n0,n0+1,n0+2, n0,n0+2,n0+3);
+          var n1=Bxp.length/3;
+          Bxp.push(a,0.08,b, c,0.08,d, c,1.15,d, a,1.15,b); Bxi.push(n1,n1+1,n1+2, n1,n1+2,n1+3);
+        }
+      });
+      var acc=0;
+      for (var q=2;q<pts.length;q+=2){
+        var sx=pts[q-2], sz=pts[q-1], ex=pts[q], ez=pts[q+1], sl=Math.hypot(ex-sx,ez-sz)||1;
+        acc+=sl;
+        while (acc>=42){
+          acc-=42; var tq=1-acc/sl, cx=sx+(ex-sx)*tq, cz=sz+(ez-sz)*tq, ux=(ex-sx)/sl, uz=(ez-sz)/sl;
+          [-1,1].forEach(function(sd){
+            if (w<9 && sd>0) return;
+            var ox=cx+(-uz)*sd*(w<9?0:w*0.3), oz=cz+ux*sd*(w<9?0:w*0.3), r=1.1, n2=Bdp.length/3;
+            var X=[ox-ux*r-(-uz)*r, ox+ux*r-(-uz)*r, ox+ux*r+(-uz)*r, ox-ux*r+(-uz)*r], Z=[oz-uz*r-ux*r, oz+uz*r-ux*r, oz+uz*r+ux*r, oz-uz*r+ux*r];
+            for (var v=0;v<4;v++) Bdp.push(X[v],-1.3,Z[v]);
+            for (var v2=0;v2<4;v2++) Bdp.push(X[v2],-45,Z[v2]);
+            for (var f=0;f<4;f++){ var f2=(f+1)%4; Bdi.push(n2+f,n2+f2,n2+4+f2, n2+f,n2+4+f2,n2+4+f); }
+          });
+        }
+      }
+      return;
+    }
     ribbon(pts, w+1.8, 0.08, pp, pi);
     ribbon(pts, w+0.45, 0.16, mp, mi);
     ribbon(pts, w, 0.2, rp, ri);
@@ -4733,6 +4882,7 @@ function postChunk(key, data, source){
     }
   });
   addPart('road', rp, ri); addPart('pave', pp, pi); addPart('mark', mp, mi);
+  addPart('b_road', Brp, Bri); addPart('b_pave', Bpp, Bpi); addPart('b_mark', Bmp, Bmi); addPart('b_deck', Bdp, Bdi); addPart('b_rail', Bxp, Bxi);
   var railp=[], raili=[], grv=[], gri=[];
   (data.tr||[]).forEach(function(pts){
     ribbon(pts, 1.7, 0.28, grv, gri);
@@ -4747,6 +4897,7 @@ function postChunk(key, data, source){
   addPart('park', gp, gi); addPart('water', wp, wi);
   var trees=[], lamps=[], coll=[];
   (data.r||[]).forEach(function(row){
+    if (row._br) return;
     var accL=0, accT=0, w=row[0];
     for (var i=7;i<row.length;i+=2){
       var x0=row[i-2], z0=row[i-1], x1=row[i], z1=row[i+1];
@@ -4874,7 +5025,8 @@ function requestStreamChunk(key, force) {
 }
 
 function applyWorkerParts(group, parts, skipBld) {
-  const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, park: mats.park, water: mats.water, rail: mats.rail, groove: mats.groove };
+  const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, park: mats.park, water: mats.water, rail: mats.rail, groove: mats.groove,
+    b_road: mats.road, b_pave: mats.pave, b_mark: mats.mark, b_deck: BRIDGE_DECK_MAT, b_rail: BRIDGE_RAIL_MAT };
   const bldCache = new Map();
   for (const part of parts || []) {
     if (part && part.kind === 'bld') {
@@ -4894,6 +5046,7 @@ function applyWorkerParts(group, parts, skipBld) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(part.pos, 3));
     geo.setIndex(new THREE.BufferAttribute(part.idx, 1));
+    if (kind.indexOf('b_') === 0) geo.userData.bridge = true;
     if (kind.indexOf('bc') !== 0 && part.pos.length <= 18000) geo.computeVertexNormals();
     else if (kind.indexOf('bc') !== 0) enqueueMeshJob(() => { try { geo.computeVertexNormals(); } catch (e) {} });
     const mesh = new THREE.Mesh(geo, mat);
@@ -4925,6 +5078,7 @@ function injectStreamChunk(msg) {
     chunkIndex.set(msg.key, msg.data);
     osmCacheSet(msg.key, msg.data);
     if (msg.data.r) {
+      noteBridgeRows(msg.data.r);
       for (const row of msg.data.r) {
         if (isDriveRow(row) && !row._inRoadIndex) { row._inRoadIndex = roadIndex; roadIndex.push(row); }
       }
@@ -7587,6 +7741,7 @@ function scatterDecor(group, data) {
     }
   }
   for (const row of data.r) {
+    if (row._br) continue;
     const w = row[0];
     let dist = 0, accL = 0, accT = 0;
     for (let i = 7; i < row.length; i += 2) {
@@ -7949,12 +8104,13 @@ function updateDrive(dt) {
   drive.speed = lon;
   const sfx = Math.sin(drive.heading), sfz = -Math.cos(drive.heading);
   const srx = Math.cos(drive.heading), srz = Math.sin(drive.heading);
+  const refY = drive.y - 1.05;
   const slopeP = Math.atan2(
-    groundY(drive.x - sfx * 3.2, drive.z - sfz * 3.2) - groundY(drive.x + sfx * 3.2, drive.z + sfz * 3.2),
+    surfaceY(drive.x - sfx * 3.2, drive.z - sfz * 3.2, refY) - surfaceY(drive.x + sfx * 3.2, drive.z + sfz * 3.2, refY),
     6.4
   );
   const slopeR = Math.atan2(
-    groundY(drive.x, drive.z) - groundY(drive.x + srx * 2.2, drive.z + srz * 2.2),
+    surfaceY(drive.x, drive.z, refY) - surfaceY(drive.x + srx * 2.2, drive.z + srz * 2.2, refY),
     2.2
   );
   drive.roll = THREE.MathUtils.damp(drive.roll, slopeR - drive.steer * Math.min(Math.abs(lon) / 16, 1) * 0.22, 6, dt);
@@ -7979,7 +8135,7 @@ function updateDrive(dt) {
   const nx = drive.x + drive.vx * dt, nz = drive.z + drive.vz * dt;
   const n = collideKinematic(nx, nz);
   drive.x = n.x; drive.z = n.z;
-  drive.y = groundY(drive.x, drive.z) + 1.05;
+  drive.y = surfaceY(drive.x, drive.z, drive.y - 1.05) + 1.05;
   if (chassis) {
     chassis.position.set(drive.x, drive.y, drive.z);
     chassis.velocity.set(drive.vx, 0, drive.vz);
@@ -8011,7 +8167,7 @@ function updateDrive(dt) {
 }
 
 function syncCarMesh() {
-  car.group.position.set(finite(drive.x), groundY(drive.x, drive.z), finite(drive.z));
+  car.group.position.set(finite(drive.x), finite(drive.y) - 1.05, finite(drive.z));
   car.group.rotation.y = -finite(drive.heading);
   car.bodyPivot.rotation.z = finite(drive.roll);
   car.bodyPivot.rotation.x = finite(drive.pitch);
@@ -8048,7 +8204,7 @@ function resetDrive(toNearest) {
     const n = nearestRoad(x, z);
     x = finite(n.x, x); z = finite(n.z, z); h = finite(n.heading, h);
   }
-  drive.x = x; drive.z = z; drive.y = groundY(x, z) + 1.05;
+  drive.x = x; drive.z = z; drive.y = surfaceY(x, z) + 1.05;
   drive.vx = 0; drive.vz = 0; drive.speed = 0; drive.steer = 0;
   drive.roll = 0; drive.pitch = 0; drive.heading = h;
   drive.accelHold = false;
@@ -8941,7 +9097,8 @@ function drawNpcs() {
     if (dCam > 480) continue;
     const i = counts[gi]++;
     if (i >= NPC_MAX) continue;
-    d.position.set(ai.x, groundY(ai.x, ai.z) + (parts.lift || 0), ai.z);
+    ai.gy = surfaceY(ai.x, ai.z, ai.gy != null ? ai.gy : groundY(ai.x, ai.z));
+    d.position.set(ai.x, ai.gy + (parts.lift || 0), ai.z);
     d.rotation.set(0, -ai.heading + parts.flip, 0);
     d.scale.setScalar(parts.scale);
     d.updateMatrix();
@@ -9149,7 +9306,8 @@ function updatePeds(dt) {
     const moving = p.wait <= 0;
     const swing = moving ? Math.sin(p.ph) * 0.45 : 0;
     const bob = moving ? Math.abs(Math.cos(p.ph)) * 0.04 : 0;
-    const y = groundY(p.x, p.z) + 0.16 + bob;
+    p.gy = surfaceY(p.x, p.z, p.gy != null ? p.gy : groundY(p.x, p.z));
+    const y = p.gy + 0.16 + bob;
     _ps.set(p.sc, p.sc, p.sc);
     _pq.setFromEuler(_pe.set(0, -p.h, 0));
     _pm.compose(_pv.set(p.x, y, p.z), _pq, _ps);
@@ -11005,7 +11163,7 @@ window.__WD_GOTO_STREET = function (q) {
   }
   if (!row) return null;
   const x0 = row[5], z0 = row[6], x1 = row[7], z1 = row[8];
-  drive.x = x0; drive.z = z0; drive.y = groundY(x0, z0) + 1.05;
+  drive.x = x0; drive.z = z0; drive.y = surfaceY(x0, z0) + 1.05;
   drive.heading = Math.atan2(x1 - x0, -(z1 - z0));
   const snap = nearestRoad(drive.x, drive.z);
   drive.x = snap.x; drive.z = snap.z; drive.heading = snap.heading;
@@ -11051,7 +11209,7 @@ window.__WD_GOTO_NAMED = function (name, t, headingDeg) {
   if (!best) return { ok: false, name };
   drive.x = best.x; drive.z = best.z; drive.vx = 0; drive.vz = 0; drive.speed = 0;
   drive.heading = headingDeg != null ? headingDeg * Math.PI / 180 : best.heading;
-  drive.y = groundY(drive.x, drive.z) + 1.05;
+  drive.y = surfaceY(drive.x, drive.z) + 1.05;
   if (chassis) { chassis.position.set(drive.x, drive.y, drive.z); chassis.velocity.set(0, 0, 0); }
   if (typeof snapCamera === 'function') snapCamera();
   if (typeof syncCarMesh === 'function') syncCarMesh();
@@ -11059,7 +11217,7 @@ window.__WD_GOTO_NAMED = function (name, t, headingDeg) {
   return { ok: true, name: String(bestRow[4] || name), x: +best.x.toFixed(2), z: +best.z.toFixed(2), w: bestRow[0], heading: +drive.heading.toFixed(4), d: +bestD.toFixed(1) };
 };
 window.__WD_GOTO_XZ = function (x, z) {
-  drive.x = x; drive.z = z; drive.y = groundY(x, z) + 1.05; drive.speed = 0; drive.vx = 0; drive.vz = 0;
+  drive.x = x; drive.z = z; drive.y = surfaceY(x, z) + 1.05; drive.speed = 0; drive.vx = 0; drive.vz = 0;
   if (chassis) { chassis.position.set(x, drive.y, z); chassis.velocity.set(0, 0, 0); }
   snapCamera();
   if (playMode === 'stream') streamTick();
