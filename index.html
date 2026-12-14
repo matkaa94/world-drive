@@ -13403,11 +13403,9 @@ function loop() {
   renderer.shadowMap.autoUpdate = false;
   shadowFrame++;
   renderer.shadowMap.needsUpdate = settings.graphics === 'High' || (shadowFrame & 1) === 0 || Math.abs(drive.speed) > 22;
-  let fogBak = null;
-  if (mapOpen && map3d.on && scene.fog) { fogBak = [scene.fog.near, scene.fog.far]; scene.fog.near = 2600; scene.fog.far = 5200; renderer.shadowMap.needsUpdate = false; }
-  if (composer && settings.graphics === 'High') composer.render();
+  if (mapOpen && map3d.on) { renderer.shadowMap.needsUpdate = false; renderer.render(mapScene, camera); }
+  else if (composer && settings.graphics === 'High') composer.render();
   else renderer.render(scene, camera);
-  if (fogBak) { scene.fog.near = fogBak[0]; scene.fog.far = fogBak[1]; }
   perfAcc.render += performance.now() - rT0;
 }
 loop();
@@ -13837,6 +13835,115 @@ function closeDriveMap() {
 // Unexplored areas lie under a dark cloud layer (fog of war); drag = pan, wheel/pinch = zoom,
 // right-drag / two fingers = rotate + tilt; hover or tap a street for its name.
 const map3d = { on: false, tx: 0, tz: 0, dist: 520, yaw: 0, pitch: 0.95, ptrs: new Map(), drag: null, savedFov: 60, objs: null, cloudAt: 0, routeKey: '', tip: null };
+// Stylised 3D map city (same colours as the 2D map): extruded footprints, road ribbons, parks, water,
+// street labels; unexplored parts are dimmed exactly like the 2D fog.
+const mapScene = new THREE.Scene();
+mapScene.background = new THREE.Color(0x070a0d);
+mapScene.add(new THREE.HemisphereLight(0xdfe8f0, 0x1a1c20, 1.6));
+const _mapSun = new THREE.DirectionalLight(0xfff2dc, 1.9); _mapSun.position.set(-0.5, 1, 0.35); mapScene.add(_mapSun);
+const MAP3D_COL = { bg: 0x0c1210, road: 0xd6dee6, minor: 0xa0aab4, wall: 0x7a624e, roof: 0x9a806a, park: 0x468038, water: 0x346696 };
+function map3dSeen(x, z) { const c = fogCellXZ(x, z); return fogGet(c.c, c.r) ? 1 : 0.36; }
+function map3dBuildCity(cx, cz, R) {
+  const P = [], C = [], col = new THREE.Color();
+  const push = (x, y, z, hex, k) => { P.push(x, y, z); col.setHex(hex).multiplyScalar(k); C.push(col.r, col.g, col.b); };
+  const tri = (a, b, c, hex, k) => { push(a[0], a[1], a[2], hex, k); push(b[0], b[1], b[2], hex, k); push(c[0], c[1], c[2], hex, k); };
+  const flatPoly = (row, off, hex, lift) => {
+    const pts = []; for (let i = off; i + 1 < row.length; i += 2) pts.push(new THREE.Vector2(row[i], row[i + 1]));
+    if (pts.length < 3) return;
+    let sx = 0, sz = 0; for (const p of pts) { sx += p.x; sz += p.y; }
+    const k = map3dSeen(sx / pts.length, sz / pts.length);
+    let tris; try { tris = THREE.ShapeUtils.triangulateShape(pts, []); } catch { return; }
+    for (const t of tris) {
+      const v = t.map((i) => [pts[i].x, groundY(pts[i].x, pts[i].y) + lift, pts[i].y]);
+      tri(v[0], v[2], v[1], hex, k);
+    }
+  };
+  let nB = 0, nR = 0;
+  for (const [key, d] of chunkIndex) {
+    const [i, j] = key.split(',').map(Number);
+    if (Math.hypot((i + 0.5) * CHUNK - cx, (j + 0.5) * CHUNK - cz) > R + CHUNK) continue;
+    for (const row of d.p || []) flatPoly(row, 0, MAP3D_COL.park, 0.25);
+    for (const row of d.w || []) flatPoly(row, 0, MAP3D_COL.water, 0.15);
+    for (const row of d.r || []) {
+      const w = (+row[0] > 1 ? +row[0] : 6) * 0.5, hex = w >= 4.5 ? MAP3D_COL.road : MAP3D_COL.minor;
+      for (let q = ROAD_PTS + 2; q + 1 < row.length; q += 2) {
+        const ax = row[q - 2], az = row[q - 1], bx = row[q], bz = row[q + 1];
+        const L = Math.hypot(bx - ax, bz - az); if (!(L > 0.1)) continue;
+        const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w;
+        const ya = groundY(ax, az) + 0.45, yb = groundY(bx, bz) + 0.45, k = map3dSeen((ax + bx) / 2, (az + bz) / 2);
+        const a1 = [ax + nx, ya, az + nz], a2 = [ax - nx, ya, az - nz], b1 = [bx + nx, yb, bz + nz], b2 = [bx - nx, yb, bz - nz];
+        tri(a1, a2, b1, hex, k); tri(b1, a2, b2, hex, k);
+        nR++;
+      }
+    }
+    for (const row of d.b || []) {
+      const n = (row.length - BLD_PTS) >> 1; if (n < 3) continue;
+      let sx = 0, sz = 0, base = 1e9;
+      for (let q = BLD_PTS; q + 1 < row.length; q += 2) { sx += row[q]; sz += row[q + 1]; base = Math.min(base, groundY(row[q], row[q + 1])); }
+      const h = Math.max(3, +row[0] || 8), k = map3dSeen(sx / n, sz / n), top = base + h;
+      for (let q = 0; q < n; q++) {
+        const a = BLD_PTS + q * 2, b = BLD_PTS + ((q + 1) % n) * 2;
+        const ax = row[a], az = row[a + 1], bx = row[b], bz = row[b + 1];
+        // simple side shading so the blocks read as 3D even with flat colours
+        const sh = 0.72 + 0.28 * Math.abs(Math.cos(Math.atan2(bz - az, bx - ax) - 0.6));
+        tri([ax, base, az], [bx, base, bz], [bx, top, bz], MAP3D_COL.wall, k * sh);
+        tri([ax, base, az], [bx, top, bz], [ax, top, az], MAP3D_COL.wall, k * sh);
+      }
+      const pts = []; for (let q = BLD_PTS; q + 1 < row.length; q += 2) pts.push(new THREE.Vector2(row[q], row[q + 1]));
+      let tris; try { tris = THREE.ShapeUtils.triangulateShape(pts, []); } catch { tris = []; }
+      for (const t of tris) tri([pts[t[0]].x, top, pts[t[0]].y], [pts[t[2]].x, top, pts[t[2]].y], [pts[t[1]].x, top, pts[t[1]].y], MAP3D_COL.roof, k);
+      nB++;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  // ground
+  const gg = new THREE.PlaneGeometry(R * 2.6, R * 2.6, 48, 48).rotateX(-Math.PI / 2);
+  const gp = gg.attributes.position;
+  for (let q = 0; q < gp.count; q++) { const x = gp.getX(q) + cx, z = gp.getZ(q) + cz; gp.setXYZ(q, x, groundY(x, z) - 0.2, z); }
+  gg.computeVertexNormals();
+  const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: MAP3D_COL.bg }));
+  // street labels (one per name, on its longest segment)
+  const labels = new THREE.Group(), done = new Set();
+  for (const [key, d] of chunkIndex) {
+    const [i, j] = key.split(',').map(Number);
+    if (Math.hypot((i + 0.5) * CHUNK - cx, (j + 0.5) * CHUNK - cz) > R) continue;
+    for (const row of d.r || []) {
+      const nm = roadName(row); if (!nm || done.has(nm) || done.size > 90) continue;
+      let best = null, bl = 0;
+      for (let q = ROAD_PTS + 2; q + 1 < row.length; q += 2) { const l = Math.hypot(row[q] - row[q - 2], row[q + 1] - row[q - 1]); if (l > bl) { bl = l; best = q; } }
+      if (!best || bl < 40) continue;
+      done.add(nm);
+      const mx = (row[best] + row[best - 2]) / 2, mz = (row[best + 1] + row[best - 1]) / 2;
+      const c = document.createElement('canvas'), x = c.getContext('2d');
+      x.font = '600 28px system-ui, sans-serif'; const tw = Math.ceil(x.measureText(nm).width) + 16;
+      c.width = tw; c.height = 40;
+      x.font = '600 28px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = 'rgba(8,10,14,0.9)'; x.fillStyle = '#e9e4d4';
+      x.strokeText(nm, tw / 2, 21); x.fillText(nm, tw / 2, 21);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false }));
+      sp.position.set(mx, groundY(mx, mz) + 14, mz); sp.userData.aspect = tw / 40; sp.renderOrder = 8;
+      labels.add(sp);
+    }
+  }
+  return { mesh, ground, labels, nB, nR, cx, cz };
+}
+function map3dCity(force) {
+  const o = map3d.objs;
+  if (!force && o.city && Math.hypot(o.city.cx - map3d.tx, o.city.cz - map3d.tz) < 450 && performance.now() - o.city.at < 20000) return;
+  if (o.city) {
+    for (const m of [o.city.mesh, o.city.ground]) { mapScene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+    for (const sp of o.city.labels.children) { sp.material.map.dispose(); sp.material.dispose(); }
+    mapScene.remove(o.city.labels);
+  }
+  const c = map3dBuildCity(map3d.tx, map3d.tz, 1300);
+  c.at = performance.now();
+  mapScene.add(c.ground, c.mesh, c.labels);
+  o.city = c;
+}
 function map3dBuild() {
   if (map3d.objs) return map3d.objs;
   const grp = new THREE.Group(); grp.name = 'map3d'; grp.visible = false; grp.userData.skipDrape = true;
@@ -13853,8 +13960,9 @@ function map3dBuild() {
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 260, 16, 1, true).translate(0, 130, 0), new THREE.MeshBasicMaterial({ color: 0x7ee0d0, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
   const route = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x7ee0d0, fog: false, toneMapped: false, transparent: true, opacity: 0.95, depthTest: false }));
   route.renderOrder = 6;
+  cloud.visible = false;
   grp.add(cloud, arrow, arrowRing, beam, route);
-  scene.add(grp);
+  mapScene.add(grp);
   map3d.objs = { grp, cloud, cv, tex, arrow, arrowRing, beam, route, icons: [] };
   return map3d.objs;
 }
@@ -13928,7 +14036,7 @@ function map3dEnter() {
   map3d.tx = drive.x; map3d.tz = drive.z; map3d.dist = 520; map3d.yaw = 0; map3d.pitch = 0.95;
   map3d.savedFov = camera.fov; camera.fov = 45; camera.updateProjectionMatrix();
   o.grp.visible = true;
-  map3dSyncIcons(); map3d.routeKey = ''; map3dRoute(); map3dClouds();
+  map3dSyncIcons(); map3d.routeKey = ''; map3dRoute(); map3dCity(true);
   $('drive-map').classList.add('map3d');
   $('map3d-layer').hidden = false;
   for (const b of document.querySelectorAll('.map-modes button')) b.classList.toggle('on', b.dataset.mm === '3d');
@@ -13953,7 +14061,8 @@ function updateMap3d(dt) {
   camera.position.set(map3d.tx + Math.sin(map3d.yaw) * cp * map3d.dist, gy + sp * map3d.dist, map3d.tz + Math.cos(map3d.yaw) * cp * map3d.dist);
   camera.lookAt(map3d.tx, gy, map3d.tz);
   const now = performance.now();
-  if (now - map3d.cloudAt > 400) { map3d.cloudAt = now; map3dClouds(); map3dRoute(); }
+  if (now - map3d.cloudAt > 400) { map3d.cloudAt = now; map3dRoute(); map3dCity(false); }
+  if (o.city) for (const sp of o.city.labels.children) { const k = phoneUi ? 0.05 : 0.036; sp.scale.set(k * sp.userData.aspect, k, 1); }
   const s = map3d.dist / 520;
   o.arrow.position.set(drive.x, groundY(drive.x, drive.z) + 26 * s, drive.z); o.arrow.rotation.y = -drive.heading; o.arrow.scale.setScalar(s);
   o.arrowRing.position.set(drive.x, groundY(drive.x, drive.z) + 4, drive.z); o.arrowRing.scale.setScalar(s * (1 + Math.sin(now * 0.005) * 0.12));

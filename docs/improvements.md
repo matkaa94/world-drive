@@ -80,6 +80,8 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] Deliveries A → B: food from restaurants/cafés to houses/flats (preferred) or taxi; XP + money on delivery — offers pop up while driving (J asks), pickup at a real café/restaurant, drop at a real building; taxi from level 3; speed bonus vs. par time, crashes cost tip/stars; GPS + glowing ring markers
 - [ ] Whole game loop designed to be addictive and fun; animations in the world's low-poly style — first pass done (+XP/+€ pop-ups, level-up banner, low-poly coin bursts, pulsing job rings, waving passenger); balance after Matej plays
 - [x] Map (G) in the same style as the minimap, with a 3D "GTA-style" tilted map view from OSM; hovering/tapping a street shows its name (Matej 2026-12-14, 21:58) — 2D: dark-filtered OSM tiles far away, own minimap-style drawing of every loaded tile with street labels + fog; 3D: the real streamed world from a tilted map camera, dark clouds over unexplored areas, service/job icons, route ribbon, destination beam; drag/pinch/rotate; hover (desktop) or tap (phone → "Drive here") shows the street name
+- [x] 2D and 3D map in the same style (Matej 22:30): 3D map is now a stylised model built from the same OSM data and colours (extruded footprints, road ribbons, parks, water, street labels, unexplored parts dimmed like the 2D fog)
+- [ ] World should feel more alive; shops should look more varied (other CC0 kits in a similar style) (Matej 2026-12-14, 22:32 — FPS, new traffic and split controls are good)
 
 ## For you to look at
 
