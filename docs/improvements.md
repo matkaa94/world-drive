@@ -36,11 +36,51 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 
 **Lag + junction lights (PR #11, `5450856`).** Road grid + clip cache + Live NPC cap + terrain create skip; N–S vs E–W lights, yield, slot, no U-turn when the junction is connected. Waiting on your look.
 
+## Claude pass (2026-12-14) — perf, buildings, streaming, traffic
+
+Branch `claude/project-thread-y7qae6`. Measured with headless Chrome (software GPU, so compare relative numbers).
+
+- **Buildings = real OSM footprints.** New `bldArrays` mesher (shared by main thread and stream worker via `toString`): walls + roofs as 2 draw calls per chunk with vertex colours. Pitched roofs only where OSM tags `roof:shape`, fitted to the oriented bounding box, and only on near-rectangular footprints. Each building is draped by its lowest ground point (roofs stay level on slopes). Windows at 3.2 m storeys; lit at night via `emissiveMap`.
+- **Residential kit swap off by default** (`window.__WD_KITS_EVERY = false`). It replaced OSM houses with axis-aligned kits (wrong rotation/height, cap 140/chunk) and caused the road-clip hacks. Prefab kits at spawn now show only their name board.
+- **No more footprint clipping.** `clipBuildingRowW` vertex pushing (worker, ~66 s for the 9 spawn tiles) is gone. Car collision is circle-vs-exact-footprint (`collideKinematic`), skipped on the carriageway (building passages).
+- **Removed `meshSpawnYards`** (invented AABB grass, ~120 ms/tile on the main thread).
+- **Rendering:** Medium renders directly (no SSAO/composer; keeps MSAA). SSAO + bloom only on High. Traffic lights/signs baked per chunk into one mesh per material; 6 shared lamp materials, one repaint per frame.
+- **NPC traffic rewritten:** lane graph from shared OSM nodes (`tgBuild`), Bézier turns, IDM car-following, curve slowdown, lights/STOP/give-way at real junctions, junction box + exit-room checks, instanced car meshes. `gameClock` drives lights and NPC timers. Debug: `__WD_TG()`, `__WD_TRAFFIC_STEP(n, dt)`, `__WD_PROF(reset)`.
+- Numbers (same drive, software GPU): worst frame 1347 → ~330–470 ms, p95 1180 → ~290 ms, mesh-job backlog ~630 → ~70.
+
+Follow-up (same day):
+- **Streaming:** worker fetches one Overpass request per 3×3-tile block (600 m), max 2 in flight, 0.9 s apart; empty tiles remembered; blocks never re-requested; tiles cached in IndexedDB. Lookahead = 1 km box + speed-scaled cone (500–1500 m) + next 1.5 km of the GPS route. GPS destination → OSRM route → corridor prefetch. Start area 5×5 tiles (1×1 km), loading waits for their meshes. Mesh jobs nearest-tile-first.
+- **Courtyard buildings:** `relation["building"]["type"="multipolygon"]` fetched; `mpRings` joins member ways; inner rings go to `data.bh` and become courtyard walls + a roof with holes (`bldBridgeHoles`). The embedded Vienna snapshot has no relations, so this only shows on live-streamed tiles.
+- **Main-thread cost:** `vergeXZ` snaps to the kerb (was 96 probes), `nearestRoadIn` uses the road grid, terrain lookups are allocation-free.
+- **Test build:** GitHub Pages workflow deploys `main` and `claude/**` pushes → https://matkaa94.github.io/world-drive/
+
+Still open: re-snapshot Vienna with courtyards; shadow map every frame.
+
+### Claude pass, round 2 (2026-12-14)
+- **Seamless streaming:** background prefetch ring (~1.1 km + up to 2.7 km ahead), needed tiles jump the network queue, tiles the worker already holds skip IndexedDB (was a 39 s stall), fog hides unbuilt edges, Overpass mirror failover with cooldown.
+- **Late terrain:** chunks are re-draped when height tiles arrive (fixes world floating above the car and floating trees/benches).
+- **Tagged buildings:** OSM POIs (shop, amenity, place_of_worship …) are matched to their building in `poiMatch`: small box-like → kit scaled to footprint/height, landmarks (police, church …) → real footprint in kit colours + details, shops in big blocks → shopfront. Police Wattgasse has no OSM outline → kit on its lot.
+- **Ground:** satellite drape removed; OSM green areas (parks, gardens, pitches, meadows, forest, cemeteries, relations) ear-clipped.
+- **Sidewalks:** raised 16 cm, paving texture, kerb faces, cut at junctions.
+- **Audio:** engine with 5-speed gearbox, intake, road/wind, brake squeal, handbrake ratchet + skid.
+- **M** = big see-through map while driving, **G** = destination map; **drag** to look around the car.
+- Open: the embedded Ottakring snapshot predates the new green/POI tags (spawn area lawns missing until it is re-made).
+
+### Claude pass, round 3 (2026-12-14)
+- **Terrain first**: a chunk stays hidden until the Terrarium tiles under its corners are loaded (or failed twice), then drapes and shows (`terrainReadyFor`, `finishChunk`, `pumpTerrainWait`). `refreshAllTerrain` rebuilds every terrain chunk (distant hills were flat → floating far trees).
+- **Partial Overpass answers** (`remark` with timeout/runtime error, HTTP 200) are failures now; query has `[timeout:40][maxsize:…]`.
+- **Live OSM replaces the snapshot**: worker posts `upgrade` for snapshot tiles once the live block arrives; the old tile stays on screen until the new one is shown (`keepPrev`, `dropChunkRoads`). Police station / shops / grass get their real OSM size and tags once live data loads.
+- **Posts off the carriageway**: `vergeXZ` checks every nearby drive segment (`carriageGap`), flips side or slides along the road; no clear spot → skipped. OSM lamp nodes on a road are moved too. Ottakring: 141/322 → 0.
+- **Big map (M)**: N chip on the map edge + compass (`drawBigMapNorth`).
+- **Sky** (`skyMat`): real sun disc/halo at the solar position, fbm clouds from real `cloud_cover`, stars, grey overcast; horizon == fog colour. No tone mapping in the sky shader on purpose (three.js applies fog after tone mapping). Old blob clouds removed.
+- **Weather**: Open-Meteo `snow_depth`, `temperature_2m`, last 3 h precipitation. `patchWxMaterial` (onBeforeCompile on lit materials, patched lazily only once weather needs it): wet = darker + glossy up-facing surfaces; snow = white up-facing surfaces scaled by snow depth; `wxRoad` materials get slush. Cars excluded (`userData.noWx`). Rain streaks / round snowflakes. Debug: `__WD_WX()`, `__WD_WX_SET({...})`, `__WD_SKY()`, `__WD_VERGE()`, `__WD_SUNDIR()`.
+- Dry asphalt is matte now (was roughness 0.28 + metalness 0.22, always looked wet/black).
+- `/api/mapillary` is not called again after a 404 (GitHub Pages has no proxy).
+- Not verified against the real world from the cloud session (Overpass / OSM / Open-Meteo blocked there). Use the "world-drive" environment (those hosts allowed) for real-world checks.
+
 ## Now
 
 ## Next
-
-4. **M = big transparent minimap** — M does not pause. Enlarge the bottom-left minimap, keep driving, HUD stays see-through.
 
 ## Later
 
