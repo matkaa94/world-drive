@@ -523,12 +523,65 @@ let terrainDirty = false;
 // (fixes roads/buildings/trees floating or sinking when height data comes in late).
 const terrainArrivals = [];
 let terrainArrivalAt = 0;
+const terrainFail = new Map();
+// Terrain first: a chunk is shown only once the height tiles under it are loaded (or failed twice),
+// so roads, buildings and trees are placed on the real ground and never float or sink.
+function terrainReadyFor(ix, iz) {
+  let ok = true;
+  for (const [x, z] of [[ix * CHUNK, iz * CHUNK], [(ix + 1) * CHUNK, iz * CHUNK], [ix * CHUNK, (iz + 1) * CHUNK], [(ix + 1) * CHUNK, (iz + 1) * CHUNK]]) {
+    const ll = worldToLatLon(x, z);
+    const t = lonLatToTile(ll.lon, ll.lat, TERRAIN_Z);
+    const key = t.tx + ',' + t.ty;
+    if (terrainTiles.has(key) || (terrainFail.get(key) || 0) >= 2) continue;
+    ok = false;
+    requestTerrainTile(t.tx, t.ty);
+  }
+  return ok;
+}
+const terrainWait = new Map();
+let terrainWaitAt = 0;
+function finishChunk(key, group) {
+  if (chunks.get(key) !== group) return;
+  const [ix, iz] = key.split(',').map(Number);
+  if (!terrainReadyFor(ix, iz)) { terrainWait.set(key, group); return; }
+  terrainWait.delete(key);
+  ensureTerrainChunk(ix, iz);
+  rebuildTerrainHeights(ix, iz);
+  drapeObject(group);
+  group.visible = true;
+  group.userData.shown = true;
+  const prev = group.userData.prev;
+  if (prev) { group.userData.prev = null; disposeGroup(prev); }
+}
+function disposeGroup(g) {
+  g.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  scene.remove(g);
+}
+// Remove a replaced chunk's roads from the shared road index (and invalidate caches keyed on its length).
+function dropChunkRoads(g) {
+  const rows = g && g.userData.osm && g.userData.osm.r;
+  if (!rows || !rows.length) return;
+  const dead = new Set(rows);
+  let w = 0;
+  for (let i = 0; i < roadIndex.length; i++) { const r = roadIndex[i]; if (!dead.has(r)) roadIndex[w++] = r; }
+  roadIndex.length = w;
+  roadGridN = -1; arterialCacheN = -1; TG.builtN = -1;
+}
+function pumpTerrainWait() {
+  if (!terrainWait.size || performance.now() - terrainWaitAt < 250) return;
+  terrainWaitAt = performance.now();
+  for (const [k, g] of [...terrainWait]) {
+    if (chunks.get(k) !== g) { terrainWait.delete(k); continue; }
+    const [ix, iz] = k.split(',').map(Number);
+    if (terrainReadyFor(ix, iz)) { terrainWait.delete(k); enqueueMeshJob(() => finishChunk(k, g), k); }
+  }
+}
 function pumpTerrainRedrape() {
   if (!terrainArrivals.length || performance.now() - terrainArrivalAt < 350) return;
   const boxes = terrainArrivals.splice(0);
   const all = boxes.some((b) => b === null);
   for (const [k, g] of chunks) {
-    if (!g || g.userData.placeholder || !g.userData.ready) continue;
+    if (!g || g.userData.placeholder || !g.userData.ready || !g.userData.shown) continue;
     if (!all) {
       const [ix, iz] = k.split(',').map(Number);
       const x0 = ix * CHUNK, z0 = iz * CHUNK;
@@ -1070,6 +1123,7 @@ async function loadTerrainTile(tx, ty) {
   } catch (err) {
     console.warn('terrain tile', key, err);
     terrainInflight.delete(key);
+    terrainFail.set(key, (terrainFail.get(key) || 0) + 1);
     return;
   }
   terrainInflight.delete(key);
@@ -1356,11 +1410,10 @@ function refreshAllTerrain() {
   const ix0 = Math.floor(((drive && drive.x) || 0) / CHUNK);
   const iz0 = Math.floor(((drive && drive.z) || 0) / CHUNK);
   const keys = [];
-  for (const key of terrainChunks.keys()) {
-    const [ix, iz] = key.split(',').map(Number);
-    if (Math.abs(ix - ix0) > 2 || Math.abs(iz - iz0) > 2) continue;
-    keys.push(key);
-  }
+  // every terrain chunk (was only +-2 around the car: further chunks stayed flat while roads,
+  // trees and buildings already used the real heights -> floating objects on a flat green plane)
+  for (const key of terrainChunks.keys()) keys.push(key);
+  keys.sort((a, b) => { const [ax, az] = a.split(',').map(Number), [bx, bz] = b.split(',').map(Number); return (Math.abs(ax - ix0) + Math.abs(az - iz0)) - (Math.abs(bx - ix0) + Math.abs(bz - iz0)); });
   const step = () => {
     const t0 = performance.now();
     while (keys.length && performance.now() - t0 < 5) {
@@ -1746,6 +1799,7 @@ function sleepMs(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+function overpassPartial(j) { return !!(j && j.remark && /runtime error|timed out|timeout|out of memory|rate_limited/i.test(String(j.remark))); }
 function coreOverpassQ(bbox, core) {
   const box = bbox.s + ',' + bbox.w + ',' + bbox.n + ',' + bbox.e;
   const coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
@@ -1831,7 +1885,7 @@ async function fetchOverpassJson(bbox, opt) {
         }
         if (!res.ok) { lastErr = 'HTTP ' + res.status; continue; }
         const json = await res.json();
-        if (json && json.elements && json.elements.length) return json;
+        if (json && json.elements && json.elements.length && !overpassPartial(json)) return json;
         lastErr = 'empty';
       } catch (e) {
         lastErr = String(e && e.message ? e.message : e);
@@ -3844,7 +3898,7 @@ function sliceHas(k){ var s=index[k]; return s && (s.b.length||s.r.length||s.w.l
 // ---- Block fetching: one Overpass request per 3x3 tiles (600 m), split into 200 m tiles here.
 // Every tile of a fetched block is remembered (also empty ones), so an area is never requested twice.
 var BLOCK = 3;
-var blockDone = {}, blockInflight = {}, blockFail = {};
+var blockDone = {}, blockInflight = {}, blockFail = {}, posted = {}, snapUpgrade = {};
 var netActive = 0, netQ = [], NET_MAX = 2, lastNetAt = 0;
 function blockOf(key){ var p=key.split(','); return Math.floor(+p[0]/BLOCK)+','+Math.floor(+p[1]/BLOCK); }
 function blockBBox(bk){
@@ -3898,14 +3952,19 @@ function fetchBlock(bk, urgent){
     var tiles = splitIntoTiles(fromOverpass(json), bk);
     var p2=bk.split(','), bx=+p2[0], bz=+p2[1];
     var cache={};
+    var upgraded=[];
     for (var dx=0; dx<BLOCK; dx++) for (var dz=0; dz<BLOCK; dz++){
       var k=(bx*BLOCK+dx)+','+(bz*BLOCK+dz);
-      if (!sliceHas(k)) index[k]=tiles[k]||emptySlice();
+      var snap = index[k] && !index[k]._fetched && sliceHas(k);
+      // live OSM replaces the built-in snapshot (snapshot = fast/offline start only)
+      if (!sliceHas(k) || snap) index[k]=tiles[k]||emptySlice();
       index[k]._fetched=true;
       cache[k]=index[k];
+      if (snap && posted[k]) upgraded.push(k);
     }
     blockDone[bk]=true; delete blockInflight[bk]; delete blockFail[bk];
     postMessage({type:'block', block:bk, tiles:cache});
+    if (upgraded.length) postMessage({type:'upgrade', keys:upgraded});
   }, function(err){
     delete blockInflight[bk];
     blockFail[bk]=(blockFail[bk]||0)+1;
@@ -3916,7 +3975,12 @@ function fetchBlock(bk, urgent){
 }
 function buildKey(key, bbox){
   var data = index[key];
-  if (sliceHas(key) || (data && data._fetched)) { postChunk(key, data, 'snapshot'); return Promise.resolve(); }
+  if (sliceHas(key) || (data && data._fetched)) {
+    postChunk(key, data, data && data._fetched ? 'live' : 'snapshot');
+    var sbk = blockOf(key);
+    if (data && !data._fetched && !snapUpgrade[sbk] && !blockDone[sbk]) { snapUpgrade[sbk]=1; fetchBlock(sbk, true).catch(function(){}); }
+    return Promise.resolve();
+  }
   return fetchBlock(blockOf(key), true).then(function(){
     postChunk(key, index[key] || emptySlice(), 'live');
   }).catch(function(err){
@@ -3928,7 +3992,7 @@ function overpassQ(bbox, core){
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
   var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];relation["type"="restriction"];node["shop"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
   var bits = core ? coreBits : (coreBits + extraBits);
-  return '[out:json][timeout:'+(core?16:22)+'][bbox:'+box+'];('+bits+');out geom;';
+  return '[out:json][timeout:'+(core?25:40)+'][maxsize:268435456][bbox:'+box+'];('+bits+');out geom;';
 }
 var epCool = {};
 function fetchOnce(url, q, ms){
@@ -3941,6 +4005,9 @@ function fetchOnce(url, q, ms){
     if (!res.ok) throw new Error('HTTP '+res.status);
     return res.json();
   }).then(function(j){
+    // Overpass answers a timeout / memory abort with HTTP 200, a "remark" and only PART of the data.
+    // Accepting that left whole areas without buildings or shops: treat it as a failure.
+    if (j && j.remark && /runtime error|timed out|timeout|out of memory|rate_limited/i.test(String(j.remark))) throw new Error('partial: ' + String(j.remark).slice(0, 60));
     if (j && j.elements) return j;
     throw new Error('empty');
   }).catch(function(err){
@@ -3993,9 +4060,9 @@ function fetchTile(bbox){
   var order = eps.slice(start).concat(eps.slice(0,start)).slice(0,2);
   function walk(i){
     if (i >= order.length) return fetchOsmMap(bbox);
-    return fetchOnce(order[i], overpassQ(bbox, false), 9000).catch(function(){ return walk(i+1); });
+    return fetchOnce(order[i], overpassQ(bbox, false), i ? 30000 : 42000).catch(function(){ return walk(i+1); });
   }
-  return walk(0).catch(function(){ return delay(1500).then(function(){ return fetchOnce(OVERPASS[0], overpassQ(bbox, true), 12000); }); });
+  return walk(0).catch(function(){ return delay(1500).then(function(){ return fetchOnce(OVERPASS[0], overpassQ(bbox, true), 28000); }); });
 }
 function project(lat, lon){
   var mLat=111320, mLon=111320*Math.cos(ORIGIN.lat*Math.PI/180);
@@ -4392,6 +4459,7 @@ function clipBuildingRowW(row, roads){
   return row.slice(0,3).concat(pts);
 }
 function postChunk(key, data, source){
+  posted[key]=1;
   var parts=[], transfer=[];
   function addPart(kind, pos, idx){
     if (!pos.length) return;
@@ -4472,6 +4540,17 @@ function onGeoMessage(ev) {
   if (!msg) return;
   if (msg.type === 'ready') { geoWorkerReady = true; return; }
   if (msg.type === 'chunk') injectStreamChunk(msg);
+  if (msg.type === 'upgrade') {
+    // live data replaced snapshot tiles that are already on screen: rebuild them (old stays until new is ready)
+    window.__WD_UPGRADES = (window.__WD_UPGRADES || 0) + (msg.keys || []).length;
+    for (const k of msg.keys || []) {
+      const g = chunks.get(k);
+      if (!g || !g.userData.ready) continue;
+      inflightChunks.delete(k);
+      requestStreamChunk(k, true);
+    }
+    return;
+  }
   if (msg.type === 'prefetch-drop') {
     for (const k of msg.keys || []) {
       ringPrefetch.sent.delete(k);
@@ -4586,12 +4665,16 @@ function injectStreamChunk(msg) {
   inflightChunks.delete(msg.key);
   try {
   const prev = chunks.get(msg.key);
-  if (prev) disposeChunk(msg.key);
+  let keepPrev = null;
+  if (prev && prev.userData.shown) { keepPrev = prev; chunks.delete(msg.key); dropChunkRoads(prev); }
+  else if (prev) disposeChunk(msg.key);
   const group = new THREE.Group();
   group.userData.key = msg.key;
   group.userData.placeholder = false;
   group.userData.ready = true;
   group.userData.coll = msg.coll || [];
+  group.visible = false; // shown by finishChunk once its ground is ready
+  group.userData.prev = keepPrev;
   const kitsEvery = window.__WD_KITS_EVERY !== false;
   enqueueMeshJob(() => { if (chunks.has(msg.key)) applyWorkerParts(group, msg.parts, kitsEvery); }, msg.key);
   if (msg.data) {
@@ -4626,11 +4709,11 @@ function injectStreamChunk(msg) {
     enqueueMeshJob(() => { if (chunks.has(msg.key)) meshTrafficLights(group, data.t || []); }, msg.key);
     enqueueMeshJob(() => {
       if (!chunks.has(msg.key)) return;
-      drapeObject(group);
+      finishChunk(msg.key, group);
       requestMapillaryChunk(msg.key, group, data);
     }, msg.key);
   } else {
-    enqueueMeshJob(() => { if (chunks.has(msg.key)) drapeObject(group); }, msg.key);
+    enqueueMeshJob(() => finishChunk(msg.key, group), msg.key);
   }
   if (msg.lamps && msg.lamps.length && !(msg.data && msg.data.r)) {
     const n = Math.min(24, msg.lamps.length / 2);
@@ -4768,7 +4851,7 @@ function updateStreamFog(dt) {
       const d = Math.hypot(ex, ez);
       if (d >= best) continue;
       const g = chunks.get(i + ',' + j);
-      const built = g && g.userData.ready && !meshJobQ.some((f) => f._key === i + ',' + j);
+      const built = g && g.userData.ready && g.visible && !meshJobQ.some((f) => f._key === i + ',' + j);
       if (!built) best = d;
     }
     streamFog.target = Math.max(260, best + 60);
@@ -5015,7 +5098,7 @@ async function startStreamMode() {
   {
     const tMesh = performance.now();
     const preSet = new Set(pre);
-    while (meshJobQ.some((f) => !f._key || preSet.has(f._key)) && performance.now() - tMesh < 25000) {
+    while ((meshJobQ.some((f) => !f._key || preSet.has(f._key)) || [...preSet].some((k) => terrainWait.has(k))) && performance.now() - tMesh < 25000) {
       const left = meshJobQ.filter((f) => !f._key || preSet.has(f._key)).length;
       setLoad(95, 'Building the 1×1 km start area… (' + left + ' jobs)');
       await sleepMs(60);
@@ -5201,7 +5284,7 @@ async function fetchOverpass(signal) {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal });
       if (!res.ok) { lastErr = 'HTTP ' + res.status; continue; }
       const json = await res.json();
-      if (json && json.elements && json.elements.length) return json;
+      if (json && json.elements && json.elements.length && !overpassPartial(json)) return json;
       lastErr = 'empty';
     } catch (e) {
       if (e.name === 'AbortError') throw e;
@@ -5419,7 +5502,7 @@ async function fetchTramRails(compact) {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(4000) });
       if (!res.ok) continue;
       const j = await res.json();
-      if (j && j.elements && j.elements.length) { json = j; break; }
+      if (j && j.elements && j.elements.length && !overpassPartial(j)) { json = j; break; }
     } catch { /* try next */ }
   }
   const tram = [], embedded = [];
@@ -5638,6 +5721,7 @@ function ensureChunk(key) {
 function disposeChunk(key) {
   const g = chunks.get(key);
   if (!g) return;
+  if (g.userData.prev) { disposeGroup(g.userData.prev); g.userData.prev = null; }
   g.traverse((o) => {
     if (o.geometry) o.geometry.dispose();
   });
@@ -6583,15 +6667,16 @@ async function applyMapillaryOverlays(group, data, images) {
   mlyStats.ground += ground;
 }
 
+let mlyDead = false; // no /api/mapillary proxy here (e.g. GitHub Pages): stop asking after the first miss
 function requestMapillaryChunk(key, group, data) {
-  if (!key || !group || !data || mlyBusy.has(key) || group.userData.mly) return;
+  if (mlyDead || !key || !group || !data || mlyBusy.has(key) || group.userData.mly) return;
   mlyBusy.add(key);
   const bb = chunkBBox(key);
   const pad = 0.0004;
   const bbox = [bb.w - pad, bb.s - pad, bb.e + pad, bb.n + pad].join(',');
   const closeto = ((bb.w + bb.e) / 2) + ',' + ((bb.s + bb.n) / 2);
   fetch('/api/mapillary?bbox=' + encodeURIComponent(bbox) + '&closeto=' + encodeURIComponent(closeto) + '&radius=50')
-    .then((r) => r.json())
+    .then((r) => { if (!r.ok) { if (r.status === 404 || r.status === 405) mlyDead = true; throw new Error('mly ' + r.status); } return r.json(); })
     .then((j) => {
       const imgs = parseMapillaryPayload(j);
       group.userData.mly = true;
@@ -9549,6 +9634,7 @@ function loop() {
   perfAcc.pump += pumpMs;
   if (terrainDirty) { terrainDirty = false; refreshAllTerrain(); }
   pumpTerrainRedrape();
+  pumpTerrainWait();
   const rawDt = clock.getDelta();
   const dt = Math.min(0.05, rawDt);
   mats.water.uniforms.uTime.value += dt;
@@ -10517,6 +10603,8 @@ window.__WD_OSM_LOAD = function () {
     label: customStart && customStart.label,
     chunks: chunks.size, ready, fail, placeholders: ph,
     buildings: b, roads: r, roadIndex: roadIndex.length,
+    hidden: [...chunks.values()].filter((g) => g.userData.ready && !g.userData.shown).length,
+    terrainWait: terrainWait.size, upgrades: window.__WD_UPGRADES || 0,
     cache: { ...osmCacheStats },
     gate: window.__WD_SPAWN_GATE()
   };
