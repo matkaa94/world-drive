@@ -284,6 +284,7 @@
       <p id="build-info" style="margin:-6px 0 14px;text-align:center;font-size:12px;letter-spacing:.06em;opacity:.65">__WD_BUILD__</p>
       <script>(function(){var b=document.getElementById('build-info');if(b&&b.textContent.indexOf('__')===0)b.textContent='Local dev build';})();</script>
       <div class="stack">
+        <button class="primary" id="btn-continue" hidden>Continue driving</button>
         <button class="primary" id="btn-play">Play Ottakring</button>
         <button id="btn-choose-place">Choose start location</button>
         <button id="btn-settings">Settings</button>
@@ -5092,10 +5093,12 @@ function applyStartOrigin() {
     ORIGIN.lat = customStart.lat;
     ORIGIN.lon = customStart.lon;
     const dlat = 0.018, dlon = 0.024;
-    BBOX.s = customStart.lat - dlat;
-    BBOX.n = customStart.lat + dlat;
-    BBOX.w = customStart.lon - dlon;
-    BBOX.e = customStart.lon + dlon;
+    // Resume: same origin as the saved session (so the saved map tiles match), box around the car.
+    const c = customStart.resume ? worldToLatLon(customStart.resume.x, customStart.resume.z) : customStart;
+    BBOX.s = c.lat - dlat;
+    BBOX.n = c.lat + dlat;
+    BBOX.w = c.lon - dlon;
+    BBOX.e = c.lon + dlon;
   } else {
     ORIGIN.lat = DEFAULT_ORIGIN.lat;
     ORIGIN.lon = DEFAULT_ORIGIN.lon;
@@ -5146,13 +5149,15 @@ async function startStreamMode() {
     }
     worldData = compact;
   } else {
-    setLoad(25, 'Fetching OSM around the pin…');
+    setLoad(25, customStart.resume ? 'Opening your saved map…' : 'Fetching OSM around the pin…');
     spawnXZ = { x: 0, z: 0, x2: 0, z2: -12 };
     drive.heading = Number.isFinite(placeHeading) ? placeHeading : 0;
     const preKeys = [];
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) preKeys.push(dx + ',' + dz);
     try {
-      compact = await fetchPinOsm(preKeys);
+      // Resume: the 1×1 km around the car comes from the on-device tile cache in the stream loop below.
+      if (customStart.resume) compact = { b: [], r: [], w: [], p: [], t: [], tr: [], fu: [], stats: { buildings: 0, roadKm: 0 } };
+      else compact = await fetchPinOsm(preKeys);
       fallbackUsed = 'live OSM (' + ((compact.b && compact.b.length) || 0) + ' buildings)';
     } catch (err) {
       console.warn('pin OSM', err);
@@ -5166,7 +5171,11 @@ async function startStreamMode() {
   if (!customStart) mergeOsmSigns(compact);
   indexChunks(compact);
   for (const [k, data] of chunkIndex) osmCacheSet(k, data);
-  if (customStart) {
+  if (customStart && customStart.resume) {
+    const r = customStart.resume;
+    spawnXZ = { x: r.x, z: r.z, x2: r.x + Math.sin(r.heading) * 8, z2: r.z - Math.cos(r.heading) * 8 };
+    drive.heading = r.heading;
+  } else if (customStart) {
     spawnXZ = { x: 0, z: 0, x2: 0, z2: -12 };
     drive.heading = Number.isFinite(placeHeading) ? placeHeading : 0;
   } else {
@@ -5258,20 +5267,24 @@ async function startStreamMode() {
     districtKey = '';
     districtCache.clear();
     refreshDistrict(true);
-    let snap = nearestRoad(0, 0);
+    const c0 = customStart.resume || { x: 0, z: 0 };
+    let snap = nearestRoad(c0.x, c0.z);
     if (!(snap && snap.d < 220 && snap.row && isThroughRoad(snap.row))) {
       let best = null, bestD = 1e9;
       for (const row of roadIndex) {
         if (!isThroughRoad(row) || row.length < 9) continue;
         const p = pointOnRoad(row, 0.45);
         if (!p) continue;
-        const d = Math.hypot(p.x, p.z);
+        const d = Math.hypot(p.x - c0.x, p.z - c0.z);
         if (d < bestD) { bestD = d; best = { x: p.x, z: p.z, heading: p.heading, d }; }
       }
       if (best) snap = best;
     }
     if (snap && Number.isFinite(snap.x)) {
-      const lane = snapToLane(snap.x, snap.z, snap.heading || 0);
+      // keep the saved driving direction on a two-way street
+      let hd = snap.heading || 0;
+      if (customStart.resume) { const dh = Math.atan2(Math.sin(customStart.resume.heading - hd), Math.cos(customStart.resume.heading - hd)); if (Math.abs(dh) > Math.PI / 2 && !(snap.row && snap.row[2])) hd += Math.PI; }
+      const lane = snapToLane(snap.x, snap.z, hd);
       spawnXZ = { x: lane.x, z: lane.z, x2: lane.x + Math.sin(lane.heading) * 8, z2: lane.z - Math.cos(lane.heading) * 8 };
       drive.heading = lane.heading;
       placeCarOnRoad();
@@ -10168,6 +10181,7 @@ function loop() {
     updateTraffic(dt);
     adjustTrafficToDensity();
     updatePeds(dt);
+    if (playMode === 'stream') saveLastSpot();
     const trT1 = performance.now();
     perfAcc.traffic += trT1 - trT0;
     updateCamera(dt);
@@ -10482,6 +10496,46 @@ $('place-go').onclick = () => {
   });
 };
 $('btn-stream-drive').onclick = () => enterPlay();
+// ---- Continue driving: last spot + the map tiles already saved on this device (IndexedDB) ----
+const LAST_SPOT_KEY = 'wd-last-spot-v1';
+let lastSpotAt = 0;
+function saveLastSpot() {
+  if (performance.now() - lastSpotAt < 4000 || !Number.isFinite(drive.x)) return;
+  lastSpotAt = performance.now();
+  try {
+    const ll = worldToLatLon(drive.x, drive.z);
+    localStorage.setItem(LAST_SPOT_KEY, JSON.stringify({
+      o: { lat: ORIGIN.lat, lon: ORIGIN.lon }, x: +drive.x.toFixed(1), z: +drive.z.toFixed(1), h: +drive.heading.toFixed(3),
+      lat: +ll.lat.toFixed(6), lon: +ll.lon.toFixed(6),
+      street: ($('street-name') && $('street-name').textContent) || '', area: ($('loc-area') && $('loc-area').textContent) || '', t: Date.now()
+    }));
+  } catch (e) { /* storage off */ }
+}
+function readLastSpot() {
+  try { const j = JSON.parse(localStorage.getItem(LAST_SPOT_KEY) || 'null'); return j && j.o && Number.isFinite(j.x) ? j : null; } catch (e) { return null; }
+}
+function syncResumeButton() {
+  const b = $('btn-continue'), j = readLastSpot();
+  if (!b) return;
+  b.hidden = !j;
+  if (j) {
+    const st = /locating|off-road/i.test(j.street) ? '' : j.street;
+    b.textContent = 'Continue: ' + ([st, j.area].filter(Boolean).join(' · ') || 'last spot');
+    if ($('btn-play')) $('btn-play').classList.toggle('primary', false);
+  }
+}
+syncResumeButton();
+$('btn-continue').onclick = () => {
+  const j = readLastSpot();
+  if (!j) return;
+  customStart = { lat: j.o.lat, lon: j.o.lon, label: j.street || j.area || 'last spot', resume: { x: j.x, z: j.z, heading: j.h } };
+  bootPlay(() => {
+    startStreamMode().catch((err) => {
+      console.error(err);
+      $('load-msg').textContent = String(err && err.message ? err.message : err);
+    });
+  });
+};
 $('btn-about').onclick = () => { mode = 'about'; show(ui.about); };
 $('btn-about-back').onclick = () => { mode = 'menu'; show(ui.menu); };
 $('btn-settings').onclick = () => { settingsFrom = 'menu'; mode = 'settings'; show(ui.settings); };
