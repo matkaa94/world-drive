@@ -48,6 +48,13 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] Night shadows from the left headlight and the nearest street lamp (2 on High)
 - [x] Pedestrians jump out of the way of the car
 - [ ] Sounds from the Sonniss GameAudioGDC bundles (parked by Matej 2026-12-14; host not reachable from the cloud, needs files uploaded: engine loop, skid, crashes, glass, rain light/heavy, city ambience, wind, UI clicks)
+- [x] Crashes without touching: car was a 1.2 m circle vs walls, a 3.35 m circle vs NPCs and a 2.7 m circle vs trees → capsule (walls/trees/poles) + oriented boxes (NPCs)
+- [x] Hit NPC cars move away: impulse with real-ish masses, NPC slides + spins off its lane, driver stops, then steers back; off-centre hits turn the player car
+- [x] Pedestrians randomly crossing streets → they only walk on pavement stretches and turn back at the kerb; dodging never pushes them onto the road
+- [x] NPC drivers behave strangely: old player circle made cars in the next lane stop/"crash"; 20 s trace: 0 jumps, 0 flips, 0 overlaps, 0 stuck
+- [x] FPS: cheaper road-segment lookups, slower pedestrian spawning, sun shadow map every 2nd frame on Medium (every frame above 80 km/h / on High)
+- [ ] FPS on a real GPU still to be checked by Matej (headless renderer is ~1 frame/s, can't show GPU hitches); 1.26 M triangles / ~800 draw calls in a dense block → LOD for far chunks next
+- [ ] Polish with free kits (Kenney CC0 via jsDelivr): garage model for repair shops / home garage, more shop buildings, props, cars for later; effects (tyre smoke, sparks)
 - [ ] Wheel arches / supercar detail pass; kit car wheels do not spin (kit has no separate wheels)
 
 ## For you to look at
@@ -148,6 +155,14 @@ Original arcade model in `updateDrive` (no third-party code). State: signed spee
 - Poles: `addPole` + 40 m cell index (`polesNear`), `knockPole` / `updateFallingPoles`. Debug `__WD_POLES()`, `__WD_POLE_NEAR()`.
 - Cars: `CAR_SPECS`, `carChoice` (localStorage `wd-car`), `applyCarChoice`, `buildSupercar` (lofted hull). Damage setting `settings.damage` (localStorage `wd-damage`).
 - Night shadows: headlight spot 0 casts (1024², 50 m); `lampSpots` (512², downward) for the nearest lamps.
+
+## Idea: player accounts, home garage, world growth (Matej 2026-12-14, planning only)
+- **Account**: sign in (e.g. a magic-link email or Google via a small backend such as Supabase/Firebase, free tier). Until signed in, a local guest profile in IndexedDB that can be upgraded to an account later.
+- **Profile data** (one row per player): id, name, home `{lat, lon, heading}`, garages `[{lat, lon, name, boughtAt}]`, money, XP/level, unlocked radius, cars + damage, discovered tiles (bitset per z15 tile), settings. Saved on pause/exit and every ~30 s; offline changes queued and merged by `updatedAt`.
+- **Home garage**: the first start pin becomes the player's garage (Kenney `building-garage` model placed on the nearest free lot next to the snapped street). "Return home" in the pause menu; respawn there after a wreck. Repairs at the garage are free.
+- **More garages**: bought with money (price by distance from home and by city density). Each one is a fast-travel point (map: click garage → load tiles around it → spawn on its street).
+- **World growth**: level 1 = 1×1 km around home, each milestone doubles the side (2×2, 4×4 …) or adds a ring; outside it the map is greyed and the road ends in a soft barrier/fog. Garages unlock their own 1×1 km bubble. Fits the tile streaming: only tiles inside unlocked areas are requested.
+- **Anti-cheat later**: server checks money/XP deltas (km driven vs time), needed for the eSport mode.
 
 ## Now
 

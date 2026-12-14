@@ -2641,7 +2641,8 @@ function rebuildRoadGrid() {
 function eachDriveSeg(extraRoads, fn, px, pz) {
   const seen = new Set();
   const emit = (row, x0, z0, x1, z1, w) => {
-    const k = x0.toFixed(1) + ',' + z0.toFixed(1) + ',' + x1.toFixed(1) + ',' + z1.toFixed(1);
+    // numeric key (was 4× toFixed + string concat per segment: the top self-time in the profile)
+    const k = (Math.round(x0 * 10) * 73856093) ^ (Math.round(z0 * 10) * 19349663) ^ (Math.round(x1 * 10) * 83492791) ^ (Math.round(z1 * 10) * 2654435761);
     if (seen.has(k)) return;
     seen.add(k);
     fn(row, x0, z0, x1, z1, w);
@@ -8134,10 +8135,54 @@ function pushOutOfPoly(x, z, r, pts) {
   return { x: qx + ux * r, z: qz + uz * r, nx: ux, nz: uz };
 }
 
+// Separating-axis test of two oriented rectangles (centre, heading, half length, half width).
+// Returns the smallest push-out (depth, unit normal from B to A) and a contact point, or null.
+function obbContact(ax, az, ah, al, aw, bx, bz, bh, bl, bw) {
+  const af = [Math.sin(ah), -Math.cos(ah)], ar = [Math.cos(ah), Math.sin(ah)];
+  const bf = [Math.sin(bh), -Math.cos(bh)], br = [Math.cos(bh), Math.sin(bh)];
+  const dx = ax - bx, dz = az - bz;
+  let best = 1e9, nx = 0, nz = 0;
+  for (const u of [af, ar, bf, br]) {
+    const ra = al * Math.abs(af[0] * u[0] + af[1] * u[1]) + aw * Math.abs(ar[0] * u[0] + ar[1] * u[1]);
+    const rb = bl * Math.abs(bf[0] * u[0] + bf[1] * u[1]) + bw * Math.abs(br[0] * u[0] + br[1] * u[1]);
+    const dist = dx * u[0] + dz * u[1];
+    const ov = ra + rb - Math.abs(dist);
+    if (ov <= 0) return null;
+    if (ov < best) { best = ov; const sg = dist >= 0 ? 1 : -1; nx = u[0] * sg; nz = u[1] * sg; }
+  }
+  // contact point: B's centre clamped into A's box, then pulled to the boundary along the normal
+  let lf = -dx * af[0] - dz * af[1], lr = -dx * ar[0] - dz * ar[1];
+  lf = Math.max(-al, Math.min(al, lf)); lr = Math.max(-aw, Math.min(aw, lr));
+  return { depth: best, nx, nz, px: ax + af[0] * lf + ar[0] * lr, pz: az + af[1] * lf + ar[1] * lr };
+}
+function carDims() {
+  const sp = (typeof CAR_SPECS !== 'undefined' && CAR_SPECS[carChoice]) || { halfL: 2.08, halfW: 0.88 };
+  return { hl: sp.halfL || 2.08, hw: sp.halfW || 0.88 };
+}
+// closest point on the car's centre segment (rear..front circle centres) to (px, pz)
+function capsuleClosest(cx, cz, f, half, px, pz) {
+  let t = (px - cx) * f.x + (pz - cz) * f.z;
+  t = Math.max(-half, Math.min(half, t));
+  const qx = cx + f.x * t, qz = cz + f.z * t;
+  return { qx, qz, off: t, d: Math.hypot(qx - px, qz - pz) };
+}
+// A hit away from the centre of mass turns the car: angular impulse = r x J (r along the car).
+function carYawKick(off, nx, nz, j) {
+  if (!(j > 0) || !Number.isFinite(off)) return;
+  const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
+  const cr = (fx * off) * nz - (fz * off) * nx; // 2D cross(r, n)
+  const kick = THREE.MathUtils.clamp(cr * j * 0.11, -2.2, 2.2);
+  drive.yawRate = finite(drive.yawRate) + kick;
+  if (Math.abs(kick) > 0.7 && Math.abs(drive.speed) > 6) { drive.drift = true; drive.driftT = 0; }
+}
 function collideKinematic(nx, nz) {
   if (window.__WD_NO_COLLIDE) return { x: nx, z: nz, hit: false };
   if (!Number.isFinite(nx) || !Number.isFinite(nz)) return { x: finite(drive.x), z: finite(drive.z) };
-  const r = 1.2;
+  // The car is a capsule: three circles of its half width along its length (was one 1.2 m circle at
+  // the centre: 0.3 m phantom hits at the sides, the nose sank 0.9 m into walls).
+  const DIM = carDims();
+  const CF = { x: Math.sin(drive.heading), z: -Math.cos(drive.heading) };
+  const CR = DIM.hw + 0.04, OFFS = [DIM.hl - CR, 0, -(DIM.hl - CR)], RB = DIM.hl + 0.2;
   let hit = false, hitKind = '';
   // On the carriageway itself (incl. building passages / arcades over the road) nothing blocks.
   let onRoad = false;
@@ -8150,34 +8195,37 @@ function collideKinematic(nx, nz) {
     const g = chunks.get(key);
     if (!g || !g.userData.ready) continue;
     for (const poly of chunkBuildingPolys(data)) {
-      if (nx + r < poly.minx || nx - r > poly.maxx || nz + r < poly.minz || nz - r > poly.maxz) continue;
-      const res = pushOutOfPoly(nx, nz, r, poly.pts);
-      if (!res) continue;
-      nx = res.x; nz = res.z;
-      const into = drive.vx * res.nx + drive.vz * res.nz;
-      if (into < 0) { drive.vx -= res.nx * into * 1.12; drive.vz -= res.nz * into * 1.12; }
-      hit = true; hitKind = 'wall';
+      if (nx + RB < poly.minx || nx - RB > poly.maxx || nz + RB < poly.minz || nz - RB > poly.maxz) continue;
+      for (const off of OFFS) {
+        const cx = nx + CF.x * off, cz = nz + CF.z * off;
+        const res = pushOutOfPoly(cx, cz, CR, poly.pts);
+        if (!res) continue;
+        nx += res.x - cx; nz += res.z - cz;
+        const into = drive.vx * res.nx + drive.vz * res.nz;
+        if (into < 0) {
+          drive.vx -= res.nx * into * 1.12; drive.vz -= res.nz * into * 1.12;
+          carYawKick(off, res.nx, res.nz, -into);
+        }
+        hit = true; hitKind = 'wall';
+      }
     }
   }
   const tr = 1.55;
   for (const key of chunkKeysAround(nx, nz, 50)) {
     const g = chunks.get(key);
     for (const t of (g && g.userData && g.userData.treeHits) || []) {
-      const d = Math.hypot(nx - t.x, nz - t.z);
-      const rad = (t.r || tr) + 1.15;
-      if (d < rad && d > 0.05) {
-        const ux = (nx - t.x) / d, uz = (nz - t.z) / d;
-        nx = t.x + ux * rad;
-        nz = t.z + uz * rad;
+      // trunk (about 0.4 m) against the car capsule; t.r was the crown radius, far too big for a trunk
+      const c = capsuleClosest(nx, nz, CF, OFFS[0], t.x, t.z);
+      const d = c.d;
+      const rad = 0.35 + CR;
+      if (d < rad && d > 0.02) {
+        const ux = (c.qx - t.x) / d, uz = (c.qz - t.z) / d;
+        nx += ux * (rad - d);
+        nz += uz * (rad - d);
+        carYawKick(c.off, ux, uz, Math.max(0, -(drive.vx * ux + drive.vz * uz)));
         const along = drive.vx * ux + drive.vz * uz;
-        const push = Math.max(4, Math.abs(drive.speed) * 0.55);
-        drive.vx += ux * push;
-        drive.vz += uz * push;
-        if (along < 0) {
-          drive.vx -= ux * along;
-          drive.vz -= uz * along;
-        }
-        drive.vx *= 0.6; drive.vz *= 0.6;
+        if (along < 0) { drive.vx -= ux * along * 1.15; drive.vz -= uz * along * 1.15; }
+        drive.vx *= 0.8; drive.vz *= 0.8;
         hit = true; hitKind = 'tree';
       }
     }
@@ -8187,14 +8235,16 @@ function collideKinematic(nx, nz) {
   {
     for (const p of polesNear(nx, nz)) {
       if (p.down) continue;
-      const d = Math.hypot(nx - p.x, nz - p.z);
-      const rad = p.r + 1.05;
+      if (Math.abs(nx - p.x) > RB + 1 || Math.abs(nz - p.z) > RB + 1) continue;
+      const c = capsuleClosest(nx, nz, CF, OFFS[0], p.x, p.z);
+      const d = c.d;
+      const rad = p.r + CR;
       if (d >= rad || d < 0.02) continue;
-      const ux = (nx - p.x) / d, uz = (nz - p.z) / d;
+      const ux = (c.qx - p.x) / d, uz = (c.qz - p.z) / d;
       if (p.solid) {
-        nx = p.x + ux * rad; nz = p.z + uz * rad;
+        nx += ux * (rad - d); nz += uz * (rad - d);
         const into = drive.vx * ux + drive.vz * uz;
-        if (into < 0) { drive.vx -= ux * into * 1.15; drive.vz -= uz * into * 1.15; }
+        if (into < 0) { drive.vx -= ux * into * 1.15; drive.vz -= uz * into * 1.15; carYawKick(c.off, ux, uz, -into); }
         hit = true; hitKind = 'pole';
       } else {
         knockPole(p, drive.vx, drive.vz);
@@ -8223,8 +8273,8 @@ const ARC = {
 };
 // ---- Car choice: starter hatch (Golf-4 class, slow) or supercar (fastest, best grip/brakes) ----
 const CAR_SPECS = {
-  starter: { label: 'Starter hatch', vmax: 190 / 3.6, a0: 4.3, aExp: 1.7, brake: 10.5, aLat: 9.8, driftYaw: 1.45, kick: 0.85, steerHi: 0.48, steerLo: 0.11, fragile: 1.0, gearScale: 1.0 },
-  super: { label: 'Supercar', vmax: 335 / 3.6, a0: 11.5, aExp: 2.3, brake: 15.5, aLat: 14.5, driftYaw: 1.8, kick: 1.05, steerHi: 0.46, steerLo: 0.13, fragile: 0.8, gearScale: 0.62 }
+  starter: { label: 'Starter hatch', vmax: 190 / 3.6, a0: 4.3, aExp: 1.7, brake: 10.5, aLat: 9.8, driftYaw: 1.45, kick: 0.85, steerHi: 0.48, steerLo: 0.11, fragile: 1.0, gearScale: 1.0, halfL: 2.08, halfW: 0.88, mass: 1250 },
+  super: { label: 'Supercar', vmax: 335 / 3.6, a0: 11.5, aExp: 2.3, brake: 15.5, aLat: 14.5, driftYaw: 1.8, kick: 1.05, steerHi: 0.46, steerLo: 0.13, fragile: 0.8, gearScale: 0.62, halfL: 2.34, halfW: 0.98, mass: 1450 }
 };
 let carChoice = (() => { try { return localStorage.getItem('wd-car') === 'super' ? 'super' : 'starter'; } catch { return 'starter'; } })();
 function applyCarSpec() {
@@ -8538,24 +8588,40 @@ function updateDrive(dt) {
     chassis.velocity.set(drive.vx, 0, drive.vz);
     chassis.quaternion.setFromEuler(0, -drive.heading, 0);
   }
-  for (const ai of traffic) {
-    const d = Math.hypot(ai.x - drive.x, ai.z - drive.z);
-    if (d >= 3.35 || d < 0.05) continue;
-    const ux = (ai.x - drive.x) / d, uz = (ai.z - drive.z) / d;
-    const bvx = drive.vx, bvz = drive.vz;
-    const closing = Math.max(0, drive.vx * ux + drive.vz * uz);
-    const impact = Math.max(4, closing * 1.1);
-    drive.x -= ux * (3.45 - d);
-    drive.z -= uz * (3.45 - d);
-    drive.vx -= ux * impact * 0.5 + ux * closing * 0.6;
-    drive.vz -= uz * impact * 0.5 + uz * closing * 0.6;
-    drive.vx *= 0.8; drive.vz *= 0.8;
-    ai.wait = Math.max(ai.wait, closing > 6 ? 2.5 : 0.4);
-    crashImpact(Math.hypot(drive.vx - bvx, drive.vz - bvz), drive.vx - bvx, drive.vz - bvz, 'car');
-    resyncAfterHit();
-    if (chassis) {
-      chassis.velocity.x = drive.vx;
-      chassis.velocity.z = drive.vz;
+  // NPC cars: oriented boxes (separating axis test), equal-ish masses, impulse with a little bounce.
+  // The NPC is shoved and spun (ai.k*), the player gets the opposite impulse and a yaw kick.
+  {
+    const DIM = carDims();
+    const mP = (CAR_SPECS[carChoice] || CAR_SPECS.starter).mass || 1300, mN = 1300;
+    for (const ai of traffic) {
+      if (Math.abs(ai.x - drive.x) > 6 || Math.abs(ai.z - drive.z) > 6) continue;
+      const c = obbContact(drive.x, drive.z, drive.heading, DIM.hl, DIM.hw, ai.x, ai.z, ai.heading, 2.1, 0.9);
+      if (!c) continue;
+      const nx = c.nx, nz = c.nz; // from the NPC toward the player
+      const wP = mN / (mP + mN), wN = mP / (mP + mN);
+      drive.x += nx * c.depth * wP; drive.z += nz * c.depth * wP;
+      ai.kx = (ai.kx || 0) - nx * c.depth * wN; ai.kz = (ai.kz || 0) - nz * c.depth * wN;
+      const hxN = Math.sin(ai.heading), hzN = -Math.cos(ai.heading);
+      const vNx = hxN * ai.v + (ai.kvx || 0), vNz = hzN * ai.v + (ai.kvz || 0);
+      const vrel = (drive.vx - vNx) * nx + (drive.vz - vNz) * nz;
+      const bvx = drive.vx, bvz = drive.vz;
+      if (vrel < 0) {
+        const e = 0.25, j = -(1 + e) * vrel / (1 / mP + 1 / mN); // impulse (kg m/s)
+        drive.vx += nx * j / mP; drive.vz += nz * j / mP;
+        // NPC: leaves its lane, slides and spins, driver stops for a while
+        ai.kvx = (ai.kvx || 0) - nx * j / mN + hxN * ai.v * 0.6;
+        ai.kvz = (ai.kvz || 0) - nz * j / mN + hzN * ai.v * 0.6;
+        ai.v *= 0.4;
+        const rN = (c.px - ai.x) * (-nz) - (c.pz - ai.z) * (-nx);
+        ai.kr = (ai.kr || 0) + THREE.MathUtils.clamp(rN * j / mN * 0.35, -3, 3);
+        ai.kT = 1.4;
+        ai.wait = Math.max(ai.wait, 2 + Math.min(3, j / mN * 0.3));
+        const offP = (c.px - drive.x) * Math.sin(drive.heading) + (c.pz - drive.z) * -Math.cos(drive.heading);
+        carYawKick(offP, nx, nz, j / mP);
+      }
+      crashImpact(Math.hypot(drive.vx - bvx, drive.vz - bvz), drive.vx - bvx, drive.vz - bvz, 'car');
+      resyncAfterHit();
+      if (chassis) { chassis.velocity.x = drive.vx; chassis.velocity.z = drive.vz; }
     }
   }
   updateRepair(dt);
@@ -9954,7 +10020,8 @@ function tgPlaceCar(ai, link, s) {
   ai.link = link; ai.s = s; ai.conn = null; ai.next = null;
   ai.row = link.row; ai.dir = link.dir; ai.lane = link.lane; ai.t = 0.5;
   const p = tgPointAt(link.path, s, {});
-  ai.x = ai.px = p.x; ai.z = ai.pz = p.z; ai.heading = p.h;
+  ai.x = ai.px = p.x; ai.z = ai.pz = p.z; ai.heading = p.h; ai.hb = p.h;
+  ai.kx = ai.kz = ai.ky = ai.kvx = ai.kvz = ai.kr = ai.kT = 0;
   ai.v = link.v0 * 0.7;
   ai.speed = ai.v;
   ai.stopT = 0;
@@ -10086,7 +10153,18 @@ function pedPickPath() {
     // start near the chosen point
     let best = 0, bd = 1e9;
     for (let i = 0; i < line.length; i += 2) { const d = Math.hypot(line[i] - near.x, line[i + 1] - near.z); if (d < bd) { bd = d; best = cum[i / 2]; } }
-    return { line, cum, len, s: Math.min(len - 1, Math.max(1, best + (Math.random() - 0.5) * 20)) };
+    // Walk only on the stretch of pavement that does not touch a carriageway: the offset line of a
+    // street runs straight across every side street and junction, so people used to stroll across
+    // roads anywhere. They now turn back at the kerb.
+    const s0 = Math.min(len - 1, Math.max(1, best + (Math.random() - 0.5) * 20));
+    const free = (ss) => { const q = pedPointAt({ line, cum }, ss); return carriageGap(q.x, q.z, null) > 0.35; };
+    if (!free(s0)) continue;
+    let lo = s0, hi = s0;
+    while (lo > 0.5 && free(lo - 2)) lo -= 2;
+    while (hi < len - 0.5 && free(hi + 2)) hi += 2;
+    lo = Math.max(0.5, lo); hi = Math.min(len - 0.5, hi);
+    if (hi - lo < 10) continue;
+    return { line, cum, len, lo, hi, s: s0 };
   }
   return null;
 }
@@ -10103,7 +10181,7 @@ let pedSpawnAt = 0;
 function updatePeds(dt) {
   if (!pedDraw) { if (typeof nearestRoad !== 'function' || !roadIndex.length) return; pedBuildMeshes(); }
   const want = pedTarget();
-  if (peds.length < want && performance.now() - pedSpawnAt > 120) {
+  if (peds.length < want && performance.now() - pedSpawnAt > 260) {
     pedSpawnAt = performance.now();
     const pd = pedPickPath();
     if (pd) peds.push(Object.assign(pd, { col: pedDraw.pick(), dir: Math.random() < 0.5 ? 1 : -1, v: 1.05 + Math.random() * 0.55, ph: Math.random() * 6.28, sc: 0.92 + Math.random() * 0.16, wait: 0 }));
@@ -10115,7 +10193,8 @@ function updatePeds(dt) {
     if (p.wait > 0) p.wait -= dt;
     else {
       p.s += p.dir * p.v * dt;
-      if (p.s < 0.5 || p.s > p.len - 0.5) { p.dir = -p.dir; p.wait = Math.random() < 0.3 ? 1 + Math.random() * 4 : 0; p.s = Math.max(0.5, Math.min(p.len - 0.5, p.s)); }
+      const lo = p.lo != null ? p.lo : 0.5, hi = p.hi != null ? p.hi : p.len - 0.5;
+      if (p.s < lo || p.s > hi) { p.dir = -p.dir; p.wait = Math.random() < 0.3 ? 1 + Math.random() * 4 : 0; p.s = Math.max(lo, Math.min(hi, p.s)); }
       p.ph += p.v * dt * 4.2;
     }
     const q = pedPointAt(p, p.s);
@@ -10131,6 +10210,7 @@ function updatePeds(dt) {
       const ol = Math.hypot(p.ox, p.oz); if (ol > 4) { p.ox *= 4 / ol; p.oz *= 4 / ol; }
       p.ph += dt * 9;
     } else if (p.ox || p.oz) { const k = Math.exp(-0.9 * dt); p.ox *= k; p.oz *= k; if (Math.hypot(p.ox, p.oz) < 0.02) p.ox = p.oz = 0; }
+    if ((p.ox || p.oz) && carriageGap(q.x + p.ox, q.z + p.oz, null) < 0.2) { p.ox *= 0.5; p.oz *= 0.5; }
     p.x = q.x + (p.ox || 0); p.z = q.z + (p.oz || 0); p.h = p.dir > 0 ? q.h : q.h + Math.PI;
   }
   const n = Math.min(PED_MAX, peds.length);
@@ -10315,6 +10395,8 @@ window.__WD_PED_COLORS = () => {
   for (let i = 0; i < n; i++) { pedDraw.upper.getColorAt(i, c); if (peds[i] && peds[i].col && c.getHex() !== peds[i].col.shirt) bad++; }
   return { n, mismatched: bad };
 };
+window.__WD_PEDS_ON_ROAD = () => { let n = 0; for (const p of peds) if (p.x != null && carriageGap(p.x, p.z, null) < -0.3) n++; return { peds: peds.length, onRoad: n }; };
+window.__WD_NPC_SNAP = () => traffic.map((ai) => ({ i: ai._i, x: +ai.x.toFixed(1), z: +ai.z.toFixed(1), h: +ai.heading.toFixed(2), v: +ai.v.toFixed(1), why: ai.why || '', wait: +(ai.wait || 0).toFixed(1), k: +Math.hypot(ai.kx || 0, ai.kz || 0).toFixed(2), d: +Math.hypot(ai.x - drive.x, ai.z - drive.z).toFixed(0) }));
 window.__WD_DENSITY = () => ({ here: +urbanAt(drive.x, drive.z).toFixed(2), around: +densityFactor().toFixed(2), cars: traffic.length, carTarget: trafficTarget(), peds: peds.length, pedTarget: pedTarget() });
 
 function spawnTraffic() {
@@ -10478,9 +10560,25 @@ function updateTraffic(dt) {
     // ---- pose ----
     ai.px = ai.x; ai.pz = ai.z;
     const p = ai.conn ? tgPointAt(ai.conn.path, ai.cs, tmp) : tgPointAt(ai.link.path, ai.s, tmp);
-    ai.x = p.x; ai.z = p.z;
-    const dh = shortestAngle(ai.heading, p.h);
-    ai.heading += dh * Math.min(1, step * 10);
+    if (ai.hb == null) ai.hb = ai.heading;
+    const dh = shortestAngle(ai.hb, p.h);
+    ai.hb += dh * Math.min(1, step * 10);
+    // knocked by the player: slide + spin with tyre friction, then the driver steers back to the lane
+    if (ai.kT > 0 || ai.kx || ai.kz || ai.ky) {
+      const kv = Math.hypot(ai.kvx || 0, ai.kvz || 0);
+      if (kv > 0.01) { const nv = Math.max(0, kv - 7.5 * step) / kv; ai.kvx *= nv; ai.kvz *= nv; }
+      ai.kx = (ai.kx || 0) + (ai.kvx || 0) * step; ai.kz = (ai.kz || 0) + (ai.kvz || 0) * step;
+      ai.ky = (ai.ky || 0) + (ai.kr || 0) * step; ai.kr = (ai.kr || 0) * Math.exp(-2.4 * step);
+      if (ai.kT > 0) ai.kT -= step;
+      else if (kv < 0.2) {
+        const k = Math.exp(-0.9 * step);
+        ai.kx *= k; ai.kz *= k; ai.ky *= Math.exp(-1.1 * step);
+        if (Math.hypot(ai.kx, ai.kz) < 0.05 && Math.abs(ai.ky) < 0.02) { ai.kx = ai.kz = ai.ky = ai.kvx = ai.kvz = ai.kr = 0; }
+        else ai.wait = Math.max(ai.wait, 0.25);
+      }
+    }
+    ai.x = p.x + (ai.kx || 0); ai.z = p.z + (ai.kz || 0);
+    ai.heading = ai.hb + (ai.ky || 0);
     ai.speed = ai.v;
   }
   drawNpcs();
@@ -11396,6 +11494,7 @@ function updateSignals() {
 }
 
 let gameClock = 0; // seconds of simulated time; drives traffic lights and NPC timers together
+let shadowFrame = 0;
 const perfAcc = { _n: 0, pump: 0, sim: 0, traffic: 0, stream: 0, render: 0 };
 function loop() {
   requestAnimationFrame(loop);
@@ -11470,6 +11569,9 @@ function loop() {
   // and also lost the canvas MSAA, so direct rendering is both faster and sharper.
   skyDome.position.copy(camera.position);
   skyMat.uniforms.uTime.value = gameClock;
+  renderer.shadowMap.autoUpdate = false;
+  shadowFrame++;
+  renderer.shadowMap.needsUpdate = settings.graphics === 'High' || (shadowFrame & 1) === 0 || Math.abs(drive.speed) > 22;
   if (composer && settings.graphics === 'High') composer.render();
   else renderer.render(scene, camera);
   perfAcc.render += performance.now() - rT0;
