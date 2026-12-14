@@ -1,0 +1,62 @@
+name: Deploy test build to GitHub Pages
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time. A deploy that has started is never cancelled half-way; a queued
+# run that is overtaken by a newer push is skipped (that one shows as "cancelled", which is fine).
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect static files
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          BUILT=$(TZ=Europe/Vienna date '+%Y-%m-%d %H:%M')
+          LABEL="Version 0.${{ github.run_number }} · ${GITHUB_SHA::7} · updated ${BUILT} Vienna"
+          sed -i "s|__WD_BUILD__|${LABEL}|" _site/index.html
+          grep -q "Version 0." _site/index.html
+          cp -r assets _site/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  # Separate job: the artifact is fully registered before deploy-pages looks it up (same-job
+  # lookups failed with "Fetching artifact metadata failed"). Retries twice on GitHub hiccups,
+  # and "Re-run failed jobs" now only re-runs this job instead of uploading a second artifact.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.try3.outputs.page_url || steps.try2.outputs.page_url || steps.try1.outputs.page_url }}
+    steps:
+      - id: try1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.try1.outcome == 'failure'
+        run: sleep 30
+      - id: try2
+        if: steps.try1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.try1.outcome == 'failure' && steps.try2.outcome == 'failure'
+        run: sleep 60
+      - id: try3
+        if: steps.try1.outcome == 'failure' && steps.try2.outcome == 'failure'
+        uses: actions/deploy-pages@v4

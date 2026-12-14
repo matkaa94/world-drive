@@ -10,6 +10,81 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Mapillary is on hold. Do not ask for a Mapillary token.
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
+## Matej's play-test findings (tracker)
+
+Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]` = open.
+
+- [x] Version number + last update time on the main screen (build label from the Pages workflow)
+- [x] M map shows where north is (N chip + compass, round 3)
+- [x] Police station at spawn too small → real OSM building (Wattgasse: 5-storey building=public, ~2 000 m²)
+- [x] Buildings at real OSM size; courtyard blocks no longer dropped by the OSM API fallback
+- [x] Street not connected / missing blocks on Hernalser Hauptstraße (fallback lost multipolygons)
+- [x] Terrain first, nothing floating: trees/lamps/kits up to 18 m in the air (offset recorded before height tile) → 0 in audit
+- [x] Signs in the middle of the road (round 3, `vergeXZ`)
+- [x] Real sun position, sky, real weather: wet roads in rain, snow cover by real snow depth (round 3)
+- [x] Grass between kerb and facade everywhere → paved in built-up areas from OSM building density
+- [x] Density system: OSM built-up share scales NPC cars and pedestrians (busy city, quiet countryside)
+- [x] Pedestrians on sidewalks
+- [x] Birds (flocks overhead by day, pigeons taking off near the car)
+- [x] Save spawn / continue where you left off, map tiles cached on the device (IndexedDB)
+- [x] Start picker: car snaps to the nearest street, faces along it, tap to turn 180° (not on one-way)
+- [x] Reichsbrücke: Danube water missing → full river outlines; car fell below the bridge → raised bridge decks with piers
+- [ ] Every OSM object gets a game object (shops/POIs: many still only a shopfront sign or nothing)
+- [ ] Polished "finished game" look (ongoing)
+- [ ] Save the whole map for faster loading (beyond the tile cache) — later
+- [x] Grey headlight-beam shapes in front of the car look like artefacts (see-through beam cones removed; spotlights stay)
+- [x] Game icon (favicon, home-screen icon, manifest) + menu logo (globe as the O) + social preview image
+- [x] Stephansdom tower and other landmarks from OSM building parts
+- [x] Arcade NFS Most Wanted-style driving: handbrake + brake-tap drift, speed FOV, drift camera, skid marks
+- [x] Crash feel: speed loss, screen shake, crash sound, dents, engine smoke over 45 %, damage % on the HUD, repair by stopping at a fuel station
+- [x] Lamp posts and speed signs snap off when hit; traffic lights, sign posts and EV chargers are solid
+- [ ] Damage costs money to repair once the money system exists
+- [x] Pedestrian shirt colours changed while passing (colour was tied to the instance slot)
+- [x] Pages deploys failing ("Fetching artifact metadata failed"): build + deploy jobs, deploy retries twice
+- [x] More fuel stations than real: EV charging posts counted as stations + node/area/canopy duplicates → chargers are now kerbside posts, one lot per station
+- [x] Crash damage on/off in Settings
+- [x] Repair at real fuel stations and car repair shops (shop=car_repair, tyres, vehicle inspection), shown on minimap + M map (click = route there); roadside garage built if none within 1.5 km
+- [x] Car choice in the menu: starter hatch (190 km/h, 0–100 ~7.5 s) or supercar (335 km/h, 0–100 ~2.5 s)
+- [x] Night shadows from the left headlight and the nearest street lamp (2 on High)
+- [x] Pedestrians jump out of the way of the car
+- [ ] Sounds from the Sonniss GameAudioGDC bundles (parked by Matej 2026-12-14; host not reachable from the cloud, needs files uploaded: engine loop, skid, crashes, glass, rain light/heavy, city ambience, wind, UI clicks)
+- [x] Crashes without touching: car was a 1.2 m circle vs walls, a 3.35 m circle vs NPCs and a 2.7 m circle vs trees → capsule (walls/trees/poles) + oriented boxes (NPCs)
+- [x] Hit NPC cars move away: impulse with real-ish masses, NPC slides + spins off its lane, driver stops, then steers back; off-centre hits turn the player car
+- [x] Pedestrians randomly crossing streets → they only walk on pavement stretches and turn back at the kerb; dodging never pushes them onto the road
+- [x] NPC drivers behave strangely: old player circle made cars in the next lane stop/"crash"; 20 s trace: 0 jumps, 0 flips, 0 overlaps, 0 stuck
+- [x] FPS: cheaper road-segment lookups, slower pedestrian spawning, sun shadow map every 2nd frame on Medium (every frame above 80 km/h / on High)
+- [ ] FPS on a real GPU still to be checked by Matej (headless renderer is ~1 frame/s, can't show GPU hitches); 1.26 M triangles / ~800 draw calls in a dense block → LOD for far chunks next
+- [x] Kenney City-Builder `building-garage` (CC0) for stand-alone repair shops and roadside garages (`assets/kenney/city-builder/`)
+- [x] Effects: tyre smoke while sliding / burnouts (`tyreSmoke`), sparks on wall and car hits (`crashSparks`), shared sprite pools (`fxEmit`/`updateFx`)
+- [x] Kenney packs uploaded by Matej (Car Kit 3.1, City Kit Commercial 2.1, Suburban 2.0, Roads; all CC0, licences in `assets/kenney/*/License.txt`). Only the used GLBs are in the repo.
+- [x] NPC traffic: 15 Kenney vehicle types (`NPC_TYPES`), scaled to real width and stretched ≤1.35× toward real length (sedan 4.1 m … garbage truck / fire engine 7.3 m); wheels are separate instanced meshes and spin; following gap (`npcClear`), crash box and mass per vehicle (`__WD_NPC_TYPES`)
+- [x] Crash debris (`spawnDebris`/`updateDebris`): Car Kit bumper/door/tyre/panel/bolt pieces on hits above ~25 km/h, settle, can be kicked, sink after ~15 s (`__WD_DEBRIS`)
+- [x] Shops: 11 Kenney commercial buildings for kit shops (was 5); café/restaurant shopfronts get 2–3 parasol tables (Schanigarten) where the pavement is wide enough
+- [x] OSM street objects (new data field `xo`): `amenity=recycling` → 3 containers at the kerb (solid); `landuse=construction` → site fence panels along the outline every 2.6 m + warning lights (knock over)
+- [ ] Street lights: Kenney curved / double lamps not used yet (Vienna mostly has span-wire lamps; needs a real-world rule first)
+- [x] Road works & traffic reports, step 1 (setting "Road works & traffic reports", on by default): OSM `highway=construction` → closed road with barriers + warning light at both ends, cones along it, two workers in hi-vis (own low-poly model); HUD report of the nearest one ("Road works · name · 240 m") and orange ! markers on minimap / big map (`__WD_INCIDENTS`, `__WD_TEST_XO`)
+- [x] Phone (Matej 2026-12-14): fullscreen button (⛶ in the top bar + Settings; iPhone Safari has no page fullscreen → hint to Add to Home Screen, manifest is display: fullscreen); split controls are the default: analog steering strip on one side, GAS / BRAKE (+ handbrake) on the other; ⇄ swaps sides, Settings: "Phone controls" (split / circular pad) and "Steering on" (left / right), stored per device
+- [ ] Road works & traffic reports, step 2: regional open feeds (Vienna OGD, German Autobahn API, NL NDW …) — each host must be allowed in the environment; accidents scene (crashed cars, debris, police) when a feed has accidents. Matej chose (2026-12-14) "open data now, TomTom later": TomTom worldwide incidents only once accounts + a small server exist (no key in the page). Must work per player location worldwide; CC0 assets only
+- [x] More free kits: Kenney starter kits are reachable through cdn.jsdelivr.net/gh/KenneyNL/… (City-Builder: small buildings, fountain, trees; Racing: trucks, motorcycle, engine/skid/impact sounds). Full Kenney packs (City Kit Commercial, Car Kit) are not on GitHub → Matej could upload them → done via uploads (above)
+- [x] LOD / far-chunk simplification (`updateLod`): tiles past 240 m (170 Low / 320 High) swap kit trees (~1,600 tris) for a ~30-tri proxy sharing the same instance matrices; signs, benches, shop name boards hidden past 120–170 m; lane marks, zebras, kerbs, tram rails/grooves, cycle lanes hidden past 300 m; lit signal bulbs cast no shadow, 8×6 spheres. Loaded scene at spawn: draw calls 1,711 → 1,001, triangles 1.33 M → 0.53 M. Hooks `__WD_LOD`, `__WD_LOD_SET`, `__WD_COST`
+- [ ] Next FPS pass if Matej's GPU still drops: per-tile merge of small top-level layers (~15 materials per tile), low-detail Kenney buildings as far LOD for kit shops
+- [ ] Wheel arches / supercar detail pass; kit car wheels do not spin (kit has no separate wheels)
+
+- [x] Android fullscreen still not possible (Matej 2026-12-14, 20:28) — fullscreen now starts on the Drive tap (setting "Fullscreen: automatic"), plus "Go fullscreen now" and "Install as app" in Settings; in-app browsers (WhatsApp/Instagram/Facebook) get a hint to open in Chrome
+- [x] Control layout options only in Settings, not on the driving screen (⇄ / ⛶ removed; Settings card now scrolls on phones, Back was unreachable)
+- [x] Phone controls look silly: made see-through, handbrake moved out of the middle (small, above brake), speed-limit sign no longer covers the speed, GPS/damage/road-works badges no longer overlap (checked by box audit on Pixel 7, both steering sides)
+- [x] Pedestrians fly into buildings when approached; strange behaviour — they only react when the car is really coming at them (predicted pass < 2.6 m within 1.6 s), take a quick hop-step of max 2 m that is checked against building footprints and the carriageway (freeze in place if there is no room), turn to look at the car, then walk back; walk lines skip stretches inside buildings. Test: 48 peds, 0 inside buildings before/while/after driving at 5 of them
+- [x] Gas station interaction: refuel + repair at mechanic, paid with in-game currency (per litre / per damage) — wallet (start €200), fuel tank per car (50 L / 72 L) with consumption, stop at ⛽ → Fill up (€1.69/L), stop at 🔧/🛠 → Repair (€350 × damage, supercar €1,200) + Upgrades; out of fuel → roadside help; a garage is built nearby if no fuel or mechanic is within reach
+- [x] Skill tree + optimisation steps; car upgrades at the mechanic — 3 branches (Explorer / Racer / Tycoon) × 4 skills × 3 ranks, 1 point per level; 5 upgrades × 3 stages per car (engine, tyres, brakes, armour, tank) feed into the physics (K or Pause → Career)
+- [x] XP from driving + uncovering: map starts fogged; each new street gives XP and reveals its surroundings; a block fully surrounded by driven streets clears completely (drive streets only, never through gardens) — 11 m fog grid saved per browser, 30 m reveal only while on a carriageway, enclosed areas flood-fill (+XP "Block uncovered"), +20 XP per new street name, drift XP, levels with money bonus
+- [x] Deliveries A → B: food from restaurants/cafés to houses/flats (preferred) or taxi; XP + money on delivery — offers pop up while driving (J asks), pickup at a real café/restaurant, drop at a real building; taxi from level 3; speed bonus vs. par time, crashes cost tip/stars; GPS + glowing ring markers
+- [ ] Whole game loop designed to be addictive and fun; animations in the world's low-poly style — first pass done (+XP/+€ pop-ups, level-up banner, low-poly coin bursts, pulsing job rings, waving passenger); balance after Matej plays
+- [x] Map (G) in the same style as the minimap, with a 3D "GTA-style" tilted map view from OSM; hovering/tapping a street shows its name (Matej 2026-12-14, 21:58) — 2D: dark-filtered OSM tiles far away, own minimap-style drawing of every loaded tile with street labels + fog; 3D: the real streamed world from a tilted map camera, dark clouds over unexplored areas, service/job icons, route ribbon, destination beam; drag/pinch/rotate; hover (desktop) or tap (phone → "Drive here") shows the street name
+- [x] 2D and 3D map in the same style (Matej 22:30): 3D map is now a stylised model built from the same OSM data and colours (extruded footprints, road ribbons, parks, water, street labels, unexplored parts dimmed like the 2D fog)
+- [x] World should feel more alive; shops should look more varied (other CC0 kits in a similar style) (Matej 2026-12-14, 22:32 — FPS, new traffic and split controls are good)
+  - Done (first pass): 4 shopfront styles picked from the OSM shop type (flat awning, striped slanted awning, Viennese wooden portal with pilasters + gilded name board, modern glass + light box), door + window panes + blade signs, real chain colours (BILLA, SPAR, HOFER, Lidl, PENNY, dm, BIPA, banks, Post …), things in front (fruit crates, flower buckets, A-frame boards, planters, newspaper stands). Kenney commercial buildings j/m/n added + Kenney's 2 alternative colour maps (3 paint schemes), kit model chosen by real proportions. Shop windows glow at night (shops dark after 20:00, cafés/bars stay lit). Life: café guests on terrace chairs, window shoppers, pairs chatting (from OSM shops, busier by day, nobody sits outside in rain), umbrellas in rain. Cost at Neubaugasse: draw calls −1 %, triangles +3.7 % (all signs of a block share one texture; shop details hidden past 300 m).
+  - Ideas next: people walking in/out of shops, cyclists, delivery vans double-parked at shops, pigeons on squares.
+
 ## For you to look at
 
 1. **Prefab typed buildings at spawn** — Wattgasse × Ottakringer. Police, church, shops, lamps. Waiting on your look.
@@ -36,17 +111,107 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 
 **Lag + junction lights (PR #11, `5450856`).** Road grid + clip cache + Live NPC cap + terrain create skip; N–S vs E–W lights, yield, slot, no U-turn when the junction is connected. Waiting on your look.
 
+## Claude pass (2026-12-14) — perf, buildings, streaming, traffic
+
+Branch `claude/project-thread-y7qae6`. Measured with headless Chrome (software GPU, so compare relative numbers).
+
+- **Buildings = real OSM footprints.** New `bldArrays` mesher (shared by main thread and stream worker via `toString`): walls + roofs as 2 draw calls per chunk with vertex colours. Pitched roofs only where OSM tags `roof:shape`, fitted to the oriented bounding box, and only on near-rectangular footprints. Each building is draped by its lowest ground point (roofs stay level on slopes). Windows at 3.2 m storeys; lit at night via `emissiveMap`.
+- **Residential kit swap off by default** (`window.__WD_KITS_EVERY = false`). It replaced OSM houses with axis-aligned kits (wrong rotation/height, cap 140/chunk) and caused the road-clip hacks. Prefab kits at spawn now show only their name board.
+- **No more footprint clipping.** `clipBuildingRowW` vertex pushing (worker, ~66 s for the 9 spawn tiles) is gone. Car collision is circle-vs-exact-footprint (`collideKinematic`), skipped on the carriageway (building passages).
+- **Removed `meshSpawnYards`** (invented AABB grass, ~120 ms/tile on the main thread).
+- **Rendering:** Medium renders directly (no SSAO/composer; keeps MSAA). SSAO + bloom only on High. Traffic lights/signs baked per chunk into one mesh per material; 6 shared lamp materials, one repaint per frame.
+- **NPC traffic rewritten:** lane graph from shared OSM nodes (`tgBuild`), Bézier turns, IDM car-following, curve slowdown, lights/STOP/give-way at real junctions, junction box + exit-room checks, instanced car meshes. `gameClock` drives lights and NPC timers. Debug: `__WD_TG()`, `__WD_TRAFFIC_STEP(n, dt)`, `__WD_PROF(reset)`.
+- Numbers (same drive, software GPU): worst frame 1347 → ~330–470 ms, p95 1180 → ~290 ms, mesh-job backlog ~630 → ~70.
+
+Follow-up (same day):
+- **Streaming:** worker fetches one Overpass request per 3×3-tile block (600 m), max 2 in flight, 0.9 s apart; empty tiles remembered; blocks never re-requested; tiles cached in IndexedDB. Lookahead = 1 km box + speed-scaled cone (500–1500 m) + next 1.5 km of the GPS route. GPS destination → OSRM route → corridor prefetch. Start area 5×5 tiles (1×1 km), loading waits for their meshes. Mesh jobs nearest-tile-first.
+- **Courtyard buildings:** `relation["building"]["type"="multipolygon"]` fetched; `mpRings` joins member ways; inner rings go to `data.bh` and become courtyard walls + a roof with holes (`bldBridgeHoles`). The embedded Vienna snapshot has no relations, so this only shows on live-streamed tiles.
+- **Main-thread cost:** `vergeXZ` snaps to the kerb (was 96 probes), `nearestRoadIn` uses the road grid, terrain lookups are allocation-free.
+- **Test build:** GitHub Pages workflow deploys `main` and `claude/**` pushes → https://matkaa94.github.io/world-drive/
+
+Still open: re-snapshot Vienna with courtyards; shadow map every frame.
+
+### Claude pass, round 2 (2026-12-14)
+- **Seamless streaming:** background prefetch ring (~1.1 km + up to 2.7 km ahead), needed tiles jump the network queue, tiles the worker already holds skip IndexedDB (was a 39 s stall), fog hides unbuilt edges, Overpass mirror failover with cooldown.
+- **Late terrain:** chunks are re-draped when height tiles arrive (fixes world floating above the car and floating trees/benches).
+- **Tagged buildings:** OSM POIs (shop, amenity, place_of_worship …) are matched to their building in `poiMatch`: small box-like → kit scaled to footprint/height, landmarks (police, church …) → real footprint in kit colours + details, shops in big blocks → shopfront. Police Wattgasse has no OSM outline → kit on its lot.
+- **Ground:** satellite drape removed; OSM green areas (parks, gardens, pitches, meadows, forest, cemeteries, relations) ear-clipped.
+- **Sidewalks:** raised 16 cm, paving texture, kerb faces, cut at junctions.
+- **Audio:** engine with 5-speed gearbox, intake, road/wind, brake squeal, handbrake ratchet + skid.
+- **M** = big see-through map while driving, **G** = destination map; **drag** to look around the car.
+- Open: the embedded Ottakring snapshot predates the new green/POI tags (spawn area lawns missing until it is re-made).
+
+### Claude pass, round 3 (2026-12-14)
+- **Terrain first**: a chunk stays hidden until the Terrarium tiles under its corners are loaded (or failed twice), then drapes and shows (`terrainReadyFor`, `finishChunk`, `pumpTerrainWait`). `refreshAllTerrain` rebuilds every terrain chunk (distant hills were flat → floating far trees).
+- **Partial Overpass answers** (`remark` with timeout/runtime error, HTTP 200) are failures now; query has `[timeout:40][maxsize:…]`.
+- **Live OSM replaces the snapshot**: worker posts `upgrade` for snapshot tiles once the live block arrives; the old tile stays on screen until the new one is shown (`keepPrev`, `dropChunkRoads`). Police station / shops / grass get their real OSM size and tags once live data loads.
+- **Posts off the carriageway**: `vergeXZ` checks every nearby drive segment (`carriageGap`), flips side or slides along the road; no clear spot → skipped. OSM lamp nodes on a road are moved too. Ottakring: 141/322 → 0.
+- **Big map (M)**: N chip on the map edge + compass (`drawBigMapNorth`).
+- **Sky** (`skyMat`): real sun disc/halo at the solar position, fbm clouds from real `cloud_cover`, stars, grey overcast; horizon == fog colour. No tone mapping in the sky shader on purpose (three.js applies fog after tone mapping). Old blob clouds removed.
+- **Weather**: Open-Meteo `snow_depth`, `temperature_2m`, last 3 h precipitation. `patchWxMaterial` (onBeforeCompile on lit materials, patched lazily only once weather needs it): wet = darker + glossy up-facing surfaces; snow = white up-facing surfaces scaled by snow depth; `wxRoad` materials get slush. Cars excluded (`userData.noWx`). Rain streaks / round snowflakes. Debug: `__WD_WX()`, `__WD_WX_SET({...})`, `__WD_SKY()`, `__WD_VERGE()`, `__WD_SUNDIR()`.
+- Dry asphalt is matte now (was roughness 0.28 + metalness 0.22, always looked wet/black).
+- `/api/mapillary` is not called again after a 404 (GitHub Pages has no proxy).
+- Not verified against the real world from the cloud session (Overpass / OSM / Open-Meteo blocked there). Use the "world-drive" environment (those hosts allowed) for real-world checks.
+
+### Claude pass, round 4 (2026-12-14) — real-world check
+Checked with live OSM (OSM API; Overpass was down) in Ottakring, Hernals, Neubau, Innere Stadt, Wienerwald and the Reichsbrücke.
+- **OSM API fallback** keeps relations (multipolygon buildings, park relations, turn restrictions), ids and way node ids; dense boxes split on HTTP 400. Shared parser `osmXmlToJson` (main + worker).
+- **POI landmarks** restyle a whole block only when it is their own / civic (`row._civ`) or ≤ 1 500 m²; police in a council block gets a shopfront.
+- **Ground** colour per terrain vertex from OSM building coverage (`urbanAt`, 50 m cells).
+- **Density** `densityAround` → car target, weighted respawn, pedestrians (`updatePeds`), pigeons. `__WD_DENSITY()`.
+- **Continue driving**: `wd-last-spot-v1` in localStorage (session origin + x/z/heading) → same origin so IndexedDB tiles match.
+- **Birds** `updateBirds`, `__WD_BIRDS()`.
+- **Start picker** `snapToStreet` (OSM API) + `flipPlaceCar`; spawn keeps the picked direction.
+- **Water**: `isWaterArea`, water relations completed via `relation/<id>/full` (`completeWater`), per-tile `clipRect`/`tileWater`, stream/canal ribbons, new water shader (Fresnel sky, sun glint, fog).
+- **Bridges**: `row._br` → `b_*` parts (deck, rails, piers), `bridgeDeckAt`/`surfaceY` for car/NPC/pedestrians.
+- **Floating fix** in `redrapeLoose`; audit with `__WD_FLOAT_AUDIT()`.
+
+### Claude pass, round 5 (2026-12-14) — arcade handling + crashes
+Original arcade model in `updateDrive` (no third-party code). State: signed speed, heading, slip angle `drive.beta`, yaw rate `drive.yawRate`, `drive.drift`. Tuning in `ARC`.
+- Grip mode: bicycle-model yaw capped by lateral grip (`ARC.aLat` 11.5 m/s² × `gripScale()` for wet/snow), slip decays fast.
+- Drift: handbrake at > 32 km/h with steering (or brake-tap while turning hard at > 60 km/h) → yaw kick; steering sets yaw directly, velocity swings toward the nose (`driftK`, slower with throttle), throttle keeps speed. Exit by straightening or counter-steering.
+- Measured (60 Hz sim, no collisions): 0–100 4.7 s, top ~235–250 km/h, 100–0 in 31 m, 1.1 g grip, handbrake drift at 100 km/h holds 30° at constant speed, 140° hairpin in 3 s, exit 0.4–0.7 s, low-speed turning radius 5 m.
+- Camera: follows the car by offset (no speed lag), swings toward the travel direction while sliding, FOV up to ~80° at top speed, shake on impacts / at high speed.
+- Crashes: `crashImpact(dv)` from wall/tree/NPC velocity change → shake, `audioCrash`, damage (`dmg.v`), `dentCar` (vertex dents on a cloned geometry, capped), `updateSmoke` > 45 %, power/top-speed loss. Repair: stop at a fuel station (`nearFuelStation`, `updateRepair`).
+- Skid marks: instanced quads (`updateSkidMarks`, 700 ring buffer).
+- Debug: `__WD_STEP(n, dt)`, `__WD_DMG()`, `__WD_CRASH(dv, dvx, dvz)`, `__WD_REPAIR()`, `__WD_SKID()`, `__WD_FUEL_NEAR()`.
+
+### Claude pass, round 6 (2026-12-14)
+- Pedestrians: colours stored per person (`p.col`), slot owner check in `updatePeds`; dodge offset `p.ox/p.oz`.
+- Fuel: `isFuel` no longer includes `amenity=charging_station` (now `pf` kind `ev`, drawn as a kerb post); worker dedupe of fuel lots within 35 m; `meshFuelStations.seen` stops tile-edge duplicates; spawn Overpass fuel fetch removed. Around Ottakring OSM has 4 fuel stations (Shell, Eni, Turmöl, KAWE) + 15 chargers + 8 car repair shops.
+- Services: `collectServices`, `nearestService`, `ensureServiceNear` (roadside garage), `drawMinimapServices`, `syncDriveMapServices`. Debug `__WD_SERVICES()`, `__WD_SERVICE_FORCE()`.
+- Poles: `addPole` + 40 m cell index (`polesNear`), `knockPole` / `updateFallingPoles`. Debug `__WD_POLES()`, `__WD_POLE_NEAR()`.
+- Cars: `CAR_SPECS`, `carChoice` (localStorage `wd-car`), `applyCarChoice`, `buildSupercar` (lofted hull). Damage setting `settings.damage` (localStorage `wd-damage`).
+- Night shadows: headlight spot 0 casts (1024², 50 m); `lampSpots` (512², downward) for the nearest lamps.
+
+## Idea: player accounts, home garage, world growth (Matej 2026-12-14, planning only)
+- **Account**: sign in (e.g. a magic-link email or Google via a small backend such as Supabase/Firebase, free tier). Until signed in, a local guest profile in IndexedDB that can be upgraded to an account later.
+- **Profile data** (one row per player): id, name, home `{lat, lon, heading}`, garages `[{lat, lon, name, boughtAt}]`, money, XP/level, unlocked radius, cars + damage, discovered tiles (bitset per z15 tile), settings. Saved on pause/exit and every ~30 s; offline changes queued and merged by `updatedAt`.
+- **Home garage**: the first start pin becomes the player's garage (Kenney `building-garage` model placed on the nearest free lot next to the snapped street). "Return home" in the pause menu; respawn there after a wreck. Repairs at the garage are free.
+- **More garages**: bought with money (price by distance from home and by city density). Each one is a fast-travel point (map: click garage → load tiles around it → spawn on its street).
+- **World growth**: level 1 = 1×1 km around home, each milestone doubles the side (2×2, 4×4 …) or adds a ring; outside it the map is greyed and the road ends in a soft barrier/fog. Garages unlock their own 1×1 km bubble. Fits the tile streaming: only tiles inside unlocked areas are requested.
+- **Anti-cheat later**: server checks money/XP deltas (km driven vs time), needed for the eSport mode.
+
 ## Now
+
+- **Arcade driving physics (NFS Most Wanted feel)** — first version live (round 5); tune by Matej's feel. Matej's focus (2026-12-14). Crisp steering, strong sense of speed, handbrake starts a controlled drift that holds and recovers easily, not a slow sim. Measured: 0–100 time, top speed, turn radius, drift angle hold. References only (check licences, never run their code): DrivePhysicsLab, icurtis1/raycast-vehicle, spacejack/carphysics2d.
+- **Crash feel** — hitting buildings and NPC cars: speed loss, screen shake, visible damage (dents/scratches), damage points that need repair.
 
 ## Next
 
-4. **M = big transparent minimap** — M does not pause. Enlarge the bottom-left minimap, keep driving, HUD stays see-through.
+- **60 FPS** — game loop + LOD while OSM chunks load (now ~20 FPS on software GPU; measure on a real GPU). Shadow map every frame, mesh-job hitches (item 19).
+- **XP and money** — per km driven, new streets/regions/cities discovered (merges items 7 + 8), drifts/stunts, delivery/courier jobs.
+- **Distance / discovery multiplier** — the further from big cities, the more XP per km; offroad requirements in rural areas. Uses the OSM density (`urbanAt`, already live for traffic, pedestrians, birds).
+- **Events by density** — cities: many jobs and more accident risk; countryside: long empty stretches.
+- **Skill tree (3 branches)** — Explorer: fuel efficiency, offroad tyres, radar range, fast-travel points. Racer: turbo start, drift master (more grip while drifting), nitro on motorways. Tycoon: repair discounts, better transport jobs, several garages worldwide.
 
 ## Later
 
+- **Race lists** — open races on fixed tracks with your own tuned car and all upgrades; **fair-play / eSport mode**: same stock car for everyone, pure skill, unlocked at a player level. (Extends items 9 + 10.)
+
 7. **Dust / discovery** — undust streets you have driven; fill the block when every surrounding street is done. Progress for world / Vienna / district. Also record **real phone GPS** routes next to in-game routes.
 8. **XP and pickups** — XP per new street; world objects you collect by driving over them.
-9. **Cars, upgrades, race feel** — more vehicles, upgrades, NFS Underground 2-style race handling. After core world feels right.
+9. **Cars, upgrades** — more vehicles and upgrades (handling itself moved to *Now*).
 10. **Races vs players** — time trial first, then 8-car collision races. After multiplayer exists.
 11. **Multiplayer** — shared world, other drivers visible.
 12. **Mapillary + semantic segmentation** — later: from street photos, extract paint, window position/size, signs, and other Mapillary detections; place them in-game at real size and pose. On hold until a client token. Do not ask for one. Until then, leave Mapillary unused (overlay no-op) to save cost.

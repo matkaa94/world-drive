@@ -59,7 +59,8 @@ Main thread owns the car, Cannon, Three scene, NPCs, and HUD.
 - **`requestStreamChunk`** — Overpass bbox for that 200 m tile → cache → worker → instantiate. Placeholders until `ready`.
 - **Road spatial grid** `ROAD_CELL = 80` — nearest-road / on-carriageway / NPC clip query nearby cells instead of scanning all `roadIndex`.
 - **Clip cache** — keyed on `extraRoads` identity, not `roadIndex.length` (length-only keys went stale when extra roads were swapped in).
-- **NPCs** — OSM way rails. `hopTraffic` at path ends onto a nearby arterial. Lights: kind 0 traffic_signals (N–S vs E–W, 24 s cycle), 1 stop, 2 give_way, 3 crossing. `npcMayEnter` yield + slot. `remainingOnPath` plus nearest control 12 m ahead (mid-block lights).
+- **Buildings** — `bldArrays` (worker + main) → 2 meshes per chunk, real OSM footprints, no clipping. Kit swap off by default.
+- **NPCs (2026-12-14)** — lane graph `tgBuild` + IDM; see improvements.md "Claude pass". Older notes: OSM way rails. `hopTraffic` at path ends onto a nearby arterial. Lights: kind 0 traffic_signals (N–S vs E–W, 24 s cycle), 1 stop, 2 give_way, 3 crossing. `npcMayEnter` yield + slot. `remainingOnPath` plus nearest control 12 m ahead (mid-block lights).
 - **Live cap** — `trafficCount = 14 + 36 * vol` (~47 at Vienna morning peak). High mode 48. Far NPCs skip heavy work.
 
 200 m tiles are a **payload / mesh / lookahead** budget, not an OSM accuracy claim. A 1000 m Overpass bbox was ~1.43 MB and ~38 s — do not make that the default. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus ~1.1 MB sat + terrain; kits ~1.86 MB shared.
@@ -71,7 +72,7 @@ Main thread owns the car, Cannon, Three scene, NPCs, and HUD.
 - **Prague HUD Ottakring leftover** — driving in Prague can still show Ottakring in the HUD.
 - **Software ~20 FPS** — expected on Swiftshader; not a game-logic regression by itself.
 - **Junction F/B history** — hop-fail used to U-turn; every face used to go on green together. Lights / yield / slot shipped; still watch junctions if cars bunch or reverse.
-- **Kit AABB corners** — street-clear clips the kit AABB against the **nearest** road. Corners can still sit on the carriageway because the footprint is not tested against every nearby segment.
+- **Kit AABB corners** (only relevant with `__WD_KITS_EVERY = true`) — street-clear clips the kit AABB against the **nearest** road. Corners can still sit on the carriageway because the footprint is not tested against every nearby segment.
 
 ## Do-not-do list
 
