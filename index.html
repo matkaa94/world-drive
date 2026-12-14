@@ -374,6 +374,114 @@
       body.phone #gps-sign svg { width: 38px; height: 38px; }
       body.phone #gps-dist { font-size: 14px; min-width: 0; }
     }
+    /* ---- career HUD: level/XP/money chip, fuel + damage block, pop-ups, level banner, service panel, jobs ---- */
+    #career-chip { display: flex; align-items: center; justify-content: flex-end; gap: 7px; margin-bottom: 4px; font-size: 13px; }
+    #cc-lvl { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 5px; border-radius: 13px; background: var(--gold); color: #1a1408; font-weight: 800; font-size: 13px; text-shadow: none; }
+    #cc-bar { position: relative; width: 74px; height: 6px; border-radius: 3px; background: rgba(8,10,16,.6); border: 1px solid rgba(231,197,106,.35); overflow: hidden; }
+    #cc-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #e7c56a, #fff0b8); transition: width .35s ease; }
+    #cc-money { font-weight: 700; color: #f6e7b0; min-width: 48px; }
+    #car-status { position: absolute; right: 22px; bottom: 164px; width: 140px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
+    #car-status #dmg-hud { position: static; width: auto; }
+    #fuel-hud { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .06em; text-shadow: 0 1px 4px #000; }
+    #fuel-ico { font-size: 12px; line-height: 1; }
+    #fuel-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(8,10,16,.7); border: 1px solid var(--line); overflow: hidden; }
+    #fuel-fill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #4fb36f, #a8e07a); transition: width .3s; }
+    #fuel-hud.low #fuel-fill { background: linear-gradient(90deg, #e0503a, #f0a040); }
+    #fuel-hud.low { animation: wdBlink 1s steps(2) infinite; }
+    #fuel-l { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+    @keyframes wdBlink { 50% { opacity: .45; } }
+    body.phone #car-status { width: 86px; right: max(12px, env(safe-area-inset-right)); bottom: 174px; }
+    body.phone #car-status #dmg-hud { width: auto; }
+    body.phone.ctl-split #car-status { bottom: 280px; }
+    body.phone.ctl-split.steer-right #car-status { right: auto; left: max(12px, env(safe-area-inset-left)); }
+    body.phone #fuel-l { display: none; }
+    body.phone #career-chip { font-size: 11px; gap: 5px; }
+    body.phone #cc-lvl { min-width: 22px; height: 22px; font-size: 11px; }
+    body.phone #cc-bar { width: 46px; }
+    #pop-layer { position: absolute; left: 50%; top: 34%; width: 0; height: 0; pointer-events: none; z-index: 8; }
+    .wd-pop { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); white-space: nowrap; font-weight: 800; font-size: 20px; letter-spacing: .03em; color: #fff4c8; text-shadow: 0 2px 0 #3a2a08, 0 0 12px rgba(0,0,0,.6); animation: wdPop 1.9s cubic-bezier(.2,.8,.3,1) forwards; }
+    .wd-pop small { display: block; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #e8e2cf; }
+    .wd-pop.money { color: #9cf0a0; text-shadow: 0 2px 0 #0d3a18, 0 0 12px rgba(0,0,0,.6); }
+    .wd-pop.minus { color: #ff9a80; text-shadow: 0 2px 0 #4a1408, 0 0 12px rgba(0,0,0,.6); }
+    .wd-pop.big { font-size: 26px; }
+    @keyframes wdPop { 0% { opacity: 0; transform: translate(-50%, 18px) scale(.6); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.12); } 22% { transform: translate(-50%, -4px) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -70px) scale(.95); } }
+    body.phone .wd-pop { font-size: 16px; } body.phone .wd-pop.big { font-size: 20px; }
+    #lvl-banner { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; z-index: 9; padding: 14px 48px 16px; border-radius: 18px; background: radial-gradient(ellipse at center, rgba(40,30,8,.86), rgba(20,14,4,.6) 70%, transparent); animation: wdLvl 3.2s ease forwards; overflow: hidden; }
+    #lvl-banner[hidden] { display: none !important; }
+    #lvl-banner::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,240,190,.45), transparent); animation: wdShine 1.2s .3s ease-out; }
+    .lb-top { font-size: 13px; letter-spacing: .5em; color: #f3d78a; font-weight: 700; }
+    .lb-num { font-size: 64px; font-weight: 900; line-height: 1; color: #fff4c8; text-shadow: 0 3px 0 #7a5810, 0 0 24px rgba(231,197,106,.8); }
+    .lb-sub { font-size: 13px; color: #e8e2cf; margin-top: 4px; letter-spacing: .06em; }
+    @keyframes wdLvl { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 10% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); } 18% { transform: translate(-50%, -50%) scale(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -62%) scale(1); } }
+    @keyframes wdShine { to { left: 120%; } }
+    body.phone .lb-num { font-size: 44px; }
+    #svc-panel, #job-offer, #nofuel { position: absolute; left: 50%; transform: translateX(-50%); bottom: 22px; z-index: 8; background: rgba(12,14,20,.86); border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4); text-align: center; min-width: 280px; max-width: min(440px, 92vw); }
+    #svc-panel[hidden], #job-offer[hidden], #nofuel[hidden] { display: none !important; }
+    #svc-title { font-weight: 700; color: var(--gold); letter-spacing: .06em; margin-bottom: 8px; }
+    #svc-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    #svc-btns button, .jo-btns button, #nofuel button { min-height: 40px; padding: 8px 12px; font-size: 12px; }
+    #svc-btns button:disabled { opacity: .45; }
+    #svc-note { font-size: 11px; color: var(--muted); margin-top: 6px; min-height: 13px; }
+    kbd { display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 4px; border: 1px solid rgba(255,255,255,.25); font: 600 10px system-ui, sans-serif; opacity: .8; }
+    body.phone kbd { display: none; }
+    #job-offer { animation: wdSlide .35s ease-out; }
+    @keyframes wdSlide { from { opacity: 0; transform: translate(-50%, 30px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    .jo-head { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+    #jo-ico { font-size: 20px; } #jo-kind { flex: 1; text-align: left; letter-spacing: .04em; } #jo-pay { color: #9cf0a0; font-size: 18px; }
+    #jo-route { font-size: 13px; margin: 4px 0 2px; text-align: left; }
+    #jo-meta { font-size: 11px; color: var(--muted); text-align: left; margin-bottom: 8px; }
+    .jo-btns { display: flex; gap: 8px; } .jo-btns button { flex: 1; }
+    #jo-timer { height: 3px; margin-top: 8px; background: rgba(255,255,255,.1); border-radius: 2px; overflow: hidden; }
+    #jo-timer i { display: block; height: 100%; width: 100%; background: var(--gold); transform-origin: left; }
+    #nofuel { display: flex; align-items: center; gap: 12px; color: #ffb09a; }
+    #job-line { margin-top: 4px; font-size: 12px; letter-spacing: .04em; color: #fff4c8; display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; }
+    #job-line[hidden] { display: none !important; }
+    #job-line .jt { font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 9px; background: rgba(8,10,16,.6); color: #9cf0a0; }
+    #job-line .jt.late { color: #ffb09a; }
+    #job-line button { min-height: 0; padding: 1px 8px; font-size: 10px; pointer-events: auto; }
+    body.has-job #inc-hud { top: 118px; }
+    body.has-job:not(.phone) #gps-hud { top: 112px; }
+    body.career-open #job-offer, body.career-open #svc-panel, body.career-open #nofuel, body.career-open #pop-layer { display: none !important; }
+    body.phone.has-job #inc-hud { top: 116px; }
+    body.phone #job-line { font-size: 10px; }
+    body.phone #svc-panel, body.phone #job-offer, body.phone #nofuel { bottom: max(8px, env(safe-area-inset-bottom)); min-width: 0; width: min(360px, 44vw); padding: 8px 10px 10px; }
+    body.phone .jo-btns button, body.phone #svc-btns button { min-height: 40px; }
+    /* career screen */
+    .card.wide { width: min(860px, 96vw); }
+    .cr-head { display: flex; align-items: center; gap: 16px; }
+    .cr-lvl { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0b8, #e7c56a 55%, #8a6a1c); color: #1a1408; }
+    .cr-lvl span { font-size: 9px; letter-spacing: .2em; margin-top: 8px; } .cr-lvl b { font-size: 26px; line-height: 1; margin-top: -10px; }
+    .cr-xp { flex: 1; } #cr-xp-txt { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .cr-bar { height: 10px; border-radius: 5px; background: rgba(255,255,255,.08); overflow: hidden; border: 1px solid var(--line); }
+    .cr-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #e7c56a, #fff0b8); }
+    .cr-money { text-align: right; } .cr-money b { display: block; font-size: 22px; color: #9cf0a0; } .cr-money span { font-size: 12px; color: var(--gold); }
+    .cr-tabs { display: flex; gap: 6px; margin: 14px 0 10px; } .cr-tabs button { flex: 1; min-height: 38px; } .cr-tabs button.on { background: var(--gold); color: #1a1408; border-color: var(--gold); }
+    .cr-pane[hidden] { display: none !important; }
+    #cr-skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .sk-col h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
+    .sk { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-bottom: 7px; background: rgba(255,255,255,.03); position: relative; }
+    .sk.locked { opacity: .45; }
+    .sk b { font-size: 13px; } .sk p { margin: 2px 0 6px; font-size: 11px; color: var(--muted); line-height: 1.3; }
+    .sk .pips { display: flex; gap: 4px; align-items: center; } .sk .pip { width: 16px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); } .sk .pip.on { background: var(--c, var(--gold)); }
+    .sk button { position: absolute; right: 8px; top: 8px; min-height: 0; min-width: 0; width: 28px; height: 28px; padding: 0; border-radius: 50%; font-size: 16px; line-height: 1; }
+    .sk.flash { animation: wdSk .6s ease; } @keyframes wdSk { 30% { box-shadow: 0 0 0 3px var(--c, var(--gold)); transform: scale(1.03); } }
+    .up-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .up-row .ui { flex: 1; } .up-row b { font-size: 13px; } .up-row p { margin: 1px 0 0; font-size: 11px; color: var(--muted); }
+    .up-row .pips { display: flex; gap: 4px; } .up-row .pip { width: 18px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); } .up-row .pip.on { background: #6fc0ff; }
+    .up-row button { min-height: 36px; min-width: 96px; }
+    .cr-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+    #cr-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+    .st { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; } .st span { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); } .st b { font-size: 18px; }
+    .cr-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    body.phone #cr-skills { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    body.phone .sk p { display: none; } body.phone .sk { padding: 6px 8px; } body.phone .sk b { font-size: 11px; display: block; padding-right: 30px; }
+    body.phone .sk button { min-height: 0; width: 26px; height: 26px; top: 50%; transform: translateY(-50%); }
+    body.phone .cr-tabs button { min-height: 36px; }
+    body.phone .cr-lvl { width: 48px; height: 48px; } body.phone .cr-lvl b { font-size: 20px; }
+    @media (orientation: landscape) and (max-height: 500px) {
+      body.phone #car-status { width: 72px; bottom: 148px; }
+      body.phone.ctl-split #car-status { bottom: 238px; }
+    }
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -489,16 +597,28 @@
         <div id="loc-coords">48.213, 16.317 · 0°</div>
         <div id="traffic-line">Live traffic</div>
         <div id="gps-line" hidden></div>
+        <div id="job-line" hidden></div>
       </div>
       <div id="gps-hud" hidden>
         <div id="gps-sign" aria-hidden="true"></div>
         <div id="gps-dist"></div>
       </div>
-      <div id="top-right"><div id="tod">14:00</div><div id="fps">0 FPS</div></div>
+      <div id="top-right"><div id="career-chip" title="Level · XP · money (K: career)"><span id="cc-lvl">1</span><span id="cc-bar"><i id="cc-fill"></i></span><span id="cc-money">€200</span></div><div id="tod">14:00</div><div id="fps">0 FPS</div></div>
       <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span></div>
       <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small>KM/H</small></div>
       <div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div>
-      <div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div>
+      <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud"><span id="fuel-ico">⛽</span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">50 L</span></div></div>
+      <div id="pop-layer" aria-live="polite"></div>
+      <div id="lvl-banner" hidden><div class="lb-top">LEVEL UP</div><div class="lb-num" id="lb-num">2</div><div class="lb-sub" id="lb-sub">+1 skill point</div></div>
+      <div id="svc-panel" hidden><div id="svc-title">Fuel station</div><div id="svc-btns"></div><div id="svc-note"></div></div>
+      <div id="job-offer" hidden>
+        <div class="jo-head"><span id="jo-ico">🍕</span><span id="jo-kind">Food delivery</span><span id="jo-pay">€24</span></div>
+        <div id="jo-route">Café → Flat</div>
+        <div id="jo-meta">1.4 km · 60 XP</div>
+        <div class="jo-btns"><button type="button" class="primary" id="jo-yes">Accept <kbd>Y</kbd></button><button type="button" id="jo-no">Skip <kbd>X</kbd></button></div>
+        <div id="jo-timer"><i></i></div>
+      </div>
+      <div id="nofuel" hidden><b>Out of fuel</b><button type="button" id="btn-roadside">Call roadside help <kbd>H</kbd></button></div>
       <div id="stream-ind" hidden>Loading world…</div>
       <div id="touch-ui" hidden>
         <div id="touch-bar">
@@ -525,12 +645,25 @@
       <h1 style="font-size:28px">Paused</h1>
       <div class="stack" style="margin-top:22px">
         <button class="primary" id="btn-resume">Resume</button>
+        <button id="btn-pause-career">Career, skills &amp; garage</button>
         <button id="btn-reset">Reset Vehicle</button>
         <button id="btn-pause-traffic">Traffic: On</button>
         <button id="btn-pause-settings">Settings</button>
         <button id="btn-menu">Return to Main Menu</button>
       </div>
       <p class="help">W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · drag to look around · ESC pause</p>
+    </div></div>
+    <div id="career" class="screen" hidden><div class="card wide">
+      <div class="cr-head">
+        <div class="cr-lvl"><span>LEVEL</span><b id="cr-lvl">1</b></div>
+        <div class="cr-xp"><div id="cr-xp-txt">0 / 180 XP</div><div class="cr-bar"><i id="cr-xp-fill"></i></div></div>
+        <div class="cr-money"><b id="cr-money">€200</b><span id="cr-sp">0 skill points</span></div>
+      </div>
+      <div class="cr-tabs"><button type="button" data-tab="skills" class="on">Skills</button><button type="button" data-tab="garage">Mechanic</button><button type="button" data-tab="stats">Stats</button></div>
+      <div id="cr-skills" class="cr-pane"></div>
+      <div id="cr-garage" class="cr-pane" hidden></div>
+      <div id="cr-stats" class="cr-pane" hidden></div>
+      <div class="cr-foot"><button type="button" class="primary" id="btn-career-close">Back to driving</button></div>
     </div></div>
     <div id="settings" class="screen" hidden><div class="card">
       <h1 style="font-size:24px">Settings</h1>
@@ -554,6 +687,9 @@
         <p class="muted phone-only" id="fs-note" hidden></p>
         <label class="setting">Road works &amp; traffic reports
           <select id="set-incidents"><option value="on" selected>On (live road works, closures, accidents)</option><option value="off">Off</option></select>
+        </label>
+        <label class="setting">Delivery &amp; taxi job offers
+          <select id="set-jobs"><option value="on" selected>On (offers pop up while driving)</option><option value="off">Off (press J for a job)</option></select>
         </label>
         <label class="setting">Shadows
           <select id="set-shadows"><option value="on" selected>On</option><option value="off">Off</option></select>
@@ -813,6 +949,7 @@ const settings = {
   weather: 'real',
   damage: (() => { try { return localStorage.getItem('wd-damage') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })(),
   incidents: (() => { try { return localStorage.getItem('wd-incidents') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })(),
+  jobs: (() => { try { return localStorage.getItem('wd-jobs') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })(),
   // phone controls: 'split' = steering on one side, gas/brake on the other; 'pad' = old circular pad
   touchLayout: (() => { try { return localStorage.getItem('wd-touch-layout') === 'pad' ? 'pad' : 'split'; } catch { return 'split'; } })(),
   steerSide: (() => { try { return localStorage.getItem('wd-steer-side') === 'right' ? 'right' : 'left'; } catch { return 'left'; } })(),
@@ -825,8 +962,8 @@ let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 
 const keys = Object.create(null);
 const touchCtl = { steer: 0, fwd: false, back: false, hb: false };
-const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · drag to look around · ESC pause';
-const PAUSE_HELP_PHONE = 'Slide on the steering strip, hold GAS / BRAKE (brake also reverses). Settings: swap sides, circular pad, fullscreen.';
+const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · drag to look around · ESC pause<br>K career &amp; skills · J ask for a job · Y / X accept / skip offer · at a station: F fuel · E repair · U upgrades · H roadside help';
+const PAUSE_HELP_PHONE = 'Slide on the steering strip, hold GAS / BRAKE (brake also reverses). Tap job offers to accept; stop at a ⛽ / 🔧 to refuel, repair and upgrade. Settings: swap sides, circular pad, fullscreen.';
 
 function detectPhone() {
   if (/(?:^|[?&])phone=1(?:&|$)/.test(location.search)) return true;
@@ -8759,6 +8896,9 @@ function applyCarSpec() {
   const sp = CAR_SPECS[carChoice] || CAR_SPECS.starter;
   for (const k of ['vmax', 'a0', 'aExp', 'brake', 'aLat', 'driftYaw', 'kick']) ARC[k] = sp[k];
   ARC.steerHi = sp.steerHi; ARC.steerLo = sp.steerLo;
+  let m = null;
+  try { m = careerMods(); } catch { m = null; } // career module not evaluated yet during boot
+  if (m) { ARC.a0 *= m.a0; ARC.vmax *= m.vmax; ARC.aLat *= m.grip; ARC.brake *= m.brake; }
 }
 // Low-poly supercar in the game's style: wedge body, glass canopy, rear wing, wide wheels.
 function buildSupercar() {
@@ -8983,7 +9123,8 @@ function gripScale() {
 
 function updateDrive(dt) {
   dt = Math.min(dt, 0.05);
-  const fwd = keys.KeyW || keys.ArrowUp || touchCtl.fwd;
+  const dry = careerNoFuel();
+  const fwd = (keys.KeyW || keys.ArrowUp || touchCtl.fwd) && !dry;
   const back = keys.KeyS || keys.ArrowDown || touchCtl.back;
   const left = keys.KeyA || keys.ArrowLeft;
   const right = keys.KeyD || keys.ArrowRight;
@@ -9040,7 +9181,7 @@ function updateDrive(dt) {
     }
   } else if (back) {
     if (s > 0.25) s = Math.max(0, s - ARC.brake * Math.min(1, grip + 0.15) * dt);
-    else s = Math.max(-9, s - ARC.reverse * dt);
+    else if (!dry) s = Math.max(-9, s - ARC.reverse * dt);
   } else {
     const coast = 0.5 + as * 0.028 + as * as * 0.00035;
     s = s > 0 ? Math.max(0, s - coast * dt) : Math.min(0, s + coast * dt);
@@ -9201,14 +9342,15 @@ function crashImpact(dv, dvx, dvz, kind) {
   if (!Number.isFinite(dv)) return;
   const now = performance.now();
   const dmgOn = settings.damage !== 'off';
-  if (dv < 2.2) { if (dmgOn) dmg.v = Math.min(1, dmg.v + dv * 0.0006); return; } // scraping along a wall
+  if (dv < 2.2) { if (dmgOn) dmg.v = Math.min(1, dmg.v + dv * 0.0006 * careerArmour()); return; } // scraping along a wall
   if (now - dmg.lastHit < 160) return;
   dmg.lastHit = now;
   dmg.hits++;
   dmg.lastImpact = dv * 3.6;
   const sev = Math.min(1, dv / 22);
   dmg.shake = Math.max(dmg.shake, 0.25 + sev * 0.9);
-  if (dmgOn) dmg.v = Math.min(1, dmg.v + Math.pow(Math.max(0, dv - 2.2), 1.3) * 0.0042 * (CAR_SPECS[carChoice] || CAR_SPECS.starter).fragile);
+  if (dmgOn) dmg.v = Math.min(1, dmg.v + Math.pow(Math.max(0, dv - 2.2), 1.3) * 0.0042 * (CAR_SPECS[carChoice] || CAR_SPECS.starter).fragile * careerArmour());
+  jobHit(dv);
   // impact direction in car space: dv points away from the obstacle, so the hit came from -dv
   const h = drive.heading;
   const lx = -(dvx * Math.cos(h) + dvz * Math.sin(h)) / dv;
@@ -9404,8 +9546,8 @@ function ensureServiceNear() {
   if (now - services.popAt < 4000) return;
   services.popAt = now;
   if (playMode !== 'stream' && playMode !== 'drive' && !roadIndex.length) return;
-  const near = nearestService(drive.x, drive.z);
-  if (near && near.d < 1500) return;
+  const nf = nearestServiceCap(drive.x, drive.z, 'fuel'), nr = nearestServiceCap(drive.x, drive.z, 'repair');
+  if (nf && nf.d < 1500 && nr && nr.d < 2000) return;
   const ready = chunkKeysAround(drive.x, drive.z, 400).filter((k) => chunks.get(k) && chunks.get(k).userData.ready).length;
   if (ready < 9) return;
   const cand = [];
@@ -9506,18 +9648,879 @@ function drawMinimapServices(ctx, R, sc, hdg, bigMap) {
 function updateRepair(dt) {
   dmg.repairing = false;
   ensureServiceNear();
-  if (dmg.v <= 0.001 || Math.abs(drive.speed) > 2) { dmg.fuelT = 0; return; }
-  dmg.fuelT = (dmg.fuelT || 0) + dt;
-  if (dmg.fuelT < 0.6) return;
-  const n = nearestService(drive.x, drive.z);
-  if (!n || n.d > n.r) return;
+  // repairs are paid at a mechanic (career.svcAction sets cs.repairLeft); they run while the car stands
+  if (!(cs.repairLeft > 0)) return;
+  if (dmg.v <= (cs.repairTo || 0) + 0.001 || Math.abs(drive.speed) > 2) { cs.repairLeft = 0; if (dmg.v <= 0.001) { dmg.v = 0; undentCar(1); } return; }
   dmg.repairing = true;
-  dmg.repairAt = n.name;
-  dmg.v = Math.max(0, dmg.v - dt * 0.34);
+  dmg.repairAt = cs.svc ? cs.svc.name : '';
+  dmg.v = Math.max(cs.repairTo || 0, dmg.v - dt * 0.34);
   undentCar(Math.min(1, dt * 2.2));
   if (dmg.v <= 0.001) { dmg.v = 0; undentCar(1); }
 }
 window.__WD_REPAIR = () => { dmg.v = 0; undentCar(1); return window.__WD_DMG(); };
+
+// ===================== Career: money, fuel, XP + fog of war, levels, skills, upgrades, deliveries =====================
+// Everything is saved in localStorage (per browser). Fog of war uses a global lat/lon grid
+// (~11 m cells) so it stays valid wherever the player starts.
+const CAREER_KEY = 'wd-career-v1', FOG_KEY = 'wd-fog-v1', STREETS_KEY = 'wd-streets-v1';
+const SKILLS = {
+  explorer: { label: 'Explorer', col: '#7ec8a0', list: [
+    { id: 'eyes', name: 'Wide eyes', d: 'Uncover 20% wider around every street', max: 3 },
+    { id: 'carto', name: 'Cartographer', d: '+15% XP from new streets and uncovered blocks', max: 3 },
+    { id: 'local', name: 'Local knowledge', d: '+12% time for delivery speed bonuses', max: 3 },
+    { id: 'hunter', name: 'Street hunter', d: 'Each new street: +€3 and +10 XP extra', max: 3 }] },
+  racer: { label: 'Racer', col: '#e0704a', list: [
+    { id: 'engine', name: 'Tuned engine', d: '+5% acceleration', max: 3 },
+    { id: 'grip', name: 'Sticky tyres', d: '+4% cornering grip', max: 3 },
+    { id: 'drift', name: 'Drift king', d: '+30% XP from drifts', max: 3 },
+    { id: 'top', name: 'Top end', d: '+4% top speed', max: 3 }] },
+  tycoon: { label: 'Tycoon', col: '#e7c56a', list: [
+    { id: 'haggle', name: 'Haggler', d: '−7% on fuel, repairs and parts', max: 3 },
+    { id: 'tips', name: 'Big tips', d: '+10% pay for every job', max: 3 },
+    { id: 'eco', name: 'Eco driver', d: '−8% fuel use', max: 3 },
+    { id: 'rush', name: 'Rush hour', d: 'Job offers 25% more often and +5% pay', max: 3 }] }
+};
+const UPGRADES = [
+  { id: 'engine', name: 'Engine tune', d: '+7% power and +3% top speed per stage', price: [400, 900, 1800] },
+  { id: 'tyres', name: 'Sport tyres', d: '+6% cornering grip per stage', price: [250, 600, 1200] },
+  { id: 'brakes', name: 'Brakes', d: '+10% braking per stage', price: [200, 450, 900] },
+  { id: 'armour', name: 'Reinforced body', d: '−15% crash damage per stage', price: [300, 700, 1400] },
+  { id: 'tank', name: 'Bigger tank', d: '+20% fuel tank per stage', price: [150, 350, 700] }
+];
+const CAR_ECON = { starter: { tank: 50, lpkm: 0.95, repair: 350, upMul: 1 }, super: { tank: 72, lpkm: 1.7, repair: 1200, upMul: 2.5 } };
+const FUEL_PRICE = 1.69;
+const career = (() => {
+  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: { starter: {}, super: {} }, fuel: {}, stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0 } };
+  let c = null;
+  try { c = JSON.parse(localStorage.getItem(CAREER_KEY) || 'null'); } catch { c = null; }
+  if (!c || c.v !== 1) return d;
+  return Object.assign(d, c, { stats: Object.assign(d.stats, c.stats || {}), up: Object.assign({ starter: {}, super: {} }, c.up || {}), skills: Object.assign({}, c.skills || {}), fuel: Object.assign({}, c.fuel || {}) });
+})();
+const cs = { saveAt: 0, dirty: false, repairLeft: 0, fuelling: 0, fuelPaid: 0, svc: null, svcKey: '', job: null, offer: null, offerT: 0, nextOfferAt: performance.now() + 15000, revealAt: 0, fillAt: 0, fillPending: false, streetKey: '', drift: null, kmAcc: 0, streets: null, helpNote: '' };
+const skR = (id) => career.skills[id] | 0;
+const upL = (id) => ((career.up[carChoice] || {})[id]) | 0;
+const econ = () => CAR_ECON[carChoice] || CAR_ECON.starter;
+const tankL = () => econ().tank * (1 + 0.2 * upL('tank'));
+function fuelNow() { const f = career.fuel[carChoice]; return Number.isFinite(f) ? Math.min(f, tankL()) : tankL(); }
+function setFuel(v) { career.fuel[carChoice] = Math.max(0, Math.min(tankL(), v)); cs.dirty = true; }
+const priceMul = () => 1 - 0.07 * skR('haggle');
+function careerNoFuel() { return mode === 'play' && fuelNow() <= 0.001; }
+function careerArmour() { return 1 - 0.15 * upL('armour'); }
+function careerMods() {
+  return {
+    a0: (1 + 0.05 * skR('engine')) * (1 + 0.07 * upL('engine')),
+    vmax: (1 + 0.04 * skR('top')) * (1 + 0.03 * upL('engine')),
+    grip: (1 + 0.04 * skR('grip')) * (1 + 0.06 * upL('tyres')),
+    brake: 1 + 0.1 * upL('brakes')
+  };
+}
+function xpNeed(l) { return Math.round(180 + 110 * Math.pow(Math.max(0, l - 1), 1.35)); }
+function careerSave(force) {
+  const now = performance.now();
+  if (!force && (!cs.dirty || now - cs.saveAt < 4000)) return;
+  cs.saveAt = now; cs.dirty = false;
+  try { localStorage.setItem(CAREER_KEY, JSON.stringify(career)); } catch { /* quota / private */ }
+  fogSave(force);
+}
+// ---- pop-ups ----
+let popN = 0;
+function careerPop(text, sub, cls) {
+  const layer = $('pop-layer');
+  if (!layer) return;
+  while (layer.children.length > 5) layer.firstChild.remove();
+  const el = document.createElement('div');
+  el.className = 'wd-pop' + (cls ? ' ' + cls : '');
+  el.textContent = text;
+  if (sub) { const s = document.createElement('small'); s.textContent = sub; el.appendChild(s); }
+  el.style.marginTop = ((popN++ % 3) * 30) + 'px';
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 2000);
+}
+function addMoney(n, why, quiet) {
+  n = Math.round(n);
+  if (!n) return;
+  career.money = Math.max(0, career.money + n);
+  if (n > 0) career.stats.earned += n; else career.stats.spent -= n;
+  cs.dirty = true;
+  if (!quiet) careerPop((n > 0 ? '+€' : '−€') + Math.abs(n), why, n > 0 ? 'money' : 'minus');
+  careerHud(true);
+}
+function addXp(n, why, quiet) {
+  n = Math.round(n);
+  if (n <= 0) return;
+  career.xp += n;
+  cs.dirty = true;
+  if (!quiet) careerPop('+' + n + ' XP', why);
+  let ups = 0;
+  while (career.xp >= xpNeed(career.lvl)) { career.xp -= xpNeed(career.lvl); career.lvl++; career.sp++; ups++; }
+  if (ups) {
+    const bonus = 60 * career.lvl;
+    career.money += bonus; career.stats.earned += bonus;
+    const b = $('lvl-banner');
+    if (b) {
+      $('lb-num').textContent = String(career.lvl);
+      $('lb-sub').textContent = '+' + ups + ' skill point' + (ups > 1 ? 's' : '') + ' · +€' + bonus + (career.lvl === 3 ? ' · Taxi jobs unlocked' : '');
+      b.hidden = true; void b.offsetWidth; b.hidden = false;
+      clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, 3300);
+    }
+    coinBurst(26, 0xffd75a);
+    careerSave(true);
+  }
+  careerHud(true);
+}
+let ccLast = '';
+function careerHud(force) {
+  const need = xpNeed(career.lvl);
+  const key = career.lvl + '|' + career.xp + '|' + career.money + '|' + Math.round(fuelNow() * 2);
+  if (!force && key === ccLast) return;
+  ccLast = key;
+  if ($('cc-lvl')) {
+    $('cc-lvl').textContent = String(career.lvl);
+    $('cc-fill').style.width = Math.min(100, career.xp / need * 100).toFixed(1) + '%';
+    $('cc-money').textContent = '€' + career.money.toLocaleString('en');
+  }
+  const f = fuelNow(), t = tankL();
+  if ($('fuel-fill')) {
+    $('fuel-fill').style.width = (f / t * 100).toFixed(1) + '%';
+    $('fuel-l').textContent = Math.round(f) + ' L';
+    $('fuel-hud').classList.toggle('low', f / t < 0.15);
+  }
+  const nf = $('nofuel');
+  if (nf) nf.hidden = !(mode === 'play' && f <= 0.001 && !(cs.svc && cs.svc.fuel));
+}
+
+// ---- fog of war ----
+const FOG = { dLat: 1e-4, dLon: 1.5e-4, B: 64, blocks: new Map(), canv: new Map(), dirty: new Set(), saveDirty: false, full: null, savedAt: 0 };
+(() => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FOG_KEY) || 'null');
+    if (raw && raw.v === 1) for (const k in raw.b) {
+      const bin = atob(raw.b[k]), a = new Uint8Array(4096);
+      for (let i = 0; i < 4096; i++) if (bin.charCodeAt(i >> 3) & (1 << (i & 7))) a[i] = 1;
+      FOG.blocks.set(k, a);
+    }
+  } catch { /* corrupt: start fresh */ }
+})();
+function fogSave(force) {
+  if (!FOG.saveDirty) return;
+  const now = performance.now();
+  if (!force && now - FOG.savedAt < 8000) return;
+  FOG.savedAt = now; FOG.saveDirty = false;
+  const out = { v: 1, b: {} };
+  for (const [k, a] of FOG.blocks) {
+    let s = '', any = false;
+    for (let i = 0; i < 512; i++) { let byte = 0; for (let j = 0; j < 8; j++) if (a[i * 8 + j]) byte |= 1 << j; if (byte) any = true; s += String.fromCharCode(byte); }
+    if (any) out.b[k] = btoa(s);
+  }
+  try { localStorage.setItem(FOG_KEY, JSON.stringify(out)); } catch { /* quota */ }
+}
+function fogCellXZ(x, z) { const ll = worldToLatLon(x, z); return { c: Math.floor(ll.lon / FOG.dLon), r: Math.floor(-ll.lat / FOG.dLat) }; }
+function fogCellWorld(c, r) { return latLonToWorld(-(r + 0.5) * FOG.dLat, (c + 0.5) * FOG.dLon); }
+function fogGet(c, r) {
+  const bc = Math.floor(c / 64), br = Math.floor(r / 64), b = FOG.blocks.get(bc + ',' + br);
+  return b ? b[(r - br * 64) * 64 + (c - bc * 64)] : 0;
+}
+function fogSet(c, r, v) {
+  const bc = Math.floor(c / 64), br = Math.floor(r / 64), k = bc + ',' + br;
+  let b = FOG.blocks.get(k);
+  if (!b) { b = new Uint8Array(4096); FOG.blocks.set(k, b); }
+  const i = (r - br * 64) * 64 + (c - bc * 64);
+  if (b[i]) return false;
+  b[i] = v; FOG.dirty.add(k); FOG.saveDirty = true;
+  return true;
+}
+function fogRevealAt(x, z, rad) {
+  const ll = worldToLatLon(x, z);
+  const cellZ = FOG.dLat * 111320, cellX = FOG.dLon * 111320 * Math.cos(ll.lat * Math.PI / 180);
+  const c0 = Math.floor(ll.lon / FOG.dLon), r0 = Math.floor(-ll.lat / FOG.dLat);
+  const nc = Math.ceil(rad / cellX), nr = Math.ceil(rad / cellZ);
+  let n = 0;
+  for (let dr = -nr; dr <= nr; dr++) for (let dc = -nc; dc <= nc; dc++) {
+    if ((dc * cellX) ** 2 + (dr * cellZ) ** 2 > rad * rad) continue;
+    if (fogSet(c0 + dc, r0 + dr, 1)) n++;
+  }
+  return n;
+}
+// Unseen areas fully enclosed by seen cells (a block ringed by driven streets) clear completely.
+function fogFillEnclosed() {
+  const { c: cc, r: rc } = fogCellXZ(drive.x, drive.z);
+  const H = 48, N = H * 2 + 1;
+  const seen = new Uint8Array(N * N), reach = new Uint8Array(N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) seen[j * N + i] = fogGet(cc - H + i, rc - H + j) ? 1 : 0;
+  const q = new Int32Array(N * N); let qh = 0, qt = 0;
+  for (let i = 0; i < N; i++) for (const j of [0, N - 1]) {
+    for (const idx of [j * N + i, i * N + j]) if (!seen[idx] && !reach[idx]) { reach[idx] = 1; q[qt++] = idx; }
+  }
+  while (qh < qt) {
+    const idx = q[qh++], x = idx % N, y = (idx / N) | 0;
+    if (x > 0 && !seen[idx - 1] && !reach[idx - 1]) { reach[idx - 1] = 1; q[qt++] = idx - 1; }
+    if (x < N - 1 && !seen[idx + 1] && !reach[idx + 1]) { reach[idx + 1] = 1; q[qt++] = idx + 1; }
+    if (y > 0 && !seen[idx - N] && !reach[idx - N]) { reach[idx - N] = 1; q[qt++] = idx - N; }
+    if (y < N - 1 && !seen[idx + N] && !reach[idx + N]) { reach[idx + N] = 1; q[qt++] = idx + N; }
+  }
+  let n = 0;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const idx = j * N + i; if (!seen[idx] && !reach[idx]) { fogSet(cc - H + i, rc - H + j, 2); n++; } }
+  return n;
+}
+function fogBlockCanvas(k) {
+  const a = FOG.blocks.get(k);
+  if (!a) {
+    if (!FOG.full) { FOG.full = document.createElement('canvas'); FOG.full.width = FOG.full.height = 64; const x = FOG.full.getContext('2d'); x.fillStyle = 'rgba(14,18,26,0.93)'; x.fillRect(0, 0, 64, 64); }
+    return FOG.full;
+  }
+  let cv = FOG.canv.get(k);
+  if (!cv || FOG.dirty.has(k)) {
+    if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = 64; FOG.canv.set(k, cv); }
+    const x = cv.getContext('2d'), img = x.createImageData(64, 64), d = img.data;
+    for (let i = 0; i < 4096; i++) { d[i * 4] = 14; d[i * 4 + 1] = 18; d[i * 4 + 2] = 26; d[i * 4 + 3] = a[i] ? 0 : 237; }
+    x.putImageData(img, 0, 0);
+    FOG.dirty.delete(k);
+  }
+  return cv;
+}
+// draw fog in world space (ctx already translated/rotated to world * sc)
+function drawFog(ctx, sc, viewR) {
+  const a = worldToLatLon(drive.x - viewR, drive.z - viewR), b = worldToLatLon(drive.x + viewR, drive.z + viewR);
+  const c0 = Math.floor(Math.min(a.lon, b.lon) / FOG.dLon / 64), c1 = Math.floor(Math.max(a.lon, b.lon) / FOG.dLon / 64);
+  const r0 = Math.floor(-Math.max(a.lat, b.lat) / FOG.dLat / 64), r1 = Math.floor(-Math.min(a.lat, b.lat) / FOG.dLat / 64);
+  if ((c1 - c0 + 1) * (r1 - r0 + 1) > 64) return;
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  for (let br = r0; br <= r1; br++) for (let bc = c0; bc <= c1; bc++) {
+    const p0 = latLonToWorld(-(br * 64) * FOG.dLat, bc * 64 * FOG.dLon), p1 = latLonToWorld(-((br + 1) * 64) * FOG.dLat, (bc + 1) * 64 * FOG.dLon);
+    // 0.5 px overlap hides seams between blocks
+    ctx.drawImage(fogBlockCanvas(bc + ',' + br), p0.x * sc - 0.5, p0.z * sc - 0.5, (p1.x - p0.x) * sc + 1, (p1.z - p0.z) * sc + 1);
+  }
+  ctx.restore();
+}
+function fogStats() { let n = 0; for (const a of FOG.blocks.values()) for (let i = 0; i < 4096; i++) if (a[i]) n++; return n; }
+// Leaflet layer for the G map
+let fogLeafLayer = null, fogLeafAt = 0;
+function syncDriveMapFog() {
+  if (!driveLeaflet || typeof L === 'undefined') return;
+  if (!fogLeafLayer) {
+    const FogLayer = L.GridLayer.extend({
+      createTile(coords) {
+        const t = document.createElement('canvas'); t.width = t.height = 256;
+        const x = t.getContext('2d'), map = this._map, z = coords.z;
+        if (z < 12) return t;
+        const nw = map.unproject([coords.x * 256, coords.y * 256], z), se = map.unproject([(coords.x + 1) * 256, (coords.y + 1) * 256], z);
+        const c0 = Math.floor(nw.lng / FOG.dLon / 64), c1 = Math.floor(se.lng / FOG.dLon / 64);
+        const r0 = Math.floor(-nw.lat / FOG.dLat / 64), r1 = Math.floor(-se.lat / FOG.dLat / 64);
+        if ((c1 - c0 + 1) * (r1 - r0 + 1) > 120) return t;
+        x.imageSmoothingEnabled = true;
+        for (let br = r0; br <= r1; br++) for (let bc = c0; bc <= c1; bc++) {
+          const p0 = map.project([-(br * 64) * FOG.dLat, bc * 64 * FOG.dLon], z), p1 = map.project([-((br + 1) * 64) * FOG.dLat, (bc + 1) * 64 * FOG.dLon], z);
+          x.drawImage(fogBlockCanvas(bc + ',' + br), p0.x - coords.x * 256 - 0.5, p0.y - coords.y * 256 - 0.5, p1.x - p0.x + 1, p1.y - p0.y + 1);
+        }
+        return t;
+      }
+    });
+    fogLeafLayer = new FogLayer({ opacity: 0.9, zIndex: 350 });
+    fogLeafLayer.addTo(driveLeaflet);
+    fogLeafAt = performance.now();
+  } else if (performance.now() - fogLeafAt > 4000) { fogLeafAt = performance.now(); fogLeafLayer.redraw(); }
+}
+
+// ---- streets discovered ----
+function streetsSet() {
+  if (!cs.streets) { try { cs.streets = new Set(JSON.parse(localStorage.getItem(STREETS_KEY) || '[]')); } catch { cs.streets = new Set(); } }
+  return cs.streets;
+}
+function checkNewStreet(name) {
+  if (!name || name === 'Off-road' || name === 'residential' || name === 'Locating street…') return;
+  const ll = worldToLatLon(drive.x, drive.z);
+  const key = name + '|' + Math.round(ll.lat * 50) + '|' + Math.round(ll.lon * 30);
+  if (key === cs.streetKey) return;
+  cs.streetKey = key;
+  const set = streetsSet();
+  if (set.has(key)) return;
+  set.add(key);
+  if (set.size > 6000) set.delete(set.values().next().value);
+  try { localStorage.setItem(STREETS_KEY, JSON.stringify([...set])); } catch { /* quota */ }
+  career.stats.streets++;
+  const xp = (20 + 10 * skR('hunter')) * (1 + 0.15 * skR('carto'));
+  addXp(xp, 'New street · ' + name);
+  const m = 2 + 3 * skR('hunter');
+  if (m) setTimeout(() => addMoney(m, '', true), 300);
+}
+
+// ---- service stations: pay for fuel and repairs, buy upgrades at mechanics ----
+function nearestServiceCap(x, z, cap) {
+  if (performance.now() - services.at > 2000) collectServices();
+  let best = null, bd = 1e9;
+  for (const s of services.list) {
+    const ok = cap === 'fuel' ? (s.kind === 'fuel' || s.kind === 'garage') : (s.kind === 'repair' || s.kind === 'garage');
+    if (!ok) continue;
+    const d = Math.hypot(s.x - x, s.z - z);
+    if (d < bd) { bd = d; best = s; }
+  }
+  return best ? Object.assign({ d: bd }, best) : null;
+}
+function svcPrices() {
+  const fuelL = Math.max(0, tankL() - fuelNow());
+  const fuelCost = Math.ceil(fuelL * FUEL_PRICE * priceMul());
+  const repCost = Math.ceil(dmg.v * econ().repair * priceMul());
+  return { fuelL, fuelCost, repCost };
+}
+function updateService(dt) {
+  const panel = $('svc-panel');
+  const slow = Math.abs(drive.speed) < 2;
+  let s = null;
+  if (slow) {
+    const n = nearestService(drive.x, drive.z);
+    if (n && n.d < n.r) s = n;
+  }
+  if (!s) { if (cs.fuelling > 0) cs.fuelling = 0; cs.svc = null; if (!panel.hidden) panel.hidden = true; return; }
+  const fuel = s.kind === 'fuel' || s.kind === 'garage', mech = s.kind === 'repair' || s.kind === 'garage';
+  cs.svc = { name: s.name, kind: s.kind, fuel, mech };
+  if (!fuel) cs.fuelling = 0;
+  if (cs.fuelling > 0) {
+    const step = Math.min(cs.fuelling, 9 * dt);
+    cs.fuelling -= step;
+    setFuel(fuelNow() + step);
+    cs.fuelPaid += step * FUEL_PRICE * priceMul();
+    if (cs.fuelPaid >= 1) { const e = Math.floor(cs.fuelPaid); cs.fuelPaid -= e; career.money = Math.max(0, career.money - e); career.stats.spent += e; }
+    if (cs.fuelling <= 0.001) { cs.fuelling = 0; careerPop('Tank full', s.name); coinBurst(6, 0x7fdc8a); cs.dirty = true; }
+  }
+  const pr = svcPrices();
+  const key = s.name + '|' + pr.fuelCost + '|' + pr.repCost + '|' + career.money + '|' + (cs.fuelling > 0) + '|' + (cs.repairLeft > 0) + '|' + settings.damage;
+  if (panel.hidden || panel._k !== key) {
+    panel._k = key;
+    $('svc-title').textContent = (s.kind === 'fuel' ? '⛽ ' : s.kind === 'garage' ? '🛠 ' : '🔧 ') + s.name;
+    const btns = [];
+    if (fuel) {
+      if (cs.fuelling > 0) btns.push('<button type="button" disabled>Fuelling… ' + fuelNow().toFixed(1) + ' L</button>');
+      else if (pr.fuelL < 0.5) btns.push('<button type="button" disabled>Tank full</button>');
+      else btns.push('<button type="button" class="primary" data-svc="fuel">Fill up ' + Math.round(pr.fuelL) + ' L · €' + pr.fuelCost + '<kbd>F</kbd></button>');
+    }
+    if (mech) {
+      if (settings.damage === 'off') btns.push('<button type="button" disabled>Crash damage is off</button>');
+      else if (cs.repairLeft > 0 || dmg.repairing) btns.push('<button type="button" disabled>Repairing…</button>');
+      else if (dmg.v < 0.01) btns.push('<button type="button" disabled>No damage</button>');
+      else btns.push('<button type="button" class="primary" data-svc="repair">Repair ' + Math.round(dmg.v * 100) + '% · €' + pr.repCost + '<kbd>E</kbd></button>');
+      btns.push('<button type="button" data-svc="upgrades">Upgrades<kbd>U</kbd></button>');
+    } else if (dmg.v > 0.05 && settings.damage !== 'off') {
+      const r = nearestServiceCap(drive.x, drive.z, 'repair');
+      btns.push('<button type="button" disabled>Repairs: mechanic ' + (r ? (r.d < 1000 ? Math.round(r.d / 10) * 10 + ' m' : (r.d / 1000).toFixed(1) + ' km') : 'none near') + '</button>');
+    }
+    $('svc-btns').innerHTML = btns.join('');
+    $('svc-note').textContent = 'Wallet €' + career.money.toLocaleString('en') + (fuel ? ' · fuel €' + (FUEL_PRICE * priceMul()).toFixed(2) + '/L' : '');
+    panel.hidden = false;
+  }
+}
+function svcAction(what) {
+  if (!cs.svc) return;
+  const pr = svcPrices();
+  if (what === 'fuel' && cs.svc.fuel && cs.fuelling <= 0) {
+    if (pr.fuelL < 0.5) return;
+    let L = pr.fuelL;
+    const afford = career.money / (FUEL_PRICE * priceMul());
+    if (afford < 0.5) { careerPop('Not enough money', 'do a delivery job', 'minus'); return; }
+    L = Math.min(L, afford);
+    cs.fuelling = L; cs.fuelPaid = 0;
+  } else if (what === 'repair' && cs.svc.mech && dmg.v > 0.01) {
+    let cost = pr.repCost;
+    if (career.money < cost) {
+      if (career.money < 10) { careerPop('Not enough money', 'do a delivery job', 'minus'); return; }
+      // partial repair for what the wallet holds
+      const part = career.money / cost;
+      cost = career.money; cs.repairTo = Math.max(0, dmg.v * (1 - part));
+    } else cs.repairTo = 0;
+    addMoney(-cost, 'Repair');
+    cs.repairLeft = 1;
+    coinBurst(8, 0x9ad0ff);
+  } else if (what === 'upgrades' && cs.svc.mech) openCareer('garage');
+  const p = $('svc-panel'); if (p) p._k = '';
+}
+$('svc-btns').addEventListener('click', (e) => { const b = e.target.closest('button[data-svc]'); if (b) svcAction(b.dataset.svc); });
+function roadsideHelp() {
+  if (fuelNow() > 0.001) return;
+  const cost = Math.ceil(45 * priceMul());
+  if (career.money >= cost) { addMoney(-cost, 'Roadside help'); setFuel(10); }
+  else { setFuel(6); careerPop('Free roadside help', 'enough to reach a station'); }
+  careerHud(true);
+}
+$('btn-roadside').onclick = roadsideHelp;
+
+// ---- coins: low-poly gold coins burst from the car on rewards ----
+let coinFx = null;
+function coinBurst(n, col) {
+  if (!coinFx) {
+    const g = new THREE.CylinderGeometry(0.16, 0.16, 0.04, 7); g.rotateX(Math.PI / 2);
+    const m = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const im = new THREE.InstancedMesh(g, m, 40); im.count = 0; im.frustumCulled = false; im.userData.noWx = true;
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(im);
+    coinFx = { im, list: [], c: new THREE.Color() };
+  }
+  for (let i = 0; i < n && coinFx.list.length < 40; i++) {
+    const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 3;
+    coinFx.list.push({ x: drive.x, y: (drive.y || groundY(drive.x, drive.z)) + 1.4, z: drive.z, vx: Math.cos(a) * v + (drive.vx || 0) * 0.8, vz: Math.sin(a) * v + (drive.vz || 0) * 0.8, vy: 4 + Math.random() * 3.5, r: Math.random() * 6, t: 0, col: col || 0xffd75a });
+  }
+}
+function updateCoins(dt) {
+  if (!coinFx) return;
+  const L = coinFx.list;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const c = L[i];
+    c.t += dt; c.vy -= 13 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.r += dt * 14;
+    if (c.t > 1.3) L.splice(i, 1);
+  }
+  for (let i = 0; i < L.length; i++) {
+    const c = L[i], s = Math.max(0.01, Math.min(1, (1.3 - c.t) * 2.5));
+    _pq.setFromEuler(_pe.set(0, c.r, 0)); _ps.set(s, s, s);
+    _pm.compose(_pv.set(c.x, c.y, c.z), _pq, _ps);
+    coinFx.im.setMatrixAt(i, _pm); coinFx.im.setColorAt(i, coinFx.c.setHex(c.col));
+  }
+  coinFx.im.count = L.length;
+  coinFx.im.instanceMatrix.needsUpdate = true;
+  if (coinFx.im.instanceColor) coinFx.im.instanceColor.needsUpdate = true;
+}
+
+// ---- delivery + taxi jobs ----
+const JOB_KIND = {
+  food: { ico: '🍕', label: 'Food delivery', col: 0xff9a3c, base: 12, perKm: 11, xp: 30, xpKm: 22 },
+  taxi: { ico: '🚕', label: 'Taxi ride', col: 0xffd23c, base: 15, perKm: 13, xp: 40, xpKm: 28 }
+};
+function curbPoint(x, z) {
+  const n = nearestRoad(x, z);
+  if (!n || !n.row || n.d > 70) return null;
+  const w = n.w || 6.5;
+  let ux = x - n.x, uz = z - n.z; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
+  const off = Math.max(0, w / 2 - 1.6);
+  return { x: n.x + ux * off, z: n.z + uz * off, street: roadName(n.row) || '' };
+}
+function poisAround(x, z, r0, r1, kinds) {
+  const out = [];
+  for (const key of chunkKeysAround(x, z, r1)) {
+    const data = chunkIndex.get(key);
+    if (!data || !data.pf) continue;
+    for (const p of data.pf) {
+      if (kinds && !kinds.includes(p.k)) continue;
+      const px = Number.isFinite(p.px) ? p.px : p.cx, pz = Number.isFinite(p.pz) ? p.pz : p.cz;
+      if (!Number.isFinite(px)) continue;
+      const d = Math.hypot(px - x, pz - z);
+      if (d >= r0 && d <= r1) out.push({ p, x: px, z: pz, d });
+    }
+  }
+  return out;
+}
+const POI_WORD = { restaurant: 'Restaurant', cafe: 'Café', shop: 'Shop', pharmacy: 'Pharmacy', hospital: 'Clinic', school: 'School', church: 'Church', worship: 'Temple', police: 'Police station', bank: 'Bank', post: 'Post office', civic: 'Town centre', fire: 'Fire station', repair: 'Garage', ev: 'Charging point' };
+function homeAround(x, z, r0, r1) {
+  const cands = [];
+  for (const key of chunkKeysAround(x, z, r1)) {
+    const data = chunkIndex.get(key);
+    if (!data || !data.b) continue;
+    const own = new Set((data.pf || []).filter((p) => p.own).map((p) => p.bi));
+    for (let bi = 0; bi < data.b.length; bi += 3) {
+      if (own.has(bi)) continue;
+      const row = data.b[bi];
+      let sx = 0, sz = 0, n = 0;
+      for (let i = BLD_PTS; i + 1 < row.length; i += 2) { sx += row[i]; sz += row[i + 1]; n++; }
+      if (n < 3) continue;
+      const cx = sx / n, cz = sz / n, d = Math.hypot(cx - x, cz - z);
+      if (d < r0 || d > r1) continue;
+      cands.push({ x: cx, z: cz, h: +row[0] || 8, n });
+    }
+  }
+  for (let t = 0; t < 12 && cands.length; t++) {
+    const c = cands[(Math.random() * cands.length) | 0];
+    const cp = curbPoint(c.x, c.z);
+    if (cp) return Object.assign(cp, { label: (c.h > 9 ? 'Flat' : 'House') + (cp.street ? ' · ' + cp.street : '') });
+  }
+  return null;
+}
+function makeJob() {
+  const taxiOk = career.lvl >= 3;
+  const kind = taxiOk && Math.random() < 0.4 ? 'taxi' : 'food';
+  let from = null, to = null;
+  if (kind === 'food') {
+    const shops = poisAround(drive.x, drive.z, 80, 800, ['restaurant', 'cafe']);
+    for (let t = 0; t < 8 && shops.length && !from; t++) {
+      const s = shops[(Math.random() * shops.length) | 0];
+      const cp = curbPoint(s.x, s.z);
+      if (cp) from = Object.assign(cp, { label: (s.p.n || POI_WORD[s.p.k]) });
+    }
+    if (!from) return null;
+    to = homeAround(from.x, from.z, 380, 1500);
+  } else {
+    for (let t = 0; t < 10 && !from; t++) {
+      const a = Math.random() * Math.PI * 2, r = 120 + Math.random() * 500;
+      const cp = curbPoint(drive.x + Math.cos(a) * r, drive.z + Math.sin(a) * r);
+      if (cp && cp.street) from = Object.assign(cp, { label: 'Passenger · ' + cp.street });
+    }
+    if (!from) return null;
+    const dests = poisAround(from.x, from.z, 500, 2200, null);
+    for (let t = 0; t < 10 && dests.length && !to; t++) {
+      const s = dests[(Math.random() * dests.length) | 0];
+      const cp = curbPoint(s.x, s.z);
+      if (cp) to = Object.assign(cp, { label: (s.p.n || POI_WORD[s.p.k] || 'Destination') });
+    }
+    if (!to) to = homeAround(from.x, from.z, 500, 1800);
+  }
+  if (!to) return null;
+  const K = JOB_KIND[kind];
+  const km = Math.hypot(to.x - from.x, to.z - from.z) * 1.3 / 1000;
+  const toPick = Math.hypot(from.x - drive.x, from.z - drive.z) * 1.3;
+  const payMul = (1 + 0.1 * skR('tips')) * (1 + 0.05 * skR('rush'));
+  const pay = Math.round((K.base + K.perKm * km) * payMul);
+  const xp = Math.round(K.xp + K.xpKm * km);
+  const par = ((toPick + km * 1000) / 8.5 + 35) * (1 + 0.12 * skR('local'));
+  return { kind, from, to, km, pay, xp, par, phase: 'pickup', t: 0, hits: 0, marker: null };
+}
+function offerJob(force) {
+  if (cs.job || cs.offer) return;
+  if (settings.jobs === 'off' && !force) return;
+  const j = makeJob();
+  if (!j) { if (force) careerPop('No jobs here yet', 'try again in a moment', 'minus'); return; }
+  cs.offer = j; cs.offerT = 14;
+  const K = JOB_KIND[j.kind];
+  $('jo-ico').textContent = K.ico; $('jo-kind').textContent = K.label; $('jo-pay').textContent = '€' + j.pay + '+';
+  $('jo-route').textContent = j.from.label + '  →  ' + j.to.label;
+  $('jo-meta').textContent = j.km.toFixed(1) + ' km ride · ' + j.xp + ' XP · bonus if done in ' + fmtClock(j.par);
+  $('job-offer').hidden = false;
+}
+function fmtClock(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function acceptOffer() {
+  const j = cs.offer;
+  if (!j) return;
+  cs.offer = null; $('job-offer').hidden = true;
+  cs.job = j;
+  jobMarker(j, j.from, true);
+  const ll = worldToLatLon(j.from.x, j.from.z); setGpsDest(ll.lat, ll.lon);
+  document.body.classList.add('has-job');
+  careerPop(JOB_KIND[j.kind].ico + ' Job accepted', j.kind === 'food' ? 'pick up at ' + j.from.label : 'pick up the passenger');
+}
+function declineOffer() { if (!cs.offer) return; cs.offer = null; $('job-offer').hidden = true; cs.nextOfferAt = performance.now() + 25000; }
+function cancelJob() {
+  const j = cs.job; if (!j) return;
+  removeJobMarker(j); cs.job = null; clearGps();
+  document.body.classList.remove('has-job'); $('job-line').hidden = true;
+  careerPop('Job cancelled', '', 'minus'); cs.nextOfferAt = performance.now() + 20000;
+}
+let jobGeo = null;
+function jobMarker(j, at, pickup) {
+  removeJobMarker(j);
+  if (!jobGeo) {
+    jobGeo = {
+      ring: new THREE.TorusGeometry(3.2, 0.16, 5, 28).rotateX(Math.PI / 2),
+      beam: new THREE.CylinderGeometry(2.9, 2.9, 36, 20, 1, true).translate(0, 18, 0),
+      box: new THREE.BoxGeometry(0.95, 0.22, 0.95), chev: new THREE.ConeGeometry(0.75, 1.3, 4).rotateX(Math.PI)
+    };
+  }
+  const col = pickup ? JOB_KIND[j.kind].col : 0x5ad0ff;
+  const g = new THREE.Group();
+  const ringM = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.95, toneMapped: false });
+  const beamM = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const ring = new THREE.Mesh(jobGeo.ring, ringM), ring2 = new THREE.Mesh(jobGeo.ring, ringM);
+  ring2.scale.setScalar(0.62);
+  const beam = new THREE.Mesh(jobGeo.beam, beamM);
+  let icon;
+  if (pickup && j.kind === 'food') {
+    icon = new THREE.Group();
+    const bx = new THREE.Mesh(jobGeo.box, new THREE.MeshStandardMaterial({ color: 0xf2e6c8, roughness: 0.8 }));
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.5), new THREE.MeshStandardMaterial({ color: 0xd8402c, roughness: 0.6 })); lid.position.y = 0.12;
+    icon.add(bx, lid);
+  } else if (pickup) {
+    icon = taxiPassenger();
+  } else icon = new THREE.Mesh(jobGeo.chev, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.6, flatShading: true }));
+  for (const o of [ring, ring2, beam]) { o.userData.noWx = true; o.renderOrder = 3; }
+  g.add(ring, ring2, beam, icon);
+  const y = surfaceY(at.x, at.z, groundY(at.x, at.z));
+  g.position.set(at.x, y + 0.12, at.z);
+  g.userData.skipDrape = true;
+  scene.add(g);
+  j.marker = { g, ring, ring2, icon, pickup, base: y, person: pickup && j.kind === 'taxi' };
+}
+function taxiPassenger() {
+  const g = new THREE.Group();
+  const shirt = new THREE.MeshStandardMaterial({ color: [0x2d4a7a, 0x8a2f2f, 0x3d6b45, 0x7a5b8c][(Math.random() * 4) | 0], roughness: 0.8 });
+  const pants = new THREE.MeshStandardMaterial({ color: 0x23262e, roughness: 0.9 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xe0ac85, roughness: 0.8 });
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.24), shirt); torso.position.y = 1.18;
+  const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 1), skin); head.position.y = 1.62;
+  const lL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.84, 0.18), pants); lL.position.set(-0.1, 0.44, 0);
+  const lR = lL.clone(); lR.position.x = 0.1;
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.12), shirt); arm.geometry.translate(0, 0.25, 0); arm.position.set(0.27, 1.42, 0);
+  const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), shirt); arm2.position.set(-0.27, 1.2, 0);
+  g.add(torso, head, lL, lR, arm, arm2);
+  g.userData.arm = arm;
+  for (const o of g.children) o.castShadow = true;
+  return g;
+}
+function removeJobMarker(j) {
+  if (!j || !j.marker) return;
+  scene.remove(j.marker.g);
+  j.marker.g.traverse((o) => { if (o.material && o.material.dispose) o.material.dispose(); });
+  j.marker = null;
+}
+function updateJobs(dt) {
+  const now = performance.now();
+  if (cs.offer) {
+    cs.offerT -= dt;
+    const bar = document.querySelector('#jo-timer i'); if (bar) bar.style.transform = 'scaleX(' + Math.max(0, cs.offerT / 14).toFixed(3) + ')';
+    if (cs.offerT <= 0) declineOffer();
+  } else if (!cs.job && now > cs.nextOfferAt && settings.jobs !== 'off' && !cs.svc) {
+    cs.nextOfferAt = now + (22000 + Math.random() * 16000) / (1 + 0.25 * skR('rush'));
+    offerJob(false);
+  }
+  const j = cs.job;
+  if (!j) return;
+  j.t += dt;
+  const m = j.marker;
+  if (m) {
+    const tt = now * 0.001;
+    m.ring.scale.setScalar(1 + Math.sin(tt * 3) * 0.06);
+    m.ring2.rotation.y = tt * 0.8;
+    if (m.person) {
+      m.icon.rotation.y = Math.atan2(drive.x - m.g.position.x, drive.z - m.g.position.z);
+      m.icon.userData.arm.rotation.z = Math.PI + Math.sin(tt * 7) * 0.5;
+    } else { m.icon.position.y = 2.4 + Math.sin(tt * 2.2) * 0.25; m.icon.rotation.y = tt * 1.6; }
+  }
+  const at = j.phase === 'pickup' ? j.from : j.to;
+  const d = Math.hypot(at.x - drive.x, at.z - drive.z);
+  if (d < 4.2 && Math.abs(drive.speed) < 4) {
+    if (j.phase === 'pickup') {
+      j.phase = 'drop'; j.t0 = j.t;
+      careerPop(j.kind === 'food' ? 'Order picked up' : 'Passenger on board', 'go to ' + j.to.label);
+      coinBurst(5, JOB_KIND[j.kind].col);
+      jobMarker(j, j.to, false);
+      const ll = worldToLatLon(j.to.x, j.to.z); setGpsDest(ll.lat, ll.lon);
+    } else { finishJob(j); return; }
+  }
+  const left = j.par - j.t;
+  const line = $('job-line');
+  if (line) {
+    const K = JOB_KIND[j.kind];
+    const txt = (j.phase === 'pickup' ? (j.kind === 'food' ? 'Pick up · ' : 'Passenger · ') + j.from.label : 'Deliver · ' + j.to.label) + ' · ' + (d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km');
+    const k = txt + '|' + Math.ceil(left);
+    if (line._k !== k) {
+      line._k = k;
+      line.innerHTML = '';
+      const a = document.createElement('span'); a.textContent = K.ico + ' ' + txt;
+      const b = document.createElement('span'); b.className = 'jt' + (left < 0 ? ' late' : ''); b.textContent = left >= 0 ? fmtClock(left) : '+' + fmtClock(-left);
+      const c = document.createElement('button'); c.type = 'button'; c.textContent = 'Cancel'; c.onclick = cancelJob;
+      line.append(a, b, c);
+    }
+    line.hidden = false;
+  }
+}
+function jobHit(dv) {
+  const j = cs.job;
+  if (!j || j.phase !== 'drop' || dv < 6) return;
+  j.hits++;
+  careerPop(j.kind === 'food' ? 'Careful, the food!' : 'Passenger is scared', '−tip', 'minus');
+}
+function finishJob(j) {
+  const K = JOB_KIND[j.kind];
+  const left = j.par - j.t;
+  let mul = 1, note = '';
+  if (left > 0) { mul += Math.min(0.35, left / j.par * 0.7); note = 'fast'; }
+  else { mul = Math.max(0.5, 1 + left / j.par); note = 'late'; }
+  const careMul = Math.max(0.55, 1 - j.hits * 0.12);
+  const stars = Math.max(1, 5 - j.hits - (left < 0 ? 1 : 0));
+  const pay = Math.round(j.pay * mul * careMul);
+  removeJobMarker(j);
+  cs.job = null; clearGps();
+  document.body.classList.remove('has-job'); $('job-line').hidden = true;
+  career.stats.jobs++; if (j.kind === 'taxi') career.stats.taxi++;
+  addMoney(pay, (j.kind === 'food' ? 'Delivered' : 'Ride done') + ' · ' + '★'.repeat(stars) + (note === 'fast' ? ' · speed bonus' : note === 'late' ? ' · late' : ''));
+  coinBurst(18, 0xffd75a);
+  setTimeout(() => addXp(j.xp * (stars >= 4 ? 1.15 : 1), K.label), 450);
+  cs.nextOfferAt = performance.now() + 6000;
+  careerSave(true);
+}
+
+// ---- main per-frame update ----
+function updateCareer(dt) {
+  if (mode !== 'play' || paused || playMode !== 'stream') return;
+  const sp = Math.hypot(drive.vx || 0, drive.vz || 0);
+  const dist = sp * dt;
+  // fuel use: L/km of the car, more on throttle
+  if (dist > 0 || drive.throttle) {
+    const use = (dist / 1000) * econ().lpkm * (0.55 + (drive.throttle ? 0.6 : 0)) + (drive.throttle ? 0.0025 : 0.0006) * dt;
+    if (fuelNow() > 0) setFuel(fuelNow() - use * (1 - 0.08 * skR('eco')));
+  }
+  career.stats.km += dist / 1000;
+  cs.kmAcc += dist;
+  if (cs.kmAcc >= 250) { cs.kmAcc -= 250; addXp(2, '', true); }
+  // reveal around the street the car is on (never through gardens); timed on game time
+  cs.clock = (cs.clock || 0) + dt;
+  const now = cs.clock * 1000;
+  if (now - cs.revealAt > 150) {
+    cs.revealAt = now;
+    if (carriageGap(drive.x, drive.z, null) < 0.8) {
+      const n = fogRevealAt(drive.x, drive.z, 30 * (1 + 0.2 * skR('eyes')));
+      if (n) {
+        career.stats.newCells += n; cs.fillPending = true;
+        cs.xpAcc = (cs.xpAcc || 0) + n * 0.3 * (1 + 0.15 * skR('carto'));
+        if (cs.xpAcc >= 10) { const x = Math.floor(cs.xpAcc); cs.xpAcc -= x; addXp(x, 'Exploring'); }
+      }
+    }
+  }
+  if (cs.fillPending && now - cs.fillAt > 2500) {
+    cs.fillAt = now; cs.fillPending = false;
+    const n = fogFillEnclosed();
+    if (n > 4) { career.stats.blocks++; career.stats.newCells += n; addXp((15 + n * 0.1) * (1 + 0.15 * skR('carto')), 'Block uncovered'); }
+  }
+  checkNewStreet(updateHUD._street);
+  // drift XP
+  if (drive.drift && !cs.drift) cs.drift = { t: 0, v: 0 };
+  if (cs.drift) {
+    if (drive.drift) { cs.drift.t += dt; cs.drift.v = Math.max(cs.drift.v, sp); }
+    else {
+      const t = cs.drift.t; cs.drift = null;
+      if (t > 0.8) {
+        career.stats.drifts++;
+        if (t > career.stats.bestDrift) career.stats.bestDrift = +t.toFixed(1);
+        addXp(t * 6 * (1 + 0.3 * skR('drift')), 'Drift ' + t.toFixed(1) + ' s');
+      }
+    }
+  }
+  updateService(dt);
+  updateJobs(dt);
+  updateCoins(dt);
+  careerHud(false);
+  careerSave(false);
+}
+
+// ---- career screen ----
+let careerTab = 'skills';
+function openCareer(tab) {
+  if (mode !== 'play') return;
+  if (tab) careerTab = tab;
+  paused = true;
+  document.body.classList.add('career-open');
+  $('career').hidden = false;
+  renderCareer();
+  syncPhoneUi();
+}
+function closeCareer() { $('career').hidden = true; document.body.classList.remove('career-open'); paused = false; syncPhoneUi(); }
+function renderCareer() {
+  const need = xpNeed(career.lvl);
+  $('cr-lvl').textContent = String(career.lvl);
+  $('cr-xp-txt').textContent = career.xp + ' / ' + need + ' XP to level ' + (career.lvl + 1);
+  $('cr-xp-fill').style.width = Math.min(100, career.xp / need * 100) + '%';
+  $('cr-money').textContent = '€' + career.money.toLocaleString('en');
+  $('cr-sp').textContent = career.sp + ' skill point' + (career.sp === 1 ? '' : 's');
+  for (const b of document.querySelectorAll('.cr-tabs button')) b.classList.toggle('on', b.dataset.tab === careerTab);
+  for (const t of ['skills', 'garage', 'stats']) $('cr-' + t).hidden = t !== careerTab;
+  if (careerTab === 'skills') {
+    let h = '';
+    for (const bk in SKILLS) {
+      const br = SKILLS[bk];
+      h += '<div class="sk-col" style="--c:' + br.col + '"><h3 style="color:' + br.col + '">' + br.label + '</h3>';
+      br.list.forEach((s, i) => {
+        const r = skR(s.id), locked = i > 0 && skR(br.list[i - 1].id) < 1;
+        let pips = ''; for (let k = 0; k < s.max; k++) pips += '<i class="pip' + (k < r ? ' on' : '') + '"></i>';
+        const can = !locked && r < s.max && career.sp > 0;
+        h += '<div class="sk' + (locked ? ' locked' : '') + '" data-sk="' + s.id + '"><b>' + s.name + '</b><p>' + (locked ? 'Unlock: 1 point in ' + br.list[i - 1].name : s.d) + '</p><div class="pips">' + pips + '</div>' +
+          '<button type="button" data-skill="' + s.id + '"' + (can ? '' : ' disabled') + ' title="Spend 1 skill point">+</button></div>';
+      });
+      h += '</div>';
+    }
+    $('cr-skills').innerHTML = h;
+  } else if (careerTab === 'garage') {
+    const atMech = cs.svc && cs.svc.mech;
+    const mul = econ().upMul * priceMul();
+    let h = '<p class="cr-note">' + (atMech ? 'At ' + cs.svc.name + ' · parts for your ' + (CAR_SPECS[carChoice] || CAR_SPECS.starter).label.toLowerCase() : 'Park at a mechanic (🔧 / 🛠 on the map) to fit parts. Prices for your ' + (CAR_SPECS[carChoice] || CAR_SPECS.starter).label.toLowerCase() + ':') + '</p>';
+    for (const u of UPGRADES) {
+      const l = upL(u.id), max = u.price.length;
+      let pips = ''; for (let k = 0; k < max; k++) pips += '<i class="pip' + (k < l ? ' on' : '') + '"></i>';
+      const price = l < max ? Math.round(u.price[l] * mul) : 0;
+      const can = atMech && l < max && career.money >= price;
+      h += '<div class="up-row"><div class="ui"><b>' + u.name + '</b><p>' + u.d + '</p></div><div class="pips">' + pips + '</div>' +
+        '<button type="button" data-up="' + u.id + '"' + (can ? ' class="primary"' : ' disabled') + '>' + (l >= max ? 'Maxed' : '€' + price.toLocaleString('en')) + '</button></div>';
+    }
+    $('cr-garage').innerHTML = h;
+  } else {
+    const st = career.stats, cells = fogStats();
+    const rows = [['Distance driven', st.km.toFixed(1) + ' km'], ['Map uncovered', (cells * 0.0124).toFixed(2) + ' km²'], ['Streets discovered', st.streets], ['Blocks uncovered', st.blocks],
+      ['Deliveries', st.jobs - st.taxi], ['Taxi rides', st.taxi], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
+      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
+    $('cr-stats').innerHTML = rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
+      '<div class="st"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div>';
+    const rb = $('btn-career-reset');
+    rb.onclick = () => {
+      if (!rb._armed) { rb._armed = true; rb.textContent = 'Tap again to wipe all'; return; }
+      try { localStorage.removeItem(CAREER_KEY); localStorage.removeItem(FOG_KEY); localStorage.removeItem(STREETS_KEY); } catch { /* */ }
+      location.reload();
+    };
+  }
+}
+$('career').addEventListener('click', (e) => {
+  const tb = e.target.closest('.cr-tabs button');
+  if (tb) { careerTab = tb.dataset.tab; renderCareer(); return; }
+  const sb = e.target.closest('button[data-skill]');
+  if (sb) {
+    const id = sb.dataset.skill;
+    let def = null; for (const bk in SKILLS) for (const s of SKILLS[bk].list) if (s.id === id) def = s;
+    if (!def || career.sp < 1 || skR(id) >= def.max) return;
+    career.skills[id] = skR(id) + 1; career.sp--; cs.dirty = true;
+    applyCarSpec(); careerSave(true); renderCareer();
+    const card = document.querySelector('.sk[data-sk="' + id + '"]'); if (card) card.classList.add('flash');
+    return;
+  }
+  const ub = e.target.closest('button[data-up]');
+  if (ub && cs.svc && cs.svc.mech) {
+    const u = UPGRADES.find((q) => q.id === ub.dataset.up), l = upL(u.id);
+    if (!u || l >= u.price.length) return;
+    const price = Math.round(u.price[l] * econ().upMul * priceMul());
+    if (career.money < price) return;
+    career.money -= price; career.stats.spent += price;
+    career.up[carChoice] = Object.assign({}, career.up[carChoice], { [u.id]: l + 1 });
+    cs.dirty = true; applyCarSpec(); careerSave(true); renderCareer(); careerHud(true);
+    coinBurst(10, 0x9ad0ff);
+  }
+});
+$('btn-career-close').onclick = closeCareer;
+$('btn-pause-career').onclick = () => { ui.pause.hidden = true; openCareer(); };
+window.__WD_CAREER = (patch) => {
+  if (patch) { Object.assign(career, patch); cs.dirty = true; applyCarSpec(); careerHud(true); }
+  return { money: career.money, xp: career.xp, lvl: career.lvl, sp: career.sp, fuel: +fuelNow().toFixed(2), tank: tankL(), skills: career.skills, up: career.up[carChoice], stats: career.stats, svc: cs.svc, job: cs.job && { kind: cs.job.kind, phase: cs.job.phase, pay: cs.job.pay, from: cs.job.from, to: cs.job.to, par: Math.round(cs.job.par) }, offer: !!cs.offer, fogBlocks: FOG.blocks.size, fogCells: fogStats() };
+};
+window.__WD_JOB = (cmd) => { if (cmd === 'offer') offerJob(true); else if (cmd === 'accept') acceptOffer(); else if (cmd === 'cancel') cancelJob(); else if (cmd === 'tp') { const j = cs.job; if (j) { const at = j.phase === 'pickup' ? j.from : j.to; window.__WD_GOTO_XZ(at.x, at.z); drive.speed = 0; drive.vx = drive.vz = 0; } } return window.__WD_CAREER(); };
+window.__WD_SVC = (what) => { svcAction(what); return window.__WD_CAREER(); };
+window.__WD_FOG_FILL = () => fogFillEnclosed();
+window.__WD_FOG_RING = (r) => { let n = 0; for (let t = -r; t <= r; t += 5) for (const [x, z] of [[t, -r], [t, r], [-r, t], [r, t]]) n += fogRevealAt(drive.x + x, drive.z + z, 12); const f = fogFillEnclosed(); return { ring: n, filled: f }; };
+// test helper: drive the GPS route through the given waypoints at v m/s, running the career tick
+window.__WD_CAREER_ROUTE = (pts, v) => {
+  v = v || 12;
+  let x = drive.x, z = drive.z, moved = 0;
+  for (const p of pts) {
+    const path = routeGps(x, z, p.x, p.z) || [];
+    for (let i = 1; i < path.length; i++) {
+      const ax = path[i - 1].x, az = path[i - 1].z, bx = path[i].x, bz = path[i].z, L = Math.hypot(bx - ax, bz - az);
+      for (let t = 0; t < L; t += 3) {
+        const k = t / L; drive.x = ax + (bx - ax) * k; drive.z = az + (bz - az) * k;
+        drive.vx = (bx - ax) / L * v; drive.vz = (bz - az) / L * v; drive.speed = v; drive.throttle = true; drive.heading = Math.atan2(bx - ax, -(bz - az));
+        updateHUD._street = nearestStreetName(drive.x, drive.z);
+        updateCareer(3 / v); moved += 3;
+      }
+    }
+    x = drive.x; z = drive.z;
+  }
+  drive.vx = drive.vz = drive.speed = 0;
+  return Object.assign(window.__WD_CAREER(), { moved });
+};
+function drawMinimapJob(ctx, R, sc, hdg, bigMap) {
+  const j = cs.job;
+  if (!j) return;
+  const at = j.phase === 'pickup' ? j.from : j.to;
+  const c = Math.cos(-hdg), s2 = Math.sin(-hdg);
+  const dx = (at.x - drive.x) * sc, dz = (at.z - drive.z) * sc;
+  let x = dx * c - dz * s2, y = dx * s2 + dz * c;
+  const lim = bigMap ? R * 0.96 : R - 9, d = Math.hypot(x, y);
+  if (d > lim) { x *= lim / d; y *= lim / d; }
+  const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.18, r = (bigMap ? 11 : 7) * pulse;
+  ctx.beginPath(); ctx.arc(R + x, R + y, r, 0, Math.PI * 2);
+  ctx.fillStyle = j.phase === 'pickup' ? (j.kind === 'food' ? '#ff9a3c' : '#ffd23c') : '#5ad0ff';
+  ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+  ctx.fillStyle = '#1a1408'; ctx.font = 'bold ' + (bigMap ? 12 : 9) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(j.phase === 'pickup' ? (j.kind === 'food' ? 'P' : 'T') : 'D', R + x, R + y + 0.5);
+}
+
 
 // ---- skid marks: dark quads laid under the rear tyres while sliding or braking hard ----
 const SKID_N = 700;
@@ -11491,6 +12494,7 @@ function drawMinimap() {
       ctx.closePath(); ctx.fill();
     }
   }
+  drawFog(ctx, sc, viewR * 1.45);
   if (gps.path && gps.path.length > 1) {
     ctx.strokeStyle = '#7ee0d0';
     ctx.lineWidth = bigMap ? Math.max(4, 9 * sc) : 5.4;
@@ -11507,6 +12511,7 @@ function drawMinimap() {
   }
   ctx.restore();
   drawMinimapServices(ctx, R, sc, hdg, bigMap);
+  drawMinimapJob(ctx, R, sc, hdg, bigMap);
   drawMinimapIncidents(ctx, R, sc, hdg, bigMap);
   ctx.fillStyle = '#e7c56a';
   const ar = bigMap ? W / 168 * 0.55 : 1;
@@ -11941,7 +12946,7 @@ function updateHUD(dt) {
     ui.dmg.last = dPct; ui.dmg.rep = dmg.repairing;
     ui.dmg.box.hidden = dPct <= 0;
     let hint = '';
-    if (dPct >= 25) { const n = nearestService(drive.x, drive.z); hint = n ? ' · ' + (n.kind === 'fuel' ? 'fuel station' : 'garage') + ' ' + (n.d < 1000 ? Math.round(n.d / 10) * 10 + ' m' : (n.d / 1000).toFixed(1) + ' km') : ''; }
+    if (dPct >= 25) { const n = nearestServiceCap(drive.x, drive.z, 'repair'); hint = n ? ' · mechanic ' + (n.d < 1000 ? Math.round(n.d / 10) * 10 + ' m' : (n.d / 1000).toFixed(1) + ' km') : ''; }
     ui.dmg.lbl.textContent = dmg.repairing ? 'Repairing… ' + dPct + '%' : 'Damage ' + dPct + '%' + hint;
     ui.dmg.fill.style.width = dPct + '%';
   }
@@ -12322,6 +13327,7 @@ function loop() {
     adjustTrafficToDensity();
     updatePeds(dt);
     updateBirds(dt);
+    updateCareer(dt);
     if (playMode === 'stream') saveLastSpot();
     const trT1 = performance.now();
     perfAcc.traffic += trT1 - trT0;
@@ -12400,6 +13406,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'Escape') {
     if (mapOpen) { closeDriveMap(); return; }
+    if (!$('career').hidden) { closeCareer(); return; }
     if (mode === 'picker') { mode = 'menu'; show(ui.menu); return; }
     if (mode === 'play' && !paused) { paused = true; ui.pause.hidden = false; syncPhoneUi(); }
     else if (mode === 'play' && paused && !ui.settings.hidden) { ui.settings.hidden = true; ui.pause.hidden = false; syncPhoneUi(); }
@@ -12407,7 +13414,15 @@ window.addEventListener('keydown', (e) => {
     else if (mode === 'settings') { ui.settings.hidden = true; show(settingsFrom === 'pause' ? ui.pause : ui.menu); mode = settingsFrom === 'pause' ? 'play' : 'menu'; if (mode === 'play') paused = true; syncPhoneUi(); }
   }
   if (e.code === 'KeyR' && mode === 'play') { resetDrive(true); return; }
+  if (e.code === 'KeyK' && mode === 'play' && (!paused || !$('career').hidden)) { if ($('career').hidden) openCareer(); else closeCareer(); return; }
   if (mode !== 'play' || paused) return;
+  if (e.code === 'KeyF') { svcAction('fuel'); return; }
+  if (e.code === 'KeyE') { svcAction('repair'); return; }
+  if (e.code === 'KeyU') { svcAction('upgrades'); return; }
+  if (e.code === 'KeyY') { acceptOffer(); return; }
+  if (e.code === 'KeyX') { if (cs.offer) declineOffer(); return; }
+  if (e.code === 'KeyJ') { if (!cs.job) offerJob(true); return; }
+  if (e.code === 'KeyH') { roadsideHelp(); return; }
   if (e.code === 'KeyC') { camMode = (camMode + 1) % 3; snapCamera(); }
   if (e.code === 'KeyL') { headlights.auto = false; setHeadlights(!headlights.on); }
   if (e.code === 'KeyN') {
@@ -12661,6 +13676,7 @@ function openDriveMap() {
       const ll = worldToLatLon(drive.x, drive.z);
       syncDriveMapMarker();
       syncDriveMapServices();
+      fogLeafAt = 0; syncDriveMapFog();
       syncDriveMapGps(!!gps.dest);
       if (!(gps.dest && gps.path && gps.path.length > 1)) driveLeaflet.setView([ll.lat, ll.lon], 17);
     }
@@ -12771,6 +13787,8 @@ $('set-damage').onchange = (e) => {
   if (settings.damage === 'off') { dmg.v = 0; undentCar(1); }
 };
 $('set-incidents').value = settings.incidents;
+$('set-jobs').value = settings.jobs;
+$('set-jobs').onchange = (e) => { settings.jobs = e.target.value === 'off' ? 'off' : 'on'; try { localStorage.setItem('wd-jobs', settings.jobs); } catch { /* private mode */ } };
 $('set-incidents').onchange = (e) => {
   settings.incidents = e.target.value === 'off' ? 'off' : 'on';
   try { localStorage.setItem('wd-incidents', settings.incidents); } catch { /* private mode */ }

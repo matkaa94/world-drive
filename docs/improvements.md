@@ -74,11 +74,12 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] Control layout options only in Settings, not on the driving screen (⇄ / ⛶ removed; Settings card now scrolls on phones, Back was unreachable)
 - [x] Phone controls look silly: made see-through, handbrake moved out of the middle (small, above brake), speed-limit sign no longer covers the speed, GPS/damage/road-works badges no longer overlap (checked by box audit on Pixel 7, both steering sides)
 - [x] Pedestrians fly into buildings when approached; strange behaviour — they only react when the car is really coming at them (predicted pass < 2.6 m within 1.6 s), take a quick hop-step of max 2 m that is checked against building footprints and the carriageway (freeze in place if there is no room), turn to look at the car, then walk back; walk lines skip stretches inside buildings. Test: 48 peds, 0 inside buildings before/while/after driving at 5 of them
-- [ ] Gas station interaction: refuel + repair at mechanic, paid with in-game currency (per litre / per damage)
-- [ ] Skill tree + optimisation steps; car upgrades at the mechanic
-- [ ] XP from driving + uncovering: map starts fogged; each new street gives XP and reveals its surroundings; a block fully surrounded by driven streets clears completely (drive streets only, never through gardens)
-- [ ] Deliveries A → B: food from restaurants/cafés to houses/flats (preferred) or taxi; XP + money on delivery
-- [ ] Whole game loop designed to be addictive and fun; animations in the world's low-poly style
+- [x] Gas station interaction: refuel + repair at mechanic, paid with in-game currency (per litre / per damage) — wallet (start €200), fuel tank per car (50 L / 72 L) with consumption, stop at ⛽ → Fill up (€1.69/L), stop at 🔧/🛠 → Repair (€350 × damage, supercar €1,200) + Upgrades; out of fuel → roadside help; a garage is built nearby if no fuel or mechanic is within reach
+- [x] Skill tree + optimisation steps; car upgrades at the mechanic — 3 branches (Explorer / Racer / Tycoon) × 4 skills × 3 ranks, 1 point per level; 5 upgrades × 3 stages per car (engine, tyres, brakes, armour, tank) feed into the physics (K or Pause → Career)
+- [x] XP from driving + uncovering: map starts fogged; each new street gives XP and reveals its surroundings; a block fully surrounded by driven streets clears completely (drive streets only, never through gardens) — 11 m fog grid saved per browser, 30 m reveal only while on a carriageway, enclosed areas flood-fill (+XP "Block uncovered"), +20 XP per new street name, drift XP, levels with money bonus
+- [x] Deliveries A → B: food from restaurants/cafés to houses/flats (preferred) or taxi; XP + money on delivery — offers pop up while driving (J asks), pickup at a real café/restaurant, drop at a real building; taxi from level 3; speed bonus vs. par time, crashes cost tip/stars; GPS + glowing ring markers
+- [ ] Whole game loop designed to be addictive and fun; animations in the world's low-poly style — first pass done (+XP/+€ pop-ups, level-up banner, low-poly coin bursts, pulsing job rings, waving passenger); balance after Matej plays
+- [ ] Map (G) in the same style as the minimap, with a 3D "GTA-style" tilted map view from OSM; hovering/tapping a street shows its name (Matej 2026-12-14, 21:58)
 
 ## For you to look at
 
