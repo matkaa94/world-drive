@@ -57,7 +57,8 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] Kenney City-Builder `building-garage` (CC0) for stand-alone repair shops and roadside garages (`assets/kenney/city-builder/`)
 - [x] Effects: tyre smoke while sliding / burnouts (`tyreSmoke`), sparks on wall and car hits (`crashSparks`), shared sprite pools (`fxEmit`/`updateFx`)
 - [ ] More free kits: Kenney starter kits are reachable through cdn.jsdelivr.net/gh/KenneyNL/… (City-Builder: small buildings, fountain, trees; Racing: trucks, motorcycle, engine/skid/impact sounds). Full Kenney packs (City Kit Commercial, Car Kit) are not on GitHub → Matej could upload them
-- [ ] LOD / far-chunk simplification for stable 60 FPS on weaker GPUs
+- [x] LOD / far-chunk simplification (`updateLod`): tiles past 240 m (170 Low / 320 High) swap kit trees (~1,600 tris) for a ~30-tri proxy sharing the same instance matrices; signs, benches, shop name boards hidden past 120–170 m; lane marks, zebras, kerbs, tram rails/grooves, cycle lanes hidden past 300 m; lit signal bulbs cast no shadow, 8×6 spheres. Loaded scene at spawn: draw calls 1,711 → 1,001, triangles 1.33 M → 0.53 M. Hooks `__WD_LOD`, `__WD_LOD_SET`, `__WD_COST`
+- [ ] Next FPS pass if Matej's GPU still drops: per-tile merge of small top-level layers (~15 materials per tile), low-detail Kenney buildings as far LOD for kit shops
 - [ ] Wheel arches / supercar detail pass; kit car wheels do not spin (kit has no separate wheels)
 
 ## For you to look at

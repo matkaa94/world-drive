@@ -1704,6 +1704,7 @@ function drapeObject(root) {
     if (o.userData && o.userData.sig) o.position.y = groundY(o.position.x, o.position.z);
   });
   for (const o of root.children) {
+    if (o.userData && o.userData.lodProxy) continue; // shares the tree instances' matrices
     if (o.userData && o.userData.skipDrape) { if (!o.userData.sig) redrapeLoose(o); continue; }
     if (o.isInstancedMesh) drapeInstanced(o);
     else if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) drapeGeometry(o.geometry);
@@ -1822,7 +1823,7 @@ async function loadKit() {
       } catch (err) { console.warn('kit car', url, err); }
     }
     for (const url of ['assets/quaternius/BirchTree_1.glb', 'assets/quaternius/CommonTree_3.glb', 'assets/quaternius/PineTree_1.glb']) {
-      try { KIT.trees.push(bakeGltf(await loadGlb(loader, url), { doubleSide: true, skipBlack: true })); }
+      try { const t = bakeGltf(await loadGlb(loader, url), { doubleSide: true, skipBlack: true }); t.lodGeo = buildTreeLod(t, url); KIT.trees.push(t); }
       catch (err) { console.warn('kit tree', url, err); }
     }
     for (const url of []) { // cloud GLBs no longer used (sky shader clouds)
@@ -1865,6 +1866,7 @@ function instanceKit(group, proto, matrices, colors, kind) {
   if (!proto || !proto.meshes || !matrices.length) return;
   const tint = colors && colors.length === matrices.length;
   const c = new THREE.Color();
+  const made = [];
   for (const src of proto.meshes) {
     if (src.window) continue;
     const inst = new THREE.InstancedMesh(src.geometry, src.material, matrices.length);
@@ -1879,8 +1881,112 @@ function instanceKit(group, proto, matrices, colors, kind) {
       if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     }
     group.add(inst);
+    made.push(inst);
+  }
+  // Far LOD: one low-poly instanced proxy per tree model sharing the same instance matrices
+  // (so terrain re-draping moves both). Swapped in by updateLod() for chunks past LOD distance.
+  if (proto.lodGeo && made.length) {
+    const px = new THREE.InstancedMesh(proto.lodGeo, lodTreeMat(), matrices.length);
+    px.instanceMatrix = made[0].instanceMatrix;
+    px.visible = false;
+    px.castShadow = false;
+    px.receiveShadow = true;
+    px.userData.lodProxy = true;
+    px.userData.kitKind = 'treeLod';
+    group.add(px);
+    const lod = group.userData.lod || (group.userData.lod = { near: [], far: [], isFar: false });
+    lod.near.push(...made);
+    lod.far.push(px);
   }
 }
+
+// ---- distance LOD ----
+// Kit trees are ~1,600 triangles each and far tiles hold most of them (~0.9 M triangles measured).
+// Past LOD distance a tile shows a ~30-triangle proxy per tree (trunk + crown fitted to the model's
+// parts, same colours). Small street details (sign posts, benches) are hidden past their view range.
+const LOD = { frame: 0, detailMax: 200, layerD: 300 };
+function lodTreeMat() {
+  return lodTreeMat.m || (lodTreeMat.m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, flatShading: true }));
+}
+function buildTreeLod(proto, name) {
+  const parts = [];
+  for (const m of proto.meshes) {
+    const g = m.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const bb = g.boundingBox;
+    const sx = bb.max.x - bb.min.x, sy = bb.max.y - bb.min.y, sz = bb.max.z - bb.min.z;
+    if (!(sy > 0.01)) continue;
+    const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+    const col = new THREE.Color(1, 1, 1);
+    if (mat && mat.color) col.copy(mat.color);
+    const thin = Math.max(sx, sz) < sy * 0.3;
+    if (!thin) col.multiplyScalar(0.72); // full crowns self-shade (double-sided leaves); match their darker look
+    let pg = thin ? new THREE.CylinderGeometry(0.42, 0.5, 1, 5, 1, true)
+      : (/pine/i.test(name) ? new THREE.ConeGeometry(0.5, 1, 6, 1) : new THREE.IcosahedronGeometry(0.5, 0));
+    pg = pg.index ? pg.toNonIndexed() : pg;
+    pg.deleteAttribute('uv');
+    pg.scale(Math.max(0.05, sx) * (thin ? 1 : 0.95), sy * (thin ? 1 : 0.95), Math.max(0.05, sz) * (thin ? 1 : 0.95));
+    pg.translate((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2);
+    const n = pg.attributes.position.count, c = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
+    pg.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    parts.push(pg);
+  }
+  if (!parts.length) return null;
+  const merged = parts.length === 1 ? parts[0] : mergeGeometries(parts, false);
+  merged.computeVertexNormals();
+  merged.computeBoundingSphere();
+  return merged;
+}
+function addDetail(group, obj, r, x, z) {
+  (group.userData.detail || (group.userData.detail = [])).push({ obj, x: x === undefined ? obj.position.x : x, z: z === undefined ? obj.position.z : z, r });
+}
+function updateLod(force) {
+  if (!force && (++LOD.frame % 10) !== 0) return;
+  const cx = camera.position.x, cz = camera.position.z;
+  const treeD = LOD.treeOverride || (settings.graphics === 'High' ? 320 : (settings.graphics === 'Low' ? 170 : 240));
+  for (const [key, g] of chunks) {
+    const ud = g.userData;
+    if (!ud.lod && !ud.detail && !ud.farHide) continue;
+    if (!ud.kxz) ud.kxz = key.split(',').map(Number);
+    const x0 = ud.kxz[0] * CHUNK, z0 = ud.kxz[1] * CHUNK;
+    const dx = cx < x0 ? x0 - cx : (cx > x0 + CHUNK ? cx - x0 - CHUNK : 0);
+    const dz = cz < z0 ? z0 - cz : (cz > z0 + CHUNK ? cz - z0 - CHUNK : 0);
+    const d = Math.hypot(dx, dz);
+    if (ud.lod) {
+      const far = ud.lod.isFar ? d > treeD - 20 : d > treeD;
+      if (far !== ud.lod.isFar || force) {
+        ud.lod.isFar = far;
+        for (const m of ud.lod.near) m.visible = !far;
+        for (const m of ud.lod.far) { m.visible = far; if (far) m.computeBoundingSphere(); }
+      }
+    }
+    if (ud.farHide) {
+      const hide = ud.farHidden ? d > LOD.layerD - 20 : d > LOD.layerD;
+      if (hide !== !!ud.farHidden || force) { ud.farHidden = hide; for (const m of ud.farHide) m.visible = !hide; }
+    }
+    if (ud.detail) {
+      if (d > LOD.detailMax) {
+        if (!ud.detailHidden) { for (const e of ud.detail) e.obj.visible = false; ud.detailHidden = true; }
+      } else {
+        ud.detailHidden = false;
+        for (const e of ud.detail) {
+          const v = Math.hypot(e.x - cx, e.z - cz) < e.r;
+          if (e.obj.visible !== v) e.obj.visible = v;
+        }
+      }
+    }
+  }
+}
+window.__WD_LOD_SET = (treeD, layerD, detailMax) => { LOD.treeOverride = treeD || 0; if (layerD) LOD.layerD = layerD; if (detailMax) LOD.detailMax = detailMax; updateLod(true); return __WD_LOD(); };
+window.__WD_LOD = () => {
+  let near = 0, far = 0, detOn = 0, detOff = 0;
+  for (const g of chunks.values()) {
+    if (g.userData.lod) { if (g.userData.lod.isFar) far++; else near++; }
+    for (const e of g.userData.detail || []) { if (e.obj.visible) detOn++; else detOff++; }
+  }
+  return { treeChunksNear: near, treeChunksFar: far, detailShown: detOn, detailHidden: detOff };
+};
 
 function applyPlayerKit() {
   if (!KIT.player || !KIT.player.meshes.length) return;
@@ -2921,6 +3027,7 @@ function poiSign(group, text, x, z, y, ex, ez, nx, nz, w) {
   lab.rotation.y = Math.atan2(nx, nz);
   holder.add(lab);
   group.add(holder);
+  addDetail(group, holder, 150);
 }
 
 function poiFrontEdgeDir(x, z, roads) {
@@ -3043,6 +3150,7 @@ function meshPrefabs(group, rows) {
       lab.position.y = Math.min(12, (((kit.userData.kitSize && kit.userData.kitSize.y) || 4) * sc) + 1.6) / sc;
       lab.scale.setScalar(1 / sc);
       kit.add(lab);
+      addDetail(group, lab, 150, placed.x, placed.z);
     }
     group.add(kit);
   }
@@ -3229,6 +3337,7 @@ function meshSpawnLeisure(group) {
     kit.position.set(b[0], groundY(b[0], b[1]), b[1]);
     kit.userData.skipDrape = true;
     group.add(kit);
+    addDetail(group, kit, 120);
   }
   if (KIT.trees.length && (sp.tr || []).length) {
     const dummy = new THREE.Object3D();
@@ -6813,6 +6922,9 @@ function addMerged(group, list, mat, cast, receive, order) {
       if (order != null) mesh.renderOrder = order;
       group.add(mesh);
       meshes.push(mesh);
+      // thin ground layers (lane marks, zebras, kerbs, tram grooves/rails, cycle lanes) are sub-pixel
+      // past a few hundred metres: hidden for far tiles by updateLod()
+      if (mat === mats.mark || mat === mats.zebra || mat === mats.kerb || mat === mats.groove || mat === mats.rail || mat === mats.cycle) (group.userData.farHide || (group.userData.farHide = [])).push(mesh);
     };
     if (merged) {
       if (sub.length > 1) sub.forEach((g) => g.dispose());
@@ -7531,6 +7643,7 @@ function meshOsmExtras(group, data) {
     g.position.set(off.x, groundY(off.x, off.z), off.z);
     if (Number.isFinite(off.heading)) g.rotation.y = -off.heading;
     group.add(g);
+    addDetail(group, g, 170);
     addPole(group, { x: off.x, z: off.z, r: 0.08, kind: 'sign', obj: g });
     signs++;
   }
@@ -7717,9 +7830,9 @@ function meshTrafficLights(group, rows) {
         { lx: -0.58, lz: 0, m: ew }
       ];
       for (const f of faces) {
-        const r = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), f.m.r);
-        const a = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), f.m.a);
-        const gn = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), f.m.g);
+        const r = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), f.m.r);
+        const a = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), f.m.a);
+        const gn = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), f.m.g);
         r.position.set(f.lx, 6.78, f.lz);
         a.position.set(f.lx, 6.05, f.lz);
         gn.position.set(f.lx, 5.32, f.lz);
@@ -7751,7 +7864,7 @@ function meshTrafficLights(group, rows) {
     list.forEach((g2) => g2.dispose());
     if (!merged) continue;
     const mesh = new THREE.Mesh(merged, mat);
-    mesh.castShadow = true;
+    mesh.castShadow = !mat.isMeshBasicMaterial; // lit lamp bulbs sit inside the housing
     group.add(mesh);
   }
 }
@@ -11641,6 +11754,7 @@ function loop() {
   // and also lost the canvas MSAA, so direct rendering is both faster and sharper.
   skyDome.position.copy(camera.position);
   skyMat.uniforms.uTime.value = gameClock;
+  updateLod();
   renderer.shadowMap.autoUpdate = false;
   shadowFrame++;
   renderer.shadowMap.needsUpdate = settings.graphics === 'High' || (shadowFrame & 1) === 0 || Math.abs(drive.speed) > 22;
@@ -12338,6 +12452,42 @@ window.__WD_COUNT_SIGNS = function () {
 };
 window.__WD_KEYS = keys;
 window.__WD_RESET = function (toNearest) { resetDrive(!!toNearest); };
+window.__WD_COST = function () {
+  // draw calls / triangles by kind and by chunk distance band (what LOD would save)
+  const by = {}, band = { near: [0, 0, 0], mid: [0, 0, 0], far: [0, 0, 0] };
+  const tri = (o) => { const g = o.geometry; if (!g) return 0; const n = g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0); return (n / 3) * (o.isInstancedMesh ? o.count : 1); };
+  for (const [key, g] of chunks) {
+    const [kx, kz] = key.split(',').map(Number);
+    const d = Math.hypot((kx + 0.5) * CHUNK - drive.x, (kz + 0.5) * CHUNK - drive.z);
+    const bk = d < 220 ? 'near' : d < 420 ? 'mid' : 'far';
+    g.traverse((o) => {
+      if (!(o.isMesh || o.isInstancedMesh || o.isSprite) || !o.visible) return;
+      for (let q = o.parent; q && q !== g; q = q.parent) if (!q.visible) return;
+      const m = Array.isArray(o.material) ? o.material[0] : o.material;
+      let k = o.userData.kitKind || (o.userData.fuel ? 'fuel' : '') || (o.isSprite ? 'sprite' : '') || (m && m.name) || '';
+      if (!k) { const p = o.parent && o.parent !== g ? (o.parent.userData.prefab || o.parent.userData.kind || 'sub') : 'top'; k = p + ':' + (m ? m.type.replace('Mesh', '').replace('Material', '') : '?') + (m && m.color ? ':' + m.color.getHexString() : ''); }
+      const t = tri(o);
+      const e = by[k] || (by[k] = [0, 0, 0]); e[0]++; e[1] += t; if (o.castShadow) e[2]++;
+      band[bk][0]++; band[bk][1] += t; if (o.castShadow) band[bk][2]++;
+    });
+  }
+  const top = Object.entries(by).sort((a, b) => b[1][0] - a[1][0]).slice(0, 25).map(([k, v]) => k + ' calls ' + v[0] + ' tris ' + Math.round(v[1] / 1000) + 'k shadow ' + v[2]);
+  const kitTris = {};
+  for (const [nm, list] of [['trees', KIT.trees], ['lights', KIT.lights], ['com', KIT.buildings.com], ['res', KIT.buildings.res]]) kitTris[nm] = list.map((p) => p.meshes.reduce((a, m) => a + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0));
+  return { band, top, kitTris, info: { calls: renderer.info.render.calls, tris: renderer.info.render.triangles } };
+};
+window.__WD_COST_SAMPLE = function () {
+  const out = {};
+  for (const [, g] of chunks) g.traverse((o) => {
+    if (!(o.isMesh || o.isInstancedMesh || o.isSprite) || !o.visible) return;
+    for (let q = o.parent; q && q !== g; q = q.parent) if (!q.visible) return;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    const lab = (o.userData.kitKind || '') || ((o.parent && o.parent !== g ? 'sub' : 'top') + ':' + (m ? m.type : '?') + ':' + (m && m.color ? m.color.getHexString() : ''));
+    const e = out[lab] || (out[lab] = { n: 0, s: [] }); e.n++;
+    if (e.s.length < 3) e.s.push({ name: o.name, geo: o.geometry && o.geometry.type, v: o.geometry && o.geometry.attributes.position ? o.geometry.attributes.position.count : 0, map: !!(m && m.map), ud: Object.keys(o.userData).join(','), pud: o.parent ? Object.keys(o.parent.userData).join(',') + '|' + o.parent.type + '|' + (o.parent.name || '') : '', ppud: o.parent && o.parent.parent ? Object.keys(o.parent.parent.userData).join(',') + '|' + o.parent.parent.type : '' });
+  });
+  return Object.fromEntries(Object.entries(out).sort((a, b) => b[1].n - a[1].n).slice(0, 14));
+};
 window.__WD_PROF = function (reset) {
   const info = renderer.info;
   let meshes = 0, visible = 0;
