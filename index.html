@@ -2118,9 +2118,15 @@ async function loadKit() {
       try { KIT.clouds.push(bakeGltf(await loadGlb(loader, url), { doubleSide: true })); }
       catch (err) { console.warn('kit cloud', url, err); }
     }
-    const comUrls = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'k', 'l'].map((c) => 'assets/kenney/city-commercial/building-' + c + '.glb');
+    const comUrls = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n'].map((c) => 'assets/kenney/city-commercial/building-' + c + '.glb');
     const comBaked = await Promise.all(comUrls.map((url) => loadGlb(loader, url).then((g) => bakeGltf(g)).catch((err) => { console.warn('kit com', url, err); return null; })));
     for (const c of comBaked) if (c) KIT.buildings.com.push(c);
+    // Kenney's two alternative colour maps (same UV layout): every kit shop comes in 3 paint schemes
+    KIT.comMaps = [null];
+    for (const v of ['a', 'b']) {
+      try { const t = await loadTex('assets/kenney/city-commercial/Textures/variation-' + v + '.png'); t.flipY = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; KIT.comMaps.push(t); }
+      catch (err) { console.warn('kit com variant', v, err); }
+    }
     // street props (Kenney City Kit Roads / Commercial, CC0); city-roads models are ~1/6.5 real size
     KIT.props = {};
     await Promise.all([
@@ -2852,6 +2858,11 @@ function makeFuelKit() {
 }
 
 window.__WD_PREFABS = () => prefabLog.slice();
+window.__WD_SHOPSPOTS = () => {
+  const out = [];
+  for (const g of chunks.values()) for (const s of (g.userData.shopSpots || [])) out.push(Object.assign({ d: Math.hypot(s.x - drive.x, s.z - drive.z) }, s));
+  return out.sort((a, b) => a.d - b.d);
+};
 
 function cloneBaked(proto) {
   const g = new THREE.Group();
@@ -2868,29 +2879,102 @@ function cloneBaked(proto) {
   return g;
 }
 
-function prefabLabel(text, w) {
+// Draw one shop / POI name board into a 256x64 cell of a canvas (style from shopLook()).
+function drawSign(x, ox, oy, text, look) {
+  const L = look || {};
+  const hex = (v) => '#' + (v >>> 0).toString(16).padStart(6, '0');
+  const kind = L.sign || 'board';
+  x.save();
+  x.translate(ox, oy);
+  x.beginPath(); x.rect(0, 0, 256, 64); x.clip();
+  let font = 'bold 22px Trebuchet MS, sans-serif', fg = '#f3efe4';
+  if (kind === 'brand') {
+    x.fillStyle = hex(L.bg); x.fillRect(0, 0, 256, 64);
+    fg = hex(L.fg); font = '900 27px Arial Black, Arial, sans-serif';
+  } else if (kind === 'portal') {
+    x.fillStyle = hex(L.bg); x.fillRect(0, 0, 256, 64);
+    x.strokeStyle = 'rgba(231,197,106,0.75)'; x.lineWidth = 2; x.strokeRect(6, 6, 244, 52);
+    fg = '#e7c56a'; font = 'italic bold 25px Georgia, Times New Roman, serif';
+  } else if (kind === 'light') {
+    x.fillStyle = '#f4f2ec'; x.fillRect(0, 0, 256, 64);
+    x.fillStyle = hex(L.fg); x.fillRect(0, 56, 256, 8);
+    fg = hex(L.fg); font = 'bold 24px Helvetica, Arial, sans-serif';
+  } else if (kind === 'neon') {
+    x.fillStyle = '#111216'; x.fillRect(0, 0, 256, 64);
+    fg = hex(L.fg); font = 'bold 26px Trebuchet MS, sans-serif';
+    x.shadowColor = fg; x.shadowBlur = 10;
+  } else {
+    x.fillStyle = '#16181d'; x.fillRect(0, 0, 256, 64);
+    x.strokeStyle = '#e7c56a'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 60);
+  }
+  x.fillStyle = fg;
+  x.font = font;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  const t0 = String(text || '').slice(0, 24);
+  const tw = x.measureText(t0).width;
+  if (tw > 236) { x.translate(128, 34); x.scale(236 / tw, 1); x.fillText(t0, 0, 0); }
+  else x.fillText(t0, 128, 34);
+  x.restore();
+}
+function prefabLabel(text, w, look) {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 64;
   const x = c.getContext('2d');
-  x.fillStyle = 'rgba(12,14,18,0.82)';
-  x.fillRect(0, 0, 256, 64);
-  x.strokeStyle = '#e7c56a';
-  x.lineWidth = 4;
-  x.strokeRect(2, 2, 252, 60);
-  x.fillStyle = '#f3efe4';
-  x.font = 'bold 22px Trebuchet MS, sans-serif';
-  x.textAlign = 'center';
-  x.textBaseline = 'middle';
-  x.fillText(String(text || '').slice(0, 22), 128, 34);
+  const L = look || {};
+  if (!look) {
+    // floating POI label: translucent board
+    x.fillStyle = 'rgba(12,14,18,0.82)'; x.fillRect(0, 0, 256, 64);
+    x.strokeStyle = '#e7c56a'; x.lineWidth = 4; x.strokeRect(2, 2, 252, 60);
+    x.fillStyle = '#f3efe4'; x.font = 'bold 22px Trebuchet MS, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(String(text || '').slice(0, 22), 128, 34);
+  } else drawSign(x, 0, 0, text, look);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(Math.max(3.2, (w || 8) * 0.55), 0.85),
-    new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+    new THREE.PlaneGeometry(L.pw || Math.max(3.2, (w || 8) * 0.55), L.ph || 0.85),
+    new THREE.MeshBasicMaterial({ map: t, transparent: !look, depthWrite: !!look, side: THREE.DoubleSide })
   );
   mesh.userData.skipDrape = true;
   return mesh;
+}
+// All shop name boards of a chunk in one atlas texture + one mesh (was one canvas, texture and draw
+// call per sign). Vertices are draped like the shopfront boxes they sit on.
+function flushSignAtlas(group, Q) {
+  if (!Q || !Q.length) return;
+  const list = Q.slice(0, 64);
+  const cols = 4, rows = Math.ceil(list.length / cols);
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = rows * 64;
+  const x = c.getContext('2d');
+  const pos = [], uv = [], idx = [];
+  let sx = 0, sz = 0;
+  list.forEach((q, i) => {
+    const ox = (i % cols) * 256, oy = Math.floor(i / cols) * 64;
+    drawSign(x, ox, oy, q.text, q.look);
+    const rx = q.nz, rz = -q.nx; // viewer's right when facing the facade
+    const cx = q.x + q.nx * q.off, cz = q.z + q.nz * q.off, hw = q.pw / 2, hh = q.ph / 2;
+    const u0 = (ox + 1) / 1024, u1 = (ox + 255) / 1024, v0 = 1 - (oy + 63) / c.height, v1 = 1 - (oy + 1) / c.height;
+    const b = pos.length / 3;
+    pos.push(cx - rx * hw, q.y - hh, cz - rz * hw, cx + rx * hw, q.y - hh, cz + rz * hw, cx + rx * hw, q.y + hh, cz + rz * hw, cx - rx * hw, q.y + hh, cz - rz * hw);
+    uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    sx += cx; sz += cz;
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }));
+  m.userData.signAtlas = true;
+  group.add(m);
+  addDetail(group, m, 200, sx / list.length, sz / list.length);
 }
 
 function makePoliceKit() {
@@ -2970,15 +3054,40 @@ function makeShopKit() {
   return g;
 }
 
-function pickPrefabKit(kind, seed) {
+// Same material with one of Kenney's alternative colour maps (cached per material + variant).
+const kitVarMats = new Map();
+function kitVariantMat(mat, v) {
+  if (!v || !mat || !mat.map || !KIT.comMaps || !KIT.comMaps[v]) return mat;
+  const key = mat.uuid + ':' + v;
+  let m = kitVarMats.get(key);
+  if (!m) { m = mat.clone(); m.map = KIT.comMaps[v]; kitVarMats.set(key, m); }
+  return m;
+}
+// dims {w, d, h}: prefer kit models whose proportions fit the real building (a tall narrow model is
+// not squashed onto a wide low shop); seed picks among the 3 best and the paint scheme.
+function pickPrefabKit(kind, seed, dims) {
   const i = Math.abs(seed | 0);
   if (kind === 'police') return makePoliceKit();
   if (kind === 'church') return makeChurchKit();
   if (kind === 'worship') return makeWorshipKit();
   if (kind === 'repair' && KIT.garage) return cloneBaked(KIT.garage);
   const list = KIT.buildings.com.length ? KIT.buildings.com : KIT.buildings.res;
-  if (list.length) return cloneBaked(list[i % list.length]);
-  return makeShopKit();
+  if (!list.length) return makeShopKit();
+  let proto = list[i % list.length];
+  if (dims && dims.w > 0 && dims.h > 0) {
+    const tw = Math.log(dims.w / Math.max(1, dims.d)), th = Math.log(dims.h / Math.max(1, dims.w));
+    const ranked = list.map((p) => {
+      const sz = p.size || { x: 1, y: 1, z: 1 };
+      // detailed models (up to 5 k triangles) only win when their shape clearly fits better
+      const tris = p.tris || (p.tris = p.meshes.reduce((a, m) => a + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0));
+      return { p, e: Math.abs(Math.log(sz.x / sz.z) - tw) + 1.3 * Math.abs(Math.log(sz.y / sz.x) - th) + 0.3 * Math.max(0, tris / 1500 - 1) };
+    }).sort((a, b) => a.e - b.e);
+    proto = ranked[i % Math.min(3, ranked.length)].p;
+  }
+  const g = cloneBaked(proto);
+  const v = list === KIT.buildings.com ? (Math.floor(i / 3) % 3) : 0;
+  if (v) g.traverse((o) => { if (o.isMesh) o.material = kitVariantMat(o.material, v); });
+  return g;
 }
 
 function roadWidthOf(snap) {
@@ -3246,22 +3355,39 @@ const POI_STYLE = {
 };
 const POI_SHOP_COLS = [0xb4232a, 0x2a6a9a, 0x2e8b3a, 0xd4783c, 0x6a3a8a, 0x2a2c30];
 const poiDetailMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+// Shop windows: glossy dark glass by day, warm lit interiors after dusk (emissive set in updateLighting).
+// Two copies: shops close ~20:00 (windows go dark), cafés / restaurants / bars and some shop windows stay lit.
+function makeShopGlassMat() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.05, emissive: 0xffd49a, emissiveIntensity: 0 });
+  m.userData.noWx = true;
+  // emissive follows the pane's colour: warm interior glows, the upper reflection band stays dimmer
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance *= vColor.rgb * vColor.rgb * 3.2;'); };
+  m.customProgramCacheKey = () => 'shopglass';
+  return m;
+}
+const shopGlassMat = makeShopGlassMat(), shopGlassMatEve = makeShopGlassMat();
 const POI_GLASS = 0x2a3a48, POI_DARK = 0x2a2c30;
 // Oriented box into flat arrays: centre c, unit edge axis e, outward normal n, half sizes.
-function poiBox(A, cx, cy, cz, ex, ez, nx, nz, he, hy, hn, col) {
+// skip (optional bitmask): 1 back face (against the wall), 2 bottom, 4 top, 8 both ends.
+function poiBox(A, cx, cy, cz, ex, ez, nx, nz, he, hy, hn, col, skip) {
+  const sk = skip || 0;
   const r = ((col >> 16) & 255) / 255, g = ((col >> 8) & 255) / 255, b = (col & 255) / 255;
   const P = (se, sy, sn) => [cx + ex * he * se + nx * hn * sn, cy + hy * sy, cz + ez * he * se + nz * hn * sn];
+  // The corner order only faces outward when (e, up, n) is right-handed; facades come in both
+  // orientations, so flip the winding to match the normal (boxes used to render inside-out on half
+  // of the streets, unnoticed while every face was drawn).
+  const hand = (-ez * nx + ex * nz) < 0 ? -1 : 1;
   const quad = (a, b2, c, d, nrm) => {
-    for (const v of [a, b2, c, a, c, d]) { A.pos.push(v[0], v[1], v[2]); A.nor.push(nrm[0], nrm[1], nrm[2]); A.col.push(r, g, b); }
+    const ord = hand > 0 ? [a, b2, c, a, c, d] : [a, c, b2, a, d, c];
+    for (const v of ord) { A.pos.push(v[0], v[1], v[2]); A.nor.push(nrm[0], nrm[1], nrm[2]); A.col.push(r, g, b); }
   };
   const x0 = P(-1, -1, -1), x1 = P(1, -1, -1), x2 = P(1, 1, -1), x3 = P(-1, 1, -1);
   const y0 = P(-1, -1, 1), y1 = P(1, -1, 1), y2 = P(1, 1, 1), y3 = P(-1, 1, 1);
   quad(y0, y1, y2, y3, [nx, 0, nz]);
-  quad(x1, x0, x3, x2, [-nx, 0, -nz]);
-  quad(x3, y3, y2, x2, [0, 1, 0]);
-  quad(x0, x1, y1, y0, [0, -1, 0]);
-  quad(x0, y0, y3, x3, [-ex, 0, -ez]);
-  quad(y1, x1, x2, y2, [ex, 0, ez]);
+  if (!(sk & 1)) quad(x1, x0, x3, x2, [-nx, 0, -nz]);
+  if (!(sk & 4)) quad(x3, y3, y2, x2, [0, 1, 0]);
+  if (!(sk & 2)) quad(x0, x1, y1, y0, [0, -1, 0]);
+  if (!(sk & 8)) { quad(x0, y0, y3, x3, [-ex, 0, -ez]); quad(y1, x1, x2, y2, [ex, 0, ez]); }
 }
 function poiPyramid(A, cx, by, cz, hw, hh, col) {
   const r = ((col >> 16) & 255) / 255, g = ((col >> 8) & 255) / 255, b = (col & 255) / 255;
@@ -3296,22 +3422,216 @@ function poiFrontEdge(pts, px, pz, roads) {
   }
   return best;
 }
-function poiShopfront(A, f, px, pz, accent, glassH) {
-  const W = Math.max(2.4, Math.min(f.L - 0.8, 9));
+// ---- Shop looks: every shopfront gets its own style from its OSM shop type, brand and address ----
+// Styles (all built from boxes into the chunk's vertex-coloured detail mesh, glass into a second mesh
+// that glows warm at night): 'flat' awning, 'stripe' slanted striped awning, 'portal' Viennese wooden
+// shop portal with pilasters, cornice and gilded name board, 'modern' tall glass with a light-box sign.
+// Small things in front by shop type: fruit crates, flower buckets, A-frame boards, planters, papers.
+const SHOP_BRANDS = [
+  [/\bbilla\b/i, 0xfde500, 0xe2001a, 'modern'], [/spar\b/i, 0x00843d, 0xffffff, 'modern'], [/\bhofer\b/i, 0x0b3d91, 0xffd200, 'modern'],
+  [/\blidl\b/i, 0x0050aa, 0xfff000, 'modern'], [/\bpenny\b/i, 0xcd1719, 0xffffff, 'modern'], [/^dm\b|drogerie ?markt/i, 0xffffff, 0x002878, 'modern'],
+  [/\bbipa\b/i, 0xe5007d, 0xffffff, 'modern'], [/mcdonald/i, 0xda291c, 0xffc72c, 'modern'], [/\banker\b/i, 0xc8102e, 0xffffff, 'flat'],
+  [/str[oö]ck/i, 0x5a2616, 0xf3e3c3, 'portal'], [/der mann/i, 0x7a1424, 0xffffff, 'portal'], [/erste bank|sparkasse/i, 0x2870ed, 0xffffff, 'modern'],
+  [/raiffeisen/i, 0xfee600, 0x111111, 'modern'], [/bank austria|unicredit/i, 0xe2001a, 0xffffff, 'modern'], [/\bbawag\b/i, 0x1d1d1b, 0xffffff, 'modern'],
+  [/\bpost\b/i, 0xffd200, 0x1d1d1b, 'modern'], [/\blibro\b/i, 0xe30613, 0xffffff, 'modern'], [/\bthalia\b/i, 0x00505f, 0xffffff, 'modern'],
+  [/\bh&m\b/i, 0xffffff, 0xe50010, 'modern'], [/\bmüller\b|\bmuller\b/i, 0xff7300, 0xffffff, 'modern'], [/\bfressnapf\b/i, 0x00703c, 0xffffff, 'modern']
+];
+const SHOP_BASES = [0x1f3a2c, 0x4a1c1a, 0x1c1d22, 0x6b3a22, 0xe4e0d6, 0x24304a, 0x75777b, 0x5a2a3a, 0x2f4a4a, 0x8a6a3a];
+const SHOP_SUB = {
+  supermarket: ['modern', 'crates'], convenience: ['flat', 'crates'], greengrocer: ['stripe', 'crates'], butcher: ['stripe', 'aframe'],
+  bakery: ['portal', 'aframe'], pastry: ['portal', 'aframe'], confectionery: ['portal', ''], florist: ['stripe', 'flowers'], garden_centre: ['flat', 'flowers'],
+  clothes: ['portal', ''], shoes: ['portal', ''], boutique: ['portal', ''], jewelry: ['portal', ''], bag: ['portal', ''], fashion_accessories: ['portal', ''],
+  hairdresser: ['modern', 'aframe'], beauty: ['modern', ''], cosmetics: ['modern', ''], optician: ['modern', ''], mobile_phone: ['modern', ''],
+  electronics: ['modern', ''], computer: ['modern', ''], kiosk: ['flat', 'papers'], newsagent: ['flat', 'papers'], tobacco: ['flat', 'papers'],
+  books: ['portal', ''], stationery: ['portal', ''], gift: ['stripe', ''], toys: ['stripe', ''], wine: ['portal', ''], alcohol: ['portal', ''],
+  cafe: ['stripe', 'aframe'], ice_cream: ['stripe', 'aframe'], restaurant: ['portal', 'planters'], bar: ['portal', 'planters'], pub: ['portal', 'planters'],
+  fast_food: ['modern', 'aframe'], bank: ['modern', ''], pharmacy: ['portal', ''], chemist: ['modern', ''], laundry: ['modern', ''], dry_cleaning: ['modern', ''],
+  pet: ['flat', ''], bicycle: ['flat', ''], furniture: ['modern', ''], interior_decoration: ['portal', ''], art: ['portal', ''], antiques: ['portal', '']
+};
+const SHOP_STYLES = ['flat', 'stripe', 'portal', 'modern'];
+function shopLook(p, seed, accent) {
+  const sub = String(p.sub || p.k || '');
+  const name = String(p.n || '');
+  const rnd = (k) => { const v = Math.sin(seed * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const L = { style: SHOP_STYLES[seed % 4], props: '', accent, base: SHOP_BASES[(seed >> 2) % SHOP_BASES.length], sign: 'board', bg: 0x1c1d22, fg: 0xffffff };
+  const m = SHOP_SUB[sub] || SHOP_SUB[p.k];
+  if (m) { if (rnd(1) < 0.78) L.style = m[0]; L.props = m[1]; }
+  if (p.k === 'police') { L.style = 'modern'; L.props = ''; }
+  if (p.k === 'post') L.style = 'modern';
+  for (const b of SHOP_BRANDS) if (b[0].test(name)) { L.brand = true; L.bg = b[1]; L.fg = b[2]; L.style = b[3]; L.accent = b[1] === 0xffffff ? b[2] : b[1]; break; }
+  if (L.style === 'portal') { L.base = [0x1f3a2c, 0x4a1c1a, 0x1c1d22, 0x5a2616, 0x24304a, 0x5a2a3a, 0x2f4a4a][seed % 7]; L.sign = 'portal'; L.bg = L.base; }
+  else if (L.style === 'modern') { L.base = [0x8e9196, 0x3a3d42, 0xd8d6d0, 0x24262a][seed % 4]; L.sign = L.brand ? 'brand' : (rnd(3) < 0.5 ? 'light' : 'neon'); L.fg = L.brand ? L.fg : [0xe2001a, 0x1f6ad1, 0x1f8a3b, 0xd4783c, 0x7a3aa8, 0x111111][seed % 6]; }
+  else { L.sign = L.brand ? 'brand' : (rnd(4) < 0.5 ? 'board' : 'light'); if (!L.brand) L.fg = accent; }
+  if (L.brand && L.style !== 'modern') L.sign = 'brand';
+  if (p.k === 'pharmacy' && !L.brand) { L.sign = 'light'; L.fg = 0xc8102e; L.accent = 0x2e8b3a; }
+  L.late = /^(restaurant|cafe|bar|pub|fast_food|ice_cream|biergarten|nightclub|kiosk|convenience|police|fuel)$/.test(sub) || p.k === 'restaurant' || p.k === 'cafe' || p.k === 'police' || rnd(8) < 0.25;
+  L.blade = rnd(5) < 0.45 || p.k === 'pharmacy' || sub === 'hairdresser';
+  L.door = rnd(6) < 0.4 ? 0 : (rnd(7) < 0.5 ? -1 : 1);
+  L.glass = [0x4a5c6c, 0x506270, 0x56606a, 0x4c5c5e][seed % 4];
+  L.interior = [0x6a5a48, 0x5a5650, 0x705e4e, 0x5e6460, 0x7a6a58][(seed >> 3) % 5];
+  return L;
+}
+// Sloped or free quad (both faces) into flat arrays.
+function poiQuad(A, a, b, c, d, col) {
+  const r = ((col >> 16) & 255) / 255, g = ((col >> 8) & 255) / 255, bl = (col & 255) / 255;
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+  for (const v of [a, b, c, a, c, d]) { A.pos.push(v[0], v[1], v[2]); A.nor.push(nx, ny, nz); A.col.push(r, g, bl); }
+  for (const v of [a, c, b, a, d, c]) { A.pos.push(v[0], v[1], v[2]); A.nor.push(-nx, -ny, -nz); A.col.push(r, g, bl); }
+}
+function shade(col, k) {
+  const r = Math.min(255, ((col >> 16) & 255) * k), g = Math.min(255, ((col >> 8) & 255) * k), b = Math.min(255, (col & 255) * k);
+  return (r << 16) | (g << 8) | b;
+}
+function poiShopfront(A, f, px, pz, accent, glassH, look) {
+  const L = look || { style: 'flat', accent, base: 0x2a2c30, glass: 0x4a5c6c, interior: 0x6a5a48, door: 0 };
+  const G = (L.late ? A.g : A.g2) || A.g || A;
+  const W = Math.max(2.4, Math.min(f.L - 0.8, L.style === 'modern' ? 11 : 9));
   let t = (px - f.ax) * f.ex + (pz - f.az) * f.ez;
   t = Math.max(W / 2 + 0.3, Math.min(f.L - W / 2 - 0.3, t));
   const cx = f.ax + f.ex * t, cz = f.az + f.ez * t;
   const gh = glassH || 2.5;
-  poiBox(A, cx + f.nx * 0.08, 0.2 + gh / 2, cz + f.nz * 0.08, f.ex, f.ez, f.nx, f.nz, W / 2, gh / 2, 0.07, POI_GLASS);
-  poiBox(A, cx + f.nx * 0.12, 0.2 + gh + 0.12, cz + f.nz * 0.12, f.ex, f.ez, f.nx, f.nz, W / 2 + 0.1, 0.12, 0.08, POI_DARK);
-  poiBox(A, cx + f.nx * 0.75, gh + 0.55, cz + f.nz * 0.75, f.ex, f.ez, f.nx, f.nz, W / 2 + 0.2, 0.09, 0.7, accent);
-  poiBox(A, cx + f.nx * 0.12, gh + 1.25, cz + f.nz * 0.12, f.ex, f.ez, f.nx, f.nz, Math.min(W / 2, 3.4), 0.38, 0.06, accent);
-  return { cx, cz, W };
+  const ac = L.accent || accent;
+  // box at (along, y, out) in facade coordinates
+  // facade parts never show their back (against the wall) or underside; glass shows its front only
+  const B = (arr, u, y, n, hu, hy, hn, col, sk) => poiBox(arr, cx + f.ex * u + f.nx * n, y, cz + f.ez * u + f.nz * n, f.ex, f.ez, f.nx, f.nz, hu, hy, hn, col, sk == null ? (arr === A ? 3 : 15) : sk);
+  const P = (u, y, n) => [cx + f.ex * u + f.nx * n, y, cz + f.ez * u + f.nz * n];
+  const modern = L.style === 'modern';
+  const top = modern ? gh + 0.45 : gh;          // glass top
+  const sill = modern ? 0.12 : 0.55;            // stall riser height
+  const frame = modern ? 0xb8bcc2 : L.base;
+  // ground-floor surround so each shop reads as its own unit
+  B(A, 0, (top + 1.35) / 2, 0.05, W / 2 + (L.style === 'portal' ? 0.55 : 0.3), (top + 1.35) / 2, 0.05, modern ? shade(L.base, 1) : L.base);
+  // door + panes with mullions
+  const dw = 1.15, du = L.door === 0 ? 0 : L.door * (W / 2 - dw / 2 - 0.25);
+  B(A, du, top / 2 + 0.05, 0.12, dw / 2, top / 2 + 0.05, 0.03, frame);
+  B(G, du, top / 2 + 0.05, 0.155, dw / 2 - 0.1, top / 2 - 0.1, 0.012, shade(L.glass, 1.15)); // door glass in front of the frame
+  B(A, du + dw * 0.3, 1.05, 0.18, 0.03, 0.18, 0.03, 0xc9a24a); // handle
+  const segs = [];
+  if (L.door === 0) segs.push([-W / 2, -dw / 2], [dw / 2, W / 2]);
+  else if (L.door < 0) segs.push([du + dw / 2, W / 2]); else segs.push([-W / 2, du - dw / 2]);
+  if (L.door !== 0) segs.push(L.door < 0 ? [-W / 2, du - dw / 2] : [du + dw / 2, W / 2]);
+  for (const [u0, u1] of segs) {
+    const len = u1 - u0;
+    if (len < 0.3) continue;
+    B(A, (u0 + u1) / 2, sill / 2, 0.12, len / 2, sill / 2, 0.06, shade(frame, 0.85));
+    const nP = Math.max(1, Math.round(len / (modern ? 2.6 : 1.7)));
+    for (let k = 0; k < nP; k++) {
+      const a0 = u0 + len * k / nP, a1 = u0 + len * (k + 1) / nP;
+      // two-tone pane: sky reflection in the upper part, warmer shop interior below
+      const ym = sill + (top - sill) * 0.55;
+      B(G, (a0 + a1) / 2, (ym + top) / 2, 0.1, (a1 - a0) / 2 - 0.05, (top - ym) / 2, 0.04, shade(L.glass, 1.35));
+      B(G, (a0 + a1) / 2, (sill + ym) / 2, 0.1, (a1 - a0) / 2 - 0.05, (ym - sill) / 2, 0.04, L.interior);
+      if (k) B(A, a0, (sill + top) / 2, 0.13, modern ? 0.025 : 0.05, (top - sill) / 2, 0.035, frame);
+    }
+    // window display: a low shelf of goods behind the glass line reads as stock in the window
+    if (!modern || len > 2) B(A, (u0 + u1) / 2, sill + 0.08, 0.16, len / 2 - 0.08, 0.04, 0.05, shade(frame, 1.25));
+  }
+  B(A, 0, top + 0.06, 0.13, W / 2 + 0.05, 0.06, 0.06, frame); // transom
+  let signY = gh + 1.25, signN = 0.2, signW = Math.min(W, 8);
+  if (L.style === 'flat') {
+    B(A, 0, gh + 0.55, 0.75, W / 2 + 0.2, 0.06, 0.7, ac, 1);
+    B(A, 0, gh + 0.42, 1.43, W / 2 + 0.2, 0.13, 0.025, shade(ac, 0.8)); // valance
+  } else if (L.style === 'stripe') {
+    const y0 = gh + 0.75, y1 = gh + 0.12, out = 1.45, hw = W / 2 + 0.15;
+    const nS = Math.max(3, Math.round(hw * 2 / 0.5));
+    const white = 0xf2efe6;
+    for (let k = 0; k < nS; k++) {
+      const u0 = -hw + 2 * hw * k / nS, u1 = -hw + 2 * hw * (k + 1) / nS, col = (k & 1) ? white : ac;
+      poiQuad(A, P(u0, y0, 0.1), P(u1, y0, 0.1), P(u1, y1, out), P(u0, y1, out), col);
+      poiQuad(A, P(u0, y1, out), P(u1, y1, out), P(u1, y1 - 0.28, out + 0.01), P(u0, y1 - 0.28, out + 0.01), col);
+    }
+    // side cheeks
+    for (const u of [-hw, hw]) {
+      const a = P(u, y0, 0.1), b = P(u, y1, out), c = P(u, y1 - 0.28, out);
+      poiQuad(A, a, b, c, P(u, y0 - 0.02, 0.1), ac);
+    }
+    signY = gh + 1.35;
+  } else if (L.style === 'portal') {
+    const pw = 0.34;
+    for (const u of [-W / 2 - 0.3, W / 2 + 0.3]) {
+      B(A, u, (gh + 1.25) / 2, 0.16, pw / 2, (gh + 1.25) / 2, 0.12, L.base);
+      B(A, u, 0.18, 0.2, pw / 2 + 0.05, 0.18, 0.14, shade(L.base, 0.75)); // plinth
+      B(A, u, gh + 1.22, 0.22, pw / 2 + 0.06, 0.1, 0.16, shade(L.base, 1.2)); // capital
+    }
+    B(A, 0, gh + 0.68, 0.17, W / 2 + 0.15, 0.5, 0.1, L.base); // name board
+    B(A, 0, gh + 1.33, 0.26, W / 2 + 0.6, 0.08, 0.22, shade(L.base, 1.25), 1); // cornice
+    B(A, 0, gh + 0.15, 0.2, W / 2 + 0.15, 0.04, 0.12, 0xc9a24a); // gilded moulding
+    signY = gh + 0.68; signN = 0.29; signW = W;
+  } else if (modern) {
+    B(A, 0, top + 0.62, 0.17, W / 2 + 0.15, 0.48, 0.12, L.brand ? L.bg : L.base); // light-box fascia
+    signY = top + 0.62; signN = 0.31; signW = W;
+  }
+  if (L.blade) {
+    const u = (L.door >= 0 ? -1 : 1) * (W / 2 + 0.25), y = gh + 1.3;
+    B(A, u, y + 0.42, 0.45, 0.03, 0.03, 0.42, 0x2a2c30, 0); // bracket
+    B(A, u, y, 0.62, 0.05, 0.34, 0.34, L.brand ? L.bg : ac, 0);
+    B(A, u, y, 0.62, 0.055, 0.26, 0.26, L.brand ? L.fg : 0xf2efe6, 6);
+  }
+  return { cx, cz, W, signY, signN, signW };
 }
-function poiSign(group, text, x, z, y, ex, ez, nx, nz, w) {
-  const lab = prefabLabel(text, w);
+// Props in front of a shop (kept on the pavement: never closer than 0.6 m to a carriageway).
+function poiShopProps(A, f, sf, look, seed) {
+  const kind = look && look.props;
+  if (!kind) return;
+  const ok = (u, n) => carriageGap(sf.cx + f.ex * u + f.nx * n, sf.cz + f.ez * u + f.nz * n, null) >= 0.6;
+  const B = (u, y, n, hu, hy, hn, col) => poiBox(A, sf.cx + f.ex * u + f.nx * n, y, sf.cz + f.ez * u + f.nz * n, f.ex, f.ez, f.nx, f.nz, hu, hy, hn, col);
+  const side = (look.door >= 0 ? -1 : 1);
+  if (kind === 'crates') {
+    const FR = [0xd8352a, 0xf0a020, 0x6aa832, 0xf2d43a, 0x8a3a8a];
+    const n0 = 0.55, nC = Math.min(4, Math.floor(sf.W / 1.4));
+    for (let k = 0; k < nC; k++) {
+      const u = side * (sf.W / 2 - 0.5 - k * 0.75);
+      if (!ok(u, n0 + 0.5)) continue;
+      B(u, 0.42, n0 + 0.25, 0.32, 0.42, 0.25, 0x6a5038); // stand
+      B(u, 0.9, n0 + 0.25, 0.3, 0.07, 0.22, FR[(seed + k) % FR.length]); // fruit
+      B(u, 0.94, n0 + 0.25, 0.32, 0.03, 0.25, 0x8a6a42);
+    }
+  } else if (kind === 'flowers') {
+    const FL = [0xe0407a, 0xf2d43a, 0xd8352a, 0x9a5ad0, 0xf6f2f0, 0xf08a2a];
+    for (let k = 0; k < 6; k++) {
+      const u = side * (sf.W / 2 - 0.35 - k * 0.45), n = 0.45 + (k & 1) * 0.42;
+      if (!ok(u, n + 0.3)) continue;
+      B(u, 0.22, n, 0.17, 0.22, 0.17, 0x3a4a5a);
+      B(u, 0.55, n, 0.2, 0.13, 0.2, 0x3f7a35);
+      B(u, 0.72, n, 0.16, 0.06, 0.16, FL[(seed + k) % FL.length]);
+    }
+  } else if (kind === 'aframe') {
+    const u = side * Math.min(sf.W / 2, 2.2), n = 0.9;
+    if (ok(u, n + 0.4)) {
+      B(u, 0.5, n, 0.3, 0.5, 0.06, 0x2a2420);
+      B(u, 0.55, n + 0.07, 0.24, 0.36, 0.012, 0x3a4038); // chalk board
+      B(u, 0.62, n + 0.085, 0.17, 0.02, 0.005, 0xf2efe6);
+      B(u, 0.5, n + 0.085, 0.13, 0.02, 0.005, 0xf2efe6);
+    }
+  } else if (kind === 'planters') {
+    for (const u of [-sf.W / 2 + 0.3, sf.W / 2 - 0.3]) {
+      if (!ok(u, 0.65)) continue;
+      B(u, 0.3, 0.45, 0.3, 0.3, 0.3, 0x3a3a3c);
+      B(u, 0.78, 0.45, 0.26, 0.22, 0.26, 0x2f6a2a);
+      B(u, 1.1, 0.45, 0.17, 0.14, 0.17, 0x3a7a30);
+    }
+  } else if (kind === 'papers') {
+    const u = side * (sf.W / 2 - 0.6);
+    if (ok(u, 0.7)) {
+      B(u, 0.55, 0.42, 0.4, 0.55, 0.16, 0x2a5a9a);
+      B(u, 0.85, 0.585, 0.34, 0.2, 0.01, 0xf2efe6);
+      B(u, 0.4, 0.585, 0.34, 0.15, 0.01, 0xd8352a);
+    }
+  }
+}
+function poiSign(group, text, x, z, y, ex, ez, nx, nz, w, look, off) {
+  const Q = group.userData.signQ;
+  if (Q && Q.length < 64) {
+    const L = look || { sign: 'board' };
+    Q.push({ text, look: L, x, z, y, nx, nz, off: off == null ? 0.22 : off, pw: L.pw || Math.max(3.2, (w || 8) * 0.55), ph: L.ph || 0.85 });
+    return;
+  }
+  const lab = prefabLabel(text, w, look);
   const holder = new THREE.Group();
-  holder.position.set(x + nx * 0.22, 0, z + nz * 0.22);
+  const o = off == null ? 0.22 : off;
+  holder.position.set(x + nx * o, 0, z + nz * o);
   holder.userData.sig = true;
   lab.position.y = y;
   lab.rotation.y = Math.atan2(nx, nz);
@@ -3341,8 +3661,13 @@ function meshPrefabs(group, rows) {
   const lots = [];
   const roads = group.userData && group.userData.osm && group.userData.osm.r;
   const D = { pos: [], nor: [], col: [] };
+  // shopfronts, props and terrace chairs: own mesh, hidden for far tiles like the other street details
+  const S = { pos: [], nor: [], col: [], g: { pos: [], nor: [], col: [] }, g2: { pos: [], nor: [], col: [] } };
   const styleRows = [];
   const cafeM = [];
+  const spots = group.userData.shopSpots = [];
+  const seats = group.userData.seats = [];
+  group.userData.signQ = [];
   // Schanigarten: parasol tables on the pavement in front of cafes / restaurants (only where the
   // pavement is wide enough to keep the tables off the carriageway)
   const terrace = (p, f, cx, cz, W) => {
@@ -3358,6 +3683,20 @@ function meshPrefabs(group, rows) {
       d.scale.setScalar(5.5);
       d.updateMatrix();
       cafeM.push({ m: d.matrix, x, z });
+      // chairs around the table (guests sit on them, see updateIdlers)
+      const chairCol = [0x2a2c30, 0x8a5a32, 0x3f6a8a, 0xb8b4aa][(Math.abs(Math.round(cx * 3 + cz)) >> 1) % 4];
+      const a0 = Math.atan2(f.nz, f.nx) + (j - 1) * 0.3;
+      for (let k = 0; k < 2; k++) {
+        const a = a0 + k * Math.PI, ux = Math.cos(a), uz = Math.sin(a);
+        const sx = x + ux * 1.05, sz = z + uz * 1.05;
+        if (carriageGap(sx, sz, null) < 0.5) continue;
+        const w = pedWallFree(sx, sz, 0.35);
+        if (Math.hypot(w.x - sx, w.z - sz) > 0.02) continue;
+        poiBox(S, sx, 0.45, sz, -uz, ux, ux, uz, 0.21, 0.03, 0.21, chairCol);
+        poiBox(S, sx + ux * 0.19, 0.72, sz + uz * 0.19, -uz, ux, ux, uz, 0.21, 0.25, 0.025, chairCol);
+        poiBox(S, sx, 0.21, sz, -uz, ux, ux, uz, 0.03, 0.21, 0.03, 0x2a2c30);
+        seats.push({ x: sx, z: sz, h: Math.atan2(-ux, uz) });
+      }
     }
   };
   let signs = 0;
@@ -3383,12 +3722,12 @@ function meshPrefabs(group, rows) {
       const f = poiFrontEdge(p.pts, Number.isFinite(p.px) ? p.px : p.cx, Number.isFinite(p.pz) ? p.pz : p.cz, roads);
       if (p.m === 'kit') {
         const ob = bldObb(p.pts);
-        const kit = pickPrefabKit(p.k, seed);
-        const ks = kit.userData.kitSize || { x: 10, z: 8, y: 4 };
         // Kit front (+z) faces the street facade; x/z stretched to the real footprint, y to the OSM height.
         let fx = f ? f.nx : ob.vx, fz = f ? f.nz : ob.vz;
         const alongU = Math.abs(fx * ob.ux + fz * ob.uz) > Math.abs(fx * ob.vx + fz * ob.vz);
         const depth = alongU ? ob.ha * 2 : ob.hb * 2, width = alongU ? ob.hb * 2 : ob.ha * 2;
+        const kit = pickPrefabKit(p.k, seed, { w: width, d: depth, h: p.h });
+        const ks = kit.userData.kitSize || { x: 10, z: 8, y: 4 };
         const ax = alongU ? ob.ux : ob.vx, az = alongU ? ob.uz : ob.vz;
         const sgn = (ax * fx + az * fz) >= 0 ? 1 : -1;
         kit.rotation.y = Math.atan2(ax * sgn, az * sgn);
@@ -3433,12 +3772,26 @@ function meshPrefabs(group, rows) {
           const r = Math.max(2.5, Math.min(ob.ha, ob.hb) * 0.6);
           poiPyramid(D, ob.cx, p.h, ob.cz, r, r * 1.1, st[0]);
         }
-        if (f && p.k !== 'church' && p.k !== 'worship') { const sf0 = poiShopfront(D, f, Number.isFinite(p.px) ? p.px : f.mx, Number.isFinite(p.pz) ? p.pz : f.mz, st[0], p.k === 'police' ? 2.4 : 2.6); terrace(p, f, sf0.cx, sf0.cz, sf0.W); }
-        if (name && f) { poiSign(group, name, f.mx, f.mz, p.k === 'church' ? 5.5 : 3.9, f.ex, f.ez, f.nx, f.nz, Math.min(f.L, 10)); signs++; }
+        let sf0 = null, lk0 = null;
+        if (f && p.k !== 'church' && p.k !== 'worship') {
+          lk0 = shopLook(p, seed, st[0]);
+          sf0 = poiShopfront(S, f, Number.isFinite(p.px) ? p.px : f.mx, Number.isFinite(p.pz) ? p.pz : f.mz, st[0], p.k === 'police' ? 2.4 : 2.6, lk0);
+          poiShopProps(S, f, sf0, lk0, seed);
+          spots.push({ x: sf0.cx, z: sf0.cz, ex: f.ex, ez: f.ez, nx: f.nx, nz: f.nz, W: sf0.W, k: p.k, n: name, sub: p.sub || '', st: lk0.style });
+          terrace(p, f, sf0.cx, sf0.cz, sf0.W);
+        }
+        if (name && f) {
+          if (sf0) poiSign(group, name, sf0.cx, sf0.cz, sf0.signY, f.ex, f.ez, f.nx, f.nz, sf0.signW, Object.assign({ pw: Math.min(sf0.signW * 0.8, 6.5), ph: lk0.style === 'portal' || lk0.style === 'modern' ? 0.7 : 0.85 }, lk0), sf0.signN);
+          else poiSign(group, name, f.mx, f.mz, p.k === 'church' ? 5.5 : 3.9, f.ex, f.ez, f.nx, f.nz, Math.min(f.L, 10));
+          signs++;
+        }
       } else if (f) {
-        const sf = poiShopfront(D, f, p.px, p.pz, accent, 2.6);
+        const lk = shopLook(p, seed, accent);
+        const sf = poiShopfront(S, f, p.px, p.pz, accent, 2.6, lk);
+        poiShopProps(S, f, sf, lk, seed);
+        spots.push({ x: sf.cx, z: sf.cz, ex: f.ex, ez: f.ez, nx: f.nx, nz: f.nz, W: sf.W, k: p.k, n: name, sub: p.sub || '', st: lk.style });
         terrace(p, f, sf.cx, sf.cz, sf.W);
-        if (name && signs < 14) { poiSign(group, name, sf.cx, sf.cz, 3.9, f.ex, f.ez, f.nx, f.nz, Math.min(sf.W, 8)); signs++; }
+        if (name && signs < 40) { poiSign(group, name, sf.cx, sf.cz, sf.signY, f.ex, f.ez, f.nx, f.nz, sf.signW, Object.assign({ pw: Math.min(sf.signW * 0.8, 6.5), ph: lk.style === 'portal' || lk.style === 'modern' ? 0.7 : 0.85 }, lk), sf.signN); signs++; }
       }
       continue;
     }
@@ -3469,18 +3822,35 @@ function meshPrefabs(group, rows) {
     instancedProp(group, KIT.props.parasol2 || KIT.props.parasol, b2, { r: 0.9, kind: 'fence' });
   }
   if (styleRows.length) addBuildingMeshes(group, bldArrays(styleRows, true, []));
-  if (D.pos.length) {
+  for (const [A, far] of [[D, false], [S, true]]) {
+    if (!A.pos.length) continue;
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(D.pos), 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(D.nor), 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(D.col), 3));
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(A.pos), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(A.nor), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(A.col), 3));
     geo.computeBoundingSphere();
     const m = new THREE.Mesh(geo, poiDetailMat);
     m.castShadow = true;
     m.receiveShadow = true;
     m.userData.poiDetail = true;
     group.add(m);
+    if (far) (group.userData.farHide || (group.userData.farHide = [])).push(m);
   }
+  for (const [G, mat] of [[S.g, shopGlassMat], [S.g2, shopGlassMatEve]]) {
+    if (!G.pos.length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(G.pos), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(G.nor), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(G.col), 3));
+    geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, mat);
+    m.receiveShadow = true;
+    m.userData.poiDetail = true;
+    group.add(m);
+    (group.userData.farHide || (group.userData.farHide = [])).push(m);
+  }
+  flushSignAtlas(group, group.userData.signQ);
+  delete group.userData.signQ;
   if (lots.length) meshPolys(group, lots, mats.pave, 0.05);
   for (const p of rows) if (p && p.m) prefabLog.push({ k: p.k, n: p.n, m: p.m, cx: p.cx, cz: p.cz, h: p.h });
   if (prefabLog.length > 600) prefabLog.splice(0, prefabLog.length - 600);
@@ -5073,7 +5443,7 @@ function fromOverpass(json){
         h=Math.max(3.5, Math.min(h,260));
         b.push([+h.toFixed(1), wallColour(tags), roofCode(tags)].concat(pts));
         if (CIVIC_BLD.test(tags.building)) b[b.length-1]._civ=1;
-        var rk=poiKind(tags); if (rk) pf.push({k:rk, n:tags.name||'', cx:pts[0], cz:pts[1], bi:b.length-1, own:1});
+        var rk=poiKind(tags); if (rk) pf.push({k:rk, n:tags.name||'', sub:tags.shop||tags.amenity||'', cx:pts[0], cz:pts[1], bi:b.length-1, own:1});
       });
       mr.inner.forEach(function(ring){ if (ring.length>=6 && area(ring)>=12) bh.push(simp(ring,1.0,36)); });
       continue;
@@ -5104,7 +5474,7 @@ function fromOverpass(json){
         continue;
       }
       if (isFuel(tags)) continue;
-      var nk=poiKind(tags); if (nk && el.type==='node'){ pf.push({k:nk, n:tags.name||tags.brand||'', cx:qn[0], cz:qn[1]}); continue; }
+      var nk=poiKind(tags); if (nk && el.type==='node'){ pf.push({k:nk, n:tags.name||tags.brand||'', sub:tags.shop||tags.amenity||'', cx:qn[0], cz:qn[1]}); continue; }
     }
     if(!el.geometry||el.geometry.length<2) continue;
     var pts=[];
@@ -5162,7 +5532,7 @@ function fromOverpass(json){
       var col=wallColour(tags);
       b.push([+h.toFixed(1), col, roofCode(tags)].concat(pts));
       if (CIVIC_BLD.test(tags.building)) b[b.length-1]._civ=1;
-      var wk=poiKind(tags); if (wk) pf.push({k:wk, n:tags.name||tags.brand||'', cx:pts[0], cz:pts[1], bi:b.length-1, own:1});
+      var wk=poiKind(tags); if (wk) pf.push({k:wk, n:tags.name||tags.brand||'', sub:tags.shop||tags.amenity||'', cx:pts[0], cz:pts[1], bi:b.length-1, own:1});
     } else if (tags.railway==='tram' || tags.railway==='light_rail'){
       if (pts.length>=4) tr.push(pts);
     } else if (HW_OK[tags.highway]){
@@ -11162,6 +11532,9 @@ function updateDayNight(dt) {
   }
   if (bldWallMat.map !== nextMap) { bldWallMat.map = nextMap; bldWallMat.needsUpdate = true; }
   bldWallMat.emissive.setScalar(dusk ? (night ? 0.9 : 0.45) : 0);
+  shopGlassMat.emissiveIntensity = dusk ? (night ? 0.9 : 0.55) : 0;
+  const open = (hour % 24) >= 6.5 && (hour % 24) < 20;
+  shopGlassMatEve.emissiveIntensity = dusk && open ? (night ? 0.9 : 0.55) : 0;
   if (headlights.auto) setHeadlights(dusk);
   else if (headlights.on) setHeadlights(true);
   const hh = String(Math.floor(hour) % 24).padStart(2, '0');
@@ -11826,17 +12199,20 @@ function tgRespawn(ai, nearOnly) {
 
 // ---- Pedestrians: low-poly people on the sidewalks, count from OSM density and time of day ----
 const PED_MAX = 90;
+const IDLE_MAX = 48; // café guests, window shoppers, people chatting (drawn after the walkers)
+const PED_CAP = PED_MAX + IDLE_MAX;
 const peds = [];
+const idlers = [];
 let pedDraw = null;
 function pedBuildMeshes() {
   const mk = (geo, color) => {
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
-    const im = new THREE.InstancedMesh(geo, m, PED_MAX);
+    const im = new THREE.InstancedMesh(geo, m, PED_CAP);
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     im.count = 0; im.frustumCulled = false; im.castShadow = true;
     im.userData.noWx = true;
     const c = new THREE.Color();
-    for (let i = 0; i < PED_MAX; i++) im.setColorAt(i, c.setHex(color(i)));
+    for (let i = 0; i < PED_CAP; i++) im.setColorAt(i, c.setHex(color(i)));
     scene.add(im);
     return im;
   };
@@ -11849,11 +12225,17 @@ function pedBuildMeshes() {
   const upper = mergeGeos([torso, arms]);
   const head = new THREE.IcosahedronGeometry(0.13, 1); head.translate(0, 1.62, 0);
   const leg = new THREE.BoxGeometry(0.16, 0.84, 0.18); leg.translate(0, -0.42, 0);
+  // umbrella: open 8-sided canopy + stick, shown over everyone outside while it rains
+  const canopy = new THREE.ConeGeometry(0.58, 0.26, 8, 1, true); canopy.translate(0, 2.12, 0);
+  const stick = new THREE.CylinderGeometry(0.014, 0.014, 0.62, 4); stick.translate(0, 1.78, 0);
+  const umbGeo = mergeGeos([canopy.toNonIndexed(), stick.toNonIndexed()]);
+  const UMB = [0x1c1d22, 0x2d4a7a, 0x8a2f2f, 0x3d6b45, 0xd9a52e, 0x7a5b8c, 0x2a2a2e, 0xc8c4bc];
   pedDraw = {
     // colours belong to the person (p.col), not to the instance slot: the list is spliced when
     // someone walks out of range, which shifted everyone behind into another slot and colour
-    pick: () => ({ shirt: SHIRTS[(Math.random() * SHIRTS.length) | 0], skin: SKIN[(Math.random() * SKIN.length) | 0], pants: PANTS[(Math.random() * PANTS.length) | 0] }),
-    owner: new Array(PED_MAX).fill(null), tmpC: new THREE.Color(),
+    pick: () => ({ shirt: SHIRTS[(Math.random() * SHIRTS.length) | 0], skin: SKIN[(Math.random() * SKIN.length) | 0], pants: PANTS[(Math.random() * PANTS.length) | 0], umb: UMB[(Math.random() * UMB.length) | 0] }),
+    owner: new Array(PED_CAP).fill(null), umbOwner: new Array(PED_CAP).fill(null), umbRecol: false, tmpC: new THREE.Color(),
+    umb: (() => { const u = mk(umbGeo, (i) => UMB[i % UMB.length]); u.material.side = THREE.DoubleSide; u.material.roughness = 0.5; return u; })(),
     upper: mk(upper, (i) => SHIRTS[(rnd(i, 1) * SHIRTS.length) | 0]),
     head: mk(head, (i) => SKIN[(rnd(i, 2) * SKIN.length) | 0]),
     legL: mk(leg, (i) => PANTS[(rnd(i, 3) * PANTS.length) | 0]),
@@ -11877,7 +12259,9 @@ function mergeGeos(list) {
   return out;
 }
 function pedDayFactor() {
-  const t = viennaClock().t;
+  // the game's clock (real Vienna time with the real sun, or the time picked in Settings), so a
+  // sunny 13:00 street is busy even when the player's own clock says 23:00
+  const t = Number.isFinite(timeOfDay) ? ((timeOfDay % 24) + 24) % 24 : viennaClock().t;
   if (t < 5.5 || t >= 23) return 0.12;
   if (t < 7) return 0.4;
   if (t < 20) return 1;
@@ -12027,10 +12411,15 @@ function updatePeds(dt) {
       p.h = (p.h == null ? th : p.h) + dh * Math.min(1, dt * 6);
     }
   }
-  const n = Math.min(PED_MAX, peds.length);
-  let recol = false;
+  updateIdlers(dt);
+  const nW = Math.min(PED_MAX, peds.length);
+  const list = idlers.length ? peds.slice(0, nW).concat(idlers.slice(0, IDLE_MAX)) : peds;
+  const n = Math.min(PED_CAP, list.length);
+  const wxk = activeWeather();
+  const rainy = wxk === 'rain' || wxk === 'storm' || wxk === 'drizzle';
+  let recol = false, nU = 0;
   for (let i = 0; i < n; i++) {
-    const p = peds[i];
+    const p = list[i];
     if (pedDraw.owner[i] !== p) {
       pedDraw.owner[i] = p; recol = true;
       if (!p.col) p.col = pedDraw.pick();
@@ -12040,25 +12429,139 @@ function updatePeds(dt) {
       pedDraw.legL.setColorAt(i, c.setHex(p.col.pants));
       pedDraw.legR.setColorAt(i, c.setHex(p.col.pants));
     }
-    const moving = p.wait <= 0;
-    const swing = moving ? Math.sin(p.ph) * 0.45 : 0;
-    let bob = moving ? Math.abs(Math.cos(p.ph)) * 0.04 : 0;
-    if (p.scare > 0 && p.dodge) { const rem = Math.hypot(p.dodge.x - (p.ox || 0), p.dodge.z - (p.oz || 0)); if (rem > 0.15) bob += Math.min(0.18, rem * 0.12); }
     p.gy = surfaceY(p.x, p.z, p.gy != null ? p.gy : groundY(p.x, p.z));
-    const y = p.gy + 0.16 + bob;
-    _ps.set(p.sc, p.sc, p.sc);
-    _pq.setFromEuler(_pe.set(0, -p.h, 0));
-    _pm.compose(_pv.set(p.x, y, p.z), _pq, _ps);
-    pedDraw.upper.setMatrixAt(i, _pm); pedDraw.head.setMatrixAt(i, _pm);
-    const fx = Math.cos(p.h) * 0.1 * p.sc, fz = Math.sin(p.h) * 0.1 * p.sc;
-    _pq.setFromEuler(_pe.set(swing, -p.h, 0, 'YXZ'));
-    _pm.compose(_pv.set(p.x - fx, y + 0.86 * p.sc, p.z - fz), _pq, _ps); pedDraw.legL.setMatrixAt(i, _pm);
-    _pq.setFromEuler(_pe.set(-swing, -p.h, 0, 'YXZ'));
-    _pm.compose(_pv.set(p.x + fx, y + 0.86 * p.sc, p.z + fz), _pq, _ps); pedDraw.legR.setMatrixAt(i, _pm);
+    if (p.pose) { pedDrawIdle(i, p); }
+    else {
+      const moving = p.wait <= 0;
+      const swing = moving ? Math.sin(p.ph) * 0.45 : 0;
+      let bob = moving ? Math.abs(Math.cos(p.ph)) * 0.04 : 0;
+      if (p.scare > 0 && p.dodge) { const rem = Math.hypot(p.dodge.x - (p.ox || 0), p.dodge.z - (p.oz || 0)); if (rem > 0.15) bob += Math.min(0.18, rem * 0.12); }
+      const y = p.gy + 0.16 + bob;
+      _ps.set(p.sc, p.sc, p.sc);
+      _pq.setFromEuler(_pe.set(0, -p.h, 0));
+      _pm.compose(_pv.set(p.x, y, p.z), _pq, _ps);
+      pedDraw.upper.setMatrixAt(i, _pm); pedDraw.head.setMatrixAt(i, _pm);
+      const fx = Math.cos(p.h) * 0.1 * p.sc, fz = Math.sin(p.h) * 0.1 * p.sc;
+      _pq.setFromEuler(_pe.set(swing, -p.h, 0, 'YXZ'));
+      _pm.compose(_pv.set(p.x - fx, y + 0.86 * p.sc, p.z - fz), _pq, _ps); pedDraw.legL.setMatrixAt(i, _pm);
+      _pq.setFromEuler(_pe.set(-swing, -p.h, 0, 'YXZ'));
+      _pm.compose(_pv.set(p.x + fx, y + 0.86 * p.sc, p.z + fz), _pq, _ps); pedDraw.legR.setMatrixAt(i, _pm);
+    }
+    // umbrellas over people out in the rain (café guests sit under the parasols)
+    if (rainy && p.pose !== 'sit') {
+      const y = p.gy + 0.16 + (p.pose ? 0 : Math.abs(Math.cos(p.ph || 0)) * 0.04);
+      _pq.setFromEuler(_pe.set(0.12, -(p.h || 0), 0, 'YXZ'));
+      _ps.set(p.sc || 1, p.sc || 1, p.sc || 1);
+      _pm.compose(_pv.set(p.x, y, p.z), _pq, _ps);
+      pedDraw.umb.setMatrixAt(nU, _pm);
+      if (pedDraw.umbOwner !== undefined && pedDraw.umbOwner[nU] !== p) { pedDraw.umbOwner[nU] = p; pedDraw.umb.setColorAt(nU, pedDraw.tmpC.setHex(p.col.umb || 0x1c1d22)); pedDraw.umbRecol = true; }
+      nU++;
+    }
   }
   for (const im of [pedDraw.upper, pedDraw.head, pedDraw.legL, pedDraw.legR]) { im.count = n; im.instanceMatrix.needsUpdate = true; if (recol && im.instanceColor) im.instanceColor.needsUpdate = true; }
+  pedDraw.umb.count = nU; pedDraw.umb.instanceMatrix.needsUpdate = true;
+  if (pedDraw.umbRecol && pedDraw.umb.instanceColor) { pedDraw.umb.instanceColor.needsUpdate = true; pedDraw.umbRecol = false; }
+}
+// Standing / sitting people that do not walk: café guests on the terrace chairs, window shoppers in
+// front of shopfronts, pairs chatting on the pavement. Anchors come from the chunk's shop data;
+// who is there is decided per anchor (stable hash) times the time-of-day factor, so the same café is
+// busy at lunch and empty at 2 am. Nobody sits outside in rain or snow.
+let idleScanAt = 0;
+const _pmH = new THREE.Matrix4(), _hm1 = new THREE.Matrix4(), _hm2 = new THREE.Matrix4(), _hq = new THREE.Quaternion();
+function idleRand(x, z, k) { const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); }
+function updateIdlers(dt) {
+  for (const p of idlers) p.ph = (p.ph || 0) + dt;
+  idleScanAt -= dt;
+  if (idleScanAt > 0) return;
+  idleScanAt = 0.8;
+  if (settings.traffic === 'Off') { idlers.length = 0; return; }
+  const day = pedDayFactor();
+  const wxk = activeWeather();
+  const wet = wxk === 'rain' || wxk === 'storm' || wxk === 'drizzle' || wxk === 'snow';
+  const R = 120, cx = drive.x, cz = drive.z;
+  const old = new Map(idlers.map((p) => [p.key, p]));
+  const want = [];
+  const add = (key, x, z, h, pose, d) => {
+    const w = pedWallFree(x, z, 0.28);
+    if (Math.hypot(w.x - x, w.z - z) > 0.05) return;
+    if (pose !== 'sit' && carriageGap(x, z, null) < 0.5) return;
+    want.push({ key, x, z, h, pose, d });
+  };
+  for (const [key, g] of chunks) {
+    const ud = g.userData;
+    if (!ud.shopSpots && !ud.seats) continue;
+    const [ix, iz] = String(key).split(',').map(Number);
+    if (Number.isFinite(ix) && (Math.abs((ix + 0.5) * CHUNK - cx) > R + CHUNK || Math.abs((iz + 0.5) * CHUNK - cz) > R + CHUNK)) continue;
+    if (!wet) for (const s of ud.seats || []) {
+      const d = Math.hypot(s.x - cx, s.z - cz);
+      if (d > R) continue;
+      if (idleRand(s.x, s.z, 1) < 0.55 * day) add('s' + s.x.toFixed(1) + ',' + s.z.toFixed(1), s.x, s.z, s.h, 'sit', d);
+    }
+    for (const s of ud.shopSpots || []) {
+      const d = Math.hypot(s.x - cx, s.z - cz);
+      if (d > R) continue;
+      const r1 = idleRand(s.x, s.z, 2), r2 = idleRand(s.x, s.z, 3);
+      if (r1 < 0.38 * day * (wet ? 0.5 : 1)) {
+        const u = (idleRand(s.x, s.z, 4) - 0.5) * s.W * 0.6;
+        add('w' + s.x.toFixed(1) + ',' + s.z.toFixed(1), s.x + s.ex * u + s.nx * 0.75, s.z + s.ez * u + s.nz * 0.75, Math.atan2(-s.nx, s.nz) + (r2 - 0.5) * 0.6, 'shop', d);
+      }
+      if (r2 < 0.22 * day * (wet ? 0.4 : 1)) {
+        const u = s.W * 0.5 + 1.2, nO = 1.7;
+        const mx = s.x + s.ex * u + s.nx * nO, mz = s.z + s.ez * u + s.nz * nO;
+        // two people 0.95 m apart along the facade, facing each other
+        add('c' + s.x.toFixed(1) + ',' + s.z.toFixed(1) + 'a', mx - s.ex * 0.47, mz - s.ez * 0.47, Math.atan2(s.ex, -s.ez), 'chat', d);
+        add('c' + s.x.toFixed(1) + ',' + s.z.toFixed(1) + 'b', mx + s.ex * 0.47, mz + s.ez * 0.47, Math.atan2(-s.ex, s.ez), 'chat', d);
+      }
+    }
+  }
+  want.sort((a, b) => a.d - b.d);
+  idlers.length = 0;
+  for (const w of want.slice(0, IDLE_MAX)) {
+    const p = old.get(w.key) || { key: w.key, ph: idleRand(w.x, w.z, 5) * 20, sc: 0.92 + idleRand(w.x, w.z, 6) * 0.16, col: null };
+    p.x = w.x; p.z = w.z; p.h = w.h; p.pose = w.pose; p.wait = 1;
+    if (!p.col && pedDraw) p.col = pedDraw.pick();
+    idlers.push(p);
+  }
+}
+function pedDrawIdle(i, p) {
+  const sc = p.sc || 1, t = p.ph || 0, h = p.h || 0;
+  let y = p.gy + 0.16, yaw = h, lean = 0, roll = 0, legA = 0, nod = 0, turn = 0;
+  if (p.pose === 'sit') {
+    y = p.gy + 0.48 - 0.86 * sc;
+    legA = 1.12;
+    lean = -0.08 + Math.sin(t * 0.7) * 0.04;      // leaning back, sometimes forward to the table
+    turn = Math.sin(t * 0.23) * 0.35;              // looks around
+  } else if (p.pose === 'shop') {
+    roll = Math.sin(t * 0.5) * 0.035;              // weight from one foot to the other
+    turn = Math.sin(t * 0.17) * 0.45;              // scans the window
+    nod = 0.12;
+  } else {
+    roll = Math.sin(t * 0.8) * 0.03;
+    nod = Math.max(0, Math.sin(t * 2.6)) * 0.12 * (Math.sin(t * 0.37) > 0 ? 1 : 0.2); // talking
+    turn = Math.sin(t * 0.31) * 0.15;
+  }
+  _ps.set(sc, sc, sc);
+  _pq.setFromEuler(_pe.set(lean, -yaw, roll, 'YXZ'));
+  _pm.compose(_pv.set(p.x, y, p.z), _pq, _ps);
+  pedDraw.upper.setMatrixAt(i, _pm);
+  // head turns / nods about the neck (1.5 m model space), not about the feet
+  _hq.setFromEuler(_pe.set(nod, -turn, 0, 'YXZ'));
+  _pmH.copy(_pm).multiply(_hm1.makeTranslation(0, 1.5, 0)).multiply(_hm2.makeRotationFromQuaternion(_hq)).multiply(_hm1.makeTranslation(0, -1.5, 0));
+  pedDraw.head.setMatrixAt(i, _pmH);
+  const fx = Math.cos(h) * 0.1 * sc, fz = Math.sin(h) * 0.1 * sc;
+  _pq.setFromEuler(_pe.set(legA, -yaw, 0, 'YXZ'));
+  _pm.compose(_pv.set(p.x - fx, y + 0.86 * sc, p.z - fz), _pq, _ps); pedDraw.legL.setMatrixAt(i, _pm);
+  _pm.compose(_pv.set(p.x + fx, y + 0.86 * sc, p.z + fz), _pq, _ps); pedDraw.legR.setMatrixAt(i, _pm);
 }
 
+window.__WD_IDLERS = () => {
+  const by = {};
+  let inWall = 0;
+  for (const p of idlers) { by[p.pose] = (by[p.pose] || 0) + 1; if (p.pose !== 'sit') { const w = pedWallFree(p.x, p.z, 0.2); if (Math.hypot(w.x - p.x, w.z - p.z) > 0.05) inWall++; } }
+  let seats = 0, spots = 0;
+  for (const g of chunks.values()) { seats += (g.userData.seats || []).length; spots += (g.userData.shopSpots || []).length; }
+  return { n: idlers.length, by, inWall, seats, spots, list: idlers.slice(0, 12).map((p) => ({ pose: p.pose, x: +p.x.toFixed(1), z: +p.z.toFixed(1), h: +p.h.toFixed(2), d: +Math.hypot(p.x - drive.x, p.z - drive.z).toFixed(1) })) };
+};
 window.__WD_PEDS = () => {
   let inWall = 0, maxOff = 0, scared = 0;
   for (const p of peds) {
