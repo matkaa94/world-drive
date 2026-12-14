@@ -10,6 +10,31 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Mapillary is on hold. Do not ask for a Mapillary token.
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
+## Matej's play-test findings (tracker)
+
+Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]` = open.
+
+- [x] Version number + last update time on the main screen (build label from the Pages workflow)
+- [x] M map shows where north is (N chip + compass, round 3)
+- [x] Police station at spawn too small → real OSM building (Wattgasse: 5-storey building=public, ~2 000 m²)
+- [x] Buildings at real OSM size; courtyard blocks no longer dropped by the OSM API fallback
+- [x] Street not connected / missing blocks on Hernalser Hauptstraße (fallback lost multipolygons)
+- [x] Terrain first, nothing floating: trees/lamps/kits up to 18 m in the air (offset recorded before height tile) → 0 in audit
+- [x] Signs in the middle of the road (round 3, `vergeXZ`)
+- [x] Real sun position, sky, real weather: wet roads in rain, snow cover by real snow depth (round 3)
+- [x] Grass between kerb and facade everywhere → paved in built-up areas from OSM building density
+- [x] Density system: OSM built-up share scales NPC cars and pedestrians (busy city, quiet countryside)
+- [x] Pedestrians on sidewalks
+- [x] Birds (flocks overhead by day, pigeons taking off near the car)
+- [x] Save spawn / continue where you left off, map tiles cached on the device (IndexedDB)
+- [x] Start picker: car snaps to the nearest street, faces along it, tap to turn 180° (not on one-way)
+- [x] Reichsbrücke: Danube water missing → full river outlines; car fell below the bridge → raised bridge decks with piers
+- [ ] Stephansdom and other landmarks: towers / heights from OSM `building:part`
+- [ ] Every OSM object gets a game object (shops/POIs: many still only a shopfront sign or nothing)
+- [ ] Polished "finished game" look (ongoing)
+- [ ] Save the whole map for faster loading (beyond the tile cache) — later
+- [ ] Grey headlight-beam shapes in front of the car look like artefacts
+
 ## For you to look at
 
 1. **Prefab typed buildings at spawn** — Wattgasse × Ottakringer. Police, church, shops, lamps. Waiting on your look.
@@ -77,6 +102,19 @@ Still open: re-snapshot Vienna with courtyards; shadow map every frame.
 - Dry asphalt is matte now (was roughness 0.28 + metalness 0.22, always looked wet/black).
 - `/api/mapillary` is not called again after a 404 (GitHub Pages has no proxy).
 - Not verified against the real world from the cloud session (Overpass / OSM / Open-Meteo blocked there). Use the "world-drive" environment (those hosts allowed) for real-world checks.
+
+### Claude pass, round 4 (2026-12-14) — real-world check
+Checked with live OSM (OSM API; Overpass was down) in Ottakring, Hernals, Neubau, Innere Stadt, Wienerwald and the Reichsbrücke.
+- **OSM API fallback** keeps relations (multipolygon buildings, park relations, turn restrictions), ids and way node ids; dense boxes split on HTTP 400. Shared parser `osmXmlToJson` (main + worker).
+- **POI landmarks** restyle a whole block only when it is their own / civic (`row._civ`) or ≤ 1 500 m²; police in a council block gets a shopfront.
+- **Ground** colour per terrain vertex from OSM building coverage (`urbanAt`, 50 m cells).
+- **Density** `densityAround` → car target, weighted respawn, pedestrians (`updatePeds`), pigeons. `__WD_DENSITY()`.
+- **Continue driving**: `wd-last-spot-v1` in localStorage (session origin + x/z/heading) → same origin so IndexedDB tiles match.
+- **Birds** `updateBirds`, `__WD_BIRDS()`.
+- **Start picker** `snapToStreet` (OSM API) + `flipPlaceCar`; spawn keeps the picked direction.
+- **Water**: `isWaterArea`, water relations completed via `relation/<id>/full` (`completeWater`), per-tile `clipRect`/`tileWater`, stream/canal ribbons, new water shader (Fresnel sky, sun glint, fog).
+- **Bridges**: `row._br` → `b_*` parts (deck, rails, piers), `bridgeDeckAt`/`surfaceY` for car/NPC/pedestrians.
+- **Floating fix** in `redrapeLoose`; audit with `__WD_FLOAT_AUDIT()`.
 
 ## Now
 
