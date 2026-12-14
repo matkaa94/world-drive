@@ -799,7 +799,7 @@ const mats = {
   mark: new THREE.MeshBasicMaterial({ color: 0xf3f3f3, side: THREE.DoubleSide, depthWrite: true }),
   rail: new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.78, roughness: 0.28, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   groove: new THREE.MeshLambertMaterial({ color: 0x1c1e22, side: THREE.DoubleSide }),
-  park: new THREE.MeshStandardMaterial({ color: 0x3f7a45, roughness: 1 }),
+  park: new THREE.MeshStandardMaterial({ color: 0x5a9a3e, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
   water: new THREE.ShaderMaterial({
     transparent: true,
     uniforms: { uTime: { value: 0 } },
@@ -879,7 +879,28 @@ ground.rotation.x = -Math.PI / 2;
 ground.position.y = -80;
 ground.receiveShadow = true;
 scene.add(ground);
-const terrainMat = new THREE.MeshStandardMaterial({ color: 0x4a5c3a, roughness: 0.94, metalness: 0.0, side: THREE.DoubleSide });
+// Ground between OSM features: neutral urban earth with a light procedural grain (no satellite photo:
+// it never lined up with OSM, had cars/shadows baked in and cost a download + texture per chunk).
+function makeGroundTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  const img = x.createImageData(128, 128);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 128 * 128; i++) {
+    const v = 0.86 + rnd() * 0.22;
+    img.data[i * 4] = 255 * v; img.data[i * 4 + 1] = 255 * v; img.data[i * 4 + 2] = 255 * v; img.data[i * 4 + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(CHUNK / 6, CHUNK / 6);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+const terrainMat = new THREE.MeshStandardMaterial({ color: 0x5b6a47, map: makeGroundTex(), roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide });
 const SAT_Z = 18;
 const SAT_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile';
 const satTileCache = new Map();
@@ -1069,7 +1090,7 @@ function ensureTerrainChunk(ix, iz) {
       uvs[o] = i / segs; uvs[o + 1] = 1 - j / segs;
     }
     geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-    mesh = new THREE.Mesh(geo, terrainMat.clone());
+    mesh = new THREE.Mesh(geo, terrainMat);
     mesh.receiveShadow = true;
     mesh.userData.skipDrape = true;
     mesh.userData.terrainKey = key;
@@ -1077,7 +1098,6 @@ function ensureTerrainChunk(ix, iz) {
     terrainChunks.set(key, mesh);
   }
   rebuildTerrainHeights(ix, iz);
-  if (created) requestSatChunk(ix, iz, mesh);
   return mesh;
 }
 
@@ -1628,7 +1648,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p2:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p3:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -3871,7 +3891,7 @@ function buildKey(key, bbox){
 function overpassQ(bbox, core){
   var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
-  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];relation["type"="restriction"];node["shop"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
+  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];relation["type"="restriction"];node["shop"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
   var bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:'+(core?16:22)+'][bbox:'+box+'];('+bits+');out geom;';
 }
@@ -4044,11 +4064,20 @@ function fuelPts(el, qn){
 function isFuel(tags){
   return tags.amenity==='fuel' || tags.amenity==='charging_station' || tags.building==='fuel' || tags.amenity==='fuel_station';
 }
+var GREEN_LEISURE={park:1,garden:1,playground:1,pitch:1,common:1,recreation_ground:1,dog_park:1,golf_course:1};
+var GREEN_LANDUSE={grass:1,meadow:1,village_green:1,recreation_ground:1,forest:1,cemetery:1,orchard:1,allotments:1,vineyard:1,greenfield:1};
+var GREEN_NATURAL={grassland:1,wood:1,scrub:1,heath:1};
+function isGreen(tags){ return !tags.building && (GREEN_LEISURE[tags.leisure] || GREEN_LANDUSE[tags.landuse] || GREEN_NATURAL[tags.natural]); }
 function fromOverpass(json){
   var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[];
   var els=(json&&json.elements)||[];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
+    if (el.type==='relation' && isGreen(tags)){
+      var gr=mpRings(el, project);
+      gr.outer.forEach(function(ring){ var gp2=simp(ring,1.5,64); if(gp2.length>=6 && area(gp2)>=30) p.push(gp2); });
+      continue;
+    }
     if (el.type==='relation' && tags.building){
       var mr=mpRings(el, project);
       mr.outer.forEach(function(ring){
@@ -4119,9 +4148,9 @@ function fromOverpass(json){
     } else if (tags.natural==='water' || tags.waterway){
       if (pts.length>=6 && pts[0]===pts[pts.length-2]) pts=pts.slice(0,-2);
       pts=simp(pts,2.5,24); if(pts.length>=6) w.push(pts);
-    } else if (tags.leisure==='park' || tags.landuse==='grass' || tags.landuse==='forest' || tags.landuse==='meadow'){
+    } else if (isGreen(tags)){
       if (pts.length>=6 && pts[0]===pts[pts.length-2]) pts=pts.slice(0,-2);
-      pts=simp(pts,2.0,20); if(pts.length>=6 && area(pts)>=200) p.push(pts);
+      pts=simp(pts,1.2,48); if(pts.length>=6 && area(pts)>=30) p.push(pts);
     }
     var hw=tags.highway||'';
     if (hw==='footway'||hw==='path'||hw==='pedestrian') fw.push([hw==='pedestrian'?3:0].concat(pts));
@@ -4252,6 +4281,16 @@ function offsetLine(pts, off){
   }
   return out;
 }
+function polyFill(row, y, pos, idx){
+  if (row.length<6) return;
+  var n=row.length/2, a2=0;
+  for (var i=0;i<n;i++){ var j=(i+1)%n; a2+=row[i*2]*row[j*2+1]-row[j*2]*row[i*2+1]; }
+  var pts=row;
+  if (a2<0){ pts=[]; for (var k=n-1;k>=0;k--) pts.push(row[k*2], row[k*2+1]); }
+  var tri=bldEarClip(pts), top=pos.length/3;
+  for (var m=0;m<n;m++) pos.push(pts[m*2], y, pts[m*2+1]);
+  for (var q=0;q<tri.length;q+=3) idx.push(top+tri[q], top+tri[q+2], top+tri[q+1]);
+}
 function fan(row, y, pos, idx){
   if (row.length<6) return;
   var n=row.length/2, cx=0, cz=0;
@@ -4357,8 +4396,8 @@ function postChunk(key, data, source){
   addPart('groove', grv, gri);
   addPart('rail', railp, raili);
   var gp=[], gi=[], wp=[], wi=[];
-  (data.p||[]).forEach(function(row){ fan(row, 0.03, gp, gi); });
-  (data.w||[]).forEach(function(row){ fan(row, 0.02, wp, wi); });
+  (data.p||[]).forEach(function(row){ polyFill(row, 0.06, gp, gi); });
+  (data.w||[]).forEach(function(row){ polyFill(row, 0.03, wp, wi); });
   addPart('park', gp, gi); addPart('water', wp, wi);
   var trees=[], lamps=[], coll=[];
   (data.r||[]).forEach(function(row){
