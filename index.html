@@ -123,6 +123,11 @@
     }
     #dmg-hud { position: absolute; right: 22px; bottom: 168px; width: 140px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px 4px #000; text-align: center; }
     #dmg-hud[hidden] { display: none !important; }
+    #inc-hud { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 16px; background: rgba(20,18,14,.72); color: #ffe3b0; font-size: 12px; letter-spacing: .02em; text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none; }
+    #inc-hud[hidden] { display: none !important; }
+    #inc-ico { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #f08a1c; color: #1b1308; font-size: 13px; text-shadow: none; }
+    #inc-hud.acc #inc-ico { background: #e0402c; color: #fff; }
+    body.phone #inc-hud { top: 70px; font-size: 10px; }
     #dmg-bar { height: 6px; margin-top: 3px; border-radius: 3px; background: rgba(8,10,16,.7); border: 1px solid var(--line); overflow: hidden; }
     #dmg-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #e8c86a, #e0503a); }
     body.phone #dmg-hud { width: 72px; bottom: 148px; font-size: 9px; }
@@ -415,6 +420,7 @@
       <div id="top-right"><div id="tod">14:00</div><div id="fps">0 FPS</div></div>
       <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span></div>
       <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small>KM/H</small></div>
+      <div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div>
       <div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div>
       <div id="stream-ind" hidden>Loading world…</div>
       <div id="touch-ui" hidden>
@@ -452,6 +458,9 @@
         </label>
         <label class="setting">Crash damage
           <select id="set-damage"><option value="on" selected>On (repair at fuel stations / garages)</option><option value="off">Off (crashes only shake)</option></select>
+        </label>
+        <label class="setting">Road works &amp; traffic reports
+          <select id="set-incidents"><option value="on" selected>On (live road works, closures, accidents)</option><option value="off">Off</option></select>
         </label>
         <label class="setting">Shadows
           <select id="set-shadows"><option value="on" selected>On</option><option value="off">Off</option></select>
@@ -709,7 +718,8 @@ const settings = {
   volume: 0.35,
   sun: 'real',
   weather: 'real',
-  damage: (() => { try { return localStorage.getItem('wd-damage') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })()
+  damage: (() => { try { return localStorage.getItem('wd-damage') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })(),
+  incidents: (() => { try { return localStorage.getItem('wd-incidents') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })()
 };
 // Residential kit swap (AABB-placed Kenney/procedural houses instead of OSM footprints) is off by default:
 // it dropped OSM height/rotation and forced the road-clip hacks. Set true from the console to compare.
@@ -1843,7 +1853,7 @@ async function loadKit() {
     KIT.props = {};
     await Promise.all([
       ['dumpster', 'city-roads/dumpster'], ['cfence', 'city-roads/construction-fence'], ['clight', 'city-roads/construction-light'],
-      ['cone', 'city-roads/construction-cone'], ['barrier', 'city-roads/construction-barrier'], ['parasol', 'city-commercial/detail-parasol-a'], ['parasol2', 'city-commercial/detail-parasol-b']
+      ['cone', 'city-roads/construction-cone'], ['barrier', 'city-roads/construction-barrier'], ['tcone', 'car/cone'], ['parasol', 'city-commercial/detail-parasol-a'], ['parasol2', 'city-commercial/detail-parasol-b']
     ].map(async ([k, f]) => {
       try { KIT.props[k] = bakeGltf(await loadGlb(loader, 'assets/kenney/' + f + '.glb')); } catch (err) { console.warn('kit prop', f, err); }
     }));
@@ -1971,7 +1981,7 @@ function updateLod(force) {
     }
     if (ud.farHide) {
       const hide = ud.farHidden ? d > LOD.layerD - 20 : d > LOD.layerD;
-      if (hide !== !!ud.farHidden || force) { ud.farHidden = hide; for (const m of ud.farHide) m.visible = !hide; }
+      if (hide !== !!ud.farHidden || force) { ud.farHidden = hide; const incOff = settings.incidents === 'off'; for (const m of ud.farHide) m.visible = !hide && !(incOff && m.userData.inc); }
     }
     if (ud.detail) {
       if (d > LOD.detailMax) {
@@ -2226,7 +2236,7 @@ function overpassPartial(j) { return !!(j && j.remark && /runtime error|timed ou
 function coreOverpassQ(bbox, core) {
   const box = bbox.s + ',' + bbox.w + ',' + bbox.n + ',' + bbox.e;
   const coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
-  const extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];node["amenity"="recycling"];way["landuse"="construction"];relation["type"="restriction"];';
+  const extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="street_lamp"];node["amenity"="recycling"];way["landuse"="construction"];way["highway"="construction"];relation["type"="restriction"];';
   const bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:' + (core ? 18 : 28) + '][bbox:' + box + '];(' + bits + ');out geom;';
 }
@@ -4202,6 +4212,20 @@ function fromOverpass(json, o){
     if(!el.geometry || el.geometry.length<2) continue;
     var pts=[];
     for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon, o); pts.push(q[0], q[1]); }
+    if (tags.highway==='construction' && pts.length>=4){
+      var hwL=0, hwN=0, hwAcc=0;
+      for (var hi=2; hi<pts.length; hi+=2){
+        var hx0=pts[hi-2], hz0=pts[hi-1], hx1=pts[hi], hz1=pts[hi+1], hL=Math.hypot(hx1-hx0, hz1-hz0);
+        if (hL<0.5) continue;
+        var hH=Math.atan2(hx1-hx0, -(hz1-hz0));
+        if (hi===2) xo.push([hx0, hz0, 4, +hH.toFixed(3)]);
+        for (var ht=6-hwAcc; ht<hL && hwN<50; ht+=6){ xo.push([hx0+(hx1-hx0)*ht/hL, hz0+(hz1-hz0)*ht/hL, 3, +hH.toFixed(3)]); hwN++; }
+        hwAcc=(hwAcc+hL)%6; hwL+=hL;
+        if (hi===pts.length-2) xo.push([hx1, hz1, 4, +hH.toFixed(3)]);
+      }
+      var hm=(pts.length/4|0)*2;
+      xo.push([pts[hm], pts[hm+1], 5, 0, String(tags.name||tags.construction||'').slice(0,40), Math.round(hwL)]);
+    }
     if (tags.landuse==='construction' && pts.length>=6){
       var cN=0, cAcc=0;
       for (var ci=2; ci<pts.length && cN<90; ci+=2){
@@ -4525,7 +4549,7 @@ function buildKey(key, bbox){
 function overpassQ(bbox, core){
   var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
-  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];node["amenity"="recycling"];way["landuse"="construction"];relation["type"="restriction"];node["shop"];way["shop"="car_repair"];node["amenity"="vehicle_inspection"];node["craft"="car_repair"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
+  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];node["amenity"="recycling"];way["landuse"="construction"];way["highway"="construction"];relation["type"="restriction"];node["shop"];way["shop"="car_repair"];node["amenity"="vehicle_inspection"];node["craft"="car_repair"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
   var bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:'+(core?25:40)+'][maxsize:268435456][bbox:'+box+'];('+bits+');out geom;';
 }
@@ -4813,6 +4837,20 @@ function fromOverpass(json){
     if(!el.geometry||el.geometry.length<2) continue;
     var pts=[];
     for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon); pts.push(q[0], q[1]); }
+    if (tags.highway==='construction' && pts.length>=4){
+      var hwL=0, hwN=0, hwAcc=0;
+      for (var hi=2; hi<pts.length; hi+=2){
+        var hx0=pts[hi-2], hz0=pts[hi-1], hx1=pts[hi], hz1=pts[hi+1], hL=Math.hypot(hx1-hx0, hz1-hz0);
+        if (hL<0.5) continue;
+        var hH=Math.atan2(hx1-hx0, -(hz1-hz0));
+        if (hi===2) xo.push([hx0, hz0, 4, +hH.toFixed(3)]);
+        for (var ht=6-hwAcc; ht<hL && hwN<50; ht+=6){ xo.push([hx0+(hx1-hx0)*ht/hL, hz0+(hz1-hz0)*ht/hL, 3, +hH.toFixed(3)]); hwN++; }
+        hwAcc=(hwAcc+hL)%6; hwL+=hL;
+        if (hi===pts.length-2) xo.push([hx1, hz1, 4, +hH.toFixed(3)]);
+      }
+      var hm=(pts.length/4|0)*2;
+      xo.push([pts[hm], pts[hm+1], 5, 0, String(tags.name||tags.construction||'').slice(0,40), Math.round(hwL)]);
+    }
     if (tags.landuse==='construction' && pts.length>=6){
       var cN=0, cAcc=0;
       for (var ci=2; ci<pts.length && cN<90; ci+=2){
@@ -5978,7 +6016,7 @@ function applySpawnPrefabs(compact) {
 }
 
 function overpassQuery() {
-  return `[out:json][timeout:90][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["building"];way["highway"];way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];node["highway"="street_lamp"];node["amenity"="recycling"];way["landuse"="construction"];relation["type"="restriction"];);out geom;`;
+  return `[out:json][timeout:90][bbox:${BBOX.s},${BBOX.w},${BBOX.n},${BBOX.e}];(way["building"];way["highway"];way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"="park"];way["landuse"~"grass|forest|meadow"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];node["highway"="street_lamp"];node["amenity"="recycling"];way["landuse"="construction"];way["highway"="construction"];relation["type"="restriction"];);out geom;`;
 }
 
 async function fetchOverpass(signal) {
@@ -7726,21 +7764,23 @@ function meshOsmExtras(group, data) {
 function instancedProp(group, proto, mats, pole) {
   if (!proto || !mats.length) return;
   const made = instanceKit(group, proto, mats.map((m) => m.m)) || [];
-  for (const im of made) { im.userData.skipDrape = true; (group.userData.farHide || (group.userData.farHide = [])).push(im); }
-  if (pole) mats.forEach((m, k) => addPole(group, { x: m.x, z: m.z, r: pole.r, kind: pole.kind, solid: !!pole.solid, inst: made, idx: k }));
+  for (const im of made) { im.userData.skipDrape = true; if (pole && pole.inc) im.userData.inc = true; (group.userData.farHide || (group.userData.farHide = [])).push(im); }
+  if (pole) mats.forEach((m, k) => addPole(group, { x: m.x, z: m.z, r: pole.r, kind: pole.kind, solid: !!pole.solid, inc: !!pole.inc, inst: made, idx: k }));
 }
 function meshStreetObjects(group, rows, roads) {
   const P = KIT.props;
   if (!P || !rows.length) return;
   const S = 6.5;
   const dummy = new THREE.Object3D();
-  const bins = { dumpster: [], cfence: [], clight: [] };
-  const put = (bin, x, z, yaw, sc) => {
+  const bins = { dumpster: [], cfence: [], clight: [], tcone: [], barrier: [], worker: [] };
+  const inc = { clight: [], barrier: [] }; // incident (road works) copies, toggled by the setting
+  const put = (bin, x, z, yaw, sc, isInc) => {
     dummy.position.set(x, groundY(x, z), z);
     dummy.rotation.set(0, yaw, 0);
     dummy.scale.setScalar(sc || S);
     dummy.updateMatrix();
-    bins[bin].push({ m: dummy.matrix.clone(), x, z });
+    const e = { m: dummy.matrix.clone(), x, z };
+    if (isInc && inc[bin]) inc[bin].push(e); else bins[bin].push(e);
   };
   let fenceN = 0;
   for (const row of rows) {
@@ -7758,6 +7798,23 @@ function meshStreetObjects(group, rows, roads) {
         if (carriageGap(cx, cz, null) < 0.9) continue; // stays on the pavement / parking strip
         put('dumpster', cx, cz, -h);
       }
+    } else if (kind === 3) { // road under construction: cones along both edges of the closed carriageway
+      const h = row[3] || 0, px = Math.cos(h), pz = Math.sin(h);
+      const side = (bins.tcone.length & 1) ? 1 : -1;
+      const cx = x + px * 2.4 * side, cz = z + pz * 2.4 * side;
+      if (carriageGap(cx, cz, null) > -0.2) put('tcone', cx, cz, h, 1.2, true); // never inside a live carriageway
+    } else if (kind === 4) { // closure at each end: barriers across the road, warning light on the side
+      const h = row[3] || 0, px = Math.cos(h), pz = Math.sin(h);
+      for (const o of [-2.6, -0.9, 0.9, 2.6]) put('barrier', x + px * o, z + pz * o, -h + Math.PI / 2, S, true);
+      put('clight', x + px * 3.6, z + pz * 3.6, -h, S, true);
+    } else if (kind === 5) { // site summary: workers + an entry for the traffic report
+      const h0 = nearestRoad(x, z);
+      const hh = h0 && Number.isFinite(h0.heading) ? h0.heading : 0;
+      for (let j = 0; j < 2; j++) {
+        const wx = x + Math.sin(hh) * (j * 3 - 1.5) + Math.cos(hh) * 1.2, wz = z - Math.cos(hh) * (j * 3 - 1.5) + Math.sin(hh) * 1.2;
+        put('worker', wx, wz, -hh + j * 2.2 + 0.6, 1, true);
+      }
+      (group.userData.incidents || (group.userData.incidents = [])).push({ type: 'works', x, z, name: row[4] || '', len: row[5] || 0, src: 'OSM' });
     } else if (kind === 2 && fenceN < 160) {
       if (carriageGap(x, z, null) < 0.4) continue; // a site fence never stands on the carriageway
       const h = row[3] || 0;
@@ -7769,7 +7826,96 @@ function meshStreetObjects(group, rows, roads) {
   instancedProp(group, P.dumpster, bins.dumpster, { r: 0.95, kind: 'bin', solid: true });
   instancedProp(group, P.cfence, bins.cfence, { r: 0.7, kind: 'fence' });
   instancedProp(group, P.clight, bins.clight, { r: 0.25, kind: 'fence' });
+  // incident scene parts: remembered per tile so the setting can hide them (and their collisions)
+  const before = group.children.length;
+  instancedProp(group, P.tcone, bins.tcone, { r: 0.3, kind: 'cone', inc: true });
+  instancedProp(group, P.barrier, inc.barrier, { r: 0.55, kind: 'barrier', solid: true, inc: true });
+  instancedProp(group, P.clight, inc.clight, { r: 0.25, kind: 'fence', inc: true });
+  if (bins.worker.length) instancedProp(group, workerProto(), bins.worker, { r: 0.35, kind: 'worker', solid: true, inc: true });
+  const incObjs = group.children.slice(before);
+  if (incObjs.length) {
+    group.userData.incObjs = (group.userData.incObjs || []).concat(incObjs);
+    if (settings.incidents === 'off') for (const o of incObjs) o.visible = false;
+  }
 }
+
+// Road worker (own low-poly geometry): dark trousers, orange hi-vis vest with reflective band,
+// yellow helmet. ~1.8 m tall, one merged vertex-coloured mesh so a crew is one instanced draw call.
+function workerProto() {
+  if (workerProto.p) return workerProto.p;
+  const parts = [];
+  const box = (w, h, d, x, y, z, col) => {
+    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    g.deleteAttribute('uv');
+    g.translate(x, y, z);
+    const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    parts.push(g);
+  };
+  box(0.15, 0.84, 0.17, -0.1, 0.42, 0, 0x2b3240); box(0.15, 0.84, 0.17, 0.1, 0.42, 0, 0x2b3240);   // legs
+  box(0.17, 0.08, 0.26, -0.1, 0.04, 0.04, 0x1a1a1a); box(0.17, 0.08, 0.26, 0.1, 0.04, 0.04, 0x1a1a1a); // boots
+  box(0.44, 0.6, 0.26, 0, 1.14, 0, 0xff7a12);                                                       // vest
+  box(0.45, 0.07, 0.27, 0, 1.02, 0, 0xe8e8e0); box(0.45, 0.07, 0.27, 0, 1.24, 0, 0xe8e8e0);         // reflective bands
+  box(0.11, 0.56, 0.13, -0.29, 1.12, 0.02, 0xff7a12); box(0.11, 0.56, 0.13, 0.29, 1.12, 0.02, 0xff7a12); // arms
+  box(0.2, 0.22, 0.21, 0, 1.58, 0, 0xd9a983);                                                       // head
+  box(0.27, 0.1, 0.27, 0, 1.73, 0, 0xffd21a); box(0.3, 0.025, 0.32, 0, 1.68, 0.02, 0xffd21a);       // helmet
+  const geo = mergeGeometries(parts, false);
+  geo.computeVertexNormals();
+  workerProto.p = { meshes: [{ geometry: geo, material: new THREE.MeshLambertMaterial({ vertexColors: true }) }], size: { x: 0.6, y: 1.8, z: 0.3 } };
+  return workerProto.p;
+}
+
+// ---- Road works & traffic reports (setting "incidents", on by default) ----
+// Sources now: OSM highway=construction (everywhere). Regional open feeds plug into incidents.ext.
+const incidents = { ext: [], hudT: 0, near: null };
+function applyIncidentsVisible() {
+  const on = settings.incidents !== 'off';
+  for (const g of chunks.values()) {
+    for (const o of g.userData.incObjs || []) o.visible = on && !(g.userData.farHidden && (g.userData.farHide || []).includes(o));
+  }
+  if (!on) $('inc-hud').hidden = true;
+}
+function allIncidents() {
+  const out = [];
+  for (const g of chunks.values()) for (const e of g.userData.incidents || []) out.push(e);
+  for (const e of incidents.ext) out.push(e);
+  return out;
+}
+function updateIncidentHud(dt) {
+  incidents.hudT -= dt;
+  if (incidents.hudT > 0) return;
+  incidents.hudT = 0.5;
+  const hud = $('inc-hud');
+  if (settings.incidents === 'off' || mode !== 'play') { hud.hidden = true; incidents.near = null; return; }
+  let best = null, bd = 900;
+  for (const e of allIncidents()) { const d = Math.hypot(e.x - drive.x, e.z - drive.z); if (d < bd) { bd = d; best = e; } }
+  incidents.near = best;
+  if (!best) { hud.hidden = true; return; }
+  const what = best.type === 'accident' ? 'Accident' : (best.type === 'closure' ? 'Road closed' : 'Road works');
+  const where = best.name || (nearestRoad(best.x, best.z).row ? roadName(nearestRoad(best.x, best.z).row) : '');
+  $('inc-txt').textContent = what + (where ? ' · ' + where : '') + ' · ' + (bd < 1000 ? Math.round(bd / 10) * 10 + ' m' : (bd / 1000).toFixed(1) + ' km');
+  hud.classList.toggle('acc', best.type === 'accident');
+  hud.hidden = false;
+}
+function drawMinimapIncidents(ctx, R, sc, hdg, bigMap) {
+  if (settings.incidents === 'off') return;
+  const c = Math.cos(-hdg), s2 = Math.sin(-hdg);
+  const lim = bigMap ? R * 0.96 : R - 8;
+  for (const e of allIncidents()) {
+    const dx = (e.x - drive.x) * sc, dz = (e.z - drive.z) * sc;
+    const x = dx * c - dz * s2, y = dx * s2 + dz * c;
+    if (Math.hypot(x, y) > lim) continue;
+    const r = bigMap ? 9 : 6;
+    ctx.beginPath(); ctx.moveTo(R + x, R + y - r); ctx.lineTo(R + x + r, R + y + r * 0.8); ctx.lineTo(R + x - r, R + y + r * 0.8); ctx.closePath();
+    ctx.fillStyle = e.type === 'accident' ? '#e0402c' : '#f08a1c'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#1b1308'; ctx.stroke();
+    ctx.fillStyle = '#1b1308'; ctx.font = 'bold ' + (bigMap ? 11 : 8) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('!', R + x, R + y + 1);
+  }
+}
+window.__WD_TEST_XO = (rows) => { const k = Math.floor(drive.x / CHUNK) + ',' + Math.floor(drive.z / CHUNK); const g = chunks.get(k); if (!g) return null; meshStreetObjects(g, rows, null); return { key: k, incidents: (g.userData.incidents || []).length }; };
+window.__WD_INCIDENTS = () => ({ setting: settings.incidents, list: allIncidents().map((e) => ({ type: e.type, name: e.name, src: e.src, d: Math.round(Math.hypot(e.x - drive.x, e.z - drive.z)) })).sort((a, b) => a.d - b.d).slice(0, 12), hud: $('inc-hud').hidden ? '' : $('inc-txt').textContent });
 
 function meshRoads(group, rows) {
   const roadG = [], paveG = [], markG = [];
@@ -8468,7 +8614,7 @@ function collideKinematic(nx, nz) {
   let knocked = false;
   {
     for (const p of polesNear(nx, nz)) {
-      if (p.down) continue;
+      if (p.down || (p.inc && settings.incidents === 'off')) continue;
       if (Math.abs(nx - p.x) > RB + 1 || Math.abs(nz - p.z) > RB + 1) continue;
       const c = capsuleClosest(nx, nz, CF, OFFS[0], p.x, p.z);
       const d = c.d;
@@ -8932,6 +9078,7 @@ function updateDrive(dt) {
   tyreSmoke(dt);
   updateFx(dt);
   updateDebris(dt);
+  updateIncidentHud(dt);
   updateSmoke(dt);
   const dist = Math.hypot(drive.vx, drive.vz) * dt;
   const spin = (lon >= 0 ? 1 : -1) * dist / 0.31;
@@ -11194,6 +11341,7 @@ function drawMinimap() {
   }
   ctx.restore();
   drawMinimapServices(ctx, R, sc, hdg, bigMap);
+  drawMinimapIncidents(ctx, R, sc, hdg, bigMap);
   ctx.fillStyle = '#e7c56a';
   const ar = bigMap ? W / 168 * 0.55 : 1;
   ctx.beginPath();
@@ -12455,6 +12603,12 @@ $('set-damage').onchange = (e) => {
   settings.damage = e.target.value === 'off' ? 'off' : 'on';
   try { localStorage.setItem('wd-damage', settings.damage); } catch { /* private mode */ }
   if (settings.damage === 'off') { dmg.v = 0; undentCar(1); }
+};
+$('set-incidents').value = settings.incidents;
+$('set-incidents').onchange = (e) => {
+  settings.incidents = e.target.value === 'off' ? 'off' : 'on';
+  try { localStorage.setItem('wd-incidents', settings.incidents); } catch { /* private mode */ }
+  applyIncidentsVisible();
 };
 $('set-shadows').onchange = (e) => { settings.shadows = e.target.value === 'on'; applyGraphics(); };
 $('set-traffic').onchange = (e) => setTrafficMode(e.target.value);
