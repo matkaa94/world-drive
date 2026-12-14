@@ -1858,44 +1858,45 @@ function coreOverpassQ(bbox, core) {
   return '[out:json][timeout:' + (core ? 18 : 28) + '][bbox:' + box + '];(' + bits + ');out geom;';
 }
 
+// OSM API 0.6 XML → Overpass "out geom"-shaped JSON (ids, way node ids, relations with member geometry),
+// so the fallback gives the same buildings, courtyards, parks and turn restrictions as Overpass.
+// Shared with the stream worker via toString.
 function osmXmlToJson(text) {
-  const nodes = {};
-  const elements = [];
-  const reNode = /<node\b([^>]*)\/?>/g;
-  let m;
+  var nodes = {}, wayGeom = {}, elements = [], m, tg;
+  var dec = function (v) { return v.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, function (_, c) { return String.fromCharCode(+c); }).replace(/&amp;/g, '&'); };
+  var tagsOf = function (inner) { var t = {}, re = /<tag k="([^"]*)" v="([^"]*)"/g, g; while ((g = re.exec(inner))) t[dec(g[1])] = dec(g[2]); return t; };
+  var reNode = /<node\b([^>]*?)(\/>|>([\s\S]*?)<\/node>)/g;
   while ((m = reNode.exec(text))) {
-    const a = m[1];
-    const id = /id="(-?\d+)"/.exec(a);
-    const lat = /lat="([^"]+)"/.exec(a);
-    const lon = /lon="([^"]+)"/.exec(a);
-    if (id && lat && lon) nodes[id[1]] = { lat: +lat[1], lon: +lon[1] };
-  }
-  const reWay = /<way\b[^>]*>([\s\S]*?)<\/way>/g;
-  while ((m = reWay.exec(text))) {
-    const inner = m[1], tags = {}, geom = [];
-    const reNd = /<nd ref="(-?\d+)"/g;
-    let nd;
-    while ((nd = reNd.exec(inner))) {
-      const n = nodes[nd[1]];
-      if (n) geom.push({ lat: n.lat, lon: n.lon });
+    var a = m[1], id = /\bid="(-?\d+)"/.exec(a), lat = /\blat="([^"]+)"/.exec(a), lon = /\blon="([^"]+)"/.exec(a);
+    if (!id || !lat || !lon) continue;
+    nodes[id[1]] = { lat: +lat[1], lon: +lon[1] };
+    if (m[3]) {
+      var nt = tagsOf(m[3]);
+      if (Object.keys(nt).length) elements.push({ type: 'node', id: +id[1], lat: +lat[1], lon: +lon[1], tags: nt });
     }
-    const reTg = /<tag k="([^"]*)" v="([^"]*)"/g;
-    let tg;
-    while ((tg = reTg.exec(inner))) tags[tg[1]] = tg[2].replace(/&amp;/g, '&').replace(/&quot;/g, '"');
-    if (geom.length >= 2) elements.push({ type: 'way', tags, geometry: geom });
   }
-  const reN2 = /<node\b([^>]*)>([\s\S]*?)<\/node>/g;
-  while ((m = reN2.exec(text))) {
-    const a = m[1], inner = m[2];
-    const lat = /lat="([^"]+)"/.exec(a);
-    const lon = /lon="([^"]+)"/.exec(a);
-    const tags = {};
-    const reTg = /<tag k="([^"]*)" v="([^"]*)"/g;
-    let tg;
-    while ((tg = reTg.exec(inner))) tags[tg[1]] = tg[2].replace(/&amp;/g, '&').replace(/&quot;/g, '"');
-    if (lat && lon && Object.keys(tags).length) elements.push({ type: 'node', lat: +lat[1], lon: +lon[1], tags });
+  var reWay = /<way\b([^>]*)>([\s\S]*?)<\/way>/g;
+  while ((m = reWay.exec(text))) {
+    var wid = /\bid="(-?\d+)"/.exec(m[1]), inner = m[2], geom = [], ids = [], nd;
+    var reNd = /<nd ref="(-?\d+)"/g;
+    while ((nd = reNd.exec(inner))) { var n = nodes[nd[1]]; if (n) { geom.push({ lat: n.lat, lon: n.lon }); ids.push(+nd[1]); } }
+    if (geom.length < 2) continue;
+    if (wid) wayGeom[wid[1]] = geom;
+    var wt = tagsOf(inner);
+    if (Object.keys(wt).length) elements.push({ type: 'way', id: wid ? +wid[1] : 0, nodes: ids, tags: wt, geometry: geom });
   }
-  return { elements };
+  var reRel = /<relation\b([^>]*)>([\s\S]*?)<\/relation>/g;
+  while ((m = reRel.exec(text))) {
+    var rid = /\bid="(-?\d+)"/.exec(m[1]), rin = m[2], rt = tagsOf(rin);
+    if (!rt.type) continue;
+    var mems = [], mm, reM = /<member type="(\w+)" ref="(-?\d+)" role="([^"]*)"/g;
+    while ((mm = reM.exec(rin))) {
+      if (mm[1] === 'way' && wayGeom[mm[2]]) mems.push({ type: 'way', ref: +mm[2], role: mm[3], geometry: wayGeom[mm[2]] });
+      else if (mm[1] === 'node' && nodes[mm[2]]) mems.push({ type: 'node', ref: +mm[2], role: mm[3], lat: nodes[mm[2]].lat, lon: nodes[mm[2]].lon });
+    }
+    if (mems.length) elements.push({ type: 'relation', id: rid ? +rid[1] : 0, tags: rt, members: mems });
+  }
+  return { elements: elements };
 }
 
 async function fetchOsmMapJson(bbox) {
@@ -3881,12 +3882,14 @@ ${bldBridgeHoles.toString()}
 ${bldArrays.toString()}
 ${poiKind.toString()}
 ${poiMatch.toString()}
+${osmXmlToJson.toString()}
 var CHUNK = 200;
 var HW_OK = ${JSON.stringify(HW_OK)};
 var LANE_W = ${JSON.stringify(LANE_W)};
 var ORIGIN = ${JSON.stringify(ORIGIN)};
 var OVERPASS = ${JSON.stringify(OVERPASS)};
 var OSM_MAP = ${JSON.stringify(OSM_MAP)};
+var CIVIC_BLD = /^(public|government|civic|police|fire_station|school|hospital|church|chapel|cathedral|mosque|synagogue|temple|townhall)$/;
 var index = {};
 var buildQ=[], buildActive=0, BUILD_N=6;
 self.onmessage = function(ev){
@@ -4095,40 +4098,28 @@ function fetchOnce(url, q, ms){
   });
 }
 function delay(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
-function osmXmlToJson(text){
-  var nodes={}, elements=[], m;
-  var reNode=/<node\\b([^>]*)\\/?>/g;
-  while((m=reNode.exec(text))){
-    var a=m[1], id=/id="(-?\\d+)"/.exec(a), lat=/lat="([^"]+)"/.exec(a), lon=/lon="([^"]+)"/.exec(a);
-    if(id&&lat&&lon) nodes[id[1]]={lat:+lat[1], lon:+lon[1]};
-  }
-  var reWay=/<way\\b[^>]*>([\\s\\S]*?)<\\/way>/g;
-  while((m=reWay.exec(text))){
-    var inner=m[1], tags={}, geom=[], nd, tg;
-    var reNd=/<nd ref="(-?\\d+)"/g;
-    while((nd=reNd.exec(inner))){ var n=nodes[nd[1]]; if(n) geom.push({lat:n.lat, lon:n.lon}); }
-    var reTg=/<tag k="([^"]*)" v="([^"]*)"/g;
-    while((tg=reTg.exec(inner))) tags[tg[1]]=tg[2];
-    if(geom.length>=2) elements.push({type:'way', tags:tags, geometry:geom});
-  }
-  var reN2=/<node\\b([^>]*)>([\\s\\S]*?)<\\/node>/g;
-  while((m=reN2.exec(text))){
-    var a2=m[1], inner2=m[2], lat2=/lat="([^"]+)"/.exec(a2), lon2=/lon="([^"]+)"/.exec(a2), tags2={};
-    var reTg2=/<tag k="([^"]*)" v="([^"]*)"/g, tg2;
-    while((tg2=reTg2.exec(inner2))) tags2[tg2[1]]=tg2[2];
-    if(lat2&&lon2&&Object.keys(tags2).length) elements.push({type:'node', lat:+lat2[1], lon:+lon2[1], tags:tags2});
-  }
-  return {elements:elements};
-}
-function fetchOsmMap(bbox){
+// OSM API fallback. The API refuses boxes with > 50 000 nodes (HTTP 400), which dense Vienna blocks
+// can hit: split into quarters (once or twice) and merge, so the block still loads complete.
+function fetchOsmMap(bbox, depth){
+  depth = depth || 0;
   var url = OSM_MAP + bbox.w+','+bbox.s+','+bbox.e+','+bbox.n;
   return fetch(url, {headers:{Accept:'application/xml'}}).then(function(res){
-    if(!res.ok) throw new Error('HTTP '+res.status);
+    if(!res.ok){ var e=new Error('HTTP '+res.status); e.status=res.status; throw e; }
     return res.text();
   }).then(function(text){
     var j=osmXmlToJson(text);
     if(!j.elements.length) throw new Error('empty');
     return j;
+  }).catch(function(err){
+    if (depth >= 2 || !(err && (err.status === 400 || err.status === 509))) throw err;
+    var mx=(bbox.w+bbox.e)/2, my=(bbox.s+bbox.n)/2;
+    var q=[{w:bbox.w,s:bbox.s,e:mx,n:my},{w:mx,s:bbox.s,e:bbox.e,n:my},{w:bbox.w,s:my,e:mx,n:bbox.n},{w:mx,s:my,e:bbox.e,n:bbox.n}];
+    var out=[], seen={};
+    return q.reduce(function(pr, bb){
+      return pr.then(function(){ return fetchOsmMap(bb, depth+1).catch(function(){ return {elements:[]}; }); }).then(function(j){
+        j.elements.forEach(function(el){ var k=el.type+el.id; if (el.id && seen[k]) return; seen[k]=1; out.push(el); });
+      });
+    }, Promise.resolve()).then(function(){ if(!out.length) throw err; return {elements:out}; });
   });
 }
 // Try up to two Overpass mirrors that are not cooling down after a 429/504, then the OSM API.
@@ -4268,6 +4259,7 @@ function fromOverpass(json){
         else if (tags['building:levels']){ var lv=parseFloat(String(tags['building:levels']).split(';')[0]); if(!isNaN(lv)) h=lv*3.5; }
         h=Math.max(3.5, Math.min(h,70));
         b.push([+h.toFixed(1), wallColour(tags), roofCode(tags)].concat(pts));
+        if (CIVIC_BLD.test(tags.building)) b[b.length-1]._civ=1;
         var rk=poiKind(tags); if (rk) pf.push({k:rk, n:tags.name||'', cx:pts[0], cz:pts[1], bi:b.length-1, own:1});
       });
       mr.inner.forEach(function(ring){ if (ring.length>=6 && area(ring)>=12) bh.push(simp(ring,1.0,36)); });
@@ -4313,6 +4305,7 @@ function fromOverpass(json){
       h=Math.max(3.5, Math.min(h,70));
       var col=wallColour(tags);
       b.push([+h.toFixed(1), col, roofCode(tags)].concat(pts));
+      if (CIVIC_BLD.test(tags.building)) b[b.length-1]._civ=1;
       var wk=poiKind(tags); if (wk) pf.push({k:wk, n:tags.name||tags.brand||'', cx:pts[0], cz:pts[1], bi:b.length-1, own:1});
     } else if (tags.railway==='tram' || tags.railway==='light_rail'){
       if (pts.length>=4) tr.push(pts);
@@ -6008,7 +6001,10 @@ function poiMatch(data) {
     p.pts = pts; p.h = h; p.col = row[1]; p.rf = row[2] < 0 ? 0 : row[2];
     if (ob) { p.cx = +ob.cx.toFixed(2); p.cz = +ob.cz.toFixed(2); } else { p.cx = sx / n; p.cz = sz / n; }
     if (area <= 650 && fill >= 0.8 && h <= 14 && n <= 10 && ob && p.k !== 'church') p.m = 'kit';
-    else if (landmark || (p.own && h <= 16) || h <= 8) p.m = 'style';
+    // A landmark only restyles the whole building when the building is its own (or small). A police
+    // station in the ground floor of a 4 800 m² municipal block (Maroltingergasse) gets a shopfront;
+    // Polizeiinspektion Wattgasse sits in its own building=public block (2 000 m², 5 floors) → styled.
+    else if ((landmark && (p.own || row._civ || area <= 1500)) || (p.own && h <= 16) || h <= 8) p.m = 'style';
     else p.m = 'front';
     if (p.m !== 'front') row[2] = -1;
   }
@@ -10493,6 +10489,8 @@ window.__WD_GOTO_XZ = function (x, z) {
   if (playMode === 'stream') streamTick();
   return { x, z };
 };
+window.__WD_LL = function () { const ll = worldToLatLon(drive.x, drive.z); return { lat: +ll.lat.toFixed(6), lon: +ll.lon.toFixed(6), x: +drive.x.toFixed(1), z: +drive.z.toFixed(1), headingDeg: Math.round(((drive.heading * 180 / Math.PI) % 360 + 360) % 360) }; };
+window.__WD_GOTO_LL = function (lat, lon) { const p = latLonToWorld(lat, lon); return window.__WD_GOTO_XZ(p.x, p.z); };
 window.__WD_SNAP_ROAD = function () {
   const s = nearestRoad(drive.x, drive.z);
   if (!s || !s.row) return null;
