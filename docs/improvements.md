@@ -7,7 +7,7 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - GitHub (mirror + agent handoff): https://github.com/matkaa94/world-drive
 - OSM tags are the source of truth. Kits are extras only.
 - Never stretch a kit (uniform `setScalar` only). Satellite is a surface only — never a building.
-- Mapillary is on hold. Do not ask for a Mapillary token.
+- Mapillary was removed on 2026-12-15 (not used in gameplay).
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
 ## Matej's play-test findings (tracker)
@@ -85,6 +85,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] World should feel more alive; shops should look more varied (other CC0 kits in a similar style) (Matej 2026-12-14, 22:32 — FPS, new traffic and split controls are good)
   - Done (first pass): 4 shopfront styles picked from the OSM shop type (flat awning, striped slanted awning, Viennese wooden portal with pilasters + gilded name board, modern glass + light box), door + window panes + blade signs, real chain colours (BILLA, SPAR, HOFER, Lidl, PENNY, dm, BIPA, banks, Post …), things in front (fruit crates, flower buckets, A-frame boards, planters, newspaper stands). Kenney commercial buildings j/m/n added + Kenney's 2 alternative colour maps (3 paint schemes), kit model chosen by real proportions. Shop windows glow at night (shops dark after 20:00, cafés/bars stay lit). Life: café guests on terrace chairs, window shoppers, pairs chatting (from OSM shops, busier by day, nobody sits outside in rain), umbrellas in rain. Cost at Neubaugasse: draw calls −1 %, triangles +3.7 % (all signs of a block share one texture; shop details hidden past 300 m).
   - Ideas next: people walking in/out of shops, cyclists, delivery vans double-parked at shops, pigeons on squares.
+- [x] Huge white ramps / pavement lifted into walls, car buried (Matej 2026-12-15, Ottakringer Straße + Weinheimergasse): the AWS terrain tiles contain the S45 Vorortelinie viaduct and the elevated U3 turning tracks as 5–9 m ridges "of ground", and roads/pavement/snow were correctly draped onto them. Every height tile is now cleaned before use (`cleanTerrainTile` → `terrainCleanCore`, in a Web Worker): no-data/spike pixels replaced, then a morphological opening removes every raised bump narrower than 34 m on flat-ish ground (steep mountain terrain and cuts > 18 m are kept). Seam-safe (3×3 tile window, neighbours re-cleaned when they arrive). Measured: Weinheimergasse ridge −5 → +1 → −5 m gone (flat street), float audit 0; Kahlenberg p99 change 0.8 m; Großglockner p99 0.8 m. Debug: `__WD_TERRAIN_CLEAN()`, `__WD_GY(x,z)`. Not drawn yet: the railway viaducts themselves (separate item).
 
 ## For you to look at
 
@@ -184,6 +185,44 @@ Original arcade model in `updateDrive` (no third-party code). State: signed spee
 - Poles: `addPole` + 40 m cell index (`polesNear`), `knockPole` / `updateFallingPoles`. Debug `__WD_POLES()`, `__WD_POLE_NEAR()`.
 - Cars: `CAR_SPECS`, `carChoice` (localStorage `wd-car`), `applyCarChoice`, `buildSupercar` (lofted hull). Damage setting `settings.damage` (localStorage `wd-damage`).
 - Night shadows: headlight spot 0 casts (1024², 50 m); `lampSpots` (512², downward) for the nearest lamps.
+
+### Claude pass (2026-12-15) — resource use, perf overlay, cleanup
+
+Measured headless (Vienna start, driving, swiftshader so FPS is meaningless; real-device numbers needed from Matej):
+
+| | Before | After |
+|---|---|---|
+| Download per session | 13.1 MB | **7.8 MB** |
+| index.html | 1.69 MB | **0.85 MB** |
+| Kenney/Quaternius GLBs | 6.4 MB | **1.4 MB** (meshopt, same geometry) |
+| GPU texture memory (estimate) | 76 MB (57 copies of the same colormaps) | **46 MB** (shared) |
+| JS heap while driving (after GC) | 40 MB | 41 MB |
+| Draw calls / triangles per frame | ~460 / 370k (shadow frames ~680 / 790k) | same |
+| JS per frame | stream/mesh 8 ms (bursty), physics+HUD 3 ms, traffic+peds 1.6 ms | same |
+
+- [x] Performance overlay: Settings → "Show performance while playing" (or F3). Shows FPS, 1% low, worst frame, frame/game/logic/draw ms, game-thread CPU %, JS RAM, GPU memory estimate, draw calls, triangles, tiles, cars, downloaded MB, resolution. Saved in `wd-perf-hud`. Hook `__WD_PERF_STATS()`.
+- [x] FPS counter bug: it used the physics dt (capped at 50 ms), so it never showed below 20 FPS. Now real frame time.
+- [x] Mapillary removed (code + `api/mapillary.js`).
+- [x] Vienna snapshot moved out of index.html to `assets/data/vienna16-osm.bin` / `vienna16-extra.bin`, fetched only for the Ottakring start.
+- [x] Kit loading fully parallel; kit textures shared per image URL.
+- [x] Unused files removed: ambientCG textures, Poly Pizza clouds, 10 unused Kenney GLBs, dead cloud-loading loop.
+- [ ] Next perf candidates: shadow pass doubles draw calls (~+220 calls, +420k tris) — cull shadow casters by distance; 1024×192 canvas sign textures (~1 MB each); merge per-tile static meshes further; phones: auto-lower pixel ratio when FPS < 30.
+
+### Asset packs added (2026-12-15, Matej picked "all except your own")
+
+- [x] **KayKit City Builder Bits** (CC0): 5 cars added to the NPC mix (`NPC_TYPES` entries with `src: 'assets/kaykit/'`, ~29% of traffic); 8 buildings join the prefab pool; ~1/3 of street lights are KayKit; new `placeStreetFurniture` puts benches, bins, bushes and hydrants on the pavement every ~38 m (cap 8/16/28 per tile by graphics).
+- [x] ~~Quaternius Downtown City MegaKit~~ — removed again (Matej: no Quaternius packs; the old Quaternius trees stay because they fit).
+- [x] Building pool is now Kenney + KayKit + Kenney Modular, picked at random (stable per position) among the 5 best shape fits (`kitPool`, `pickPrefabKit`). Old Kenney buildings stay.
+- [x] Random colour when none is given: OSM buildings without `building:colour`/material get a stable random facade colour from a Vienna-like palette (`varyWallColours` in the stream worker); KayKit buildings get 1 of 5 hue variants of their atlas (`makeKayVariants`); Kenney keeps its 3 paint schemes.
+- [x] Kenney kits uploaded by Matej (round 2): skyscrapers for tall footprints (h ≥ 24 m), 20 industrial halls (half of the car workshops), curved street lamps (one style per ~60 m cell), site containers at construction sites, rare tractor in traffic, roadside billboards on main roads with own made-up ads (`placeBillboards`, `BB_ADS`), Modular Buildings (7 sample buildings + 2 paint variants), Kenney tall tree + tall pine in the tree mix.
+- [x] **Moving trams** on OSM railway=tram (`updateTrams`, `TRAM`): 3 stretched Kenney tram bodies (~29 m, 2.4 m wide, red livery), follow chained rail pieces, brake for the player/NPCs/other trams, solid for the player (`collideTrams`). Max 3 within ~420 m. Known gap: NPC cars do not yet yield to trams. Hooks `__WD_TRAMS`, `__WD_TRAM_HERE(ahead)`.
+- [x] **Surface textures** (CC0): road asphalt = ambientCG Road012A (Matej), parking/footway asphalt = Poly Haven asphalt_04, paving/concrete/grass/plaster (ambientCG, Matej's downloads) as world-space detail maps (`addSurfaceDetail`): fine grain + 6× larger patches, fades out after ~110–360 m. Road007 not used: lane lines are drawn by the game from OSM lanes (`mats.mark`), a texture with painted lines would not match them. Hook `__WD_DETAILK(k)` to test strength.
+- [x] **Lag spikes (Matej: laggy when a lot happens)**: `treeBlocked` copied the whole road index per tree candidate (O(n²), up to 13 ms per tree, 60 ms per tile) → cached road bounding boxes (`roadRowBox`), 9× faster; `meshOsmExtras` split into two mesh jobs (30 → 13 ms worst); new tiles compile their shaders with `renderer.compileAsync` before they are shown (no first-draw compile stall). Remaining biggest job: `finishChunk` (drape + terrain, ~15–19 ms headless).
+
+### Visitor counter (2026-12-15)
+- Added GoatCounter (free, cookieless, no personal data) to `index.html`. It only counts on the github.io play link, not local tests.
+- Dashboard: https://world-drive.goatcounter.com (Matej creates the free account with site code `world-drive`; if that code is taken, change `GC_CODE` in `index.html`).
+- Shows unique visitors per day, pages, browsers/devices, screen sizes and countries. Counts start from the day it went live.
 
 ## Idea: player accounts, home garage, world growth (Matej 2026-12-14, planning only)
 - **Account**: sign in (e.g. a magic-link email or Google via a small backend such as Supabase/Firebase, free tier). Until signed in, a local guest profile in IndexedDB that can be upgraded to an account later.
