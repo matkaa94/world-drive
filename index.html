@@ -557,6 +557,8 @@
     .wd-job-tip { font-weight: 700; }
     .wd-map-tip { position: absolute; z-index: 800; pointer-events: none; transform: translate(-50%, calc(-100% - 14px)); padding: 4px 10px; border-radius: 10px; background: rgba(12,14,20,.92); border: 1px solid var(--line); color: #f3d78a; font-weight: 700; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
     .wd-map-tip[hidden] { display: none; }
+    .wd-info-pop { pointer-events: none !important; } .wd-info-pop * { pointer-events: none !important; }
+    .wd-map-tip { text-align: center; } .wd-map-tip span, .wd-pop-street span { display: block; font-size: 11px; font-weight: 500; color: #b9b3a3; } .wd-map-tip i, .wd-pop-street i { font-style: normal; opacity: .6; }
     .wd-leaf-pop .leaflet-popup-content-wrapper, .wd-leaf-pop .leaflet-popup-tip { background: rgba(12,14,20,.94); color: #f4f1e8; border: 1px solid var(--line); }
     .wd-leaf-pop .leaflet-popup-content { margin: 8px 12px; }
     .wd-pop-street { display: flex; flex-direction: column; align-items: center; gap: 6px; } .wd-pop-street b { color: #f3d78a; font-size: 14px; } .wd-pop-street span { font-size: 11px; color: var(--muted); }
@@ -699,7 +701,7 @@
       <div class="map-head"><h1 style="font-size:20px;letter-spacing:.12em">MAP</h1><div class="map-modes"><button type="button" data-mm="2d" class="on">2D</button><button type="button" data-mm="3d">3D</button></div></div>
       <p class="muted" style="margin:8px 0 10px">Tap the map to set a destination. The car faces the route heading. Game paused. M or Close resumes.</p>
       <div id="drive-map-el"></div>
-      <p id="drive-pin">Tap the map to set a destination.</p>
+      <p id="drive-pin">Click the map to set a destination.</p>
       <div class="stack" style="margin-top:12px">
         <button class="primary" id="drive-map-close">Close</button>
         <button id="drive-map-clear" type="button">Clear destination</button>
@@ -1176,8 +1178,8 @@ function syncPhoneUi() {
   if (tbtn) tbtn.textContent = settings.traffic === 'Off' ? 'Traffic off' : 'Traffic';
   const mapHint = document.querySelector('#drive-map .muted');
   if (mapHint) mapHint.textContent = phoneUi
-    ? 'Tap the map to set a destination. The car faces the route heading. Close resumes.'
-    : 'Click the map to set a destination. The car faces the route heading. M or Close resumes.';
+    ? 'Tap a street for its address, double-tap to set a destination. Close resumes.'
+    : 'Hover a street for its address, click to set a destination. M or Close resumes.';
 }
 
 let mode = 'menu';
@@ -14503,7 +14505,7 @@ function clearGps() {
   gps.turnM = null;
   syncDriveMapGps(false);
   const el = $('drive-pin');
-  if (el) el.textContent = 'Tap the map to set a destination.';
+  if (el) el.textContent = phoneUi ? 'Double-tap the map to set a destination.' : 'Click the map to set a destination.';
   const gEl = $('gps-line');
   if (gEl) { gEl.hidden = true; gEl.textContent = ''; }
   renderGpsHud();
@@ -15410,25 +15412,54 @@ function streetAt(x, z, rad) {
 function mapPxPerMeter(map) { const c = map.getCenter(); return 256 * Math.pow(2, map.getZoom()) / (40075016.686 * Math.cos(c.lat * Math.PI / 180)); }
 function escHtml(t) { return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 let mapTip = null, mapRevAt = 0;
-function mapStreetPopup(latlng, setDest) {
-  const w = latLonToWorld(latlng.lat, latlng.lng);
-  const name = streetAt(w.x, w.z, Math.max(8, 14 / mapPxPerMeter(driveLeaflet)));
-  const show = (nm) => {
-    const html = '<div class="wd-pop-street"><b>' + escHtml(nm || 'Unnamed spot') + '</b>' + (setDest ? '<span>Destination set</span>' : '<button type="button" class="primary" id="map-go-here">Drive here</button>') + '</div>';
-    const pop = L.popup({ closeButton: false, autoPan: false, className: 'wd-leaf-pop', offset: [0, -6] }).setLatLng(latlng).setContent(html).openOn(driveLeaflet);
-    const b = document.getElementById('map-go-here');
-    if (b) b.onclick = () => { setGpsDest(latlng.lat, latlng.lng); driveLeaflet.closePopup(pop); };
+// Map address lookup (Matej 2026-12-15): street name from our own road data at once, house number +
+// district from Nominatim reverse, cached per ~10 m and at most one request per 1.1 s. Only asked on a
+// tap / click or a resting mouse hover, never while panning.
+const _addrCache = new Map(); let _addrAt = 0, _addrTimer = 0, _addrSeq = 0;
+function mapAddress(lat, lon, local, cb) {
+  const k = lat.toFixed(4) + ',' + lon.toFixed(4), id = ++_addrSeq;
+  clearTimeout(_addrTimer);
+  if (_addrCache.has(k)) { cb(_addrCache.get(k), true); return; }
+  cb({ street: local || '', num: '', area: '' }, false);
+  const go = () => {
+    _addrAt = performance.now();
+    fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=' + lat.toFixed(6) + '&lon=' + lon.toFixed(6), { headers: { Accept: 'application/json' } })
+      .then((r) => r.ok ? r.json() : null)
+      .then((j) => {
+        const ad = (j && j.address) || {};
+        const res = { street: local || ad.road || ad.pedestrian || ad.square || ad.footway || (j && j.name) || '', num: ad.house_number || '', area: ad.city_district || ad.suburb || ad.city || ad.town || ad.village || '' };
+        // Nominatim may answer with a house on a neighbouring street; keep the number only if it is on the tapped one
+        if (local && ad.road && ad.road !== local) res.num = '';
+        _addrCache.set(k, res);
+        if (id === _addrSeq) cb(res, true);
+      })
+      .catch(() => { if (id === _addrSeq) cb({ street: local || '', num: '', area: '' }, true); });
+    // (a failed or rate-limited answer above just keeps our own street name)
   };
-  if (name) { show(name); return; }
-  // outside the loaded tiles: ask Nominatim (only on a tap/click, at most every 1.2 s)
-  if (performance.now() - mapRevAt < 1200) { show(''); return; }
-  mapRevAt = performance.now();
-  fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&lat=' + latlng.lat.toFixed(5) + '&lon=' + latlng.lng.toFixed(5), { headers: { Accept: 'application/json' } })
-    .then((r) => r.ok ? r.json() : null).then((j) => show((j && j.address && (j.address.road || j.address.pedestrian || j.address.square)) || (j && j.name) || '')).catch(() => show(''));
+  const wait = 1100 - (performance.now() - _addrAt);
+  if (wait > 0) _addrTimer = setTimeout(go, wait); else go();
+}
+function addrHtml(a, done, head) {
+  const line = a.street ? escHtml(a.street + (a.num ? ' ' + a.num : '')) : (done ? 'Unnamed spot' : 'Looking up');
+  const sub = [head, a.area].filter(Boolean).map(escHtml).join(' · ');
+  return '<b>' + line + (done ? '' : ' <i>…</i>') + '</b>' + (sub ? '<span>' + sub + '</span>' : '');
+}
+// 2D map info popup that closes by itself
+let mapInfoPop = null, mapInfoT = 0;
+function mapInfoPopup(latlng, head, ms) {
+  const w = latLonToWorld(latlng.lat, latlng.lng);
+  const local = streetAt(w.x, w.z, Math.max(8, 14 / mapPxPerMeter(driveLeaflet))) || streetAt(w.x, w.z, 40);
+  if (!mapInfoPop) mapInfoPop = L.popup({ closeButton: false, autoClose: true, autoPan: false, className: 'wd-leaf-pop wd-info-pop', offset: [0, -6] });
+  mapInfoPop.setLatLng(latlng).setContent('<div class="wd-pop-street"><b>…</b></div>').openOn(driveLeaflet);
+  clearTimeout(mapInfoT); mapInfoT = setTimeout(() => driveLeaflet.closePopup(mapInfoPop), ms);
+  mapAddress(latlng.lat, latlng.lng, local, (a, done) => {
+    if (!driveLeaflet.hasLayer(mapInfoPop)) return;
+    mapInfoPop.setContent('<div class="wd-pop-street">' + addrHtml(a, done, head) + '</div>');
+  });
 }
 function ensureDriveMap() {
   if (driveLeaflet || typeof L === 'undefined') return driveLeaflet;
-  driveLeaflet = L.map('drive-map-el', { zoomControl: true, attributionControl: true, maxZoom: 19 });
+  driveLeaflet = L.map('drive-map-el', { zoomControl: true, attributionControl: true, maxZoom: 19, doubleClickZoom: !phoneUi });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     className: 'wd-dark-tiles',
@@ -15442,15 +15473,24 @@ function ensureDriveMap() {
   driveLeaflet.on('zoomend', () => { mapLblCv.style.visibility = ''; });
   mapTip = document.createElement('div'); mapTip.className = 'wd-map-tip'; mapTip.hidden = true;
   $('drive-map-el').appendChild(mapTip);
+  // PC: rest the mouse on a street → address tooltip that fades after a few seconds; click = destination.
+  // Phone: tap = address for a few seconds; double tap = destination.
+  let hovT = 0, hovHide = 0, hovAt = null, tap2d = null;
   driveLeaflet.on('mousemove', (e) => {
     if (phoneUi) return;
-    const w = latLonToWorld(e.latlng.lat, e.latlng.lng);
-    const nm = streetAt(w.x, w.z, Math.max(6, 10 / mapPxPerMeter(driveLeaflet)));
-    if (!nm) { mapTip.hidden = true; return; }
-    mapTip.textContent = nm; mapTip.hidden = false;
-    mapTip.style.left = e.containerPoint.x + 'px'; mapTip.style.top = e.containerPoint.y + 'px';
+    const cp = e.containerPoint;
+    if (hovAt && Math.hypot(cp.x - hovAt.x, cp.y - hovAt.y) < 10) return;
+    hovAt = cp; mapTip.hidden = true; clearTimeout(hovT);
+    hovT = setTimeout(() => {
+      const w = latLonToWorld(e.latlng.lat, e.latlng.lng);
+      const nm = streetAt(w.x, w.z, Math.max(6, 10 / mapPxPerMeter(driveLeaflet)));
+      if (!nm) return;
+      mapTip.style.left = cp.x + 'px'; mapTip.style.top = cp.y + 'px';
+      mapAddress(e.latlng.lat, e.latlng.lng, nm, (a, done) => { if (hovAt !== cp) return; mapTip.innerHTML = addrHtml(a, done); mapTip.hidden = false; });
+      clearTimeout(hovHide); hovHide = setTimeout(() => { mapTip.hidden = true; }, 3500);
+    }, 450);
   });
-  driveLeaflet.on('mouseout', () => { mapTip.hidden = true; });
+  driveLeaflet.on('mouseout', () => { mapTip.hidden = true; clearTimeout(hovT); hovAt = null; });
   driveCarMarker = L.marker([PLACE_DEFAULT.lat, PLACE_DEFAULT.lon], { icon: carMapIcon(drive.heading, 36), interactive: false }).addTo(driveLeaflet);
   driveRouteCasing = L.polyline([], { color: '#163a36', weight: 16, opacity: 0.55, lineJoin: 'round', lineCap: 'round' });
   driveRouteLine = L.polyline([], { color: GPS_COL, weight: 10, opacity: 1, lineJoin: 'round', lineCap: 'round' });
@@ -15459,7 +15499,15 @@ function ensureDriveMap() {
     const p = driveDestMarker.getLatLng();
     setGpsDest(p.lat, p.lng);
   });
-  driveLeaflet.on('click', (e) => { if (phoneUi) mapStreetPopup(e.latlng, false); else { setGpsDest(e.latlng.lat, e.latlng.lng); mapStreetPopup(e.latlng, true); } });
+  driveLeaflet.on('click', (e) => {
+    clearTimeout(hovT); mapTip.hidden = true;
+    const now = performance.now(), cp = e.containerPoint;
+    const dbl = phoneUi && tap2d && now - tap2d.t < 380 && Math.hypot(cp.x - tap2d.x, cp.y - tap2d.y) < 36;
+    if (!phoneUi || dbl) { tap2d = null; setGpsDest(e.latlng.lat, e.latlng.lng); mapInfoPopup(e.latlng, 'Destination set', 2600); return; }
+    tap2d = { t: now, x: cp.x, y: cp.y };
+    mapInfoPopup(e.latlng, '', 3500);
+  });
+  driveLeaflet.on('dblclick', (e) => { if (!phoneUi || !tap2d) return; tap2d = null; setGpsDest(e.latlng.lat, e.latlng.lng); mapInfoPopup(e.latlng, 'Destination set', 2600); });
   return driveLeaflet;
 }
 
@@ -15897,7 +15945,7 @@ function map3dGround(clientX, clientY) {
 function map3dStreet(clientX, clientY) {
   const g = map3dGround(clientX, clientY);
   if (!g) return null;
-  return { g, name: streetAt(g.x, g.z, Math.max(6, map3d.dist * 0.025)) };
+  return { g, name: streetAt(g.x, g.z, Math.max(6, map3d.dist * 0.025)) || streetAt(g.x, g.z, 40) };
 }
 (() => {
   const el = $('map3d-layer');
@@ -15910,13 +15958,24 @@ function map3dStreet(clientX, clientY) {
     down = { x: e.clientX, y: e.clientY, t: performance.now(), btn: e.button }; moved = 0;
     if (map3d.ptrs.size === 2) { const p = [...map3d.ptrs.values()]; map3d.pinch = { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), a: Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x), my: (p[0].y + p[1].y) / 2 }; }
   });
+  // PC: rest the mouse → address (fades after a few s), click = destination.
+  // Phone: tap = address for a few s, double tap = destination.
+  let tipHide = 0, hovT = 0, hovAt = null, lastTap = null, tipSeq = 0;
+  const showInfo = (cx, cy, r, head, ms) => {
+    const seq = ++tipSeq, ll = worldToLatLon(r.g.x, r.g.z);
+    tip.style.left = cx + 'px'; tip.style.top = cy + 'px';
+    mapAddress(ll.lat, ll.lon, r.name, (a, done) => { if (seq !== tipSeq) return; tip.innerHTML = addrHtml(a, done, head); tip.hidden = false; });
+    clearTimeout(tipHide); tipHide = setTimeout(() => { if (seq === tipSeq) tip.hidden = true; }, ms);
+  };
+  const hideInfo = () => { tipSeq++; tip.hidden = true; clearTimeout(hovT); };
   el.addEventListener('pointermove', (e) => {
     const prev = map3d.ptrs.get(e.pointerId);
     if (!prev) {
       if (e.pointerType === 'mouse') {
-        if (!pop.hidden) { tip.hidden = true; return; }
-        const r = map3dStreet(e.clientX, e.clientY);
-        if (r && r.name) { tip.textContent = r.name; tip.hidden = false; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; } else tip.hidden = true;
+        if (hovAt && Math.hypot(e.clientX - hovAt.x, e.clientY - hovAt.y) < 10) return;
+        hovAt = { x: e.clientX, y: e.clientY }; hideInfo();
+        const cx = e.clientX, cy = e.clientY;
+        hovT = setTimeout(() => { const r = map3dStreet(cx, cy); if (r && r.name) showInfo(cx, cy, r, '', 3500); }, 450);
       }
       return;
     }
@@ -15941,27 +16000,31 @@ function map3dStreet(clientX, clientY) {
     // screen right = (cos yaw, -sin yaw) in world xz; screen up = (-sin yaw, -cos yaw)
     map3d.tx -= (dx * c + dy * s2) * k;
     map3d.tz -= (-dx * s2 + dy * c) * k;
-    tip.hidden = true;
+    hideInfo();
   });
   const up = (e) => {
     map3d.ptrs.delete(e.pointerId);
     if (map3d.ptrs.size < 2) map3d.pinch = null;
     if (!down || moved > 8 || performance.now() - down.t > 600 || down.btn !== 0) { if (!map3d.ptrs.size) down = null; return; }
     const r = map3dStreet(e.clientX, e.clientY);
-    down = null; tip.hidden = true;
-    if (!r) { pop.hidden = true; map3d.lblKey = ''; return; }
-    const ll = worldToLatLon(r.g.x, r.g.z);
-    pop.innerHTML = '';
-    const b = document.createElement('b'); b.textContent = r.name || 'Unnamed spot';
-    const go = document.createElement('button'); go.type = 'button'; go.className = 'primary'; go.textContent = 'Drive here';
-    go.onclick = (ev) => { ev.stopPropagation(); setGpsDest(ll.lat, ll.lon); pop.hidden = true; map3d.routeKey = ''; };
-    pop.append(b, go);
-    pop.style.left = e.clientX + 'px'; pop.style.top = e.clientY + 'px'; pop.hidden = false;
-    map3d.lblKey = ''; // keep names clear of the popup
+    const touch = e.pointerType !== 'mouse', now = performance.now();
+    clearTimeout(hovT); hovAt = { x: e.clientX, y: e.clientY }; // a resting hover must not replace the click note
+    down = null; pop.hidden = true;
+    if (!r) { hideInfo(); return; }
+    const dbl = touch && lastTap && now - lastTap.t < 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 36;
+    if (!touch || dbl) {
+      lastTap = null;
+      const ll = worldToLatLon(r.g.x, r.g.z);
+      setGpsDest(ll.lat, ll.lon); map3d.routeKey = '';
+      showInfo(e.clientX, e.clientY, r, 'Destination set', 2600);
+      return;
+    }
+    lastTap = { t: now, x: e.clientX, y: e.clientY };
+    showInfo(e.clientX, e.clientY, r, '', 3500);
   };
   el.addEventListener('pointerup', up);
   el.addEventListener('pointercancel', (e) => { map3d.ptrs.delete(e.pointerId); map3d.pinch = null; });
-  el.addEventListener('pointerleave', () => { tip.hidden = true; });
+  el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hideInfo(); hovAt = null; } }); // touch fires leave after every tap
   el.addEventListener('wheel', (e) => { e.preventDefault(); map3d.dist = THREE.MathUtils.clamp(map3d.dist * Math.exp(e.deltaY * 0.0012), 140, 1300); }, { passive: false });
   for (const b of document.querySelectorAll('.map-modes button')) b.onclick = () => { if (b.dataset.mm === '3d') map3dEnter(); else map3dExit(); };
   $('map3d-center').onclick = () => { map3d.tx = drive.x; map3d.tz = drive.z; };

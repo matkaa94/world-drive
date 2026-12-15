@@ -101,6 +101,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - [ ] Still open: the U6 station halls are plain boxes (no glass/windows), viaduct deck follows the ground below (no smoothing over dips), no stairs/ramps to footbridges, tracks on the viaducts not drawn
 - [x] Tap/click the level badge (top right: level, XP bar, money) opens skill tree, upgrades and profile (Matej 2026-12-15). The chip was in the tap-through HUD layer; now it takes pointerdown (works while the other thumb holds gas/steer, no text selection), a green dot shows unspent skill points, tabs renamed Skill tree / Upgrades / Profile, Profile tab adds driver title, car, parts fitted and points per branch above the career stats. K still toggles it on PC.
 - [x] Map street names overlap into a mess when zoomed out (Matej 2026-12-15, screenshot) — 2D and 3D map now share one screen-space placer (`drawStreetLabels`): a name is drawn along its street only if the straight on-screen stretch is longer than the text, never over another name or the map buttons, main roads first; zooming out shows fewer names. Tap/click a street still shows its name in a popup (phone + PC, both maps)
+- [x] Map taps (Matej 2026-12-15): phone tap = street + house number + district for ~3.5 s, double tap = destination; PC hover (rest ~0.5 s) = address that fades, click = destination. 3D and 2D map. Street name from our own data, house number from Nominatim reverse (cached per ~10 m, max 1 request/s)
 
 ## For you to look at
 
