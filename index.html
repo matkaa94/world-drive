@@ -396,6 +396,20 @@
     #cc-bar { position: relative; width: 74px; height: 6px; border-radius: 3px; background: rgba(8,10,16,.6); border: 1px solid rgba(231,197,106,.35); overflow: hidden; }
     #cc-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #e7c56a, #fff0b8); transition: width .35s ease; }
     #cc-money { font-weight: 700; color: #f6e7b0; min-width: 48px; }
+    /* tap/click the chip to open skill tree, upgrades and profile (#hud is pointer-events:none) */
+    #career-chip { pointer-events: auto; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+      width: max-content; margin-left: auto; padding: 4px 8px 4px 4px; margin-right: -8px; border-radius: 17px; border: 1px solid transparent; transition: background .15s, border-color .15s; position: relative; }
+    #career-chip:hover, #career-chip.press { background: rgba(8,10,16,.55); border-color: rgba(231,197,106,.45); }
+    #career-chip.press { transform: scale(.96); }
+    #cc-sp { position: absolute; left: -2px; top: -2px; width: 11px; height: 11px; border-radius: 50%; background: #5fd38a; border: 2px solid #10141c; box-shadow: 0 0 8px #5fd38a; animation: wdSpPulse 1.4s ease-in-out infinite; }
+    #cc-sp[hidden] { display: none; }
+    @keyframes wdSpPulse { 50% { transform: scale(1.25); } }
+    body.career-open #career-chip { visibility: hidden; }
+    .pf { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .pf-card { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; background: rgba(255,255,255,.03); }
+    .pf-card span { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); } .pf-card b { font-size: 15px; }
+    .pf-card .pips { display: flex; gap: 3px; margin-top: 5px; } .pf-card .pip { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); } .pf-card .pip.on { background: var(--c, var(--gold)); }
+    .cr-h { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 4px 0 6px; }
     #car-status { position: absolute; right: 22px; bottom: 164px; width: 140px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
     #car-status #dmg-hud { position: static; width: auto; }
     #fuel-hud { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .06em; text-shadow: 0 1px 4px #000; }
@@ -414,6 +428,8 @@
     body.phone #career-chip { font-size: 11px; gap: 5px; }
     body.phone #cc-lvl { min-width: 22px; height: 22px; font-size: 11px; }
     body.phone #cc-bar { width: 46px; }
+    body.phone #career-chip { padding: 5px 8px 5px 5px; }
+    body.phone .pf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; } body.phone .pf-card, body.phone #cr-stats .st { padding: 5px 7px; } body.phone .pf-card b, body.phone #cr-stats .st b { font-size: 12px; } body.phone .pf-card span, body.phone #cr-stats .st span { font-size: 8px; }
     #pop-layer { position: absolute; left: 50%; top: 34%; width: 0; height: 0; pointer-events: none; z-index: 8; }
     .wd-pop { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); white-space: nowrap; font-weight: 800; font-size: 20px; letter-spacing: .03em; color: #fff4c8; text-shadow: 0 2px 0 #3a2a08, 0 0 12px rgba(0,0,0,.6); animation: wdPop 1.9s cubic-bezier(.2,.8,.3,1) forwards; }
     .wd-pop small { display: block; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #e8e2cf; }
@@ -519,7 +535,7 @@
     .up-row .pips { display: flex; gap: 4px; } .up-row .pip { width: 18px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); } .up-row .pip.on { background: #6fc0ff; }
     .up-row button { min-height: 36px; min-width: 96px; }
     .cr-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
-    #cr-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+    #cr-stats { display: block; }
     .st { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; } .st span { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); } .st b { font-size: 18px; }
     .cr-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     body.phone #cr-skills { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -706,7 +722,7 @@
         <div id="gps-sign" aria-hidden="true"></div>
         <div id="gps-dist"></div>
       </div>
-      <div id="top-right"><div id="career-chip" title="Level · XP · money (K: career)"><span id="cc-lvl">1</span><span id="cc-bar"><i id="cc-fill"></i></span><span id="cc-money">€200</span></div><div id="tod">14:00</div><div id="fps">0 FPS</div><div id="perf-hud" hidden></div></div>
+      <div id="top-right"><div id="career-chip" role="button" tabindex="-1" title="Skill tree · upgrades · profile (K)"><i id="cc-sp" hidden></i><span id="cc-lvl">1</span><span id="cc-bar"><i id="cc-fill"></i></span><span id="cc-money">€200</span></div><div id="tod">14:00</div><div id="fps">0 FPS</div><div id="perf-hud" hidden></div></div>
       <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span></div>
       <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small>KM/H</small></div>
       <div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div>
@@ -764,7 +780,7 @@
         <div class="cr-xp"><div id="cr-xp-txt">0 / 180 XP</div><div class="cr-bar"><i id="cr-xp-fill"></i></div></div>
         <div class="cr-money"><b id="cr-money">€200</b><span id="cr-sp">0 skill points</span></div>
       </div>
-      <div class="cr-tabs"><button type="button" data-tab="skills" class="on">Skills</button><button type="button" data-tab="garage">Mechanic</button><button type="button" data-tab="stats">Stats</button></div>
+      <div class="cr-tabs"><button type="button" data-tab="skills" class="on">Skill tree</button><button type="button" data-tab="garage">Upgrades</button><button type="button" data-tab="stats">Profile</button></div>
       <div id="cr-skills" class="cr-pane"></div>
       <div id="cr-garage" class="cr-pane" hidden></div>
       <div id="cr-stats" class="cr-pane" hidden></div>
@@ -10913,13 +10929,15 @@ function addXp(n, why, quiet) {
 let ccLast = '';
 function careerHud(force) {
   const need = xpNeed(career.lvl);
-  const key = career.lvl + '|' + career.xp + '|' + career.money + '|' + Math.round(fuelNow() * 2);
+  const key = career.lvl + '|' + career.xp + '|' + career.money + '|' + career.sp + '|' + Math.round(fuelNow() * 2);
   if (!force && key === ccLast) return;
   ccLast = key;
   if ($('cc-lvl')) {
     $('cc-lvl').textContent = String(career.lvl);
     $('cc-fill').style.width = Math.min(100, career.xp / need * 100).toFixed(1) + '%';
     $('cc-money').textContent = '€' + career.money.toLocaleString('en');
+    $('cc-sp').hidden = !(career.sp > 0);
+    $('career-chip').title = 'Skill tree · upgrades · profile (K)' + (career.sp > 0 ? ' · ' + career.sp + ' skill point' + (career.sp > 1 ? 's' : '') + ' to spend' : '');
   }
   const f = fuelNow(), t = tankL();
   if ($('fuel-fill')) {
@@ -11589,11 +11607,26 @@ function renderCareer() {
     $('cr-garage').innerHTML = h;
   } else {
     const st = career.stats, cells = fogStats();
+    const spec = CAR_SPECS[carChoice] || CAR_SPECS.starter;
+    let pf = '', best = null, bestPts = 0, spent = 0;
+    for (const bk in SKILLS) {
+      const br = SKILLS[bk]; let pts = 0, max = 0;
+      for (const s of br.list) { pts += skR(s.id); max += s.max; }
+      spent += pts; if (pts > bestPts) { bestPts = pts; best = br; }
+      let pips = ''; for (let k = 0; k < max; k++) pips += '<i class="pip' + (k < pts ? ' on' : '') + '"></i>';
+      pf += '<div class="pf-card" style="--c:' + br.col + '"><span>' + br.label + '</span><b style="color:' + br.col + '">' + pts + ' / ' + max + '</b><div class="pips">' + pips + '</div></div>';
+    }
+    let parts = 0, partsMax = 0; for (const u of UPGRADES) { parts += upL(u.id); partsMax += u.price.length; }
+    const title = best ? best.label : 'Rookie';
+    const head = '<div class="pf"><div class="pf-card"><span>Driver</span><b>Level ' + career.lvl + ' ' + title + '</b></div>' +
+      '<div class="pf-card"><span>Car</span><b>' + spec.label + '</b></div>' +
+      '<div class="pf-card"><span>Parts fitted</span><b>' + parts + ' / ' + partsMax + '</b></div>' +
+      '<div class="pf-card"><span>Skill points</span><b>' + spent + ' spent · ' + career.sp + ' free</b></div>' + pf + '</div><div class="cr-h">Career stats</div>';
     const rows = [['Distance driven', st.km.toFixed(1) + ' km'], ['Map uncovered', (cells * 0.0124).toFixed(2) + ' km²'], ['Streets discovered', st.streets], ['Blocks uncovered', st.blocks],
       ['Deliveries', st.jobs - st.taxi], ['Taxi rides', st.taxi], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
       ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
-    $('cr-stats').innerHTML = rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
-      '<div class="st"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div>';
+    $('cr-stats').innerHTML = head + '<div class="pf">' + rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
+      '<div class="st"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div></div>';
     const rb = $('btn-career-reset');
     rb.onclick = () => {
       if (!rb._armed) { rb._armed = true; rb.textContent = 'Tap again to wipe all'; return; }
@@ -11628,6 +11661,25 @@ $('career').addEventListener('click', (e) => {
   }
 });
 $('btn-career-close').onclick = closeCareer;
+// Level badge (top right): tap on phone / click on PC opens skill tree, upgrades and profile.
+// pointerdown + preventDefault so it works while the other thumb holds gas/steer, never selects text,
+// and never leaks to camera drag / steering under the HUD. Opens on the Skill tree when points are free.
+{
+  const chip = $('career-chip');
+  let last = 0;
+  const fire = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const t = performance.now(); if (t - last < 400) return; last = t;
+    if (mode !== 'play') return;
+    if (!$('career').hidden) { closeCareer(); return; }
+    if (paused || mapOpen) return;
+    openCareer(career.sp > 0 ? 'skills' : undefined);
+  };
+  chip.addEventListener('pointerdown', (e) => { chip.classList.add('press'); fire(e); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) chip.addEventListener(ev, () => chip.classList.remove('press'));
+  chip.addEventListener('click', fire);
+  chip.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 $('btn-pause-career').onclick = () => { ui.pause.hidden = true; openCareer(); };
 window.__WD_CAREER = (patch) => {
   if (patch) { Object.assign(career, patch); cs.dirty = true; applyCarSpec(); careerHud(true); }

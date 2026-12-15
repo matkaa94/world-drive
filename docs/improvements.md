@@ -94,6 +94,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - [x] Ground/snow and pavement bulging up next to roads: the ground mesh was 12.5 m triangles that cut across dips; now 6.25 m (`TERRAIN_SEGS` = 32, colours still sampled on 12.5 m). Road-edge points where ground pokes > 15 cm above the road around Nauseagasse: 22 → 0
   - [x] FPS 22–38 on phone: phones now get 6 pooled street lights instead of 16 (each one is in every lit shader, even when off), no lamp-post and headlight shadow passes (unless High), 1024² sun shadow map, render scale capped at 1.25 and stepped down to 0.875 when FPS < 40 / back up above 56 (`__WD_DYNRES()`). Needs Matej's real-phone FPS
   - [ ] Railway cutting itself is still a smooth trough from the 3–5 m height data (no retaining walls, tracks not drawn); railway viaducts still not drawn
+- [x] Tap/click the level badge (top right: level, XP bar, money) opens skill tree, upgrades and profile (Matej 2026-12-15). The chip was in the tap-through HUD layer; now it takes pointerdown (works while the other thumb holds gas/steer, no text selection), a green dot shows unspent skill points, tabs renamed Skill tree / Upgrades / Profile, Profile tab adds driver title, car, parts fitted and points per branch above the career stats. K still toggles it on PC.
 
 ## For you to look at
 
