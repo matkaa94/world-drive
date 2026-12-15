@@ -2986,7 +2986,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p5:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p6:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -5771,7 +5771,7 @@ function fetchBlock(bk, urgent){
   if (blockDone[bk]) return Promise.resolve();
   if (blockInflight[bk]) { if (urgent) promoteNet(bk); return blockInflight[bk]; }
   var p = netSlot(function(){ return fetchTile(blockBBox(bk)).then(completeWater); }, urgent, bk).then(function(json){
-    var tiles = splitIntoTiles(tileWater(fromOverpass(json), bk), bk);
+    var tiles = splitIntoTiles(tileWoods(tileWater(fromOverpass(json), bk), bk), bk);
     var p2=bk.split(','), bx=+p2[0], bz=+p2[1];
     var cache={};
     var upgraded=[];
@@ -6023,6 +6023,46 @@ function clipRect(pts, x0, z0, x1, z1){
   return out;
 }
 // Water polygons larger than a tile are cut per tile, so every tile of the river gets its piece.
+// Woods and forests: OSM rarely maps single trees there, and a forest outline can be kilometres wide (its
+// centre tile was often not even loaded: Wienerwald roads ran through bare grass). Every tile of the block
+// gets its own tree points inside the wood (xo kind 8, type 3 = forest guess), and big green outlines are
+// clipped per tile like water so each tile draws its share of the green.
+function tileWoods(packed, bk){
+  var p=bk.split(','), bx=+p[0], bz=+p[1];
+  var woods=(packed.wood||[]).map(function(ring){ var a=1e9,b=-1e9,c=1e9,d=-1e9; for (var i=0;i<ring.length;i+=2){ a=Math.min(a,ring[i]); b=Math.max(b,ring[i]); c=Math.min(c,ring[i+1]); d=Math.max(d,ring[i+1]); } return {ring:ring,minx:a,maxx:b,minz:c,maxz:d}; });
+  delete packed.wood;
+  if (!packed.xo) packed.xo=[];
+  var hsh=function(x,z){ var v=Math.sin(x*12.9898+z*78.233)*43758.5453; return v-Math.floor(v); };
+  var SP=12;
+  for (var dx=0;dx<BLOCK;dx++) for (var dz=0;dz<BLOCK;dz++){
+    var x0=(bx*BLOCK+dx)*CHUNK, z0=(bz*BLOCK+dz)*CHUNK, x1=x0+CHUNK, z1=z0+CHUNK, n=0;
+    for (var k=0;k<woods.length && n<240;k++){
+      var wd=woods[k];
+      if (wd.maxx<x0||wd.minx>x1||wd.maxz<z0||wd.minz>z1) continue;
+      for (var gx=Math.max(x0, Math.floor(wd.minx/SP)*SP); gx<Math.min(x1, wd.maxx) && n<240; gx+=SP){
+        for (var gz=Math.max(z0, Math.floor(wd.minz/SP)*SP); gz<Math.min(z1, wd.maxz) && n<240; gz+=SP){
+          var jx=gx+hsh(gx,gz)*SP*0.8, jz=gz+hsh(gz,gx)*SP*0.8;
+          if (jx>=x1||jz>=z1||!ptInPoly(wd.ring,jx,jz)) continue;
+          packed.xo.push([+jx.toFixed(1), +jz.toFixed(1), 8, 0, 3, 0]); n++;
+        }
+      }
+    }
+  }
+  var outP=[];
+  (packed.p||[]).forEach(function(ring){
+    var minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
+    for (var i=0;i<ring.length;i+=2){ minx=Math.min(minx,ring[i]); maxx=Math.max(maxx,ring[i]); minz=Math.min(minz,ring[i+1]); maxz=Math.max(maxz,ring[i+1]); }
+    if (maxx-minx<CHUNK*0.8 && maxz-minz<CHUNK*0.8) { outP.push(ring); return; }
+    for (var dx2=0;dx2<BLOCK;dx2++) for (var dz2=0;dz2<BLOCK;dz2++){
+      var a0=(bx*BLOCK+dx2)*CHUNK, c0=(bz*BLOCK+dz2)*CHUNK;
+      if (maxx<a0||minx>a0+CHUNK||maxz<c0||minz>c0+CHUNK) continue;
+      var cl=clipRect(ring, a0, c0, a0+CHUNK, c0+CHUNK);
+      if (cl.length>=6 && area(cl)>=30) outP.push(cl);
+    }
+  });
+  packed.p=outP;
+  return packed;
+}
 function tileWater(packed, bk){
   var p=bk.split(','), bx=+p[0], bz=+p[1], out=[];
   (packed.w||[]).forEach(function(ring){
@@ -6140,7 +6180,7 @@ function railViaducts(list, roads, ov){
   });
 }
 function fromOverpass(json){
-  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], bparts=[], xo=[], ov=[], railBr=[], elevParts=[];
+  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], bparts=[], xo=[], ov=[], railBr=[], elevParts=[], wood=[];
   var els=(json&&json.elements)||[];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
@@ -6151,7 +6191,8 @@ function fromOverpass(json){
     }
     if (el.type==='relation' && isGreen(tags)){
       var gr=mpRings(el, project);
-      gr.outer.forEach(function(ring){ var gp2=simp(ring,1.5,64); if(gp2.length>=6 && area(gp2)>=30) p.push(gp2); });
+      var isWood=tags.landuse==='forest'||tags.natural==='wood';
+      gr.outer.forEach(function(ring){ var gp2=simp(ring,1.5,64); if(gp2.length>=6 && area(gp2)>=30) p.push(gp2); if (isWood){ var wd=simp(ring,3,1500); if (wd.length>=6 && area(wd)>=200) wood.push(wd); } });
       continue;
     }
     if (el.type==='relation' && tags.building){
@@ -6306,6 +6347,7 @@ function fromOverpass(json){
       if (pts.length>=4){ var L1=offsetLine(pts, ww/2), R1=offsetLine(pts, -ww/2), poly=L1.slice(); for(var q=R1.length-2;q>=0;q-=2) poly.push(R1[q],R1[q+1]); if(poly.length>=6) w.push(poly); }
     } else if (isGreen(tags)){
       if (pts.length>=6 && pts[0]===pts[pts.length-2]) pts=pts.slice(0,-2);
+      if ((tags.landuse==='forest'||tags.natural==='wood') && pts.length>=6){ var wd2=simp(pts,3,1500); if (wd2.length>=6 && area(wd2)>=200) wood.push(wd2); }
       pts=simp(pts,1.2,48); if(pts.length>=6 && area(pts)>=30) p.push(pts);
     }
     var hw=tags.highway||'';
@@ -6391,7 +6433,7 @@ function fromOverpass(json){
     fm.forEach(function(f){ for (var i=0;i<keep.length;i++) if (Math.hypot(keep[i].x-f.x, keep[i].z-f.z)<35) return; keep.push(f); });
     fu=keep.map(function(f){ return f.r; });
   }
-  var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf,xo:xo,ov:ov};
+  var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf,xo:xo,ov:ov,wood:wood};
   poiMatch(out);
   return out;
 }
@@ -9896,7 +9938,7 @@ function treeKit() {
 // Pick a tree model for a spot: OSM leaf type wins; otherwise broadleaf in streets, ~1 in 6 conifers in parks.
 function treeProtoFor(x, z, type, park) {
   const K = treeKit(), r = npcHash(x * 0.913 + z * 1.377);
-  if (type === 1 || (type == null && park && r < 0.16)) return K.con[(r * 97 | 0) % K.con.length];
+  if (type === 1 || (type == null && park && r < 0.16) || (type === 3 && r < 0.3)) return K.con[(r * 97 | 0) % K.con.length];
   if (type === 2) return K.con[(r * 31 | 0) % K.con.length]; // evergreen broadleaf: keeps its dark crown all year
   return K.broad[(r * 53 | 0) % K.broad.length];
 }
@@ -9914,11 +9956,13 @@ function placeTreesAndBushes(group, data, streetCand) {
   const drive = (data.r || []).filter(isDriveRow);
   const trees = [], bushes = [];
   const osmT = (data.xo || []).filter((r) => r && r[2] === 8 && Number.isFinite(r[0]));
+  const realT = osmT.filter((r) => r[4] !== 3).length; // mapped single trees (not forest fill)
   for (const t of osmT) {
     if (trees.length >= capT) break;
     let x = t[0], z = t[1];
     const gap = carriageGap(x, z, drive);
     if (gap < 0.7) {
+      if (t[4] === 3) continue; // forest fill point: just skip spots on/next to a road
       const sn = nearestRoadIn(x, z, drive);
       if (!sn || !Number.isFinite(sn.x)) continue;
       const ox = x - sn.x, oz = z - sn.z, ol = Math.hypot(ox, oz), need = 0.8 - gap;
@@ -9926,16 +9970,16 @@ function placeTreesAndBushes(group, data, streetCand) {
       x += ox / ol * need; z += oz / ol * need;
       if (carriageGap(x, z, null) < 0.5) continue;
     }
-    trees.push({ x, z, h: t[3] || (7.5 + npcHash(x * 1.7 + z * 0.3) * 5.5), type: t[4] | 0, osm: true });
+    trees.push({ x, z, h: t[3] || (7.5 + npcHash(x * 1.7 + z * 0.3) * 5.5), type: t[4] | 0, osm: t[4] !== 3 });
   }
   // is this an area where trees are mapped? (this tile or its neighbours have OSM trees)
-  let mapped = osmT.length >= 3;
+  let mapped = realT >= 3;
   if (!mapped && group.userData.key) {
     const [ix, iz] = group.userData.key.split(',').map(Number);
     let n = 0;
     for (let dx = -1; dx <= 1 && n < 6; dx++) for (let dz = -1; dz <= 1; dz++) {
       const d = chunkIndex.get((ix + dx) + ',' + (iz + dz));
-      if (d && d.xo) for (const r of d.xo) if (r && r[2] === 8) n++;
+      if (d && d.xo) for (const r of d.xo) if (r && r[2] === 8 && r[4] !== 3) n++;
     }
     mapped = n >= 6;
   }
@@ -10008,7 +10052,7 @@ function placeTreesAndBushes(group, data, streetCand) {
   const hits = (group.userData.treeHits || []);
   for (const t of trees) hits.push({ x: t.x, z: t.z, r: 1.0 });
   group.userData.treeHits = hits;
-  group.userData.treeStats = { osm: osmT.length, trees: trees.length, bushes: bushes.length, mapped };
+  group.userData.treeStats = { osm: realT, forest: osmT.length - realT, trees: trees.length, bushes: bushes.length, mapped };
 }
 // A tile's roads can arrive after its neighbours placed their trees, bushes and benches: hide any that
 // now stand on a carriageway.
@@ -10034,7 +10078,7 @@ function pruneDecorForRoads(rows) {
   pruneDecorForRoads.n = (pruneDecorForRoads.n || 0) + n;
   return n;
 }
-window.__WD_TREE_STATS = () => { const out = { tiles: 0, osm: 0, trees: 0, bushes: 0, mapped: 0, pruned: pruneDecorForRoads.n || 0, season: treeSeason() }; for (const g of chunks.values()) { const s = g.userData.treeStats; if (!s) continue; out.tiles++; out.osm += s.osm; out.trees += s.trees; out.bushes += s.bushes; out.mapped += s.mapped ? 1 : 0; } return out; };
+window.__WD_TREE_STATS = () => { const out = { tiles: 0, osm: 0, trees: 0, bushes: 0, mapped: 0, pruned: pruneDecorForRoads.n || 0, season: treeSeason() }; for (const g of chunks.values()) { const s = g.userData.treeStats; if (!s) continue; out.tiles++; out.osm += s.osm; out.forest = (out.forest || 0) + (s.forest || 0); out.trees += s.trees; out.bushes += s.bushes; out.mapped += s.mapped ? 1 : 0; } return out; };
 
 function treeGeom() {
   const trunk = new THREE.CylinderGeometry(0.12, 0.18, 1.2, 5);
