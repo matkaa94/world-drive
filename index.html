@@ -470,6 +470,31 @@
     body.phone #jo-meta { margin-bottom: 6px; }
     @media (orientation: landscape) and (max-height: 500px) { body.phone #job-offer { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 102px); } }
     body.phone .jo-btns button, body.phone #svc-btns button { min-height: 40px; }
+    /* Job offer = compact banner at the TOP (Matej 2026-12-15: the centred card blocked the road on phone).
+       One row: icon · job + route · pay · Accept/Skip; it covers the street name while shown, never the road or the controls. */
+    #job-offer { top: max(8px, env(safe-area-inset-top)); bottom: auto !important; min-width: 0; width: min(620px, calc(100vw - 32px)); max-width: none; padding: 6px 8px 0 10px; border-radius: 14px; text-align: left; overflow: hidden; animation: wdDrop .3s ease-out; }
+    @keyframes wdDrop { from { opacity: 0; transform: translate(-50%, -24px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    .jo-row { display: flex; align-items: center; gap: 8px; }
+    #jo-ico { font-size: 20px; flex: none; }
+    .jo-txt { flex: 1; min-width: 0; }
+    .jo-l1 { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; overflow: hidden; }
+    #jo-kind { flex: none; font-size: 13px; letter-spacing: .03em; text-align: left; }
+    #jo-route { font-size: 12px; margin: 0; color: #e8e2cf; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    #jo-meta { font-size: 10px; margin: 1px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #jo-pay { flex: none; font-size: 16px; font-weight: 700; }
+    #job-offer .jo-btns { flex: none; gap: 6px; }
+    #job-offer .jo-btns button { flex: none; min-height: 38px; padding: 6px 12px; font-size: 12px; }
+    #jo-timer { margin: 6px -8px 0 -10px; height: 3px; border-radius: 0; }
+    body.has-offer #loc { visibility: hidden; }
+    /* phone landscape: sits between Pause/Map (left) and the level/money chip (right) */
+    body.phone #job-offer { top: max(6px, env(safe-area-inset-top)); bottom: auto !important; width: min(500px, calc(100vw - 2 * max(170px, env(safe-area-inset-left) + 150px))); padding: 5px 6px 0 8px; }
+    body.phone #jo-ico { font-size: 17px; }
+    body.phone #jo-kind { font-size: 12px; } body.phone #jo-route { font-size: 11px; } body.phone #jo-meta { font-size: 9px; }
+    body.phone #jo-pay { font-size: 14px; }
+    body.phone #job-offer .jo-btns button { min-height: 38px; padding: 4px 10px; font-size: 11px; }
+    body.phone #jo-timer { margin: 5px -6px 0 -8px; }
+    /* phone portrait: full-width strip just under the Pause/Map row */
+    @media (orientation: portrait) { body.phone #job-offer { top: calc(max(6px, env(safe-area-inset-top)) + 72px); width: calc(100vw - 16px); } }
     /* career screen */
     .card.wide { width: min(860px, 96vw); }
     .cr-head { display: flex; align-items: center; gap: 16px; }
@@ -690,10 +715,12 @@
       <div id="lvl-banner" hidden><div class="lb-top">LEVEL UP</div><div class="lb-num" id="lb-num">2</div><div class="lb-sub" id="lb-sub">+1 skill point</div></div>
       <div id="svc-panel" hidden><div id="svc-title">Fuel station</div><div id="svc-btns"></div><div id="svc-note"></div></div>
       <div id="job-offer" hidden>
-        <div class="jo-head"><span id="jo-ico">🍕</span><span id="jo-kind">Food delivery</span><span id="jo-pay">€24</span></div>
-        <div id="jo-route">Café → Flat</div>
-        <div id="jo-meta">1.4 km · 60 XP</div>
-        <div class="jo-btns"><button type="button" class="primary" id="jo-yes">Accept <kbd>Y</kbd></button><button type="button" id="jo-no">Skip <kbd>X</kbd></button></div>
+        <div class="jo-row">
+          <span id="jo-ico">🍕</span>
+          <div class="jo-txt"><div class="jo-l1"><b id="jo-kind">Food delivery</b><span id="jo-route">Café → Flat</span></div><div id="jo-meta">1.4 km · 60 XP</div></div>
+          <span id="jo-pay">€24</span>
+          <div class="jo-btns"><button type="button" class="primary" id="jo-yes">Accept <kbd>Y</kbd></button><button type="button" id="jo-no">Skip <kbd>X</kbd></button></div>
+        </div>
         <div id="jo-timer"><i></i></div>
       </div>
       <div id="nofuel" hidden><b>Out of fuel</b><button type="button" id="btn-roadside">Call roadside help <kbd>H</kbd></button></div>
@@ -11294,13 +11321,13 @@ function offerJob(force) {
   $('jo-ico').textContent = K.ico; $('jo-kind').textContent = K.label; $('jo-pay').textContent = '€' + j.pay + '+';
   $('jo-route').textContent = j.from.label + '  →  ' + j.to.label;
   $('jo-meta').textContent = j.km.toFixed(1) + ' km ride · ' + j.xp + ' XP · bonus if done in ' + fmtClock(j.par);
-  $('job-offer').hidden = false;
+  $('job-offer').hidden = false; document.body.classList.add('has-offer');
 }
 function fmtClock(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function acceptOffer() {
   const j = cs.offer;
   if (!j) return;
-  cs.offer = null; $('job-offer').hidden = true;
+  cs.offer = null; $('job-offer').hidden = true; document.body.classList.remove('has-offer');
   cs.job = j;
   jobMarker(j, j.from, true);
   const ll = worldToLatLon(j.from.x, j.from.z); setGpsDest(ll.lat, ll.lon, 'Pick up · ' + j.from.label);
@@ -11317,7 +11344,7 @@ for (const [id, fn] of [['jo-yes', () => acceptOffer()], ['jo-no', () => decline
   b.addEventListener('click', fire);
 }
 $('job-offer').addEventListener('pointerdown', (e) => e.stopPropagation());
-function declineOffer() { if (!cs.offer) return; cs.offer = null; $('job-offer').hidden = true; cs.nextOfferAt = performance.now() + 25000; }
+function declineOffer() { if (!cs.offer) return; cs.offer = null; $('job-offer').hidden = true; document.body.classList.remove('has-offer'); cs.nextOfferAt = performance.now() + 25000; }
 function cancelJob() {
   const j = cs.job; if (!j) return;
   removeJobMarker(j); cs.job = null; clearGps();
