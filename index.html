@@ -137,6 +137,11 @@
     #dmg-hud[hidden] { display: none !important; }
     #inc-hud { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 16px; background: rgba(20,18,14,.72); color: #ffe3b0; font-size: 12px; letter-spacing: .02em; text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none; }
     #inc-hud[hidden] { display: none !important; }
+    #drown-fx { position: absolute; inset: 0; pointer-events: none; z-index: 7; background: radial-gradient(ellipse at 50% 45%, rgba(20,70,96,.55), rgba(6,26,40,.92)); display: grid; place-items: center; transition: opacity .15s linear; }
+    #drown-fx[hidden] { display: none !important; }
+    #drown-txt { text-align: center; color: #e8f4ff; text-shadow: 0 2px 6px #000; font-size: 15px; display: grid; gap: 6px; }
+    #drown-txt b { font-size: 26px; letter-spacing: .06em; text-transform: uppercase; color: #9fdcff; }
+    body.phone #drown-txt b { font-size: 19px; }
     #inc-ico { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #f08a1c; color: #1b1308; font-size: 13px; text-shadow: none; }
     #inc-hud.acc #inc-ico { background: #e0402c; color: #fff; }
     body.phone #inc-hud { top: 70px; font-size: 10px; }
@@ -1081,7 +1086,23 @@ function roadMeta(tags) {
 }
 
 function roadPts(row) { return row.slice(ROAD_PTS); }
-function roadName(row) { return String(row[4] || ''); }
+// Street name for people (HUD, maps, GPS, discoveries). Row slot 4 holds the OSM name or, for an unnamed
+// way, its highway type ("tertiary", "residential"), which several systems use as the road class. An
+// unnamed road shows its ref number (B1, L2045, A23) instead, else nothing (HUD: "Unnamed road").
+const HW_TYPE_NAME = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|track|road|busway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|parking_aisle|parking|driveway)$/;
+function roadName(row) {
+  if (!row) return '';
+  if (row._name) return String(row._name);
+  const raw = String(row[4] || '');
+  if (row._name === '' || HW_TYPE_NAME.test(raw)) return row._ref ? String(row._ref) : '';
+  return raw;
+}
+function roadType(row) {
+  if (!row) return '';
+  if (row._hw) return row._hw;
+  const raw = String(row[4] || '').toLowerCase();
+  return HW_TYPE_NAME.test(raw) ? raw : '';
+}
 
 const $ = (id) => document.getElementById(id);
 const ui = {
@@ -2986,7 +3007,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p6:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p7:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -5524,6 +5545,19 @@ function packRestriction(el, o, rs){
   }
   if (via&&fr) rs.push({k:tags.restriction||tags['restriction:vehicle']||'', vx:via[0], vz:via[1], fx:fr[0], fz:fr[1], tx:to?to[0]:null, tz:to?to[1]:null});
 }
+// Extra road facts for display and roadside dressing: type, ref number, rural/urban zone, sidewalk, lit.
+function roadExtra(row, tags){
+  row._hw=String(tags.highway||'');
+  if (tags.ref) row._ref=String(tags.ref).split(';')[0].trim().slice(0,16);
+  var zn=String(tags['zone:traffic']||tags['zone:maxspeed']||tags['maxspeed:type']||tags['source:maxspeed']||'').toLowerCase();
+  if (/rural|motorway|trunk/.test(zn)) row._zone=1; else if (/urban|zone|living_street|walk/.test(zn)) row._zone=2;
+  var sd=String(tags.sidewalk||tags['sidewalk:both']||'').toLowerCase();
+  if (sd==='no'||sd==='none'||sd==='separate') row._sw=0;
+  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes') row._sw=1;
+  else if ((tags['sidewalk:left']==='no'||tags['sidewalk:left']==='separate') && (tags['sidewalk:right']==='no'||tags['sidewalk:right']==='separate')) row._sw=0;
+  var lt=String(tags.lit||'').toLowerCase();
+  if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
+}
 function classifyExtra(tags, pts, fw,sw,pk,drv,plat,sg){
   if (!pts || pts.length<4) return;
   var hw=tags.highway||'';
@@ -5564,13 +5598,15 @@ function classify(tags, pts, b,r,w,p,tr, osmId){
       var m=roadMeta(tags);
       var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
       row._id=osmId; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb;
+      roadExtra(row, tags);
       var sv=String(tags.service||'');
       if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
       r.push(row);
     }
-  } else if (tags.natural==='water' || tags.waterway){
-    if (pts.length>=6 && pts[0]===pts[pts.length-2]) pts=pts.slice(0,-2);
-    pts=simp(pts,2.5,24); if(pts.length>=6) w.push(pts);
+  } else if ((tags.natural==='water' || tags.waterway==='riverbank' || tags.waterway==='dock' || tags.landuse==='reservoir' || tags.landuse==='basin') && !tags.building && !(tags.tunnel && tags.tunnel!=='no') && tags.covered!=='yes'){
+    // closed water areas only: an open waterway line (Almkanal culverts in Salzburg) used to be closed
+    // straight across into a false lake over the houses
+    if (pts.length>=8 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]){ pts=simp(pts.slice(0,-2),2.5,24); if(pts.length>=6) w.push(pts); }
   } else if (tags.leisure==='park' || tags.landuse==='grass' || tags.landuse==='forest' || tags.landuse==='meadow'){
     if (pts.length>=6 && pts[0]===pts[pts.length-2]) pts=pts.slice(0,-2);
     pts=simp(pts,2.0,20); if(pts.length>=6 && area(pts)>=200) p.push(pts);
@@ -5981,7 +6017,7 @@ var GREEN_LANDUSE={grass:1,meadow:1,village_green:1,recreation_ground:1,forest:1
 var GREEN_NATURAL={grassland:1,wood:1,scrub:1,heath:1};
 function isGreen(tags){ return !tags.building && (GREEN_LEISURE[tags.leisure] || GREEN_LANDUSE[tags.landuse] || GREEN_NATURAL[tags.natural]); }
 var WATER_LINE_W={stream:2.5, canal:8, ditch:1.2, drain:1.5, brook:1.5};
-function isWaterArea(tags){ return !tags.building && (tags.natural==='water' || tags.waterway==='riverbank' || tags.waterway==='dock' || tags.landuse==='reservoir' || tags.landuse==='basin'); }
+function isWaterArea(tags){ return !tags.building && !(tags.tunnel && tags.tunnel!=='no') && tags.covered!=='yes' && (tags.natural==='water' || tags.waterway==='riverbank' || tags.waterway==='dock' || tags.landuse==='reservoir' || tags.landuse==='basin'); }
 // Big water bodies (Donau, Neue Donau, lakes) are multipolygons with members far outside the block;
 // the OSM API (and sometimes Overpass) only returns the members that touch the block, so the rings
 // never close. Fetch the whole relation once (relation/<id>/full, ~0.4 MB for the Danube) and use it.
@@ -6065,18 +6101,57 @@ function tileWoods(packed, bk){
 }
 function tileWater(packed, bk){
   var p=bk.split(','), bx=+p[0], bz=+p[1], out=[];
-  (packed.w||[]).forEach(function(ring){
-    var minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
-    for (var i=0;i<ring.length;i+=2){ minx=Math.min(minx,ring[i]); maxx=Math.max(maxx,ring[i]); minz=Math.min(minz,ring[i+1]); maxz=Math.max(maxz,ring[i+1]); }
-    if (maxx-minx<CHUNK*0.8 && maxz-minz<CHUNK*0.8) { out.push(ring); return; }
+  var bbOf=function(ring){ var a=1e9,b=-1e9,c=1e9,d=-1e9; for (var i=0;i<ring.length;i+=2){ a=Math.min(a,ring[i]); b=Math.max(b,ring[i]); c=Math.min(c,ring[i+1]); d=Math.max(d,ring[i+1]); } return {minx:a,maxx:b,minz:c,maxz:d}; };
+  var area2=function(r){ var A=0; for (var i=0,n=r.length/2;i<n;i++){ var j=(i+1)%n; A+=r[i*2]*r[j*2+1]-r[j*2]*r[i*2+1]; } return A; };
+  var ccw=function(r){ if (area2(r)>=0) return r; var o=[]; for (var i=r.length-2;i>=0;i-=2) o.push(r[i],r[i+1]); return o; };
+  var holes=(packed.wh||[]).map(function(h){ var bb=bbOf(h); bb.h=h; return bb; });
+  var rings=(packed.w||[]).map(function(r){ var bb=bbOf(r); bb.r=r; return bb; });
+  // River centre lines where no water area is mapped (small rivers, gaps in the riverbank areas):
+  // a band of the tagged (or typical) width, only for the stretches outside every water area.
+  (packed.rivers||[]).forEach(function(row){
+    var rw=row[0], pts=row.slice(1), run=[];
+    var wet=function(x,z){ for (var k=0;k<rings.length;k++){ var q=rings[k]; if (x<q.minx||x>q.maxx||z<q.minz||z>q.maxz) continue; if (ptInPoly(q.r,x,z)) return true; } return false; };
+    var flush=function(){ if (run.length>=4){ var L1=offsetLine(run, rw/2), R1=offsetLine(run, -rw/2), poly=L1.slice(); for(var q=R1.length-2;q>=0;q-=2) poly.push(R1[q],R1[q+1]); if(poly.length>=6) out.push(poly); } run=[]; };
+    for (var i=0;i+3<pts.length;i+=2){
+      var mx=(pts[i]+pts[i+2])/2, mz=(pts[i+1]+pts[i+3])/2;
+      if (wet(mx,mz) && wet(pts[i],pts[i+1]) && wet(pts[i+2],pts[i+3])) { flush(); continue; }
+      if (!run.length) run.push(pts[i],pts[i+1]);
+      run.push(pts[i+2],pts[i+3]);
+    }
+    flush();
+  });
+  // islands become holes of the water ring around them (bridged into one ring for the ear clipper; a
+  // hole cut by the tile edge is kept 5 cm inside it so it never shares an edge with the clipped ring)
+  var withHoles=function(ring, x0, z0, x1, z1){
+    if (!holes.length) return ring;
+    var rb=bbOf(ring), hs=[];
+    for (var k=0;k<holes.length;k++){
+      var hb=holes[k];
+      if (hb.maxx<rb.minx||hb.minx>rb.maxx||hb.maxz<rb.minz||hb.minz>rb.maxz) continue;
+      var h=hb.h;
+      if (x0!=null && (hb.minx<x0+0.05||hb.maxx>x1-0.05||hb.minz<z0+0.05||hb.maxz>z1-0.05)) h=clipRect(h, x0+0.05, z0+0.05, x1-0.05, z1-0.05);
+      if (h.length<6 || Math.abs(area2(h))<8) continue;
+      var sx=0,sz=0,n=h.length/2; for (var q=0;q<h.length;q+=2){ sx+=h[q]; sz+=h[q+1]; }
+      var inn=0; for (var q2=0;q2<h.length;q2+=2) if (ptInPoly(ring,h[q2],h[q2+1])) inn++;
+      if (inn*2<n) continue;
+      hs.push(h);
+      if (hs.length>=24) break;
+    }
+    if (!hs.length) return ring;
+    try { var br=bldBridgeHoles(ccw(ring), hs); return br.length>=6 ? br : ring; } catch(e){ return ring; }
+  };
+  rings.forEach(function(q){
+    var ring=q.r;
+    if (q.maxx-q.minx<CHUNK*0.8 && q.maxz-q.minz<CHUNK*0.8) { out.push(withHoles(ring)); return; }
     for (var dx=0;dx<BLOCK;dx++) for (var dz=0;dz<BLOCK;dz++){
       var x0=(bx*BLOCK+dx)*CHUNK, z0=(bz*BLOCK+dz)*CHUNK, x1=x0+CHUNK, z1=z0+CHUNK;
-      if (maxx<x0||minx>x1||maxz<z0||minz>z1) continue;
+      if (q.maxx<x0||q.minx>x1||q.maxz<z0||q.minz>z1) continue;
       var c=clipRect(ring, x0, z0, x1, z1);
-      if (c.length>=6 && area(c)>=4) out.push(c);
+      if (c.length>=6 && area(c)>=4) out.push(withHoles(c, x0, z0, x1, z1));
     }
   });
   packed.w=out;
+  delete packed.wh; delete packed.rivers;
   return packed;
 }
 // ---- Structures above the ground (bridged station halls, roofs on posts, skyways, rail viaducts).
@@ -6179,14 +6254,29 @@ function railViaducts(list, roads, ov){
     });
   });
 }
+// Extra road facts for display and roadside dressing: type, ref number, rural/urban zone, sidewalk, lit.
+function roadExtra(row, tags){
+  row._hw=String(tags.highway||'');
+  if (tags.ref) row._ref=String(tags.ref).split(';')[0].trim().slice(0,16);
+  var zn=String(tags['zone:traffic']||tags['zone:maxspeed']||tags['maxspeed:type']||tags['source:maxspeed']||'').toLowerCase();
+  if (/rural|motorway|trunk/.test(zn)) row._zone=1; else if (/urban|zone|living_street|walk/.test(zn)) row._zone=2;
+  var sd=String(tags.sidewalk||tags['sidewalk:both']||'').toLowerCase();
+  if (sd==='no'||sd==='none'||sd==='separate') row._sw=0;
+  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes') row._sw=1;
+  else if ((tags['sidewalk:left']==='no'||tags['sidewalk:left']==='separate') && (tags['sidewalk:right']==='no'||tags['sidewalk:right']==='separate')) row._sw=0;
+  var lt=String(tags.lit||'').toLowerCase();
+  if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
+}
 function fromOverpass(json){
-  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], bparts=[], xo=[], ov=[], railBr=[], elevParts=[], wood=[];
+  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], bparts=[], xo=[], ov=[], railBr=[], elevParts=[], wood=[], wHole=[], rivers=[];
   var els=(json&&json.elements)||[];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
     if (el.type==='relation' && isWaterArea(tags)){
       var wr=mpRings(el, project);
       wr.outer.forEach(function(ring){ var wp2=simp(ring,1.5,4000); if(wp2.length>=6 && area(wp2)>=30) w.push(wp2); });
+      // islands (Gänsehäufel in the Alte Donau, river islands): inner rings are land, not water
+      wr.inner.forEach(function(ring){ var wi2=simp(ring,1.2,2000); if(wi2.length>=6 && area(wi2)>=20) wHole.push(wi2); });
       continue;
     }
     if (el.type==='relation' && isGreen(tags)){
@@ -6332,6 +6422,7 @@ function fromOverpass(json){
         var m=roadMeta(tags);
         var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
         row._id=el.id; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb;
+        roadExtra(row, tags);
         if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') row._br=1;
         if (tags.tunnel && tags.tunnel!=='no') row._tun=1;
         var sv=String(tags.service||'');
@@ -6341,6 +6432,10 @@ function fromOverpass(json){
     } else if (isWaterArea(tags)){
       // closed water areas only (an open river centre line used to be ear-clipped into a fan)
       if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]){ pts=simp(pts.slice(0,-2),1.5,2000); if(pts.length>=6) w.push(pts); }
+    } else if (tags.waterway==='river' && tags.tunnel!=='culvert' && tags.tunnel!=='yes'){
+      // rivers are normally mapped as water areas too; the centre line only fills in where none is mapped
+      var rw=parseFloat(tags.width); if(!(rw>1)) rw=14;
+      if (pts.length>=4) rivers.push([Math.min(rw,60)].concat(pts));
     } else if (WATER_LINE_W[tags.waterway] && tags.tunnel!=='culvert' && tags.tunnel!=='yes'){
       // streams, canals, ditches: real width when tagged, else a typical one
       var ww=parseFloat(tags.width); if(!(ww>0.5)) ww=WATER_LINE_W[tags.waterway];
@@ -6366,7 +6461,8 @@ function fromOverpass(json){
     if (HW_OK[hw]){
       var mm=roadMeta(tags);
       var side=tags.sidewalk;
-      if (side==='both'||side==='left'||side==='right'||side==='yes') sw.push([side, mm.w].concat(pts));
+      // a bridge carries its pavement on the deck (worker b_pave); a ground-level kerb would cross the river
+      if ((side==='both'||side==='left'||side==='right'||side==='yes') && !(isBr && tags.bridge!=='no')) sw.push([side, mm.w].concat(pts));
       if (mm.ms>0) sg.push([pts[0], pts[1], mm.ms]);
     }
   }
@@ -6433,7 +6529,7 @@ function fromOverpass(json){
     fm.forEach(function(f){ for (var i=0;i<keep.length;i++) if (Math.hypot(keep[i].x-f.x, keep[i].z-f.z)<35) return; keep.push(f); });
     fu=keep.map(function(f){ return f.r; });
   }
-  var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf,xo:xo,ov:ov,wood:wood};
+  var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf,xo:xo,ov:ov,wood:wood, wh:wHole, rivers:rivers};
   poiMatch(out);
   return out;
 }
@@ -6547,15 +6643,664 @@ function offsetLine(pts, off){
   }
   return out;
 }
+// earcut 2.2.4 (c) 2016 Mapbox, ISC license (github.com/mapbox/earcut): robust polygon triangulation for
+// water and green areas (tile-clipped outlines are often weakly simple; the old ear clipper then fanned
+// them into huge sheets across lakes and hillsides, e.g. at the Lunzer See).
+function wdEarcut(data, holeIndices, dim) {
+function earcut(data, holeIndices, dim) {
+
+    dim = dim || 2;
+
+    var hasHoles = holeIndices && holeIndices.length,
+        outerLen = hasHoles ? holeIndices[0] * dim : data.length,
+        outerNode = linkedList(data, 0, outerLen, dim, true),
+        triangles = [];
+
+    if (!outerNode || outerNode.next === outerNode.prev) return triangles;
+
+    var minX, minY, maxX, maxY, x, y, invSize;
+
+    if (hasHoles) outerNode = eliminateHoles(data, holeIndices, outerNode, dim);
+
+    // if the shape is not too simple, we'll use z-order curve hash later; calculate polygon bbox
+    if (data.length > 80 * dim) {
+        minX = maxX = data[0];
+        minY = maxY = data[1];
+
+        for (var i = dim; i < outerLen; i += dim) {
+            x = data[i];
+            y = data[i + 1];
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+        }
+
+        // minX, minY and invSize are later used to transform coords into integers for z-order calculation
+        invSize = Math.max(maxX - minX, maxY - minY);
+        invSize = invSize !== 0 ? 32767 / invSize : 0;
+    }
+
+    earcutLinked(outerNode, triangles, dim, minX, minY, invSize, 0);
+
+    return triangles;
+}
+
+// create a circular doubly linked list from polygon points in the specified winding order
+function linkedList(data, start, end, dim, clockwise) {
+    var i, last;
+
+    if (clockwise === (signedArea(data, start, end, dim) > 0)) {
+        for (i = start; i < end; i += dim) last = insertNode(i, data[i], data[i + 1], last);
+    } else {
+        for (i = end - dim; i >= start; i -= dim) last = insertNode(i, data[i], data[i + 1], last);
+    }
+
+    if (last && equals(last, last.next)) {
+        removeNode(last);
+        last = last.next;
+    }
+
+    return last;
+}
+
+// eliminate colinear or duplicate points
+function filterPoints(start, end) {
+    if (!start) return start;
+    if (!end) end = start;
+
+    var p = start,
+        again;
+    do {
+        again = false;
+
+        if (!p.steiner && (equals(p, p.next) || area(p.prev, p, p.next) === 0)) {
+            removeNode(p);
+            p = end = p.prev;
+            if (p === p.next) break;
+            again = true;
+
+        } else {
+            p = p.next;
+        }
+    } while (again || p !== end);
+
+    return end;
+}
+
+// main ear slicing loop which triangulates a polygon (given as a linked list)
+function earcutLinked(ear, triangles, dim, minX, minY, invSize, pass) {
+    if (!ear) return;
+
+    // interlink polygon nodes in z-order
+    if (!pass && invSize) indexCurve(ear, minX, minY, invSize);
+
+    var stop = ear,
+        prev, next;
+
+    // iterate through ears, slicing them one by one
+    while (ear.prev !== ear.next) {
+        prev = ear.prev;
+        next = ear.next;
+
+        if (invSize ? isEarHashed(ear, minX, minY, invSize) : isEar(ear)) {
+            // cut off the triangle
+            triangles.push(prev.i / dim | 0);
+            triangles.push(ear.i / dim | 0);
+            triangles.push(next.i / dim | 0);
+
+            removeNode(ear);
+
+            // skipping the next vertex leads to less sliver triangles
+            ear = next.next;
+            stop = next.next;
+
+            continue;
+        }
+
+        ear = next;
+
+        // if we looped through the whole remaining polygon and can't find any more ears
+        if (ear === stop) {
+            // try filtering points and slicing again
+            if (!pass) {
+                earcutLinked(filterPoints(ear), triangles, dim, minX, minY, invSize, 1);
+
+            // if this didn't work, try curing all small self-intersections locally
+            } else if (pass === 1) {
+                ear = cureLocalIntersections(filterPoints(ear), triangles, dim);
+                earcutLinked(ear, triangles, dim, minX, minY, invSize, 2);
+
+            // as a last resort, try splitting the remaining polygon into two
+            } else if (pass === 2) {
+                splitEarcut(ear, triangles, dim, minX, minY, invSize);
+            }
+
+            break;
+        }
+    }
+}
+
+// check whether a polygon node forms a valid ear with adjacent nodes
+function isEar(ear) {
+    var a = ear.prev,
+        b = ear,
+        c = ear.next;
+
+    if (area(a, b, c) >= 0) return false; // reflex, can't be an ear
+
+    // now make sure we don't have other points inside the potential ear
+    var ax = a.x, bx = b.x, cx = c.x, ay = a.y, by = b.y, cy = c.y;
+
+    // triangle bbox; min & max are calculated like this for speed
+    var x0 = ax < bx ? (ax < cx ? ax : cx) : (bx < cx ? bx : cx),
+        y0 = ay < by ? (ay < cy ? ay : cy) : (by < cy ? by : cy),
+        x1 = ax > bx ? (ax > cx ? ax : cx) : (bx > cx ? bx : cx),
+        y1 = ay > by ? (ay > cy ? ay : cy) : (by > cy ? by : cy);
+
+    var p = c.next;
+    while (p !== a) {
+        if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 &&
+            pointInTriangle(ax, ay, bx, by, cx, cy, p.x, p.y) &&
+            area(p.prev, p, p.next) >= 0) return false;
+        p = p.next;
+    }
+
+    return true;
+}
+
+function isEarHashed(ear, minX, minY, invSize) {
+    var a = ear.prev,
+        b = ear,
+        c = ear.next;
+
+    if (area(a, b, c) >= 0) return false; // reflex, can't be an ear
+
+    var ax = a.x, bx = b.x, cx = c.x, ay = a.y, by = b.y, cy = c.y;
+
+    // triangle bbox; min & max are calculated like this for speed
+    var x0 = ax < bx ? (ax < cx ? ax : cx) : (bx < cx ? bx : cx),
+        y0 = ay < by ? (ay < cy ? ay : cy) : (by < cy ? by : cy),
+        x1 = ax > bx ? (ax > cx ? ax : cx) : (bx > cx ? bx : cx),
+        y1 = ay > by ? (ay > cy ? ay : cy) : (by > cy ? by : cy);
+
+    // z-order range for the current triangle bbox;
+    var minZ = zOrder(x0, y0, minX, minY, invSize),
+        maxZ = zOrder(x1, y1, minX, minY, invSize);
+
+    var p = ear.prevZ,
+        n = ear.nextZ;
+
+    // look for points inside the triangle in both directions
+    while (p && p.z >= minZ && n && n.z <= maxZ) {
+        if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && p !== a && p !== c &&
+            pointInTriangle(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
+        p = p.prevZ;
+
+        if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1 && n !== a && n !== c &&
+            pointInTriangle(ax, ay, bx, by, cx, cy, n.x, n.y) && area(n.prev, n, n.next) >= 0) return false;
+        n = n.nextZ;
+    }
+
+    // look for remaining points in decreasing z-order
+    while (p && p.z >= minZ) {
+        if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && p !== a && p !== c &&
+            pointInTriangle(ax, ay, bx, by, cx, cy, p.x, p.y) && area(p.prev, p, p.next) >= 0) return false;
+        p = p.prevZ;
+    }
+
+    // look for remaining points in increasing z-order
+    while (n && n.z <= maxZ) {
+        if (n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1 && n !== a && n !== c &&
+            pointInTriangle(ax, ay, bx, by, cx, cy, n.x, n.y) && area(n.prev, n, n.next) >= 0) return false;
+        n = n.nextZ;
+    }
+
+    return true;
+}
+
+// go through all polygon nodes and cure small local self-intersections
+function cureLocalIntersections(start, triangles, dim) {
+    var p = start;
+    do {
+        var a = p.prev,
+            b = p.next.next;
+
+        if (!equals(a, b) && intersects(a, p, p.next, b) && locallyInside(a, b) && locallyInside(b, a)) {
+
+            triangles.push(a.i / dim | 0);
+            triangles.push(p.i / dim | 0);
+            triangles.push(b.i / dim | 0);
+
+            // remove two nodes involved
+            removeNode(p);
+            removeNode(p.next);
+
+            p = start = b;
+        }
+        p = p.next;
+    } while (p !== start);
+
+    return filterPoints(p);
+}
+
+// try splitting polygon into two and triangulate them independently
+function splitEarcut(start, triangles, dim, minX, minY, invSize) {
+    // look for a valid diagonal that divides the polygon into two
+    var a = start;
+    do {
+        var b = a.next.next;
+        while (b !== a.prev) {
+            if (a.i !== b.i && isValidDiagonal(a, b)) {
+                // split the polygon in two by the diagonal
+                var c = splitPolygon(a, b);
+
+                // filter colinear points around the cuts
+                a = filterPoints(a, a.next);
+                c = filterPoints(c, c.next);
+
+                // run earcut on each half
+                earcutLinked(a, triangles, dim, minX, minY, invSize, 0);
+                earcutLinked(c, triangles, dim, minX, minY, invSize, 0);
+                return;
+            }
+            b = b.next;
+        }
+        a = a.next;
+    } while (a !== start);
+}
+
+// link every hole into the outer loop, producing a single-ring polygon without holes
+function eliminateHoles(data, holeIndices, outerNode, dim) {
+    var queue = [],
+        i, len, start, end, list;
+
+    for (i = 0, len = holeIndices.length; i < len; i++) {
+        start = holeIndices[i] * dim;
+        end = i < len - 1 ? holeIndices[i + 1] * dim : data.length;
+        list = linkedList(data, start, end, dim, false);
+        if (list === list.next) list.steiner = true;
+        queue.push(getLeftmost(list));
+    }
+
+    queue.sort(compareX);
+
+    // process holes from left to right
+    for (i = 0; i < queue.length; i++) {
+        outerNode = eliminateHole(queue[i], outerNode);
+    }
+
+    return outerNode;
+}
+
+function compareX(a, b) {
+    return a.x - b.x;
+}
+
+// find a bridge between vertices that connects hole with an outer ring and and link it
+function eliminateHole(hole, outerNode) {
+    var bridge = findHoleBridge(hole, outerNode);
+    if (!bridge) {
+        return outerNode;
+    }
+
+    var bridgeReverse = splitPolygon(bridge, hole);
+
+    // filter collinear points around the cuts
+    filterPoints(bridgeReverse, bridgeReverse.next);
+    return filterPoints(bridge, bridge.next);
+}
+
+// David Eberly's algorithm for finding a bridge between hole and outer polygon
+function findHoleBridge(hole, outerNode) {
+    var p = outerNode,
+        hx = hole.x,
+        hy = hole.y,
+        qx = -Infinity,
+        m;
+
+    // find a segment intersected by a ray from the hole's leftmost point to the left;
+    // segment's endpoint with lesser x will be potential connection point
+    do {
+        if (hy <= p.y && hy >= p.next.y && p.next.y !== p.y) {
+            var x = p.x + (hy - p.y) * (p.next.x - p.x) / (p.next.y - p.y);
+            if (x <= hx && x > qx) {
+                qx = x;
+                m = p.x < p.next.x ? p : p.next;
+                if (x === hx) return m; // hole touches outer segment; pick leftmost endpoint
+            }
+        }
+        p = p.next;
+    } while (p !== outerNode);
+
+    if (!m) return null;
+
+    // look for points inside the triangle of hole point, segment intersection and endpoint;
+    // if there are no points found, we have a valid connection;
+    // otherwise choose the point of the minimum angle with the ray as connection point
+
+    var stop = m,
+        mx = m.x,
+        my = m.y,
+        tanMin = Infinity,
+        tan;
+
+    p = m;
+
+    do {
+        if (hx >= p.x && p.x >= mx && hx !== p.x &&
+                pointInTriangle(hy < my ? hx : qx, hy, mx, my, hy < my ? qx : hx, hy, p.x, p.y)) {
+
+            tan = Math.abs(hy - p.y) / (hx - p.x); // tangential
+
+            if (locallyInside(p, hole) &&
+                (tan < tanMin || (tan === tanMin && (p.x > m.x || (p.x === m.x && sectorContainsSector(m, p)))))) {
+                m = p;
+                tanMin = tan;
+            }
+        }
+
+        p = p.next;
+    } while (p !== stop);
+
+    return m;
+}
+
+// whether sector in vertex m contains sector in vertex p in the same coordinates
+function sectorContainsSector(m, p) {
+    return area(m.prev, m, p.prev) < 0 && area(p.next, m, m.next) < 0;
+}
+
+// interlink polygon nodes in z-order
+function indexCurve(start, minX, minY, invSize) {
+    var p = start;
+    do {
+        if (p.z === 0) p.z = zOrder(p.x, p.y, minX, minY, invSize);
+        p.prevZ = p.prev;
+        p.nextZ = p.next;
+        p = p.next;
+    } while (p !== start);
+
+    p.prevZ.nextZ = null;
+    p.prevZ = null;
+
+    sortLinked(p);
+}
+
+// Simon Tatham's linked list merge sort algorithm
+// http://www.chiark.greenend.org.uk/~sgtatham/algorithms/listsort.html
+function sortLinked(list) {
+    var i, p, q, e, tail, numMerges, pSize, qSize,
+        inSize = 1;
+
+    do {
+        p = list;
+        list = null;
+        tail = null;
+        numMerges = 0;
+
+        while (p) {
+            numMerges++;
+            q = p;
+            pSize = 0;
+            for (i = 0; i < inSize; i++) {
+                pSize++;
+                q = q.nextZ;
+                if (!q) break;
+            }
+            qSize = inSize;
+
+            while (pSize > 0 || (qSize > 0 && q)) {
+
+                if (pSize !== 0 && (qSize === 0 || !q || p.z <= q.z)) {
+                    e = p;
+                    p = p.nextZ;
+                    pSize--;
+                } else {
+                    e = q;
+                    q = q.nextZ;
+                    qSize--;
+                }
+
+                if (tail) tail.nextZ = e;
+                else list = e;
+
+                e.prevZ = tail;
+                tail = e;
+            }
+
+            p = q;
+        }
+
+        tail.nextZ = null;
+        inSize *= 2;
+
+    } while (numMerges > 1);
+
+    return list;
+}
+
+// z-order of a point given coords and inverse of the longer side of data bbox
+function zOrder(x, y, minX, minY, invSize) {
+    // coords are transformed into non-negative 15-bit integer range
+    x = (x - minX) * invSize | 0;
+    y = (y - minY) * invSize | 0;
+
+    x = (x | (x << 8)) & 0x00FF00FF;
+    x = (x | (x << 4)) & 0x0F0F0F0F;
+    x = (x | (x << 2)) & 0x33333333;
+    x = (x | (x << 1)) & 0x55555555;
+
+    y = (y | (y << 8)) & 0x00FF00FF;
+    y = (y | (y << 4)) & 0x0F0F0F0F;
+    y = (y | (y << 2)) & 0x33333333;
+    y = (y | (y << 1)) & 0x55555555;
+
+    return x | (y << 1);
+}
+
+// find the leftmost node of a polygon ring
+function getLeftmost(start) {
+    var p = start,
+        leftmost = start;
+    do {
+        if (p.x < leftmost.x || (p.x === leftmost.x && p.y < leftmost.y)) leftmost = p;
+        p = p.next;
+    } while (p !== start);
+
+    return leftmost;
+}
+
+// check if a point lies within a convex triangle
+function pointInTriangle(ax, ay, bx, by, cx, cy, px, py) {
+    return (cx - px) * (ay - py) >= (ax - px) * (cy - py) &&
+           (ax - px) * (by - py) >= (bx - px) * (ay - py) &&
+           (bx - px) * (cy - py) >= (cx - px) * (by - py);
+}
+
+// check if a diagonal between two polygon nodes is valid (lies in polygon interior)
+function isValidDiagonal(a, b) {
+    return a.next.i !== b.i && a.prev.i !== b.i && !intersectsPolygon(a, b) && // dones't intersect other edges
+           (locallyInside(a, b) && locallyInside(b, a) && middleInside(a, b) && // locally visible
+            (area(a.prev, a, b.prev) || area(a, b.prev, b)) || // does not create opposite-facing sectors
+            equals(a, b) && area(a.prev, a, a.next) > 0 && area(b.prev, b, b.next) > 0); // special zero-length case
+}
+
+// signed area of a triangle
+function area(p, q, r) {
+    return (q.y - p.y) * (r.x - q.x) - (q.x - p.x) * (r.y - q.y);
+}
+
+// check if two points are equal
+function equals(p1, p2) {
+    return p1.x === p2.x && p1.y === p2.y;
+}
+
+// check if two segments intersect
+function intersects(p1, q1, p2, q2) {
+    var o1 = sign(area(p1, q1, p2));
+    var o2 = sign(area(p1, q1, q2));
+    var o3 = sign(area(p2, q2, p1));
+    var o4 = sign(area(p2, q2, q1));
+
+    if (o1 !== o2 && o3 !== o4) return true; // general case
+
+    if (o1 === 0 && onSegment(p1, p2, q1)) return true; // p1, q1 and p2 are collinear and p2 lies on p1q1
+    if (o2 === 0 && onSegment(p1, q2, q1)) return true; // p1, q1 and q2 are collinear and q2 lies on p1q1
+    if (o3 === 0 && onSegment(p2, p1, q2)) return true; // p2, q2 and p1 are collinear and p1 lies on p2q2
+    if (o4 === 0 && onSegment(p2, q1, q2)) return true; // p2, q2 and q1 are collinear and q1 lies on p2q2
+
+    return false;
+}
+
+// for collinear points p, q, r, check if point q lies on segment pr
+function onSegment(p, q, r) {
+    return q.x <= Math.max(p.x, r.x) && q.x >= Math.min(p.x, r.x) && q.y <= Math.max(p.y, r.y) && q.y >= Math.min(p.y, r.y);
+}
+
+function sign(num) {
+    return num > 0 ? 1 : num < 0 ? -1 : 0;
+}
+
+// check if a polygon diagonal intersects any polygon segments
+function intersectsPolygon(a, b) {
+    var p = a;
+    do {
+        if (p.i !== a.i && p.next.i !== a.i && p.i !== b.i && p.next.i !== b.i &&
+                intersects(p, p.next, a, b)) return true;
+        p = p.next;
+    } while (p !== a);
+
+    return false;
+}
+
+// check if a polygon diagonal is locally inside the polygon
+function locallyInside(a, b) {
+    return area(a.prev, a, a.next) < 0 ?
+        area(a, b, a.next) >= 0 && area(a, a.prev, b) >= 0 :
+        area(a, b, a.prev) < 0 || area(a, a.next, b) < 0;
+}
+
+// check if the middle point of a polygon diagonal is inside the polygon
+function middleInside(a, b) {
+    var p = a,
+        inside = false,
+        px = (a.x + b.x) / 2,
+        py = (a.y + b.y) / 2;
+    do {
+        if (((p.y > py) !== (p.next.y > py)) && p.next.y !== p.y &&
+                (px < (p.next.x - p.x) * (py - p.y) / (p.next.y - p.y) + p.x))
+            inside = !inside;
+        p = p.next;
+    } while (p !== a);
+
+    return inside;
+}
+
+// link two polygon vertices with a bridge; if the vertices belong to the same ring, it splits polygon into two;
+// if one belongs to the outer ring and another to a hole, it merges it into a single ring
+function splitPolygon(a, b) {
+    var a2 = new Node(a.i, a.x, a.y),
+        b2 = new Node(b.i, b.x, b.y),
+        an = a.next,
+        bp = b.prev;
+
+    a.next = b;
+    b.prev = a;
+
+    a2.next = an;
+    an.prev = a2;
+
+    b2.next = a2;
+    a2.prev = b2;
+
+    bp.next = b2;
+    b2.prev = bp;
+
+    return b2;
+}
+
+// create a node and optionally link it with previous one (in a circular doubly linked list)
+function insertNode(i, x, y, last) {
+    var p = new Node(i, x, y);
+
+    if (!last) {
+        p.prev = p;
+        p.next = p;
+
+    } else {
+        p.next = last.next;
+        p.prev = last;
+        last.next.prev = p;
+        last.next = p;
+    }
+    return p;
+}
+
+function removeNode(p) {
+    p.next.prev = p.prev;
+    p.prev.next = p.next;
+
+    if (p.prevZ) p.prevZ.nextZ = p.nextZ;
+    if (p.nextZ) p.nextZ.prevZ = p.prevZ;
+}
+
+function Node(i, x, y) {
+    // vertex index in coordinates array
+    this.i = i;
+
+    // vertex coordinates
+    this.x = x;
+    this.y = y;
+
+    // previous and next vertex nodes in a polygon ring
+    this.prev = null;
+    this.next = null;
+
+    // z-order curve value
+    this.z = 0;
+
+    // previous and next nodes in z-order
+    this.prevZ = null;
+    this.nextZ = null;
+
+    // indicates whether this is a steiner point
+    this.steiner = false;
+}
+
+// return a percentage difference between the polygon area and its triangulation area;
+function signedArea(data, start, end, dim) {
+    var sum = 0;
+    for (var i = start, j = end - dim; i < end; i += dim) {
+        sum += (data[j] - data[i]) * (data[i + 1] + data[j + 1]);
+        j = i;
+    }
+    return sum;
+}
+
+// turn a polygon in a multi-dimensional array form (e.g. as in GeoJSON) into a form Earcut accepts
+return earcut(data, holeIndices, dim);
+}
 function polyFill(row, y, pos, idx){
   if (row.length<6) return;
-  var n=row.length/2, a2=0;
-  for (var i=0;i<n;i++){ var j=(i+1)%n; a2+=row[i*2]*row[j*2+1]-row[j*2]*row[i*2+1]; }
-  var pts=row;
-  if (a2<0){ pts=[]; for (var k=n-1;k>=0;k--) pts.push(row[k*2], row[k*2+1]); }
-  var tri=bldEarClip(pts), top=pos.length/3;
-  for (var m=0;m<n;m++) pos.push(pts[m*2], y, pts[m*2+1]);
-  for (var q=0;q<tri.length;q+=3) idx.push(top+tri[q], top+tri[q+2], top+tri[q+1]);
+  var n=row.length/2, tri=null;
+  try { tri=wdEarcut(row, null, 2); } catch(e){ tri=null; }
+  if (!tri || !tri.length){
+    var a2=0; for (var i=0;i<n;i++){ var j=(i+1)%n; a2+=row[i*2]*row[j*2+1]-row[j*2]*row[i*2+1]; }
+    var pts=row; if (a2<0){ pts=[]; for (var k=n-1;k>=0;k--) pts.push(row[k*2], row[k*2+1]); }
+    var t2=bldEarClip(pts), top2=pos.length/3;
+    for (var m2=0;m2<n;m2++) pos.push(pts[m2*2], y, pts[m2*2+1]);
+    for (var q2=0;q2<t2.length;q2+=3) idx.push(top2+t2[q2], top2+t2[q2+2], top2+t2[q2+1]);
+    return;
+  }
+  var top=pos.length/3;
+  for (var m=0;m<n;m++) pos.push(row[m*2], y, row[m*2+1]);
+  for (var q=0;q<tri.length;q+=3){
+    var A=tri[q], B=tri[q+1], C=tri[q+2];
+    // face up (+y): in x/z that is a negative cross product
+    var cr=(row[B*2]-row[A*2])*(row[C*2+1]-row[A*2+1])-(row[B*2+1]-row[A*2+1])*(row[C*2]-row[A*2]);
+    if (cr>0) idx.push(top+A, top+C, top+B); else idx.push(top+A, top+B, top+C);
+  }
 }
 function fan(row, y, pos, idx){
   if (row.length<6) return;
@@ -6898,6 +7643,7 @@ function injectStreamChunk(msg) {
   if (msg.data) {
     group.userData.osm = msg.data;
     chunkIndex.set(msg.key, msg.data);
+    noteUrban(msg.key, msg.data);
     osmCacheSet(msg.key, msg.data);
     if (msg.data.r) {
       noteBridgeRows(msg.data.r);
@@ -8838,13 +9584,78 @@ function zebraGeom(x, z, hx, hz) {
   return g;
 }
 
-function impliedSidewalks(data) {
+// How rural a road is: 0 = in town, 0.5 = village / edge of town, 1 = open country. OSM first (zone:traffic /
+// maxspeed:type / source:maxspeed rural|urban, motorways, 70+ km/h limits, tracks), else the real building
+// density along the road (urbanAt, from OSM footprints). Country roads get no city pavements, benches or
+// a lamp every 30 m; villages get sparse lamps.
+function roadRuralTag(row) {
+  const t = roadType(row);
+  if (/^(motorway|trunk)/.test(t) || t === 'track' || row._zone === 1) return 1;
+  if ((+row[3] || 0) >= 70) return 1;
+  return -1;
+}
+// at one spot of the road (a long country road can start in a village): 0 town, 0.5 village, 0.75 inside
+// the town limits but no houses yet (urban zone tag, open fields), 1 open country
+function ruralAt(row, x, z) {
+  const tg = roadRuralTag(row);
+  if (tg >= 0) return tg;
+  const u = builtFrac(x, z);
+  if (u < 0) return 0; // no building data around yet: keep the town look
+  // share of ground covered by buildings within ~75 m: fields < 3 %, villages 3-12 % (sparse lamps),
+  // towns above (urbanAt saturates at 0 for villages, so the raw share is used here)
+  if (u < 0.03) return row._zone === 2 ? 0.75 : 1;
+  if (u < 0.12) return roadType(row) === 'unclassified' && u < 0.06 && row._zone !== 2 ? 1 : 0.5;
+  return 0;
+}
+// whole road: the most built-up of its ends and middle
+function roadRural(row) {
+  if (!row) return 0;
+  const tg = roadRuralTag(row);
+  if (tg >= 0) return tg;
+  const n = (row.length - ROAD_PTS) >> 1;
+  if (n < 2) return 0;
+  let r = 1;
+  for (const f of [0, 0.5, 1]) {
+    const k = ROAD_PTS + Math.min(n - 1, Math.round((n - 1) * f)) * 2;
+    r = Math.min(r, ruralAt(row, row[k], row[k + 1]));
+  }
+  return r;
+}
+function builtFrac(x, z) {
+  const gx = Math.floor(x / 50), gz = Math.floor(z / 50);
+  let sum = 0, n = 0;
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+    const a = urbanCellArea(gx + dx, gz + dz);
+    if (a >= 0) { sum += a; n++; }
+  }
+  return n ? sum / (n * 2500) : -1;
+}
+window.__WD_RURAL = (x, z) => { const n = nearestRoad(x == null ? drive.x : x, z == null ? drive.z : z); return n.row ? { name: roadName(n.row), type: roadType(n.row), ref: n.row._ref || '', zone: n.row._zone || 0, sw: n.row._sw, lit: n.row._lit, ms: n.row[3], u: +urbanAt(n.x, n.z).toFixed(2), built: +builtFrac(n.x, n.z).toFixed(3), rural: roadRural(n.row) } : null; };
+function impliedSidewalks(data, untaggedOnly) {
   const out = [];
   for (const row of data.r || []) {
-    const n = String(row[4] || '').toLowerCase();
-    if (n === 'motorway' || n === 'motorway_link' || n === 'trunk' || n === 'trunk_link') continue;
+    if (row._sw === 0 || row._br) continue;
+    if (untaggedOnly && row._sw === 1) continue; // drawn from its own sidewalk tag
+    if (row._nav === 0 || /^(service|track|parking_aisle|driveway)$/.test(roadType(row))) continue;
     const pts = roadPts(row);
-    if (pts.length >= 4) out.push(['both', row[0] || 6.5].concat(pts));
+    if (pts.length < 4) continue;
+    if (row._sw === 1) { out.push(['both', row[0] || 6.5].concat(pts)); continue; }
+    if (roadRuralTag(row) === 1) continue;
+    // cut the road into town / country stretches (25 m samples); pavements only in town and villages
+    let run = [];
+    const flush = () => { if (run.length >= 4) out.push(['both', row[0] || 6.5].concat(run)); run = []; };
+    for (let i = 0; i + 1 < pts.length; i += 2) {
+      const x0 = pts[i], z0 = pts[i + 1];
+      if (i + 3 >= pts.length) { if (run.length) run.push(x0, z0); break; }
+      const x1 = pts[i + 2], z1 = pts[i + 3], L = Math.hypot(x1 - x0, z1 - z0), k = Math.max(1, Math.ceil(L / 25));
+      for (let j = 0; j < k; j++) {
+        const xa = x0 + (x1 - x0) * j / k, za = z0 + (z1 - z0) * j / k;
+        const xb = x0 + (x1 - x0) * (j + 0.5) / k, zb = z0 + (z1 - z0) * (j + 0.5) / k;
+        if (ruralAt(row, xb, zb) >= 0.75) { if (run.length) { run.push(xa, za); flush(); } continue; }
+        run.push(xa, za);
+      }
+    }
+    flush();
   }
   return out;
 }
@@ -8979,7 +9790,10 @@ window.__WD_OVERHEAD = () => { let rows = 0, meshes = 0; for (const g of chunks.
 
 function meshOsmExtras(group, data, opts) {
   const swG = [], fwG = [], cyG = [], stG = [], drvG = [], zbG = [];
-  const swRows = (data.sw && data.sw.length) ? data.sw : impliedSidewalks(data);
+  // tagged pavements (sidewalk=both/left/right) plus implied ones for roads without a sidewalk tag (rows
+  // from before the tag was kept on the road: old behaviour, tagged rows or else implied for all)
+  const tagged = !!(data.r && data.r.length && data.r[0]._hw !== undefined);
+  const swRows = tagged ? (data.sw || []).concat(impliedSidewalks(data, true)) : ((data.sw && data.sw.length) ? data.sw : impliedSidewalks(data));
   const swTop = { pos: [], nor: [], uv: [] }, swSide = { pos: [], nor: [], uv: [] };
   for (const row of swRows) {
     const sideRaw = String(row[0] || 'both').toLowerCase();
@@ -10236,7 +11050,7 @@ function placeStreetFurniture(group, data) {
     if (n >= cap) break;
     if (row._br || !isDriveRow(row)) continue;
     const w = row[0];
-    if (w < 5) continue;
+    if (w < 5 || roadRuralTag(row) === 1) continue;
     let acc = 19;
     for (let i = 7; i < row.length && n < cap; i += 2) {
       const x0 = row[i - 2], z0 = row[i - 1], x1 = row[i], z1 = row[i + 1];
@@ -10247,6 +11061,7 @@ function placeStreetFurniture(group, data) {
         acc -= 38;
         const t = 1 - acc / seg;
         const x = x0 + ux * t * seg - px * (w * 0.5 + 1.2), z = z0 + uz * t * seg - pz * (w * 0.5 + 1.2);
+        if (ruralAt(row, x, z) > 0) continue; // benches, bins and hydrants only in town
         if (carriageGap(x, z, drive) < 0.6) continue;
         let blocked = false;
         for (const poly of polys) {
@@ -10276,7 +11091,10 @@ function scatterDecor(group, data) {
   for (const row of data.r) {
     if (row._br) continue;
     const w = row[0];
-    let dist = 0, accL = 0, accT = 0;
+    // street lamps: every 30 m in town, every 60 m in villages, none on country roads (unless OSM
+    // says lit=yes); lit=no means none. Mapped OSM lamp nodes are always placed.
+    const lampEvery = row._lit === 0 ? 1e9 : 30;
+    let dist = 0, accL = 0, accT = 0, lampN = 0;
     for (let i = 7; i < row.length; i += 2) {
       const x0 = row[i - 2], z0 = row[i - 1], x1 = row[i], z1 = row[i + 1];
       const seg = Math.hypot(x1 - x0, z1 - z0) || 1;
@@ -10284,10 +11102,13 @@ function scatterDecor(group, data) {
       const px = -uz, pz = ux;
       dist += seg;
       accL += seg; accT += seg;
-      while (accL >= 30) {
-        accL -= 30;
+      while (accL >= lampEvery) {
+        accL -= lampEvery;
         const t = 1 - accL / seg;
-        lampPos.push(x0 + ux * t * seg + px * (w * 0.5 + 0.8), 0, z0 + uz * t * seg + pz * (w * 0.5 + 0.8));
+        const lx = x0 + ux * t * seg + px * (w * 0.5 + 0.8), lz = z0 + uz * t * seg + pz * (w * 0.5 + 0.8);
+        const rr = row._lit === 1 ? 0 : ruralAt(row, lx, lz);
+        if (rr >= 1 || (rr > 0 && (lampN++ & 1))) continue;
+        lampPos.push(lx, 0, lz);
       }
       if (w >= 5) {
         while (accT >= 26) {
@@ -10909,6 +11730,7 @@ function mapHoldAhead(s, dt) {
 }
 function updateDrive(dt) {
   dt = Math.min(dt, 0.05);
+  if (drown.on) { updateDrown(dt); return; }
   const dry = careerNoFuel();
   const fwd = (keys.KeyW || keys.ArrowUp || touchCtl.fwd) && !dry;
   const back = keys.KeyS || keys.ArrowDown || touchCtl.back;
@@ -11056,6 +11878,7 @@ function updateDrive(dt) {
     resyncAfterHit();
   }
   drive.y = surfaceY(drive.x, drive.z, drive.y - 1.05) + 1.05;
+  if (checkWater(dt)) return;
   if (chassis) {
     chassis.position.set(drive.x, drive.y, drive.z);
     chassis.velocity.set(drive.vx, 0, drive.vz);
@@ -11731,7 +12554,7 @@ function streetsSet() {
   return cs.streets;
 }
 function checkNewStreet(name) {
-  if (!name || name === 'Off-road' || name === 'residential' || name === 'Locating street…') return;
+  if (!name || name === 'Off-road' || name === 'Unnamed road' || HW_TYPE_NAME.test(name) || name === 'Locating street…') return;
   const ll = worldToLatLon(drive.x, drive.z);
   const key = name + '|' + Math.round(ll.lat * 50) + '|' + Math.round(ll.lon * 30);
   if (key === cs.streetKey) return;
@@ -12523,6 +13346,171 @@ function resetDrive(toNearest) {
   syncCarMesh();
   snapCamera();
 }
+
+// ---- Water: OSM lakes, rivers and canals (tile field w; islands are bridged holes, so even-odd works).
+// Drive into it and the car sinks, then a tow truck brings it to the nearest drivable street (dry, not
+// a ford) and the towing fee comes out of the career wallet automatically.
+function chunkWaterBoxes(data) {
+  if (data._wbb && data._wbbN === (data.w || []).length) return data._wbb;
+  const out = [];
+  for (const ring of data.w || []) {
+    if (!ring || ring.length < 6) continue;
+    let a = 1e9, b = -1e9, c = 1e9, d = -1e9, A = 0;
+    for (let i = 0, n = ring.length / 2; i < n; i++) {
+      const j = (i + 1) % n;
+      a = Math.min(a, ring[i * 2]); b = Math.max(b, ring[i * 2]); c = Math.min(c, ring[i * 2 + 1]); d = Math.max(d, ring[i * 2 + 1]);
+      A += ring[i * 2] * ring[j * 2 + 1] - ring[j * 2] * ring[i * 2 + 1];
+    }
+    // fountains and garden ponds (a few m², often in squares) are not deep enough to sink a car
+    if (Math.abs(A) / 2 < 250) continue;
+    out.push({ ring, minx: a, maxx: b, minz: c, maxz: d });
+  }
+  Object.defineProperty(data, '_wbb', { value: out, writable: true, configurable: true, enumerable: false });
+  Object.defineProperty(data, '_wbbN', { value: (data.w || []).length, writable: true, configurable: true, enumerable: false });
+  return out;
+}
+function ptInRing(r, x, z) {
+  let c = false;
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+    const xi = r[i], zi = r[i + 1], xj = r[j], zj = r[j + 1];
+    if (((zi > z) !== (zj > z)) && x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi) c = !c;
+  }
+  return c;
+}
+// true when (x, z) lies on mapped water. Small rings sit in the tile of their centre, so the 3×3 tiles
+// around the point are checked (bbox first).
+function waterAt(x, z) {
+  const ix = Math.floor(x / CHUNK), iz = Math.floor(z / CHUNK);
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+    const data = chunkIndex.get((ix + dx) + ',' + (iz + dz));
+    if (!data || !data.w || !data.w.length) continue;
+    for (const q of chunkWaterBoxes(data)) {
+      if (x < q.minx || x > q.maxx || z < q.minz || z > q.maxz) continue;
+      if (ptInRing(q.ring, x, z)) return true;
+    }
+  }
+  return false;
+}
+// Nearest point on a drivable street that is dry (or a bridge deck), searched over every loaded road.
+function nearestDryRoad(x, z) {
+  let best = null;
+  const tryRows = (maxD) => {
+    for (const row of roadIndex) {
+      if (!isDriveRow(row) || row._tun) continue;
+      for (let i = ROAD_PTS + 2; i < row.length; i += 2) {
+        const x0 = row[i - 2], z0 = row[i - 1], x1 = row[i], z1 = row[i + 1];
+        if (Math.min(x0, x1) > x + maxD || Math.max(x0, x1) < x - maxD || Math.min(z0, z1) > z + maxD || Math.max(z0, z1) < z - maxD) continue;
+        const d = distToSeg(x, z, x0, z0, x1, z1);
+        if (d.d > maxD || (best && d.d >= best.d)) continue;
+        if (!row._br && waterAt(d.x, d.z)) continue;
+        best = { x: d.x, z: d.z, d: d.d, heading: Math.atan2(x1 - x0, -(z1 - z0)), row };
+      }
+    }
+  };
+  tryRows(600);
+  if (!best) tryRows(5000);
+  return best;
+}
+const drown = { on: false, t: 0, y0: 0, splash: null, fee: 0, inT: 0, lastTow: 0 };
+const DROWN_T = 3.2;
+function towFee(dist) {
+  // flat call-out + per km, Haggler skill applies; never more than you have
+  const fee = Math.round((85 + Math.min(240, dist * 0.25)) * priceMul());
+  return Math.max(0, fee);
+}
+function drownOverlay(a, text) {
+  let el = document.getElementById('drown-fx');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'drown-fx';
+    el.innerHTML = '<div id="drown-txt"></div>';
+    (document.getElementById('hud') || document.body).appendChild(el);
+  }
+  el.style.opacity = String(Math.max(0, Math.min(1, a)));
+  el.hidden = a <= 0.001;
+  if (text != null) document.getElementById('drown-txt').innerHTML = text;
+}
+// called every frame from updateDrive after the car has moved
+function checkWater(dt) {
+  if (drown.on || mode !== 'play') return false;
+  if (window.__WD_NO_DROWN) return false;
+  const deck = bridgeSegGrid.size ? bridgeDeckAt(drive.x, drive.z, 0) : null;
+  if (deck && drive.y - 1.05 > deck.y - 1.5) { drown.inT = 0; return false; }
+  if (!waterAt(drive.x, drive.z)) { drown.inT = 0; return false; }
+  // the bow of the car must be in too (a wheel over the quay edge is fine), and no street right here
+  // (fords, causeways and quays mapped a little into the water polygon)
+  const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
+  if (!waterAt(drive.x + fx * 1.6, drive.z + fz * 1.6) && !waterAt(drive.x - fx * 1.6, drive.z - fz * 1.6)) { drown.inT = 0; return false; }
+  // (under a bridge the only street here is the deck above you: that does not count)
+  let onRoad = false;
+  if (!deck) eachDriveSeg(null, (row, x0, z0, x1, z1, w) => { if (!onRoad && !row._br && distToSeg(drive.x, drive.z, x0, z0, x1, z1).d < w * 0.5 + 1) onRoad = true; }, drive.x, drive.z);
+  if (onRoad) { drown.inT = 0; return false; }
+  drown.inT += dt;
+  if (drown.inT < 0.15) return false;
+  startDrown();
+  return true;
+}
+function startDrown() {
+  drown.on = true; drown.t = 0; drown.y0 = drive.y; drown.inT = 0;
+  drown.v0x = drive.vx; drown.v0z = drive.vz;
+  drive.drift = false; drive.throttle = false;
+  // splash: reuse the debris burst if present, else nothing
+  try { if (typeof spawnSplash === 'function') spawnSplash(drive.x, drive.y - 1, drive.z); } catch (e) { /* */ }
+  drownOverlay(0.05, '<b>Splash!</b><span>Your car is sinking…</span>');
+}
+function updateDrown(dt) {
+  drown.t += dt;
+  const k = Math.min(1, drown.t / DROWN_T);
+  // glide on and slow down fast, then go under nose first
+  const slow = Math.exp(-drown.t * 2.2);
+  drive.vx = drown.v0x * slow; drive.vz = drown.v0z * slow;
+  drive.x += drive.vx * dt; drive.z += drive.vz * dt;
+  drive.speed = Math.hypot(drive.vx, drive.vz);
+  const gy = groundY(drive.x, drive.z);
+  drive.y = gy + 1.05 - 1.9 * k * k;
+  drive.pitch = THREE.MathUtils.damp(finite(drive.pitch), 0.22 * Math.min(1, k * 2), 3, dt);
+  drive.roll = THREE.MathUtils.damp(finite(drive.roll), 0.06 * Math.sin(drown.t * 2.1), 3, dt);
+  drive.steer = 0; drive.yawRate = 0;
+  if (chassis) { chassis.position.set(drive.x, drive.y, drive.z); chassis.velocity.set(0, 0, 0); }
+  drownOverlay(Math.min(0.85, k * 1.1));
+  if (drown.t >= DROWN_T) towToRoad();
+}
+function towToRoad() {
+  const fromX = drive.x, fromZ = drive.z;
+  const n = nearestDryRoad(fromX, fromZ);
+  drown.on = false;
+  if (!n) { // nothing loaded nearby: back to where the car entered
+    drive.y = groundY(drive.x, drive.z) + 1.05;
+    drownOverlay(0);
+    return;
+  }
+  // keep the travel direction the car had if the street allows it
+  let h = n.heading;
+  if (!n.row[2] && Math.cos(h - drive.heading) < 0) h += Math.PI;
+  const w = n.row[0] > 2 ? n.row[0] : 6.5, lanes = Math.max(1, n.row[1] | 0);
+  // right-hand lane of a two-way street, centre of a one-way
+  const off = n.row[2] ? 0 : Math.min(w / 4, 1.8);
+  const x = n.x + Math.cos(h) * off, z = n.z + Math.sin(h) * off;
+  drive.x = x; drive.z = z; drive.y = surfaceY(x, z) + 1.05;
+  drive.vx = 0; drive.vz = 0; drive.speed = 0; drive.steer = 0;
+  drive.roll = 0; drive.pitch = 0; drive.heading = h;
+  drive.yawRate = 0; drive.beta = 0; drive.drift = false; drive.aLong = 0; drive.accelHold = false;
+  if (chassis) { chassis.position.set(x, drive.y, z); chassis.velocity.set(0, 0, 0); chassis.angularVelocity.set(0, 0, 0); chassis.quaternion.setFromEuler(0, -h, 0); }
+  const dist = Math.hypot(x - fromX, z - fromZ);
+  const want = towFee(dist), fee = Math.min(want, career.money);
+  drown.fee = fee; drown.lastTow = performance.now();
+  if (fee > 0) addMoney(-fee, 'Towing service');
+  career.stats.towed = (career.stats.towed | 0) + 1; cs.dirty = true;
+  const street = roadName(n.row) || 'the nearest street';
+  const msg = '<b>Towed out of the water</b><span>to ' + street.replace(/[<>&]/g, '') + ' · ' + Math.round(dist) + ' m · ' + (fee > 0 ? 'fee €' + fee + ' paid' : 'free (empty wallet)') + (fee < want && fee > 0 ? ' (all you had)' : '') + '</span>';
+  drownOverlay(0.85, msg);
+  syncCarMesh(); snapCamera();
+  if (playMode === 'stream') streamTick();
+  const t0 = performance.now();
+  const fade = () => { const a = 0.85 - (performance.now() - t0 - 2600) / 900; if (a <= 0) { drownOverlay(0); return; } drownOverlay(Math.min(0.85, a)); requestAnimationFrame(fade); };
+  requestAnimationFrame(fade);
+}
+window.__WD_WATER = (x, z) => { x = x == null ? drive.x : x; z = z == null ? drive.z : z; let rings = 0; for (const d of chunkIndex.values()) rings += (d.w || []).length; return { here: waterAt(x, z), rings, drowning: drown.on, t: +drown.t.toFixed(2), lastFee: drown.fee, towed: career.stats.towed | 0, money: career.money }; };
 
 // Look around: drag with the mouse (left button) or one finger on the game view. The view swings
 // around the car and eases back behind it about a second after you let go.
@@ -14585,7 +15573,7 @@ function nearestStreetName(x, z) {
     const d = distToSeg(x, z, x0, z0, x1, z1);
     if (d.d < bestD) {
       bestD = d.d;
-      best = roadName(row) || 'residential';
+      best = roadName(row) || 'Unnamed road';
     }
   }, x, z);
   if (!best) return 'Off-road';
@@ -16504,7 +17492,7 @@ $('btn-stream-drive').onclick = () => enterPlay();
 const LAST_SPOT_KEY = 'wd-last-spot-v1';
 let lastSpotAt = 0;
 function saveLastSpot() {
-  if (performance.now() - lastSpotAt < 4000 || !Number.isFinite(drive.x)) return;
+  if (performance.now() - lastSpotAt < 4000 || !Number.isFinite(drive.x) || drown.on) return;
   lastSpotAt = performance.now();
   try {
     const ll = worldToLatLon(drive.x, drive.z);
