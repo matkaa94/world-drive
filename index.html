@@ -567,6 +567,7 @@
     #drive-map-el .leaflet-bar a { background: rgba(12,14,20,.9); color: #f3d78a; border-color: var(--line); }
     #map3d-layer { position: absolute; inset: 0; z-index: 1; touch-action: none; cursor: grab; }
     #map3d-layer[hidden], #map3d-pop[hidden] { display: none !important; }
+    #map3d-labels, #wd-map-labels { position: absolute; left: 0; top: 0; pointer-events: none; }
     #drive-map.map3d { background: transparent; align-items: flex-start; }
     #drive-map.map3d .card { position: relative; z-index: 2; margin-top: max(8px, env(safe-area-inset-top)); padding: 10px 14px; width: auto; max-width: 96vw; background: rgba(12,14,20,.78); }
     #drive-map.map3d #drive-map-el, #drive-map.map3d .card > p.muted { display: none; }
@@ -704,7 +705,7 @@
         <button id="drive-map-clear" type="button">Clear destination</button>
       </div>
     </div>
-    <div id="map3d-layer" hidden></div>
+    <div id="map3d-layer" hidden><canvas id="map3d-labels"></canvas></div>
     <div id="map3d-ctl"><button type="button" id="map3d-rot-l" title="Rotate">⟲</button><button type="button" id="map3d-rot-r" title="Rotate">⟳</button><button type="button" id="map3d-in">+</button><button type="button" id="map3d-out">−</button><button type="button" id="map3d-center">Car</button></div>
     <div id="map3d-tip" class="wd-map-tip" hidden></div>
     <div id="map3d-pop" hidden></div>
@@ -15098,27 +15099,30 @@ function makeMapVecLayer() {
       }
       x.fillStyle = MAPSTYLE.bld; x.strokeStyle = 'rgba(20,16,12,0.6)'; x.lineWidth = 0.6;
       for (const [k] of keys) for (const row of chunkIndex.get(k).b || []) { poly(row, BLD_PTS); x.fill(); if (coords.z >= 17) x.stroke(); }
-      if (coords.z >= 16) {
-        // street names along the longest segment of each named road
-        x.font = '600 ' + (coords.z >= 18 ? 12 : 10) + 'px system-ui, sans-serif'; x.fillStyle = '#e9e4d4'; x.strokeStyle = 'rgba(8,10,14,0.85)'; x.lineWidth = 3; x.textAlign = 'center'; x.textBaseline = 'middle';
-        const done = new Set();
-        for (const [k] of keys) for (const row of chunkIndex.get(k).r || []) {
-          const nm = roadName(row); if (!nm || done.has(nm)) continue;
-          let best = null, bl = 0;
-          for (let i = ROAD_PTS + 2; i + 1 < row.length; i += 2) { const a = P(row[i - 2], row[i - 1]), b = P(row[i], row[i + 1]); const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > bl) { bl = l; best = [a, b]; } }
-          if (!best || bl < nm.length * 6.5) continue;
-          const mx = (best[0][0] + best[1][0]) / 2, my = (best[0][1] + best[1][1]) / 2;
-          if (mx < 10 || mx > 246 || my < 6 || my > 250) continue;
-          done.add(nm);
-          let ang = Math.atan2(best[1][1] - best[0][1], best[1][0] - best[0][0]); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
-          x.save(); x.translate(mx, my); x.rotate(ang); x.strokeText(nm, 0, 0); x.fillText(nm, 0, 0); x.restore();
-        }
-      }
       return t;
     }
   });
   return new VecLayer({ zIndex: 300, maxZoom: 20 });
 }
+// 2D map street names: one canvas in its own pane over the vector tiles, redrawn after each pan/zoom
+let mapLblCv = null, mapLblRaf = 0;
+function mapLabels2d() {
+  mapLblRaf = 0;
+  const m = driveLeaflet; if (!m || !mapLblCv || map3d.on) return;
+  const sz = m.getSize(), W = sz.x, H = sz.y;
+  L.DomUtil.setPosition(mapLblCv, m.containerPointToLayerPoint([0, 0]));
+  if (m.getZoom() < 13 || !W) { mapLblCv.getContext('2d').clearRect(0, 0, mapLblCv.width, mapLblCv.height); return; }
+  const c = m.getCenter(), w0 = latLonToWorld(c.lat, c.lng), D = 100;
+  const pt = (x, z) => { const ll = worldToLatLon(x, z); return m.latLngToContainerPoint([ll.lat, ll.lon]); };
+  const p0 = pt(w0.x, w0.z), px = pt(w0.x + D, w0.z), pz = pt(w0.x, w0.z + D);
+  const ax = (px.x - p0.x) / D, ay = (px.y - p0.y) / D, bx = (pz.x - p0.x) / D, by = (pz.y - p0.y) / D;
+  const R = Math.hypot(W, H) / 2 / Math.max(1e-6, Math.hypot(ax, ay));
+  const proj = (row, S) => {
+    for (let q = ROAD_PTS, k = 0; q + 1 < row.length; q += 2, k += 2) { const dx = row[q] - w0.x, dz = row[q + 1] - w0.z; S[k] = p0.x + dx * ax + dz * bx; S[k + 1] = p0.y + dx * ay + dz * by; }
+  };
+  mapLblCv.dataset.n = drawStreetLabels(mapLblCv, W, H, mapLabelRows(w0.x, w0.z, R), proj, mapAvoidRects(m.getContainer(), '#drive-map-el .leaflet-control'));
+}
+function mapLabels2dSoon() { if (!mapLblRaf) mapLblRaf = requestAnimationFrame(mapLabels2d); }
 function streetAt(x, z, rad) {
   let best = '', bd = rad;
   eachDriveSeg(null, (row, x0, z0, x1, z1, w) => { const d = distToSeg(x, z, x0, z0, x1, z1).d - (w || 6) / 2; if (d < bd && roadName(row)) { bd = d; best = roadName(row); } }, x, z);
@@ -15152,6 +15156,11 @@ function ensureDriveMap() {
     attribution: '&copy; OpenStreetMap'
   }).addTo(driveLeaflet);
   mapVecLayer = makeMapVecLayer().addTo(driveLeaflet);
+  driveLeaflet.createPane('wdLabels').style.zIndex = 450;
+  mapLblCv = L.DomUtil.create('canvas', '', driveLeaflet.getPane('wdLabels')); mapLblCv.id = 'wd-map-labels';
+  driveLeaflet.on('move resize zoomend viewreset', mapLabels2dSoon);
+  driveLeaflet.on('zoomstart', () => { mapLblCv.style.visibility = 'hidden'; });
+  driveLeaflet.on('zoomend', () => { mapLblCv.style.visibility = ''; });
   mapTip = document.createElement('div'); mapTip.className = 'wd-map-tip'; mapTip.hidden = true;
   $('drive-map-el').appendChild(mapTip);
   driveLeaflet.on('mousemove', (e) => {
@@ -15237,6 +15246,7 @@ function openDriveMap() {
       syncDriveMapServices();
       fogLeafAt = 0; syncDriveMapFog();
       if (mapVecLayer) mapVecLayer.redraw();
+      mapLabels2dSoon();
       syncDriveMapGps(!!gps.dest);
       if (!(gps.dest && gps.path && gps.path.length > 1)) driveLeaflet.setView([ll.lat, ll.lon], 17);
     }
@@ -15253,6 +15263,95 @@ function closeDriveMap() {
   ui.hud.hidden = false;
   syncPhoneUi();
 }
+
+// ---- Street names on the 2D and 3D map (shared placer, screen space). A name is drawn along its street
+// only if the straight stretch of that street on screen is longer than the text, and never on top of
+// another name; wider roads pick first. So zooming out naturally shows fewer names instead of a pile-up.
+function mapLabelRows(cx, cz, R) {
+  const out = [];
+  for (const [key, d] of chunkIndex) {
+    const [i, j] = key.split(',').map(Number);
+    if (Math.hypot((i + 0.5) * CHUNK - cx, (j + 0.5) * CHUNK - cz) > R + CHUNK) continue;
+    for (const row of d.r || []) if (row.length >= ROAD_PTS + 4 && roadName(row)) out.push(row);
+  }
+  return out;
+}
+const _lblW = new Map();
+function mapLabelFont() { return phoneUi ? 13 : 13.5; }
+function drawStreetLabels(cv, W, H, rows, proj, avoid) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
+  const x = cv.getContext('2d');
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const fs = mapLabelFont(), font = '600 ' + fs + 'px system-ui, sans-serif';
+  x.font = font;
+  const tw = (nm) => { const k = fs + '|' + nm; let w = _lblW.get(k); if (w === undefined) { w = x.measureText(nm).width; _lblW.set(k, w); } return w; };
+  const cand = [], S = [], M = 6, BEND = 0.38;
+  for (const row of rows) {
+    const n = (row.length - ROAD_PTS) >> 1;
+    if (n < 2) continue;
+    if (S.length < n * 2) S.length = n * 2;
+    proj(row, S);
+    const nm = roadName(row), need = tw(nm) + 14;
+    // longest straight-ish on-screen stretch: split where the street bends more than ~22° from the
+    // stretch's own direction or leaves the screen
+    let bestL = 0, bA = -1, bB = -1, a = -1, dir = 0;
+    for (let q = 0; q < n; q++) {
+      const sx = S[q * 2], sy = S[q * 2 + 1];
+      const vis = sx === sx && sx > M && sx < W - M && sy > M && sy < H - M;
+      if (!vis) { a = -1; continue; }
+      if (a < 0) { a = q; dir = NaN; continue; }
+      const px = S[q * 2 - 2], py = S[q * 2 - 1], sd = Math.atan2(sy - py, sx - px);
+      if (dir !== dir) dir = sd;
+      else { let dd = Math.abs(sd - dir); if (dd > Math.PI) dd = 2 * Math.PI - dd; if (dd > BEND) { a = q - 1; dir = sd; } }
+      const L = Math.hypot(sx - S[a * 2], sy - S[a * 2 + 1]);
+      if (L > bestL) { bestL = L; bA = a; bB = q; }
+    }
+    if (bestL < need) continue;
+    const ax = S[bA * 2], ay = S[bA * 2 + 1], bx = S[bB * 2], by = S[bB * 2 + 1];
+    let ang = Math.atan2(by - ay, bx - ax); if (ang > Math.PI / 2) ang -= Math.PI; if (ang <= -Math.PI / 2) ang += Math.PI;
+    const w = +row[0] > 1 ? +row[0] : 6;
+    cand.push({ nm, w, L: bestL, cx: (ax + bx) / 2, cy: (ay + by) / 2, ang, hw: need / 2 - 3, hh: fs * 0.62, mid: row[ROAD_PTS + ((bA + bB) >> 1) * 2], midz: row[ROAD_PTS + ((bA + bB) >> 1) * 2 + 1] });
+  }
+  cand.sort((p, q) => (q.w - p.w) || (q.L - p.L));
+  const placed = [], same = new Map(), MAXN = 70 + (avoid ? avoid.length : 0), SAME = Math.max(260, Math.min(W, H) * 0.55);
+  const hit = (p, q) => {
+    const R2 = p.hw + p.hh + q.hw + q.hh; if (Math.abs(p.cx - q.cx) > R2 || Math.abs(p.cy - q.cy) > R2) return false;
+    // separating-axis test of the two rotated label boxes
+    for (const r of [p, q]) for (const t of [r.ang, r.ang + Math.PI / 2]) {
+      const ux = Math.cos(t), uy = Math.sin(t);
+      const ext = (o) => o.hw * Math.abs(Math.cos(o.ang - t)) + o.hh * Math.abs(Math.sin(o.ang - t));
+      if (Math.abs((q.cx - p.cx) * ux + (q.cy - p.cy) * uy) > ext(p) + ext(q)) return false;
+    }
+    return true;
+  };
+  for (const a of avoid || []) placed.push(a);
+  const n0 = placed.length;
+  for (const c of cand) {
+    if (placed.length >= MAXN) break;
+    const prev = same.get(c.nm);
+    if (prev && prev.some((o) => Math.hypot(o.cx - c.cx, o.cy - c.cy) < SAME)) continue;
+    if (placed.some((o) => hit(o, c))) continue;
+    placed.push(c);
+    if (prev) prev.push(c); else same.set(c.nm, [c]);
+  }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  for (const c of placed.slice(n0)) {
+    const seen = fogSeenXZ(c.mid, c.midz);
+    x.save(); x.translate(c.cx, c.cy); x.rotate(c.ang); x.globalAlpha = seen ? 1 : 0.6;
+    x.lineWidth = 3.5; x.strokeStyle = 'rgba(8,10,14,0.92)'; x.strokeText(c.nm, 0, 0.5);
+    x.fillStyle = c.w >= 9 ? '#f6efd9' : '#dcd6c4'; x.fillText(c.nm, 0, 0.5);
+    x.restore();
+  }
+  return placed.length - n0;
+}
+// screen boxes of map UI panels (labels keep clear of them)
+function mapAvoidRects(lay, sel) {
+  const lr = lay.getBoundingClientRect(), out = [];
+  for (const el of document.querySelectorAll(sel)) { const r = el.getBoundingClientRect(); if (r.width) out.push({ cx: r.left - lr.left + r.width / 2, cy: r.top - lr.top + r.height / 2, hw: r.width / 2 + 4, hh: r.height / 2 + 4, ang: 0 }); }
+  return out;
+}
+function fogSeenXZ(x, z) { try { const c = fogCellXZ(x, z); return !!fogGet(c.c, c.r); } catch { return true; } }
 
 // ---- 3D map (G → "3D"): the real streamed world seen from a tilted map camera, like a game map.
 // Unexplored areas lie under a dark cloud layer (fog of war); drag = pan, wheel/pinch = zoom,
@@ -15329,42 +15428,20 @@ function map3dBuildCity(cx, cz, R) {
   for (let q = 0; q < gp.count; q++) { const x = gp.getX(q) + cx, z = gp.getZ(q) + cz; gp.setXYZ(q, x, groundY(x, z) - 0.2, z); }
   gg.computeVertexNormals();
   const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: MAP3D_COL.bg }));
-  // street labels (one per name, on its longest segment)
-  const labels = new THREE.Group(), done = new Set();
-  for (const [key, d] of chunkIndex) {
-    const [i, j] = key.split(',').map(Number);
-    if (Math.hypot((i + 0.5) * CHUNK - cx, (j + 0.5) * CHUNK - cz) > R) continue;
-    for (const row of d.r || []) {
-      const nm = roadName(row); if (!nm || done.has(nm) || done.size > 90) continue;
-      let best = null, bl = 0;
-      for (let q = ROAD_PTS + 2; q + 1 < row.length; q += 2) { const l = Math.hypot(row[q] - row[q - 2], row[q + 1] - row[q - 1]); if (l > bl) { bl = l; best = q; } }
-      if (!best || bl < 40) continue;
-      done.add(nm);
-      const mx = (row[best] + row[best - 2]) / 2, mz = (row[best + 1] + row[best - 1]) / 2;
-      const c = document.createElement('canvas'), x = c.getContext('2d');
-      x.font = '600 28px system-ui, sans-serif'; const tw = Math.ceil(x.measureText(nm).width) + 16;
-      c.width = tw; c.height = 40;
-      x.font = '600 28px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 6; x.strokeStyle = 'rgba(8,10,14,0.9)'; x.fillStyle = '#e9e4d4';
-      x.strokeText(nm, tw / 2, 21); x.fillText(nm, tw / 2, 21);
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true, sizeAttenuation: false }));
-      sp.position.set(mx, groundY(mx, mz) + 14, mz); sp.userData.aspect = tw / 40; sp.renderOrder = 8;
-      labels.add(sp);
-    }
-  }
-  return { mesh, ground, labels, nB, nR, cx, cz };
+  // street names: drawn per frame in screen space by drawStreetLabels (fit-to-street, no overlaps)
+  const rows = mapLabelRows(cx, cz, R);
+  return { mesh, ground, rows, nB, nR, cx, cz };
 }
 function map3dCity(force) {
   const o = map3d.objs;
   if (!force && o.city && Math.hypot(o.city.cx - map3d.tx, o.city.cz - map3d.tz) < 450 && performance.now() - o.city.at < 20000) return;
   if (o.city) {
     for (const m of [o.city.mesh, o.city.ground]) { mapScene.remove(m); m.geometry.dispose(); m.material.dispose(); }
-    for (const sp of o.city.labels.children) { sp.material.map.dispose(); sp.material.dispose(); }
-    mapScene.remove(o.city.labels);
   }
   const c = map3dBuildCity(map3d.tx, map3d.tz, 1300);
   c.at = performance.now();
-  mapScene.add(c.ground, c.mesh, c.labels);
+  mapScene.add(c.ground, c.mesh);
+  map3d.lblKey = '';
   o.city = c;
 }
 function map3dBuild() {
@@ -15478,7 +15555,7 @@ function map3dExit() {
   $('map3d-layer').hidden = true;
   $('map3d-pop').hidden = true; $('map3d-tip').hidden = true;
   for (const b of document.querySelectorAll('.map-modes button')) b.classList.toggle('on', b.dataset.mm === '2d');
-  if (driveLeaflet) setTimeout(() => driveLeaflet.invalidateSize(), 50);
+  if (driveLeaflet) setTimeout(() => { driveLeaflet.invalidateSize(); mapLabels2dSoon(); }, 50);
 }
 function updateMap3d(dt) {
   const o = map3d.objs;
@@ -15490,13 +15567,41 @@ function updateMap3d(dt) {
   camera.lookAt(map3d.tx, gy, map3d.tz);
   const now = performance.now();
   if (now - map3d.cloudAt > 400) { map3d.cloudAt = now; map3dRoute(); map3dCity(false); }
-  if (o.city) for (const sp of o.city.labels.children) { const k = phoneUi ? 0.05 : 0.036; sp.scale.set(k * sp.userData.aspect, k, 1); }
+  map3dLabels();
   const s = map3d.dist / 520;
   o.arrow.position.set(drive.x, groundY(drive.x, drive.z) + 26 * s, drive.z); o.arrow.rotation.y = -drive.heading; o.arrow.scale.setScalar(s);
   o.arrowRing.position.set(drive.x, groundY(drive.x, drive.z) + 4, drive.z); o.arrowRing.scale.setScalar(s * (1 + Math.sin(now * 0.005) * 0.12));
   o.beam.visible = !!gps.dest;
   if (gps.dest) o.beam.position.set(gps.dest.x, groundY(gps.dest.x, gps.dest.z), gps.dest.z);
   for (const ic of o.icons) ic.scale.setScalar(26 * s * ic.userData.base);
+}
+// street names for the 3D map: projected through the map camera onto a 2D canvas over the WebGL view;
+// only redrawn when the view changes
+const _m3pm = new THREE.Matrix4(), _m3ys = new WeakMap();
+function map3dLabels() {
+  const o = map3d.objs, cv = $('map3d-labels');
+  if (!o || !o.city || !cv) return;
+  const lay = $('map3d-layer'), W = lay.clientWidth, H = lay.clientHeight;
+  camera.updateMatrixWorld();
+  const key = [map3d.tx, map3d.tz, map3d.dist, map3d.yaw, map3d.pitch, W, H, o.city.at, phoneUi].map((v) => typeof v === 'number' ? v.toFixed(2) : v).join('|');
+  if (key === map3d.lblKey) return;
+  map3d.lblKey = key;
+  const r = renderer.domElement.getBoundingClientRect(), lr = lay.getBoundingClientRect();
+  const ox = r.left - lr.left, oy = r.top - lr.top, rw = r.width, rh = r.height;
+  _m3pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  const e = _m3pm.elements, far = map3d.dist * 3.2;
+  const proj = (row, S) => {
+    let ys = _m3ys.get(row);
+    if (!ys) { ys = new Float32Array((row.length - ROAD_PTS) >> 1); for (let q = 0; q < ys.length; q++) ys[q] = groundY(row[ROAD_PTS + q * 2], row[ROAD_PTS + q * 2 + 1]) + 0.6; _m3ys.set(row, ys); }
+    for (let q = 0; q < ys.length; q++) {
+      const wx = row[ROAD_PTS + q * 2], wz = row[ROAD_PTS + q * 2 + 1], wy = ys[q];
+      const cw = e[3] * wx + e[7] * wy + e[11] * wz + e[15];
+      if (cw <= 1 || Math.abs(wx - map3d.tx) + Math.abs(wz - map3d.tz) > far) { S[q * 2] = NaN; continue; }
+      S[q * 2] = ox + ((e[0] * wx + e[4] * wy + e[8] * wz + e[12]) / cw + 1) * 0.5 * rw;
+      S[q * 2 + 1] = oy + (1 - (e[1] * wx + e[5] * wy + e[9] * wz + e[13]) / cw) * 0.5 * rh;
+    }
+  };
+  map3d.nLabels = drawStreetLabels(cv, W, H, o.city.rows, proj, mapAvoidRects(lay, '#drive-map .card, #map3d-ctl, #map3d-pop:not([hidden])'));
 }
 // pointer → ground point
 const _m3r = new THREE.Raycaster(), _m3v = new THREE.Vector2();
@@ -15565,7 +15670,7 @@ function map3dStreet(clientX, clientY) {
     if (!down || moved > 8 || performance.now() - down.t > 600 || down.btn !== 0) { if (!map3d.ptrs.size) down = null; return; }
     const r = map3dStreet(e.clientX, e.clientY);
     down = null; tip.hidden = true;
-    if (!r) { pop.hidden = true; return; }
+    if (!r) { pop.hidden = true; map3d.lblKey = ''; return; }
     const ll = worldToLatLon(r.g.x, r.g.z);
     pop.innerHTML = '';
     const b = document.createElement('b'); b.textContent = r.name || 'Unnamed spot';
@@ -15573,6 +15678,7 @@ function map3dStreet(clientX, clientY) {
     go.onclick = (ev) => { ev.stopPropagation(); setGpsDest(ll.lat, ll.lon); pop.hidden = true; map3d.routeKey = ''; };
     pop.append(b, go);
     pop.style.left = e.clientX + 'px'; pop.style.top = e.clientY + 'px'; pop.hidden = false;
+    map3d.lblKey = ''; // keep names clear of the popup
   };
   el.addEventListener('pointerup', up);
   el.addEventListener('pointercancel', (e) => { map3d.ptrs.delete(e.pointerId); map3d.pinch = null; });
@@ -15586,6 +15692,8 @@ function map3dStreet(clientX, clientY) {
   $('map3d-out').onclick = () => { map3d.dist = Math.min(1300, map3d.dist * 1.35); };
 })();
 window.__WD_MAP3D = (st) => { if (st) Object.assign(map3d, st); return { on: map3d.on, tx: map3d.tx, tz: map3d.tz, dist: map3d.dist, yaw: map3d.yaw, pitch: map3d.pitch }; };
+window.__WD_MAP3D_N = () => map3d.nLabels;
+window.__WD_LEAF = () => driveLeaflet;
 window.__WD_MAP3D_STREET = (cx, cy) => { const r = map3dStreet(cx, cy); return r && { name: r.name, x: r.g.x, z: r.g.z }; };
 
 $('drive-map-close').onclick = () => closeDriveMap();
