@@ -417,6 +417,11 @@
     body.phone .lb-num { font-size: 44px; }
     #svc-panel, #job-offer, #nofuel { position: absolute; left: 50%; transform: translateX(-50%); bottom: 22px; z-index: 8; background: rgba(12,14,20,.86); border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4); text-align: center; min-width: 280px; max-width: min(440px, 92vw); }
     #svc-panel[hidden], #job-offer[hidden], #nofuel[hidden] { display: none !important; }
+    /* the HUD layer ignores taps; these panels hold buttons, so they must take them (phone + mouse) */
+    #svc-panel, #job-offer, #nofuel { pointer-events: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .jo-btns button { min-height: 46px; font-size: 14px; font-weight: 700; }
+    body.phone .jo-btns button { min-height: 44px; }
+    /* phone: the offer card sits above the steering strip / pedals, so a tap never lands on the controls and vice versa */
     #svc-title { font-weight: 700; color: var(--gold); letter-spacing: .06em; margin-bottom: 8px; }
     #svc-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
     #svc-btns button, .jo-btns button, #nofuel button { min-height: 40px; padding: 8px 12px; font-size: 12px; }
@@ -445,6 +450,9 @@
     body.phone.has-job #inc-hud { top: 116px; }
     body.phone #job-line { font-size: 10px; }
     body.phone #svc-panel, body.phone #job-offer, body.phone #nofuel { bottom: max(8px, env(safe-area-inset-bottom)); min-width: 0; width: min(360px, 44vw); padding: 8px 10px 10px; }
+    body.phone #job-offer { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 124px); }
+    body.phone #jo-meta { margin-bottom: 6px; }
+    @media (orientation: landscape) and (max-height: 500px) { body.phone #job-offer { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 102px); } }
     body.phone .jo-btns button, body.phone #svc-btns button { min-height: 40px; }
     /* career screen */
     .card.wide { width: min(860px, 96vw); }
@@ -486,6 +494,10 @@
     #drive-map-el { background: #0c1210 !important; }
     #drive-map-el .leaflet-control-attribution { background: rgba(8,10,14,.6); color: #8a8f99; }
     #drive-map-el .leaflet-control-attribution a { color: #b8a36a; }
+    .wd-job-pin { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; border: 3px solid #fff; box-shadow: 0 0 0 0 rgba(255,154,60,.7); animation: wdJobPulse 1.4s ease-out infinite; }
+    .wd-job-pin.pick { background: #ff9a3c; } .wd-job-pin.drop { background: #2a8fbf; box-shadow: 0 0 0 0 rgba(90,208,255,.7); }
+    @keyframes wdJobPulse { to { box-shadow: 0 0 0 18px rgba(255,154,60,0); } }
+    .wd-job-tip { font-weight: 700; }
     .wd-map-tip { position: absolute; z-index: 800; pointer-events: none; transform: translate(-50%, calc(-100% - 14px)); padding: 4px 10px; border-radius: 10px; background: rgba(12,14,20,.92); border: 1px solid var(--line); color: #f3d78a; font-weight: 700; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
     .wd-map-tip[hidden] { display: none; }
     .wd-leaf-pop .leaflet-popup-content-wrapper, .wd-leaf-pop .leaflet-popup-tip { background: rgba(12,14,20,.94); color: #f4f1e8; border: 1px solid var(--line); }
@@ -10029,6 +10041,15 @@ function syncDriveMapServices() {
     m.bindTooltip(s.name + (s.kind === 'fuel' ? ' · fuel + repair' : ' · repair'), { direction: 'top', offset: [0, -14] });
     driveServiceLayer.addLayer(m);
   }
+  const j = cs.job;
+  if (j) {
+    const at = j.phase === 'pickup' ? j.from : j.to, ll = worldToLatLon(at.x, at.z);
+    const glyph = j.phase === 'pickup' ? JOB_KIND[j.kind].ico : '🏠';
+    const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-job-pin ' + (j.phase === 'pickup' ? 'pick' : 'drop') + '">' + glyph + '</div>', iconSize: [40, 40], iconAnchor: [20, 20] });
+    const m = L.marker([ll.lat, ll.lon], { icon, zIndexOffset: 1000, interactive: false });
+    m.bindTooltip((j.phase === 'pickup' ? 'Pick up · ' + j.from.label : 'Deliver · ' + j.to.label), { permanent: true, direction: 'top', offset: [0, -20], className: 'wd-job-tip' });
+    driveServiceLayer.addLayer(m);
+  }
   driveMapServicesDirty = false;
 }
 function drawMinimapServices(ctx, R, sc, hdg, bigMap) {
@@ -10595,10 +10616,20 @@ function acceptOffer() {
   cs.offer = null; $('job-offer').hidden = true;
   cs.job = j;
   jobMarker(j, j.from, true);
-  const ll = worldToLatLon(j.from.x, j.from.z); setGpsDest(ll.lat, ll.lon);
+  const ll = worldToLatLon(j.from.x, j.from.z); setGpsDest(ll.lat, ll.lon, 'Pick up · ' + j.from.label);
   document.body.classList.add('has-job');
   careerPop(JOB_KIND[j.kind].ico + ' Job accepted', j.kind === 'food' ? 'pick up at ' + j.from.label : 'pick up the passenger');
 }
+// Offer buttons: pointerdown so a tap works even while the other thumb holds gas/steer
+// (multi-touch), and never leaks to the camera drag / steering handlers under the HUD.
+for (const [id, fn] of [['jo-yes', () => acceptOffer()], ['jo-no', () => declineOffer()]]) {
+  const b = $(id);
+  let last = 0;
+  const fire = (e) => { e.preventDefault(); e.stopPropagation(); const t = performance.now(); if (t - last < 400) return; last = t; fn(); };
+  b.addEventListener('pointerdown', fire);
+  b.addEventListener('click', fire);
+}
+$('job-offer').addEventListener('pointerdown', (e) => e.stopPropagation());
 function declineOffer() { if (!cs.offer) return; cs.offer = null; $('job-offer').hidden = true; cs.nextOfferAt = performance.now() + 25000; }
 function cancelJob() {
   const j = cs.job; if (!j) return;
@@ -10693,7 +10724,8 @@ function updateJobs(dt) {
       careerPop(j.kind === 'food' ? 'Order picked up' : 'Passenger on board', 'go to ' + j.to.label);
       coinBurst(5, JOB_KIND[j.kind].col);
       jobMarker(j, j.to, false);
-      const ll = worldToLatLon(j.to.x, j.to.z); setGpsDest(ll.lat, ll.lon);
+      const ll = worldToLatLon(j.to.x, j.to.z); setGpsDest(ll.lat, ll.lon, (j.kind === 'food' ? 'Deliver · ' : 'Drop off · ') + j.to.label);
+      if (map3d.on) map3dSyncIcons();
     } else { finishJob(j); return; }
   }
   const left = j.par - j.t;
@@ -13381,9 +13413,9 @@ function updateGpsNav(forceReroute) {
   renderGpsHud();
 }
 
-function setGpsDest(lat, lon) {
+function setGpsDest(lat, lon, label) {
   const w = latLonToWorld(lat, lon);
-  gps.dest = { lat, lon, x: w.x, z: w.z, label: placeLabel(lat, lon, 'Pin') };
+  gps.dest = { lat, lon, x: w.x, z: w.z, label: label || placeLabel(lat, lon, 'Pin') };
   gps.arrived = false;
   gps.osrm = null;
   gps.path = routeGps(drive.x, drive.z, w.x, w.z) || [];
@@ -14461,7 +14493,7 @@ function map3dBuild() {
   const arrowRing = new THREE.Mesh(new THREE.TorusGeometry(14, 1.6, 4, 32).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff0b8, fog: false, toneMapped: false, transparent: true, opacity: 0.8 }));
   // destination beam
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 260, 16, 1, true).translate(0, 130, 0), new THREE.MeshBasicMaterial({ color: 0x7ee0d0, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
-  const route = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x7ee0d0, fog: false, toneMapped: false, transparent: true, opacity: 0.95, depthTest: false }));
+  const route = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0x7ee0d0, fog: false, toneMapped: false, transparent: true, opacity: 0.95, depthTest: false, side: THREE.DoubleSide }));
   route.renderOrder = 6;
   cloud.visible = false;
   grp.add(cloud, arrow, arrowRing, beam, route);
@@ -14537,6 +14569,11 @@ function map3dEnter() {
   const o = map3dBuild();
   map3d.on = true;
   map3d.tx = drive.x; map3d.tz = drive.z; map3d.dist = 520; map3d.yaw = 0; map3d.pitch = 0.95;
+  if (gps.dest) { // frame car + destination (job pickup / drop-off) together
+    const dd = Math.hypot(gps.dest.x - drive.x, gps.dest.z - drive.z);
+    map3d.tx = (drive.x + gps.dest.x) / 2; map3d.tz = (drive.z + gps.dest.z) / 2;
+    map3d.dist = Math.min(1300, Math.max(520, dd * 1.25));
+  }
   map3d.savedFov = camera.fov; camera.fov = 45; camera.updateProjectionMatrix();
   o.grp.visible = true;
   map3dSyncIcons(); map3d.routeKey = ''; map3dRoute(); map3dCity(true);
