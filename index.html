@@ -223,6 +223,11 @@
     @keyframes wd-tri-pulse { 0%, 100% { transform: scale(0.88); } 50% { transform: scale(1.12); } }
     .leaflet-marker-icon.wd-car-icon { margin-left: 0 !important; }
     .leaflet-container { background: #1a1e28; font: inherit; }
+    /* Phone long-press must never select HUD/button text or open the callout menu (Matej's TRAFFIC button bug). */
+    button, #touch-ui, #touch-ui *, #hud, #hud *, canvas {
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    }
     #touch-ui {
       position: absolute; inset: 0; z-index: 6; pointer-events: none;
     }
@@ -232,6 +237,7 @@
       left: max(8px, env(safe-area-inset-left));
       display: flex; gap: 8px; pointer-events: auto; z-index: 7;
     }
+    #touch-bar button[hidden] { display: none !important; }
     #touch-bar button { min-width: 72px; min-height: 48px; padding: 10px 12px; font-size: 12px; letter-spacing: .06em; }
     #touch-dpad {
       position: absolute; left: max(12px, env(safe-area-inset-left));
@@ -696,7 +702,7 @@
         <div id="touch-bar">
           <button type="button" id="touch-pause">Pause</button>
           <button type="button" id="touch-map">Map</button>
-          <button type="button" id="touch-traffic">Traffic</button>
+          <button type="button" id="touch-traffic" hidden>Traffic</button><!-- removed from phone HUD (Matej 2026-12-15): traffic lives in Settings -->
         </div>
         <div id="touch-dpad" aria-label="Drive pad">
           <span class="arm n">▲</span>
@@ -1549,16 +1555,24 @@ function recolorTerrainAround(key) {
   const [ix, iz] = key.split(',').map(Number);
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) colorTerrainChunk(ix + dx, iz + dz);
 }
+// Ground mesh resolution: 32 x 32 cells per 200 m chunk (6.25 m, close to the ~3-5 m height-data
+// pixels). With 16 (12.5 m) the flat triangles cut across dips such as the edge of the S45 cutting
+// and the ground/snow rose up to a metre over the roads and pavements next to it.
+const TERRAIN_SEGS = 32;
 function colorTerrainChunk(ix, iz) {
   const mesh = terrainChunks.get(ix + ',' + iz);
   if (!mesh) return;
-  const segs = 16, verts = segs + 1, geo = mesh.geometry;
+  const segs = TERRAIN_SEGS, verts = segs + 1, geo = mesh.geometry;
   let col = geo.attributes.color;
   if (!col) { col = new THREE.BufferAttribute(new Float32Array(verts * verts * 3), 3); geo.setAttribute('color', col); }
   const c = new THREE.Color();
+  // urban density is smooth: sample it on a 12.5 m grid and interpolate (urbanAt is the costly part)
+  const cs = 16, cv = cs + 1, u = new Float32Array(cv * cv);
+  for (let j = 0; j < cv; j++) for (let i = 0; i < cv; i++) u[j * cv + i] = urbanAt(ix * CHUNK + (i / cs) * CHUNK, iz * CHUNK + (j / cs) * CHUNK);
   for (let j = 0; j < verts; j++) for (let i = 0; i < verts; i++) {
-    const x = ix * CHUNK + (i / segs) * CHUNK, z = iz * CHUNK + (j / segs) * CHUNK;
-    c.copy(GROUND_GRASS).lerp(GROUND_PAVED, urbanAt(x, z));
+    const fx = i * cs / segs, fz = j * cs / segs, i0 = Math.min(cs - 1, Math.floor(fx)), j0 = Math.min(cs - 1, Math.floor(fz)), tx = fx - i0, tz = fz - j0;
+    const a = u[j0 * cv + i0], b = u[j0 * cv + i0 + 1], d = u[(j0 + 1) * cv + i0], e = u[(j0 + 1) * cv + i0 + 1];
+    c.copy(GROUND_GRASS).lerp(GROUND_PAVED, (a * (1 - tx) + b * tx) * (1 - tz) + (d * (1 - tx) + e * tx) * tz);
     col.setXYZ(j * verts + i, c.r, c.g, c.b);
   }
   col.needsUpdate = true;
@@ -1634,9 +1648,14 @@ function heightAt(x, z) {
   return heightMSL(ORIGIN.lat - z / mLat, ORIGIN.lon + x / mLon) - terrainBase;
 }
 
-function groundY(x, z) {
+function groundBase(x, z) {
   const h = heightAt(x, z);
   return Number.isFinite(h) ? h : 0;
+}
+// Ground everything stands on: the cleaned height data, plus bridge approach fills (see abutFill).
+function groundY(x, z) {
+  const h = groundBase(x, z);
+  return (abutGrid.size || bridgeDirty) ? abutFill(x, z, h) : h;
 }
 
 function requestTerrainTile(tx, ty) {
@@ -1804,6 +1823,7 @@ function applyTerrainClean(key, res, mask, ms) {
   terrainTiles.set(key, res.out);
   terrainCleanMask.set(key, mask);
   hTx = hTy = -1; // drop the cached tile reference in hPix
+  terrainVer++; // bridge approach heights are re-measured
   terrainCleanStats.tiles++; terrainCleanStats.bad += res.bad; terrainCleanStats.lowered += res.lowered;
   terrainCleanStats.maxDrop = Math.max(terrainCleanStats.maxDrop, +res.maxDrop.toFixed(1));
   terrainCleanStats.ms += ms;
@@ -1939,7 +1959,7 @@ function ensureTerrainChunk(ix, iz) {
   const key = ix + ',' + iz;
   let mesh = terrainChunks.get(key);
   if (mesh) return mesh;
-  const segs = 16;
+  const segs = TERRAIN_SEGS;
   const verts = segs + 1;
   let created = true;
   if (!mesh) {
@@ -1973,7 +1993,7 @@ function ensureTerrainChunk(ix, iz) {
 function rebuildTerrainHeights(ix, iz) {
   const mesh = terrainChunks.get(ix + ',' + iz);
   if (!mesh) return;
-  const segs = 16, verts = segs + 1;
+  const segs = TERRAIN_SEGS, verts = segs + 1;
   const pos = mesh.geometry.attributes.position;
   for (let j = 0; j < verts; j++) {
     for (let i = 0; i < verts; i++) {
@@ -2125,8 +2145,55 @@ function noteBridgeRows(rows) {
   for (const row of rows || []) {
     if (!row || !row._br || row.length < 9) continue;
     const id = row._id || (row[5] + ',' + row[6] + ',' + row[row.length - 2]);
-    if (!bridgeRows.has(id)) { bridgeRows.set(id, row); bridgeDirty = true; }
+    if (!bridgeRows.has(id)) {
+      bridgeRows.set(id, row); bridgeDirty = true;
+      // the approach fill changes the ground around this bridge: re-drape what is already placed there
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let i = 5; i + 1 < row.length; i += 2) { x0 = Math.min(x0, row[i]); x1 = Math.max(x1, row[i]); z0 = Math.min(z0, row[i + 1]); z1 = Math.max(z1, row[i + 1]); }
+      const m = ABUT_LEN + 20;
+      terrainArrivals.push([x0 - m, x1 + m, z0 - m, z1 + m]);
+      terrainArrivalAt = performance.now();
+      terrainDirty = true;
+    }
   }
+}
+// Bridge approaches. The height tiles are ~3-10 m grids, so a railway cutting or a river bank is
+// blurred into a wide slope: the OSM ends of a short bridge (Seeböckgassenbrücke, Wilhelminenstraßen-
+// brücke over the S45 cutting) sit half-way down that slope, and the deck used to be laid 2-3 m
+// below the street, in a trench between its own parapets. Each bridge end now takes the highest
+// ground found up to ABUT_LEN outward along the road (the real street level), and the ground in
+// front of the end is filled up to it and blended back to the data over ABUT_LEN: the approach road,
+// pavements and snow run level onto the deck, while the cutting under and beside the bridge stays.
+const ABUT_LEN = 24, ABUT_FALL = 6, ABUT_MAXUP = 8;
+let abutGrid = new Map(), terrainVer = 0;
+const abutKey = (gx, gz) => (gx + 32768) * 65536 + (gz + 32768);
+function abutEndY(a) {
+  if (a.ver === terrainVer) return a.y;
+  const base = groundBase(a.x, a.z);
+  let y = base;
+  for (let s = 3; s <= ABUT_LEN; s += 3) y = Math.max(y, groundBase(a.x + a.ux * s, a.z + a.uz * s));
+  a.y = Math.min(y, base + ABUT_MAXUP); a.ver = terrainVer;
+  return a.y;
+}
+function abutFill(x, z, h) {
+  if (bridgeDirty) rebuildBridges();
+  const list = abutGrid.get(abutKey(Math.floor(x / BR_CELL), Math.floor(z / BR_CELL)));
+  if (!list) return h;
+  let out = h;
+  for (const a of list) {
+    const dx = x - a.x, dz = z - a.z;
+    const sAl = dx * a.ux + dz * a.uz;
+    if (sAl < -3 || sAl > ABUT_LEN) continue;
+    const lat = Math.abs(-dx * a.uz + dz * a.ux);
+    if (lat > a.hw + ABUT_FALL) continue;
+    const ey = abutEndY(a);
+    const t = Math.max(0, sAl) / ABUT_LEN, sm = t * t * (3 - 2 * t);
+    const target = ey + (h - ey) * sm;
+    if (target <= h) continue;
+    const wl = lat <= a.hw ? 1 : 1 - (lat - a.hw) / ABUT_FALL;
+    out = Math.max(out, h + (target - h) * wl);
+  }
+  return out;
 }
 function rebuildBridges() {
   bridgeDirty = false;
@@ -2181,12 +2248,37 @@ function rebuildBridges() {
     }
   });
   bridgeSegGrid = grid;
+  // approach fills at both ends of every chain (outward direction from a point >= 3 m inside)
+  const ag = new Map();
+  for (const c of chains) {
+    c.ab = [];
+    for (const end of [0, 1]) {
+      const P = end ? c.pts[c.pts.length - 1] : c.pts[0];
+      let Q = null;
+      for (let k = 1; k < c.pts.length; k++) {
+        const q = end ? c.pts[c.pts.length - 1 - k] : c.pts[k];
+        Q = q; if (Math.hypot(q[0] - P[0], q[1] - P[1]) >= 3) break;
+      }
+      const L = Math.hypot(P[0] - Q[0], P[1] - Q[1]) || 1;
+      const a = { x: P[0], z: P[1], ux: (P[0] - Q[0]) / L, uz: (P[1] - Q[1]) / L, hw: c.w / 2 + 4, y: 0, ver: -1 };
+      c.ab.push(a);
+      const r = a.hw + ABUT_FALL, ex = a.x + a.ux * ABUT_LEN, ez = a.z + a.uz * ABUT_LEN;
+      const gx0 = Math.floor((Math.min(a.x, ex) - r - 3) / BR_CELL), gx1 = Math.floor((Math.max(a.x, ex) + r + 3) / BR_CELL);
+      const gz0 = Math.floor((Math.min(a.z, ez) - r - 3) / BR_CELL), gz1 = Math.floor((Math.max(a.z, ez) + r + 3) / BR_CELL);
+      for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+        const k = abutKey(gx, gz);
+        if (!ag.has(k)) ag.set(k, []);
+        ag.get(k).push(a);
+      }
+    }
+  }
+  abutGrid = ag;
   // decks drawn before the rest of their bridge had loaded: redo them with the complete chain
   for (const g of [...bridgeGeos]) { if (!g.attributes || !g.attributes.position) { bridgeGeos.delete(g); continue; } enqueueMeshJob(() => drapeGeometry(g)); }
 }
 function chainDeckY(c, s) {
   const a = c.pts[0], b = c.pts[c.pts.length - 1];
-  const ya = groundY(a[0], a[1]), yb = groundY(b[0], b[1]);
+  const ya = c.ab ? abutEndY(c.ab[0]) : groundY(a[0], a[1]), yb = c.ab ? abutEndY(c.ab[1]) : groundY(b[0], b[1]);
   const t = c.L > 0 ? Math.max(0, Math.min(1, s / c.L)) : 0;
   const arch = Math.min(6, Math.max(0.6, c.L * 0.012)) * Math.sin(Math.PI * t);
   return ya + (yb - ya) * t + arch;
@@ -11999,7 +12091,7 @@ function setHeadlights(on) {
   const intensity = on ? (night ? 72 : 28) : 0;
   // Night: the left headlight casts real shadows (one 1024² map, only 50 m deep) so poles, people
   // and parked cars throw shadows down the street in the beam.
-  const shadowOk = renderer.shadowMap.enabled && settings.graphics !== 'Low';
+  const shadowOk = renderer.shadowMap.enabled && settings.graphics !== 'Low' && (!phoneUi || settings.graphics === 'High');
   car.spots.forEach((s, i) => {
     s.intensity = intensity;
     s.distance = night ? 58 : 38;
@@ -12172,7 +12264,8 @@ function updateDayNight(dt) {
 }
 
 function updateStreetLights(dusk, night) {
-  while (lightsPool.length < 16) {
+  // Every pooled light is in every lit shader's loop, even at intensity 0: phones get 6, not 16.
+  while (lightsPool.length < (phoneUi ? 6 : 16)) {
     const l = new THREE.PointLight(0xffd89a, 0, 34, 1.35);
     scene.add(l);
     lightsPool.push(l);
@@ -12184,7 +12277,7 @@ function updateStreetLights(dusk, night) {
   pts.sort((a, b) => a.distanceToSquared(car.group.position) - b.distanceToSquared(car.group.position));
   // The nearest street lamps (1 on Medium, 2 on High) are downward spotlights with real shadows;
   // the rest stay cheap point lights without shadows.
-  const nShadow = renderer.shadowMap.enabled && night ? (settings.graphics === 'High' ? 2 : settings.graphics === 'Low' ? 0 : 1) : 0;
+  const nShadow = renderer.shadowMap.enabled && night ? (settings.graphics === 'High' ? 2 : (settings.graphics === 'Low' || (phoneUi && settings.graphics !== 'High')) ? 0 : 1) : 0;
   while (lampSpots.length < 2) {
     const sp = new THREE.SpotLight(0xffd89a, 0, 30, 1.05, 0.55, 1.3);
     sp.shadow.mapSize.set(512, 512); sp.shadow.camera.near = 0.5; sp.shadow.camera.far = 14; sp.shadow.bias = -0.0006; sp.shadow.normalBias = 0.04;
@@ -14135,6 +14228,7 @@ function updateHUD(dt) {
     metrics.fpsSum += fps; metrics.fpsN++;
     fpsAcc = fpsN = fpsT = 0;
     if (settings.graphics === 'High' && fps < 28) renderer.shadowMap.enabled = false;
+    updateDynRes(fps);
     const info = nearestRoadMeta(drive.x, drive.z);
     const limEl = $('limit-num');
     if (limEl) {
@@ -14330,12 +14424,26 @@ function updateAudio() {
   A.hbWas = !!drive.handbrake;
 }
 
+// Phones: render resolution follows the frame rate (below ~40 FPS it steps down to 0.875x, above
+// ~56 FPS it creeps back up to the graphics setting's limit), so busy streets stay playable.
+const dynRes = { pr: 1, max: 1, low: 0, high: 0 }, DYNRES_MIN = 0.875;
+function updateDynRes(fps) {
+  if (!phoneUi || mode !== 'play' || paused) { dynRes.low = dynRes.high = 0; return; }
+  if (fps < 40) { dynRes.high = 0; if (dynRes.pr > DYNRES_MIN + 0.01 && ++dynRes.low >= 3) { dynRes.pr = Math.max(DYNRES_MIN, dynRes.pr - 0.125); renderer.setPixelRatio(dynRes.pr); dynRes.low = 0; } }
+  else if (fps > 56) { dynRes.low = 0; if (++dynRes.high >= 10 && dynRes.pr < dynRes.max - 0.01) { dynRes.pr = Math.min(dynRes.max, dynRes.pr + 0.125); renderer.setPixelRatio(dynRes.pr); dynRes.high = 0; } }
+  else dynRes.low = dynRes.high = 0;
+}
+window.__WD_DYNRES = () => ({ ...dynRes, dpr: devicePixelRatio, phone: phoneUi });
 function applyGraphics() {
   const high = settings.graphics === 'High';
   const low = settings.graphics === 'Low';
-  renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1 : high ? 2 : 1.5));
+  dynRes.max = Math.min(devicePixelRatio, low ? 1 : high ? 2 : (phoneUi ? 1.25 : 1.5));
+  dynRes.pr = dynRes.max;
+  renderer.setPixelRatio(dynRes.pr);
   renderer.shadowMap.enabled = settings.shadows && !low;
   sun.castShadow = renderer.shadowMap.enabled;
+  const sm = phoneUi && !high ? 1024 : 2048;
+  if (sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   scene.fog.far = low ? 900 : high ? 1800 : 1400;
   if (ssaoPass) ssaoPass.enabled = !low;
   if (bloomPass) bloomPass.enabled = !low && high;
@@ -15735,6 +15843,9 @@ $('touch-pause').onclick = () => {
 $('touch-map').onclick = () => {
   if (mode === 'play' && !mapOpen) openDriveMap();
 };
+// Long-press on any HUD/touch control must not open the phone's selection/callout menu.
+for (const id of ['touch-ui', 'hud']) { const el = $(id); if (el) el.addEventListener('contextmenu', (e) => e.preventDefault()); }
+document.addEventListener('selectstart', (e) => { if (mode === 'play' && !(e.target && e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });
 $('touch-traffic').onclick = () => setTrafficMode(settings.traffic === 'Off' ? trafficOnMode : 'Off');
 $('minimap-wrap').addEventListener('click', () => {
   if (phoneUi && mode === 'play' && !mapOpen) setBigMap(!bigMap);
