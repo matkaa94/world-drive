@@ -10,6 +10,14 @@ Quaternius — https://quaternius.com
   Ultimate Nature Pack — BirchTree_1, CommonTree_3, PineTree_1
   License: CC0 1.0
 
+KayKit (Kay Lousberg) — https://kaylousberg.itch.io/city-builder-bits
+  City Builder Bits 1.0 — 5 cars, 8 buildings, street light, bench, bins, bush, hydrant (assets/kaykit/)
+  Atlas downscaled to 256 px. License: CC0 1.0
+
+Quaternius — Downtown City MegaKit (free version) — https://quaternius.com/packs/downtowncitymegakit.html
+  Building_Small_1, Building_Medium_2_001, Building_Large_2 (assets/quaternius-downtown/)
+  Textures downscaled to 512 px JPEG. License: CC0 1.0
+
 All kit GLBs are meshopt-compressed with gltfpack (-cc -noq -tr -kn -km -ke); geometry unchanged.
 
 OpenStreetMap contributors — street layout, not the 3D kits.

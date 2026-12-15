@@ -1,0 +1,3 @@
+Quaternius — Downtown City MegaKit (free version), CC0 1.0
+https://quaternius.com/packs/downtowncitymegakit.html
+Source used: github.com/eldinor/downtown (public/assets/megakit). Textures downscaled to 512 px, JPEG; meshes meshopt-compressed.

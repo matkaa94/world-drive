@@ -2053,7 +2053,7 @@ scene.add(car.group);
 
 const KIT = {
   ready: false,
-  buildings: { res: [], com: [], ind: [] },
+  buildings: { res: [], com: [], ind: [], kay: [], dt: [] },
   cars: [],
   trees: [],
   signs: [],
@@ -2144,7 +2144,7 @@ async function loadKit() {
     const glb = (url) => loadGlb(loader, url).then((g) => shareTextures(g, url));
     const carsP = Promise.all(NPC_TYPES.map(async (t) => {
       try {
-        const gl = await glb('assets/kenney/car/' + t.f + '.glb');
+        const gl = await glb((t.src || 'assets/kenney/car/') + t.f + '.glb');
         if (t.f === 'hatchback-sports') { const baked = bakeGltf(gl, { doubleSide: false }); KIT.cars.push(baked); KIT.player = baked; }
         t.v = bakeVehicle(gl, t);
       } catch (err) { console.warn('kit car', t.f, err); }
@@ -2180,6 +2180,11 @@ async function loadKit() {
     const indP = one('assets/kenney/city-industrial/building-h.glb', 'kit ind');
     const garageP = one('assets/kenney/city-builder/building-garage.glb', 'kit garage');
     const lampP = one('assets/kenney/city-roads/light-square.glb', 'kit lamp');
+    // KayKit City Builder Bits (CC0): 8 shop/apartment buildings + street furniture, one shared colour atlas
+    const kayP = Promise.all(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((c) =>
+      one('assets/kaykit/building_' + c + '_withoutBase.glb', 'kit kaykit').then((b) => { if (b) { b.src = 'kaykit'; b.name = 'kaykit-' + c; } return b; })));
+    const kayPropsP = Promise.all(['bench', 'trash_A', 'trash_B', 'firehydrant', 'bush', 'streetlight'].map((f) =>
+      one('assets/kaykit/' + f + '.glb', 'kit kaykit prop').then((b) => [f, b])));
     await carsP;
     for (const t of NPC_TYPES) if (t.v) KIT.npc.push(t.v);
     KIT.debris = (await debrisP).filter(Boolean);
@@ -2192,6 +2197,22 @@ async function loadKit() {
     const ind = await indP; if (ind) KIT.buildings.ind.push(ind);
     const garage = await garageP; if (garage) KIT.garage = garage;
     const lamp = await lampP; if (lamp) KIT.lights.push(lamp);
+    KIT.buildings.kay = (await kayP).filter(Boolean);
+    KIT.kayProps = {};
+    for (const [f, b] of await kayPropsP) if (b) KIT.kayProps[f] = b;
+    KIT.kayMaps = makeKayVariants(KIT.buildings.kay);
+    // Quaternius Downtown City MegaKit (CC0): 3 detailed brick buildings, 18k–45k triangles and ~3 MB each
+    // with textures, so they load in the background (not awaited) and are used sparingly.
+    KIT.buildings.dt = [];
+    {
+      Promise.all(['Building_Small_1', 'Building_Medium_2_001', 'Building_Large_2'].map((f) =>
+        glb('assets/quaternius-downtown/' + f + '.glb').then((g) => {
+          // vertex colours are wear/wetness masks (not paint); metal ORM channel made brick look black without an env map
+          g.scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) { m.vertexColors = false; m.metalnessMap = null; m.metalness = 0; if (m.roughness !== undefined) m.roughness = Math.max(0.55, m.roughness); m.needsUpdate = true; } });
+          const b = bakeGltf(g); b.src = 'downtown'; b.name = f; return b;
+        }).catch((err) => { console.warn('kit downtown', f, err); return null; })))
+        .then((list) => { KIT.buildings.dt = list.filter(Boolean); });
+    }
     applyPlayerKit();
     applyKitClouds();
     KIT.ready = !!(KIT.cars.length || KIT.trees.length || KIT.buildings.com.length);
@@ -3106,15 +3127,64 @@ function kitVariantMat(mat, v) {
   if (!m) { m = mat.clone(); m.map = KIT.comMaps[v]; kitVarMats.set(key, m); }
   return m;
 }
+// KayKit paints everything from one colour atlas. Hue-rotated copies give every KayKit building extra facade
+// colours; greys and whites (window frames, roofs) keep their colour because they have no hue.
+function makeKayVariants(protos) {
+  const out = [null];
+  const m0 = protos.length && protos[0].meshes[0] && protos[0].meshes[0].material;
+  const img = m0 && m0.map && m0.map.image;
+  if (!img || !img.width) return out;
+  for (const deg of [70, 150, 215, 290]) {
+    try {
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+      const a = deg * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
+      // standard hue-rotation matrix (same as CSS hue-rotate)
+      const M = [0.213 + cs * 0.787 - sn * 0.213, 0.715 - cs * 0.715 - sn * 0.715, 0.072 - cs * 0.072 + sn * 0.928,
+        0.213 - cs * 0.213 + sn * 0.143, 0.715 + cs * 0.285 + sn * 0.140, 0.072 - cs * 0.072 - sn * 0.283,
+        0.213 - cs * 0.213 - sn * 0.787, 0.715 - cs * 0.715 + sn * 0.715, 0.072 + cs * 0.928 + sn * 0.072];
+      for (let k = 0; k < p.length; k += 4) {
+        const r = p[k], g = p[k + 1], b = p[k + 2];
+        p[k] = M[0] * r + M[1] * g + M[2] * b; p[k + 1] = M[3] * r + M[4] * g + M[5] * b; p[k + 2] = M[6] * r + M[7] * g + M[8] * b;
+      }
+      x.putImageData(d, 0, 0);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace; t.flipY = m0.map.flipY; t.wrapS = m0.map.wrapS; t.wrapT = m0.map.wrapT;
+      t.magFilter = m0.map.magFilter; t.minFilter = m0.map.minFilter;
+      out.push(t);
+    } catch (err) { console.warn('kaykit variant', err); }
+  }
+  return out;
+}
+function kitMapVariant(mat, maps, v, tag) {
+  if (!v || !mat || !mat.map || !maps || !maps[v]) return mat;
+  const key = mat.uuid + ':' + tag + v;
+  let m = kitVarMats.get(key);
+  if (!m) { m = mat.clone(); m.map = maps[v]; kitVarMats.set(key, m); }
+  return m;
+}
+// Random but stable per building (seed = position): mixes all three kits. Downtown (very detailed) only on
+// big tall footprints and only for about one in four of them.
+function kitPool(dims, i) {
+  const pool = [];
+  for (const p of KIT.buildings.com || []) pool.push(p);
+  for (const p of KIT.buildings.kay || []) pool.push(p);
+  const big = dims && dims.h >= 12 && dims.w >= 12 && dims.d >= 10;
+  if (big && KIT.buildings.dt && KIT.buildings.dt.length && npcHash(i * 0.37 + 11) < 0.25) for (const p of KIT.buildings.dt) pool.push(p);
+  return pool;
+}
 // dims {w, d, h}: prefer kit models whose proportions fit the real building (a tall narrow model is
-// not squashed onto a wide low shop); seed picks among the 3 best and the paint scheme.
+// not squashed onto a wide low shop); seed picks randomly among the 5 best, then a random paint scheme.
 function pickPrefabKit(kind, seed, dims) {
   const i = Math.abs(seed | 0);
   if (kind === 'police') return makePoliceKit();
   if (kind === 'church') return makeChurchKit();
   if (kind === 'worship') return makeWorshipKit();
   if (kind === 'repair' && KIT.garage) return cloneBaked(KIT.garage);
-  const list = KIT.buildings.com.length ? KIT.buildings.com : KIT.buildings.res;
+  const pool = kitPool(dims, i);
+
+  const list = pool.length ? pool : KIT.buildings.res;
   if (!list.length) return makeShopKit();
   let proto = list[i % list.length];
   if (dims && dims.w > 0 && dims.h > 0) {
@@ -3123,13 +3193,22 @@ function pickPrefabKit(kind, seed, dims) {
       const sz = p.size || { x: 1, y: 1, z: 1 };
       // detailed models (up to 5 k triangles) only win when their shape clearly fits better
       const tris = p.tris || (p.tris = p.meshes.reduce((a, m) => a + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0));
-      return { p, e: Math.abs(Math.log(sz.x / sz.z) - tw) + 1.3 * Math.abs(Math.log(sz.y / sz.x) - th) + 0.3 * Math.max(0, tris / 1500 - 1) };
+      const triPen = p.src === 'downtown' ? 0 : 0.3 * Math.max(0, tris / 1500 - 1);
+      return { p, e: Math.abs(Math.log(sz.x / sz.z) - tw) + 1.3 * Math.abs(Math.log(sz.y / sz.x) - th) + triPen };
     }).sort((a, b) => a.e - b.e);
-    proto = ranked[i % Math.min(3, ranked.length)].p;
+    // when this footprint drew a Downtown slot, use the best-fitting Downtown model (they would rarely win on shape)
+    const dtHit = ranked.find((r) => r.p.src === 'downtown');
+    proto = dtHit ? dtHit.p : ranked[Math.floor(npcHash(i * 1.7 + 3) * Math.min(5, ranked.length))].p;
   }
   const g = cloneBaked(proto);
-  const v = list === KIT.buildings.com ? (Math.floor(i / 3) % 3) : 0;
-  if (v) g.traverse((o) => { if (o.isMesh) o.material = kitVariantMat(o.material, v); });
+  g.userData.kitSrc = proto.src || 'kenney';
+  if (proto.src === 'kaykit') {
+    const v = Math.floor(npcHash(i * 2.3 + 5) * (KIT.kayMaps ? KIT.kayMaps.length : 1));
+    if (v) g.traverse((o) => { if (o.isMesh) o.material = kitMapVariant(o.material, KIT.kayMaps, v, 'kay'); });
+  } else if (proto.src !== 'downtown' && (KIT.buildings.com || []).includes(proto)) {
+    const v = Math.floor(npcHash(i * 3.1 + 7) * 3);
+    if (v) g.traverse((o) => { if (o.isMesh) o.material = kitVariantMat(o.material, v); });
+  }
   return g;
 }
 
@@ -5830,8 +5909,21 @@ function clipBuildingRowW(row, roads){
   if ((maxx-minx)<2.2||(maxz-minz)<2.2) return null;
   return row.slice(0,3).concat(pts);
 }
+// Buildings with no OSM colour/material tag got one fixed fallback colour per type (all beige streets).
+// Give each one a stable random facade colour from a Vienna-like palette instead (seeded by its position).
+var WALL_PAL={0xcbb79a:[0xe8dcc8,0xe3c46a,0xd9b77e,0xc9c6bf,0xe0b8a8,0xd2c1a0,0xeeeae2,0xc4cfae,0xaebdc8,0xc0785a,0xd99b7c,0xa89f94,0xf0d9a0,0xb9a58c],
+  0x8b9aaa:[0x8f9eae,0xa7b3bd,0x6f7f8f,0xc9c6bf,0x9aa89a,0xb59f88,0xd5d0c4],0x5a5d62:[0x5e6166,0x6e6a63,0x7d858c,0x8a7d6b,0x4f5a55]};
+function varyWallColours(rows){
+  for (var i=0;i<rows.length;i++){
+    var r=rows[i]; if(!r||r.length<5||r._wc) continue;
+    var pal=WALL_PAL[r[1]|0]; r._wc=1; if(!pal) continue;
+    var hsh=Math.sin(Math.round(r[3]*7.31)+Math.round(r[4]*3.17)*1.7)*43758.5453; hsh-=Math.floor(hsh);
+    r[1]=pal[Math.floor(hsh*pal.length)];
+  }
+}
 function postChunk(key, data, source){
   posted[key]=1;
+  varyWallColours(data.b||[]); varyWallColours(data.bh||[]);
   var parts=[], transfer=[];
   function addPart(kind, pos, idx){
     if (!pos.length) return;
@@ -8662,6 +8754,57 @@ function treeBlocked(x, z, data) {
   return false;
 }
 
+// KayKit (CC0) street furniture on the pavement: benches, bins, bushes and the odd hydrant, every ~38 m on
+// the side of the road opposite the lamps. Skips carriageways, junctions and building footprints.
+function placeStreetFurniture(group, data) {
+  const P = KIT.kayProps;
+  if (!P || !(data.r && data.r.length)) return;
+  const kinds = [['bench', 1.8, 'x', 0.34], ['trash_A', 0.55, 'y', 0.2], ['trash_B', 0.55, 'y', 0.1], ['bush', 0.9, 'y', 0.22], ['firehydrant', 0.8, 'y', 0.1]].filter((k) => P[k[0]]);
+  if (!kinds.length) return;
+  const cap = settings.graphics === 'Low' ? 8 : settings.graphics === 'High' ? 28 : 16;
+  const drive = data.r.filter(isDriveRow);
+  const polys = chunkBuildingPolys(data);
+  const out = new Map();
+  const dummy = new THREE.Object3D();
+  let n = 0;
+  for (const row of data.r) {
+    if (n >= cap) break;
+    if (row._br || !isDriveRow(row)) continue;
+    const w = row[0];
+    if (w < 5) continue;
+    let acc = 19;
+    for (let i = 7; i < row.length && n < cap; i += 2) {
+      const x0 = row[i - 2], z0 = row[i - 1], x1 = row[i], z1 = row[i + 1];
+      const seg = Math.hypot(x1 - x0, z1 - z0) || 1;
+      const ux = (x1 - x0) / seg, uz = (z1 - z0) / seg, px = -uz, pz = ux;
+      acc += seg;
+      while (acc >= 38 && n < cap) {
+        acc -= 38;
+        const t = 1 - acc / seg;
+        const x = x0 + ux * t * seg - px * (w * 0.5 + 1.2), z = z0 + uz * t * seg - pz * (w * 0.5 + 1.2);
+        if (carriageGap(x, z, drive) < 0.6) continue;
+        let blocked = false;
+        for (const poly of polys) {
+          if (x < poly.minx - 1 || x > poly.maxx + 1 || z < poly.minz - 1 || z > poly.maxz + 1) continue;
+          if (pushOutOfPoly(x, z, 0.8, poly.pts)) { blocked = true; break; }
+        }
+        if (blocked) continue;
+        let r = npcHash(Math.round(x * 5.3 + z * 2.9)), k = kinds[0];
+        for (const kk of kinds) { r -= kk[3]; if (r <= 0) { k = kk; break; } }
+        const proto = P[k[0]];
+        const dim = k[2] === 'x' ? Math.max(proto.size.x, proto.size.z) : proto.size.y;
+        dummy.position.set(x, groundY(x, z), z);
+        dummy.rotation.y = Math.atan2(ux, uz) + Math.PI / 2; // long side along the kerb
+        dummy.scale.setScalar(k[1] / Math.max(0.01, dim));
+        dummy.updateMatrix();
+        if (!out.has(k[0])) out.set(k[0], []);
+        out.get(k[0]).push({ m: dummy.matrix.clone(), x, z });
+        n++;
+      }
+    }
+  }
+  for (const [f, list] of out) instancedProp(group, P[f], list, { r: f === 'bench' ? 0.8 : 0.4, kind: 'fence' });
+}
 function scatterDecor(group, data) {
   const treePos = [];
   const lampPos = [];
@@ -8762,27 +8905,32 @@ function scatterDecor(group, data) {
     }
     lampPos.push(...kept);
   }
+  placeStreetFurniture(group, data);
   if (lampPos.length) {
     const maxL = 40;
     const dummy = new THREE.Object3D();
     const count = Math.min(maxL, lampPos.length / 3);
     if (KIT.lights.length && KIT.lights[0].meshes && KIT.lights[0].meshes.length) {
-      const proto = KIT.lights[0];
-      const hy = Math.max(0.4, proto.size.y || 5.2);
-      const sc = 5.2 / hy;
-      const matsL = [];
+      // Kenney square lamp + ~1/3 KayKit street lights (arm along local -x, so yaw −90° vs Kenney's −z arm)
+      const kay = KIT.kayProps && KIT.kayProps.streetlight;
+      const sets = [{ proto: KIT.lights[0], yaw: 0, m: [], at: [] }, { proto: kay, yaw: -Math.PI / 2, m: [], at: [] }];
       let n = 0;
       for (let i = 0; i < lampPos.length && n < count; i += 3, n++) {
+        const set = kay && npcHash(Math.round(lampPos[i] * 3.1 + lampPos[i + 2] * 7.7)) < 0.34 ? sets[1] : sets[0];
+        const hy = Math.max(0.4, set.proto.size.y || 5.2);
         dummy.position.set(lampPos[i], groundY(lampPos[i], lampPos[i + 2]), lampPos[i + 2]);
-        dummy.rotation.y = lampYawTowardStreet(lampPos[i], lampPos[i + 2]);
-        dummy.scale.setScalar(sc);
+        dummy.rotation.y = lampYawTowardStreet(lampPos[i], lampPos[i + 2]) + set.yaw;
+        dummy.scale.setScalar(5.2 / hy);
         dummy.updateMatrix();
-        matsL.push(dummy.matrix.clone());
+        set.m.push(dummy.matrix.clone()); set.at.push(lampPos[i], lampPos[i + 2]);
       }
-      const before = group.children.length;
-      instanceKit(group, proto, matsL);
-      const lampMeshes = group.children.slice(before).filter((o) => o.isInstancedMesh);
-      for (let k = 0; k < matsL.length; k++) addPole(group, { x: lampPos[k * 3], z: lampPos[k * 3 + 2], r: 0.18, kind: 'lamp', inst: lampMeshes, idx: k });
+      for (const set of sets) {
+        if (!set.m.length) continue;
+        const before = group.children.length;
+        instanceKit(group, set.proto, set.m);
+        const lampMeshes = group.children.slice(before).filter((o) => o.isInstancedMesh);
+        for (let k = 0; k < set.m.length; k++) addPole(group, { x: set.at[k * 2], z: set.at[k * 2 + 1], r: 0.18, kind: 'lamp', inst: lampMeshes, idx: k });
+      }
     } else {
       const mesh = new THREE.InstancedMesh(LAMP_G, mats.lamp, count);
       let n = 0;
@@ -11796,7 +11944,13 @@ const NPC_TYPES = [
   { f: 'delivery-flat', w: 2, L: 6.0, W: 2.05, m: 3200 },
   { f: 'garbage-truck', w: 2, L: 8.0, W: 2.5, m: 14000 },
   { f: 'ambulance', w: 2, L: 6.0, W: 2.1, m: 3500 },
-  { f: 'firetruck', w: 1, L: 8.0, W: 2.5, m: 15000 }
+  { f: 'firetruck', w: 1, L: 8.0, W: 2.5, m: 15000 },
+  // KayKit City Builder Bits (CC0) — mixed into the Kenney fleet for more variety
+  { f: 'car_sedan', src: 'assets/kaykit/', w: 9, L: 4.7, W: 1.82, m: 1450 },
+  { f: 'car_hatchback', src: 'assets/kaykit/', w: 8, L: 4.2, W: 1.78, m: 1250 },
+  { f: 'car_stationwagon', src: 'assets/kaykit/', w: 7, L: 4.8, W: 1.82, m: 1550 },
+  { f: 'car_taxi', src: 'assets/kaykit/', w: 3, L: 4.7, W: 1.82, m: 1500 },
+  { f: 'car_police', src: 'assets/kaykit/', w: 2, L: 4.8, W: 1.85, m: 1600 }
 ];
 function bakeVehicle(gltf, t) {
   const b = bakeGltf(gltf, { doubleSide: false });
@@ -11807,7 +11961,7 @@ function bakeVehicle(gltf, t) {
   let wL = null, wR = null, mat = null, r = 0.33;
   for (const m of b.meshes) {
     const g = m.geometry;
-    if (/wheel-(front|back)/i.test(m.name || '')) { // not the spare wheel on the SUV's tailgate
+    if (/wheel[-_](front|back|rear)/i.test(m.name || '')) { // not the spare wheel on the SUV's tailgate
       g.computeBoundingBox();
       const c = g.boundingBox.getCenter(new THREE.Vector3());
       r = (g.boundingBox.max.y - g.boundingBox.min.y) * 0.5 * s;
@@ -11827,7 +11981,7 @@ function bakeVehicle(gltf, t) {
   }
   let body;
   try { body = [{ geometry: bodyG.length === 1 ? bodyG[0] : mergeGeometries(bodyG, false), material: mat }]; } catch (e) { body = null; }
-  if (!body || !body[0].geometry) body = b.meshes.filter((m) => !/wheel-(front|back)/i.test(m.name || '')).map((m) => ({ geometry: m.geometry, material: m.material }));
+  if (!body || !body[0].geometry) body = b.meshes.filter((m) => !/wheel[-_](front|back|rear)/i.test(m.name || '')).map((m) => ({ geometry: m.geometry, material: m.material }));
   return { t, body, wL, wR, wheels, r, len: sz.z * s * k, wid: sz.x * s, hgt: sz.y * s };
 }
 const npcDraw = { groups: [], types: [], dummy: new THREE.Object3D(), last: 0, totalW: 0 };
@@ -13712,6 +13866,14 @@ window.__WD_TEXLIST = () => {
   scene.traverse((o) => { const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []); for (const m of ms) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) { const t = m[k]; if (!t || seen.has(t)) continue; const im = t.image || {}; seen.set(t, { k, name: t.name || (im.src || '').slice(-40) || (im.constructor && im.constructor.name), w: im.width, h: im.height, mb: +((im.width || 0) * (im.height || 0) * 5.3 / 1048576).toFixed(1), users: 0 }); } });
   scene.traverse((o) => { const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []); for (const m of ms) if (m.map && seen.has(m.map)) seen.get(m.map).users++; });
   return [...seen.values()].sort((a, b) => b.mb - a.mb).slice(0, 25);
+};
+window.__WD_KITINFO = () => {
+  const by = {}, at = {};
+  for (const g of chunks.values()) g.traverse((o) => {
+    if (o.userData && o.userData.prefab) { const k = o.userData.kitSrc || 'kit'; by[k] = (by[k] || 0) + 1; const v = o.getWorldPosition(new THREE.Vector3()); (at[k] || (at[k] = [])).push([+v.x.toFixed(1), +v.z.toFixed(1), Math.round(Math.hypot(v.x - drive.x, v.z - drive.z))]); }
+  });
+  for (const k in at) at[k].sort((a, b) => a[2] - b[2]);
+  return { kay: (KIT.buildings.kay || []).length, dt: (KIT.buildings.dt || []).length, kayMaps: (KIT.kayMaps || []).length, kayProps: Object.keys(KIT.kayProps || {}), placed: by, at, car: [drive.x, drive.z, drive.heading] };
 };
 window.__WD_PERF_STATS = () => { if (!perfHud.stats) perfGpuEstimate(); return perfHud.stats || { geoMB: perfHud.geoMB, texMB: perfHud.texMB }; };
 window.__WD_PERF_HUD = setPerfHud;

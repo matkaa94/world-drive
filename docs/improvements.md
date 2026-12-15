@@ -207,6 +207,14 @@ Measured headless (Vienna start, driving, swiftshader so FPS is meaningless; rea
 - [x] Unused files removed: ambientCG textures, Poly Pizza clouds, 10 unused Kenney GLBs, dead cloud-loading loop.
 - [ ] Next perf candidates: shadow pass doubles draw calls (~+220 calls, +420k tris) — cull shadow casters by distance; 1024×192 canvas sign textures (~1 MB each); merge per-tile static meshes further; phones: auto-lower pixel ratio when FPS < 30.
 
+### Asset packs added (2026-12-15, Matej picked "all except your own")
+
+- [x] **KayKit City Builder Bits** (CC0): 5 cars added to the NPC mix (`NPC_TYPES` entries with `src: 'assets/kaykit/'`, ~29% of traffic); 8 buildings join the prefab pool; ~1/3 of street lights are KayKit; new `placeStreetFurniture` puts benches, bins, bushes and hydrants on the pavement every ~38 m (cap 8/16/28 per tile by graphics).
+- [x] **Quaternius Downtown City MegaKit** (CC0): 3 detailed buildings, loaded in the background (not blocking), used for ~1 in 4 big footprints (h ≥ 12 m, ≥ 12 × 10 m). 18k–45k tris each, textures cut to 512 px JPEG (3.4 MB total).
+- [x] Building pool is now Kenney + KayKit + Downtown, picked at random (stable per position) among the 5 best shape fits (`kitPool`, `pickPrefabKit`). Old Kenney buildings stay.
+- [x] Random colour when none is given: OSM buildings without `building:colour`/material get a stable random facade colour from a Vienna-like palette (`varyWallColours` in the stream worker); KayKit buildings get 1 of 5 hue variants of their atlas (`makeKayVariants`); Kenney keeps its 3 paint schemes.
+- [ ] Not available here: Kenney Racing/Train kits, older Quaternius packs, Poly Haven / ambientCG textures (downloads blocked in the cloud env — Matej can upload zips).
+
 ## Idea: player accounts, home garage, world growth (Matej 2026-12-14, planning only)
 - **Account**: sign in (e.g. a magic-link email or Google via a small backend such as Supabase/Firebase, free tier). Until signed in, a local guest profile in IndexedDB that can be upgraded to an account later.
 - **Profile data** (one row per player): id, name, home `{lat, lon, heading}`, garages `[{lat, lon, name, boughtAt}]`, money, XP/level, unlocked radius, cars + damage, discovered tiles (bitset per z15 tile), settings. Saved on pause/exit and every ~30 s; offline changes queued and merged by `updatedAt`.
