@@ -135,6 +135,26 @@
     }
     #dmg-hud { position: absolute; right: 22px; bottom: 168px; width: 140px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 1px 4px #000; text-align: center; }
     #dmg-hud[hidden] { display: none !important; }
+    /* Ghost run button: conic ring = time left (active) / cooldown progress, left of the speedometer */
+    #ghost-btn { position: absolute; right: 176px; bottom: 34px; width: 64px; height: 64px; min-height: 0; padding: 0; border-radius: 50%; border: 0;
+      display: grid; place-items: center; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer;
+      background: conic-gradient(var(--gc, #9fdcff) var(--p, 100%), rgba(255,255,255,.12) 0); box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+    #ghost-btn::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: rgba(8,10,16,.72); }
+    #ghost-btn[hidden] { display: none !important; }
+    #ghost-ico { position: relative; font-size: 26px; line-height: 1; margin-top: -8px; }
+    #ghost-sec { position: absolute; bottom: 9px; left: 0; right: 0; text-align: center; font: 700 11px system-ui, sans-serif; color: #dff3ff; text-shadow: 0 1px 3px #000; }
+    #ghost-btn.g-ready { --gc: #9fdcff; animation: ghostReady 1.8s ease-in-out infinite; }
+    #ghost-btn.g-on { --gc: #7fe8ff; box-shadow: 0 0 18px rgba(127,232,255,.75); }
+    #ghost-btn.g-on #ghost-ico { animation: ghostBob .6s ease-in-out infinite alternate; }
+    #ghost-btn.g-cd { --gc: rgba(159,220,255,.45); }
+    #ghost-btn.g-cd #ghost-ico { opacity: .4; filter: grayscale(1); }
+    #ghost-btn.press { transform: scale(.94); }
+    @keyframes ghostReady { 50% { box-shadow: 0 0 14px rgba(159,220,255,.6); } }
+    @keyframes ghostBob { to { transform: translateY(-3px); } }
+    body.phone #ghost-btn { right: calc(max(12px, env(safe-area-inset-right)) + 136px); bottom: 93px; width: 58px; height: 58px; }
+    body.phone.ctl-split #ghost-btn { bottom: 202px; }
+    body.phone.ctl-split.steer-right #ghost-btn { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 136px); }
+    body.career-open #ghost-btn { visibility: hidden; }
     #inc-hud { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 16px; background: rgba(20,18,14,.72); color: #ffe3b0; font-size: 12px; letter-spacing: .02em; text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none; }
     #inc-hud[hidden] { display: none !important; }
     #inc-ico { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #f08a1c; color: #1b1308; font-size: 13px; text-shadow: none; }
@@ -355,6 +375,9 @@
       body.phone #speedo { width: 72px; height: 72px; bottom: 70px; }
       body.phone #minimap-wrap { width: 76px; height: 76px; bottom: 152px; }
       body.phone #minimap { width: 76px; height: 76px; }
+      body.phone #ghost-btn { right: calc(max(12px, env(safe-area-inset-right)) + 122px); bottom: 77px; width: 52px; height: 52px; }
+      body.phone.ctl-split #ghost-btn { bottom: 168px; }
+      body.phone.ctl-split.steer-right #ghost-btn { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 122px); }
     }
     /* phone HUD v2: see-through controls, handbrake stacked above brake, no overlapping badges */
     body.phone #touch-bar button { min-width: 0; min-height: 40px; padding: 8px 12px; font-size: 11px; background: rgba(8,10,16,.32); border-color: rgba(231,197,106,.28); backdrop-filter: none; }
@@ -727,6 +750,7 @@
       </div>
       <div id="top-right"><div id="career-chip" role="button" tabindex="-1" title="Skill tree · upgrades · profile (K)"><i id="cc-sp" hidden></i><span id="cc-lvl">1</span><span id="cc-bar"><i id="cc-fill"></i></span><span id="cc-money">€200</span></div><div id="tod">14:00</div><div id="fps">0 FPS</div><div id="perf-hud" hidden></div></div>
       <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span></div>
+      <button type="button" id="ghost-btn" class="g-off" hidden aria-label="Ghost run"><span id="ghost-ico">👻</span><span id="ghost-sec">Q</span></button>
       <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small>KM/H</small></div>
       <div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div>
       <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud"><span id="fuel-ico">⛽</span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">50 L</span></div></div>
@@ -1134,7 +1158,7 @@ let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 
 const keys = Object.create(null);
 const touchCtl = { steer: 0, fwd: false, back: false, hb: false };
-const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · drag to look around · ESC pause<br>K career &amp; skills · J ask for a job · Y / X accept / skip offer · at a station: F fuel · E repair · U upgrades · H roadside help';
+const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · drag to look around · ESC pause<br>K career &amp; skills · Q ghost run · J ask for a job · Y / X accept / skip offer · at a station: F fuel · E repair · U upgrades · H roadside help';
 const PAUSE_HELP_PHONE = 'Slide on the steering strip, hold GAS / BRAKE (brake also reverses). Tap job offers to accept; stop at a ⛽ / 🔧 to refuel, repair and upgrade. Settings: swap sides, circular pad, fullscreen.';
 
 function detectPhone() {
@@ -10595,7 +10619,8 @@ function collideKinematic(nx, nz) {
     }
   }
   const tr = 1.55;
-  for (const key of chunkKeysAround(nx, nz, 50)) {
+  const ghost = GHOST.on; // Ghost run: trees and street props are passed through, walls above stay solid
+  if (!ghost) for (const key of chunkKeysAround(nx, nz, 50)) {
     const g = chunks.get(key);
     for (const t of (g && g.userData && g.userData.treeHits) || []) {
       // trunk (about 0.4 m) against the car capsule; t.r was the crown radius, far too big for a trunk
@@ -10616,7 +10641,7 @@ function collideKinematic(nx, nz) {
   }
   // poles: traffic lights / sign posts / EV chargers are solid; lamp posts and speed signs snap off
   let knocked = false;
-  {
+  if (!ghost) {
     for (const p of polesNear(nx, nz)) {
       if (p.down || (p.inc && settings.incidents === 'off')) continue;
       if (Math.abs(nx - p.x) > RB + 1 || Math.abs(nz - p.z) > RB + 1) continue;
@@ -11066,7 +11091,7 @@ function updateDrive(dt) {
   {
     const DIM = carDims();
     const mP = (CAR_SPECS[carChoice] || CAR_SPECS.starter).mass || 1300;
-    for (const ai of traffic) {
+    if (!GHOST.on) for (const ai of traffic) {
       const reach = (ai.hl || 2.1) + 4;
       if (Math.abs(ai.x - drive.x) > reach || Math.abs(ai.z - drive.z) > reach) continue;
       const mN = ai.mass || 1300;
@@ -11099,9 +11124,10 @@ function updateDrive(dt) {
       resyncAfterHit();
       if (chassis) { chassis.velocity.x = drive.vx; chassis.velocity.z = drive.vz; }
     }
-    collideTrams(DIM, mP);
+    if (!GHOST.on) collideTrams(DIM, mP);
   }
   updateRepair(dt);
+  updateGhost(dt);
   dmg.shake = Math.max(0, dmg.shake - dt * 2.2);
   syncCarMesh();
   updateSkidMarks(dt);
@@ -11474,7 +11500,8 @@ const SKILLS = {
     { id: 'engine', name: 'Tuned engine', d: '+5% acceleration', max: 3 },
     { id: 'grip', name: 'Sticky tyres', d: '+4% cornering grip', max: 3 },
     { id: 'drift', name: 'Drift king', d: '+30% XP from drifts', max: 3 },
-    { id: 'top', name: 'Top end', d: '+4% top speed', max: 3 }] },
+    { id: 'top', name: 'Top end', d: '+4% top speed', max: 3 },
+    { id: 'ghost', name: 'Ghost run', d: 'Activate (Q / 👻): pass through traffic, people and street props, buildings stay solid', max: 5, after: 'engine' }] },
   tycoon: { label: 'Tycoon', col: '#e7c56a', list: [
     { id: 'haggle', name: 'Haggler', d: '−7% on fuel, repairs and parts', max: 3 },
     { id: 'tips', name: 'Big tips', d: '+10% pay for every job', max: 3 },
@@ -11515,6 +11542,113 @@ function careerMods() {
     brake: 1 + 0.1 * upL('brakes')
   };
 }
+// ---- Ghost run (Racer skill, activatable): for a few seconds the car passes through NPC cars, trams,
+// people, trees and street props. Building walls stay solid. Duration grows per skill level; cooldown
+// timer runs in game time (pauses with the game). If the ghost runs out while the car still overlaps
+// another vehicle it lingers until clear (max 3 s) so the car never explodes out of an NPC.
+const GHOST = { on: false, t: 0, cd: 0, linger: 0, hudKey: '', mats: null };
+const ghostDur = (r) => r > 0 ? 4 + 1.5 * (r - 1) : 0;
+const ghostCd = (r) => r > 0 ? 40 - 2 * (r - 1) : 0;
+function ghostSkillText(r, max) {
+  const now = r > 0 ? ghostDur(r) + ' s ghost, ' + ghostCd(r) + ' s cooldown' : '';
+  const nxt = r < max ? ghostDur(r + 1) + ' s / ' + ghostCd(r + 1) + ' s cooldown' : '';
+  return 'Press Q or tap 👻: pass through traffic, people and props (buildings stay solid). ' +
+    (now ? 'Now: ' + now + '.' : '') + (nxt ? (now ? ' Next: ' : 'Level 1: ') + nxt + '.' : ' Maxed.');
+}
+function ghostActive() { return GHOST.on; }
+function ghostActivate() {
+  const r = skR('ghost');
+  if (mode !== 'play' || paused || r < 1) return false;
+  if (GHOST.on || GHOST.cd > 0) { careerPop(GHOST.on ? 'Ghost active' : 'Ghost ready in ' + Math.ceil(GHOST.cd) + ' s', null, 'minus'); return false; }
+  GHOST.on = true; GHOST.t = ghostDur(r); GHOST.linger = 0;
+  ghostLook(true);
+  careerPop('👻 Ghost run', ghostDur(r) + ' s · no contact');
+  ghostHud(true);
+  return true;
+}
+// does the player car overlap any vehicle right now (used to delay the end of the ghost)
+function ghostOverlap() {
+  const DIM = carDims();
+  for (const ai of traffic) {
+    if (Math.abs(ai.x - drive.x) > 8 || Math.abs(ai.z - drive.z) > 8) continue;
+    if (obbContact(drive.x, drive.z, drive.heading, DIM.hl + 0.3, DIM.hw + 0.3, ai.x, ai.z, ai.heading, ai.hl || 2.1, ai.hw || 0.9)) return true;
+  }
+  for (const t of trams.list) for (const b of t.boxes || []) {
+    if (Math.abs(b.x - drive.x) > 12 || Math.abs(b.z - drive.z) > 12) continue;
+    if (obbContact(drive.x, drive.z, drive.heading, DIM.hl + 0.3, DIM.hw + 0.3, b.x, b.z, b.h, TRAM.L / 2, TRAM.W / 2)) return true;
+  }
+  return false;
+}
+function updateGhost(dt) {
+  if (GHOST.on) {
+    GHOST.t -= dt;
+    if (GHOST.t <= 0) {
+      if (ghostOverlap() && GHOST.linger < 3) { GHOST.linger += dt; GHOST.t = 0; }
+      else { GHOST.on = false; GHOST.t = 0; GHOST.cd = ghostCd(skR('ghost')); ghostLook(false); }
+    }
+    // blink in the last 1.5 s as a warning
+    if (GHOST.on && GHOST.mats) {
+      const warn = GHOST.t < 1.5;
+      const a = warn ? 0.22 + 0.3 * (0.5 + 0.5 * Math.sin(performance.now() * 0.025)) : 0.38;
+      for (const m of GHOST.mats.clones) m.opacity = a * (m.userData.baseOp || 1);
+    }
+  } else if (GHOST.cd > 0) GHOST.cd = Math.max(0, GHOST.cd - dt);
+  ghostHud(false);
+}
+// translucent, slightly blue car while ghosting. The player car's materials are swapped for cached
+// clones (kit materials are shared with NPC cars, so the originals must never be changed).
+function ghostLook(on) {
+  if (on) {
+    const cache = new Map(), orig = [], clones = [];
+    const ghostOf = (m) => {
+      if (!m || !m.isMaterial) return m;
+      if (!cache.has(m)) {
+        const c = m.clone();
+        c.transparent = true; c.depthWrite = false;
+        c.userData = { baseOp: m.transparent ? (m.opacity || 1) : 1 };
+        if (c.color && !c.isSpriteMaterial) c.color = c.color.clone().lerp(new THREE.Color(0x9fdcff), 0.45);
+        if (c.emissive) { c.emissive = new THREE.Color(0x2a6a9a); c.emissiveIntensity = 0.6; }
+        c.opacity = 0.38 * c.userData.baseOp;
+        cache.set(m, c); clones.push(c);
+      }
+      return cache.get(m);
+    };
+    car.group.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      orig.push([o, o.material, o.castShadow]);
+      o.material = Array.isArray(o.material) ? o.material.map(ghostOf) : ghostOf(o.material);
+      o.castShadow = false;
+    });
+    GHOST.mats = { orig, clones };
+  } else if (GHOST.mats) {
+    for (const [o, m, sh] of GHOST.mats.orig) { o.material = m; o.castShadow = sh; }
+    for (const c of GHOST.mats.clones) c.dispose();
+    GHOST.mats = null;
+  }
+}
+function ghostReset() { if (GHOST.on) ghostLook(false); GHOST.on = false; GHOST.t = 0; GHOST.cd = 0; GHOST.linger = 0; ghostHud(true); }
+// HUD button: ghost icon with a ring that drains while active and fills during cooldown
+function ghostHud(force) {
+  const el = $('ghost-btn');
+  if (!el) return;
+  const r = skR('ghost');
+  const state = r < 1 ? 'off' : GHOST.on ? 'on' : GHOST.cd > 0 ? 'cd' : 'ready';
+  const sec = GHOST.on ? Math.ceil(GHOST.t) : GHOST.cd > 0 ? Math.ceil(GHOST.cd) : 0;
+  const frac = GHOST.on ? Math.max(0, GHOST.t) / ghostDur(r) : GHOST.cd > 0 ? 1 - GHOST.cd / ghostCd(r) : 1;
+  const key = state + sec + '|' + Math.round(frac * 60);
+  if (!force && key === GHOST.hudKey) return;
+  GHOST.hudKey = key;
+  el.hidden = state === 'off';
+  el.className = 'g-' + state;
+  el.style.setProperty('--p', (frac * 100).toFixed(1) + '%');
+  $('ghost-sec').textContent = state === 'ready' ? (document.body.classList.contains('phone') ? '' : 'Q') : String(sec);
+  el.title = state === 'ready' ? 'Ghost run ready (Q): ' + ghostDur(r) + ' s no contact' : state === 'on' ? 'Ghost run active' : 'Ghost run cooling down';
+}
+window.__WD_GHOST = (cmd) => {
+  if (cmd === 'go') ghostActivate();
+  if (cmd === 'reset') ghostReset();
+  return { r: skR('ghost'), on: GHOST.on, t: +GHOST.t.toFixed(2), cd: +GHOST.cd.toFixed(2), linger: +GHOST.linger.toFixed(2), dur: ghostDur(skR('ghost')), cool: ghostCd(skR('ghost')) };
+};
 function xpNeed(l) { return Math.round(180 + 110 * Math.pow(Math.max(0, l - 1), 1.35)); }
 function careerSave(force) {
   const now = performance.now();
@@ -12226,10 +12360,11 @@ function renderCareer() {
       const br = SKILLS[bk];
       h += '<div class="sk-col" style="--c:' + br.col + '"><h3 style="color:' + br.col + '">' + br.label + '</h3>';
       br.list.forEach((s, i) => {
-        const r = skR(s.id), locked = i > 0 && skR(br.list[i - 1].id) < 1;
+        const req = s.after ? br.list.find((q) => q.id === s.after) : br.list[i - 1];
+        const r = skR(s.id), locked = i > 0 && skR(req.id) < 1;
         let pips = ''; for (let k = 0; k < s.max; k++) pips += '<i class="pip' + (k < r ? ' on' : '') + '"></i>';
         const can = !locked && r < s.max && career.sp > 0;
-        h += '<div class="sk' + (locked ? ' locked' : '') + '" data-sk="' + s.id + '"><b>' + s.name + '</b><p>' + (locked ? 'Unlock: 1 point in ' + br.list[i - 1].name : s.d) + '</p><div class="pips">' + pips + '</div>' +
+        h += '<div class="sk' + (locked ? ' locked' : '') + '" data-sk="' + s.id + '"><b>' + s.name + '</b><p>' + (locked ? 'Unlock: 1 point in ' + req.name : s.id === 'ghost' ? ghostSkillText(r, s.max) : s.d) + '</p><div class="pips">' + pips + '</div>' +
           '<button type="button" data-skill="' + s.id + '"' + (can ? '' : ' disabled') + ' title="Spend 1 skill point">+</button></div>';
       });
       h += '</div>';
@@ -12499,6 +12634,7 @@ function snapCamera() {
 
 function resetDrive(toNearest) {
   shotCam = null;
+  if (GHOST.on) { GHOST.on = false; GHOST.t = 0; GHOST.cd = ghostCd(skR('ghost')); ghostLook(false); }
   let x = finite(drive.x), z = finite(drive.z), h = finite(drive.heading);
   if (toNearest) {
     const n = nearestRoad(x, z);
@@ -15307,6 +15443,7 @@ function enterPlay() {
 }
 
 function returnToMenu() {
+  ghostReset();
   closeDriveMap();
   mode = 'menu';
   paused = false;
@@ -15578,6 +15715,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyX') { if (cs.offer) declineOffer(); return; }
   if (e.code === 'KeyJ') { if (!cs.job) offerJob(true); return; }
   if (e.code === 'KeyH') { roadsideHelp(); return; }
+  if (e.code === 'KeyQ') { ghostActivate(); return; }
   if (e.code === 'KeyC') { camMode = (camMode + 1) % 3; snapCamera(); }
   if (e.code === 'KeyL') { headlights.auto = false; setHeadlights(!headlights.on); }
   if (e.code === 'KeyN') {
@@ -16706,6 +16844,14 @@ function bindHold(el, key) {
 
 bindDpad($('touch-dpad'));
 bindHold($('touch-hb'), 'hb');
+// Ghost run button (phone tap / PC click). pointerdown so it fires while the other thumb holds gas or steers.
+{
+  const gb = $('ghost-btn');
+  gb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); gb.classList.add('press'); ghostActivate(); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) gb.addEventListener(ev, () => gb.classList.remove('press'));
+  gb.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
+  gb.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 bindHold($('touch-gas'), 'fwd');
 bindHold($('touch-brake'), 'back');
 // Steering strip: finger position across the strip = steering (analog), gentle curve near centre.
