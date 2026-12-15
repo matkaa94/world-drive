@@ -927,6 +927,29 @@ let terrainDirty = false;
 // Terrain tiles that arrived after chunks were already placed: those chunks get re-draped
 // (fixes roads/buildings/trees floating or sinking when height data comes in late).
 const terrainArrivals = [];
+// Every change of the ground heights (terrain tile cleaned / re-cleaned, origin height, bridge approach
+// fill) gets a version + its box. A tile draped before a change and shown after it (it was waiting for
+// its shaders, or for a neighbour) is re-draped on show, so roads and ground never sit at stale
+// heights above the car (Matej's "below ground after the map loaded" at Gregorygasse).
+let groundVer = 0;
+const groundLog = [];
+function noteGroundChange(box) {
+  groundVer++;
+  groundLog.push([groundVer, box]);
+  if (groundLog.length > 400) groundLog.splice(0, groundLog.length - 400);
+  terrainArrivals.push(box);
+}
+function groundChangedSince(key, ver) {
+  if (ver === undefined || ver === groundVer) return ver === undefined;
+  if (groundLog.length && groundLog[0][0] > ver + 1) return true; // log trimmed: assume yes
+  const [ix, iz] = key.split(',').map(Number);
+  const x0 = ix * CHUNK, z0 = iz * CHUNK;
+  for (let i = groundLog.length - 1; i >= 0 && groundLog[i][0] > ver; i--) {
+    const b = groundLog[i][1];
+    if (!b || (x0 <= b[1] && x0 + CHUNK >= b[0] && z0 <= b[3] && z0 + CHUNK >= b[2])) return true;
+  }
+  return false;
+}
 let terrainArrivalAt = 0;
 const terrainFail = new Map();
 // Terrain first: a chunk is shown only once the height tiles under it are loaded (or failed twice),
@@ -975,6 +998,7 @@ function finishChunk(key, group) {
 }
 function showChunk(group) {
   if (group.userData.shown) return;
+  if (group.userData.key && groundChangedSince(group.userData.key, group.userData.drapeVer)) drapeObject(group);
   group.visible = true;
   group.userData.shown = true;
   const prev = group.userData.prev;
@@ -1724,7 +1748,7 @@ function pushTerrainArrival(tx, ty) {
   const latA = Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / nT))) * 180 / Math.PI;
   const latB = Math.atan(Math.sinh(Math.PI * (1 - 2 * (ty + 1) / nT))) * 180 / Math.PI;
   const a = latLonToWorld(latA, lonA), b = latLonToWorld(latB, lonB);
-  terrainArrivals.push([Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z)]);
+  noteGroundChange([Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z)]);
   terrainArrivalAt = performance.now();
 }
 
@@ -1960,7 +1984,7 @@ async function loadTerrainTile(tx, ty) {
     if (terrainReadyN === 1) {
       const originH = heightMSL(ORIGIN.lat, ORIGIN.lon);
       if (Number.isFinite(originH)) terrainBase = originH;
-      terrainArrivals.push(null); // base height changed: everything already placed must be re-draped
+      noteGroundChange(null); // base height changed: everything already placed must be re-draped
     }
     pushTerrainArrival(tx, ty);
     terrainDirty = true;
@@ -2195,7 +2219,7 @@ function noteBridgeRows(rows) {
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let i = 5; i + 1 < row.length; i += 2) { x0 = Math.min(x0, row[i]); x1 = Math.max(x1, row[i]); z0 = Math.min(z0, row[i + 1]); z1 = Math.max(z1, row[i + 1]); }
       const m = ABUT_LEN + 20;
-      terrainArrivals.push([x0 - m, x1 + m, z0 - m, z1 + m]);
+      noteGroundChange([x0 - m, x1 + m, z0 - m, z1 + m]);
       terrainArrivalAt = performance.now();
       terrainDirty = true;
     }
@@ -2434,6 +2458,7 @@ window.__WD_PICK = (nx, ny) => {
 };
 function drapeObject(root) {
   if (!root || root.userData.placeholder) return;
+  root.userData.drapeVer = groundVer;
   root.traverse((o) => {
     if (o.userData && o.userData.sig) o.position.y = groundY(o.position.x, o.position.z);
   });
@@ -2952,7 +2977,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p3:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p4:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -5603,7 +5628,7 @@ function pumpBuild(){
     Promise.resolve(buildKey(job.key, job.bbox)).then(function(){}, function(){}).then(function(){ buildActive--; pumpBuild(); });
   }
 }
-function emptySlice(){ return {bh:[],b:[],r:[],w:[],p:[],t:[],tr:[],fw:[],sw:[],pk:[],lp:[],zb:[],sg:[],drv:[],plat:[],rs:[],fu:[],pf:[],xo:[]}; }
+function emptySlice(){ return {bh:[],b:[],r:[],w:[],p:[],t:[],tr:[],fw:[],sw:[],pk:[],lp:[],zb:[],sg:[],drv:[],plat:[],rs:[],fu:[],pf:[],xo:[],ov:[]}; }
 function indexCompact(d){
   index = {};
   try { poiMatch(d); } catch (e) {}
@@ -5668,7 +5693,7 @@ function indexCompact(d){
     }
   });
 }
-function sliceHas(k){ var s=index[k]; return s && (s.b.length||s.r.length||s.w.length||s.p.length||(s.t&&s.t.length)||(s.tr&&s.tr.length)||(s.fw&&s.fw.length)||(s.sw&&s.sw.length)||(s.fu&&s.fu.length)||(s.pf&&s.pf.length)); }
+function sliceHas(k){ var s=index[k]; return s && ((s.ov&&s.ov.length)||s.b.length||s.r.length||s.w.length||s.p.length||(s.t&&s.t.length)||(s.tr&&s.tr.length)||(s.fw&&s.fw.length)||(s.sw&&s.sw.length)||(s.fu&&s.fu.length)||(s.pf&&s.pf.length)); }
 // ---- Block fetching: one Overpass request per 3x3 tiles (600 m), split into 200 m tiles here.
 // Every tile of a fetched block is remembered (also empty ones), so an area is never requested twice.
 var BLOCK = 3;
@@ -5710,7 +5735,7 @@ function splitIntoTiles(packed, bk){
   function put(kind, row, k){ if(!own(k)) return; if(!tiles[k]) tiles[k]=emptySlice(); if(!tiles[k][kind]) tiles[k][kind]=[]; tiles[k][kind].push(row); }
   function cen(row, off){ var sx=0,sz=0,n=0; for(var i=off;i+1<row.length;i+=2){ sx+=row[i]; sz+=row[i+1]; n++; } return n? Math.floor(sx/n/CHUNK)+','+Math.floor(sz/n/CHUNK) : null; }
   function pt(x,z){ return Math.floor(x/CHUNK)+','+Math.floor(z/CHUNK); }
-  var offs={b:3,bh:0,r:5,w:0,p:0,fw:1,sw:2,drv:1,plat:0,fu:0};
+  var offs={b:3,bh:0,r:5,w:0,p:0,fw:1,sw:2,drv:1,plat:0,fu:0,ov:3};
   Object.keys(offs).forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ var k=cen(row, offs[kind]); if(k) put(kind,row,k); }); });
   (packed.pk||[]).forEach(function(row){ var k=cen(row, typeof row[0]==='string'?1:0); if(k) put('pk',row,k); });
   ['t','lp','zb','sg','xo'].forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ put(kind,row,pt(row[0],row[1])); }); });
@@ -5764,7 +5789,7 @@ function buildKey(key, bbox){
 function overpassQ(bbox, core){
   var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
-  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];node["amenity"="recycling"];way["landuse"="construction"];way["highway"="construction"];relation["type"="restriction"];node["shop"];way["shop"="car_repair"];node["amenity"="vehicle_inspection"];node["craft"="car_repair"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
+  var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["railway"~"^(rail|subway|light_rail|narrow_gauge|monorail|preserved|funicular)$"]["bridge"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];node["amenity"="recycling"];way["landuse"="construction"];way["highway"="construction"];relation["type"="restriction"];node["shop"];way["shop"="car_repair"];node["amenity"="vehicle_inspection"];node["craft"="car_repair"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
   var bits = core ? coreBits : (coreBits + extraBits);
   return '[out:json][timeout:'+(core?25:40)+'][maxsize:268435456][bbox:'+box+'];('+bits+');out geom;';
 }
@@ -5991,8 +6016,108 @@ function tileWater(packed, bk){
   packed.w=out;
   return packed;
 }
+// ---- Structures above the ground (bridged station halls, roofs on posts, skyways, rail viaducts).
+// Drawn as floating slabs ([baseY, topY, colour, ...outline], heights above the ground) so cars,
+// NPCs and walkers pass underneath; they never become solid blocks standing in the street.
+var RAIL_BR = {rail:1, subway:1, light_rail:1, narrow_gauge:1, monorail:1, preserved:1, funicular:1};
+function layerOf(tags){ var l=parseInt(tags.layer,10); return isFinite(l)?l:0; }
+function partBase(tags){
+  var mh=parseFloat(tags.min_height); if (mh>0) return mh;
+  var ml=parseFloat(tags['building:min_level']); if (ml>0) return ml*3.5;
+  return 0;
+}
+function elevBase(tags, h){
+  var hasH = parseFloat(tags.height)>0, lv=parseFloat(String(tags['building:levels']||'').split(';')[0]);
+  if (tags.building==='roof' || tags.building==='carport'){
+    var top = hasH ? h : (lv>0 ? Math.max(3.2, lv*3.5) : 4.2);
+    return [+Math.max(2.4, top-0.5).toFixed(1), +top.toFixed(1)];
+  }
+  var pb=partBase(tags);
+  if (pb>=2.5){
+    var ml=parseFloat(tags['building:min_level']);
+    var t2 = hasH && h>pb ? h : (lv>0 ? (lv>ml ? lv*3.5 : pb+lv*3.5) : pb+3.5);
+    return [+pb.toFixed(1), +Math.min(260, Math.max(t2, pb+2)).toFixed(1)];
+  }
+  if (tags.building==='bridge'){
+    var t3 = h>=7.5 ? h : 8;
+    return [5, +t3.toFixed(1)];
+  }
+  return null;
+}
+function ptInPoly(pts,x,z){ var c=false; for(var i=0,j=pts.length-2;i<pts.length;j=i,i+=2){ var xi=pts[i],zi=pts[i+1],xj=pts[j],zj=pts[j+1]; if(((zi>z)!==(zj>z)) && x<(xj-xi)*(z-zi)/((zj-zi)||1e-9)+xi) c=!c; } return c; }
+// Does a street at ground level (no bridge, no tunnel) run through this outline?
+function roadThrough(pts, roads){
+  var minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
+  for (var i=0;i<pts.length;i+=2){ minx=Math.min(minx,pts[i]); maxx=Math.max(maxx,pts[i]); minz=Math.min(minz,pts[i+1]); maxz=Math.max(maxz,pts[i+1]); }
+  for (var k=0;k<roads.length;k++){
+    var row=roads[k]; if (row._br || row._tun) continue;
+    for (var q=7;q<row.length;q+=2){
+      var ax=row[q-2], az=row[q-1], bx=row[q], bz=row[q+1];
+      if (Math.max(ax,bx)<minx||Math.min(ax,bx)>maxx||Math.max(az,bz)<minz||Math.min(az,bz)>maxz) continue;
+      var L=Math.hypot(bx-ax,bz-az), n=Math.max(1, Math.ceil(L/3));
+      for (var s=0;s<=n;s++){ var x=ax+(bx-ax)*s/n, z=az+(bz-az)*s/n; if (ptInPoly(pts,x,z)) return true; }
+    }
+  }
+  return false;
+}
+function segRoadDist(x, z, roads){
+  var best=1e9;
+  for (var k=0;k<roads.length;k++){
+    var row=roads[k]; if (row._br || row._tun) continue;
+    for (var q=7;q<row.length;q+=2){
+      var ax=row[q-2], az=row[q-1], bx=row[q], bz=row[q+1], dx=bx-ax, dz=bz-az, l2=dx*dx+dz*dz||1;
+      var t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)), d=Math.hypot(x-ax-dx*t, z-az-dz*t)-row[0]/2;
+      if (d<best) best=d;
+    }
+  }
+  return best;
+}
+// Railway bridges (U6 Gürtel/Erlaa viaduct, S-Bahn bridges): concrete deck in <=16 m pieces (each
+// follows the ground below), piers every ~24 m kept clear of the streets, abutments at free ends.
+// Viaducts and bridges over a street get the deck at 6.6 m; short ones over a path or stream 3.6 m.
+function railViaducts(list, roads, ov){
+  if (!list.length) return;
+  var ek=function(x,z){ return Math.round(x)+','+Math.round(z); }, ends={};
+  list.forEach(function(br){ var p=br.pts, a=ek(p[0],p[1]), c=ek(p[p.length-2],p[p.length-1]); ends[a]=(ends[a]||0)+1; ends[c]=(ends[c]||0)+1; });
+  var COL=0xa9a59c, HW=2.4;
+  list.forEach(function(br){
+    var p=br.pts, L=0;
+    for (var i=2;i<p.length;i+=2) L+=Math.hypot(p[i]-p[i-2], p[i+1]-p[i-1]);
+    var overRoad=false;
+    for (var j=2;j<p.length && !overRoad;j+=2){
+      var ax=p[j-2], az=p[j-1], bx=p[j], bz=p[j+1], sl=Math.hypot(bx-ax,bz-az), n=Math.max(1,Math.ceil(sl/4));
+      for (var s=0;s<=n;s++) if (segRoadDist(ax+(bx-ax)*s/n, az+(bz-az)*s/n, roads)<0.5){ overRoad=true; break; }
+    }
+    var top = (overRoad || L>=80) ? 6.6 : 3.6, bot = top-1.2;
+    var acc=0;
+    for (var q=2;q<p.length;q+=2){
+      var x0=p[q-2], z0=p[q-1], x1=p[q], z1=p[q+1], sl2=Math.hypot(x1-x0,z1-z0); if (sl2<0.3) continue;
+      var ux=(x1-x0)/sl2, uz=(z1-z0)/sl2, px=-uz*HW, pz=ux*HW, m=Math.max(1,Math.ceil(sl2/16));
+      for (var t=0;t<m;t++){
+        var a0=t/m*sl2, a1=(t+1)/m*sl2+(t+1<m?0.05:0);
+        var sx=x0+ux*a0, sz=z0+uz*a0, ex=x0+ux*a1, ez=z0+uz*a1;
+        ov.push([bot, top, COL, +(sx+px).toFixed(2), +(sz+pz).toFixed(2), +(ex+px).toFixed(2), +(ez+pz).toFixed(2), +(ex-px).toFixed(2), +(ez-pz).toFixed(2), +(sx-px).toFixed(2), +(sz-pz).toFixed(2)]);
+      }
+      // piers
+      for (var d=24-acc; d<sl2; d+=24){
+        var cx=x0+ux*d, cz=z0+uz*d;
+        if (segRoadDist(cx, cz, roads)<1.8) continue;
+        var r1=0.8;
+        ov.push([0, bot, COL, +(cx+ux*r1+px/HW*r1*1.6).toFixed(2), +(cz+uz*r1+pz/HW*r1*1.6).toFixed(2), +(cx-ux*r1+px/HW*r1*1.6).toFixed(2), +(cz-uz*r1+pz/HW*r1*1.6).toFixed(2), +(cx-ux*r1-px/HW*r1*1.6).toFixed(2), +(cz-uz*r1-pz/HW*r1*1.6).toFixed(2), +(cx+ux*r1-px/HW*r1*1.6).toFixed(2), +(cz+uz*r1-pz/HW*r1*1.6).toFixed(2)]);
+      }
+      acc=(acc+sl2)%24;
+    }
+    // abutments where the bridge meets the embankment (end not shared with another bridge way)
+    [[0,2],[p.length-2,p.length-4]].forEach(function(e){
+      var x=p[e[0]], z=p[e[0]+1]; if ((ends[ek(x,z)]||0)>1) return;
+      var ix=p[e[1]], iz=p[e[1]+1], l=Math.hypot(ix-x,iz-z)||1, ux=(ix-x)/l, uz=(iz-z)/l, px=-uz*(HW+0.3), pz=ux*(HW+0.3), a=3;
+      if (segRoadDist(x+ux*1.5, z+uz*1.5, roads)<0.5) return;
+      ov.push([0, bot, COL, +(x+px).toFixed(2), +(z+pz).toFixed(2), +(x+ux*a+px).toFixed(2), +(z+uz*a+pz).toFixed(2), +(x+ux*a-px).toFixed(2), +(z+uz*a-pz).toFixed(2), +(x-px).toFixed(2), +(z-pz).toFixed(2)]);
+    });
+  });
+}
 function fromOverpass(json){
-  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], bparts=[], xo=[];
+  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], bparts=[], xo=[], ov=[], railBr=[], elevParts=[];
   var els=(json&&json.elements)||[];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
@@ -6014,7 +6139,10 @@ function fromOverpass(json){
         if (tags.height){ var hh=parseFloat(tags.height); if(!isNaN(hh)) h=hh; }
         else if (tags['building:levels']){ var lv=parseFloat(String(tags['building:levels']).split(';')[0]); if(!isNaN(lv)) h=lv*3.5; }
         h=Math.max(3.5, Math.min(h,260));
+        var el0=elevBase(tags, h);
+        if (el0) { ov.push([el0[0], el0[1], wallColour(tags)].concat(pts)); return; }
         b.push([+h.toFixed(1), wallColour(tags), roofCode(tags)].concat(pts));
+        var rl=layerOf(tags); if (rl>=1) b[b.length-1]._lay=rl;
         if (CIVIC_BLD.test(tags.building)) b[b.length-1]._civ=1;
         var rk=poiKind(tags); if (rk) pf.push({k:rk, n:tags.name||'', sub:tags.shop||tags.amenity||'', cx:pts[0], cz:pts[1], bi:b.length-1, own:1});
       });
@@ -6081,13 +6209,24 @@ function fromOverpass(json){
       var rx=0, rz=0, rn=0; for (var ri=0;ri<pts.length;ri+=2){ rx+=pts[ri]; rz+=pts[ri+1]; rn++; }
       pf.push({k:'repair', n:tags.name||tags.brand||'', cx:rx/rn, cz:rz/rn});
     }
+    var isBr = tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned';
+    if (isBr && RAIL_BR[tags.railway] && pts.length>=4) railBr.push({pts:pts, sub:tags.railway});
     if (!tags.building && tags['building:part'] && tags['building:part']!=='no'){
       // OSM Simple 3D Buildings: parts carry the real shape of landmarks (Stephansdom: Südturm 138 m,
       // nave roof 60 m, chapels …). Drawn instead of the plain outline (see below).
       if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]) pts=pts.slice(0,-2);
       pts=simp(pts,0.6,48); if(pts.length<6 || area(pts)<4) continue;
-      var mh=parseFloat(tags.min_height); if (mh>3) continue;
       var ph=parseFloat(tags.height), lv2=parseFloat(String(tags['building:levels']||'').split(';')[0]);
+      var pb=partBase(tags);
+      if (pb>=2.5){
+        // part that starts above the ground (station hall on the U6 viaduct, upper floors bridging a
+        // street, overhangs): drawn floating from min_height up, nothing solid underneath
+        var ml2=parseFloat(tags['building:min_level']);
+        var top = ph>pb ? ph : (lv2>0 ? (lv2>ml2 ? lv2*3.5 : pb+lv2*3.5) : pb+3.5);
+        ov.push([+pb.toFixed(1), +Math.min(top, 260).toFixed(1), wallColour(tags)].concat(pts));
+        elevParts.push(pts);
+        continue;
+      }
       if (!(ph>0)) ph = lv2>0 ? lv2*3.5 : NaN;
       if (!(ph>0)) continue;
       var rc=roofCode(tags), rh=parseFloat(tags['roof:height']);
@@ -6103,7 +6242,10 @@ function fromOverpass(json){
       else if (tags['building:levels']){ var lv=parseFloat(String(tags['building:levels']).split(';')[0]); if(!isNaN(lv)) h=lv*3.5; }
       h=Math.max(3.5, Math.min(h,260));
       var col=wallColour(tags);
+      var el1=elevBase(tags, h);
+      if (el1) { ov.push([el1[0], el1[1], col].concat(pts)); continue; }
       b.push([+h.toFixed(1), col, roofCode(tags)].concat(pts));
+      var wl=layerOf(tags); if (wl>=1) b[b.length-1]._lay=wl;
       if (CIVIC_BLD.test(tags.building)) b[b.length-1]._civ=1;
       var wk=poiKind(tags); if (wk) pf.push({k:wk, n:tags.name||tags.brand||'', sub:tags.shop||tags.amenity||'', cx:pts[0], cz:pts[1], bi:b.length-1, own:1});
     } else if (tags.railway==='tram' || tags.railway==='light_rail'){
@@ -6115,6 +6257,7 @@ function fromOverpass(json){
         var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
         row._id=el.id; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb;
         if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') row._br=1;
+        if (tags.tunnel && tags.tunnel!=='no') row._tun=1;
         var sv=String(tags.service||'');
         if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
         r.push(row);
@@ -6131,10 +6274,15 @@ function fromOverpass(json){
       pts=simp(pts,1.2,48); if(pts.length>=6 && area(pts)>=30) p.push(pts);
     }
     var hw=tags.highway||'';
+    if (isBr && layerOf(tags)>=1 && !HW_OK[hw]) hw='';  // footbridge / skyway walkway: not a ribbon on the street below
     if (hw==='footway'||hw==='path'||hw==='pedestrian') fw.push([hw==='pedestrian'?3:0].concat(pts));
     else if (hw==='cycleway') fw.push([1].concat(pts));
     else if (hw==='steps') fw.push([2].concat(pts));
-    if (hw==='platform' || tags.railway==='platform') plat.push(pts);
+    if (hw==='platform' || tags.railway==='platform'){
+      // platforms on a viaduct (U6 Alterlaa) sit on the deck, not on the street below
+      if (isBr || layerOf(tags)>=1) { if (pts.length>=6 && area(pts)>=4) ov.push([5.9, 6.9, 0xa9a59c].concat(pts[0]===pts[pts.length-2]&&pts[1]===pts[pts.length-1]?pts.slice(0,-2):pts)); }
+      else plat.push(pts);
+    }
     var sv2=String(tags.service||'');
     if (hw==='service' || sv2==='parking_aisle'||sv2==='parking'||sv2==='driveway') drv.push([(sv2||hw||'service')].concat(pts));
     if (tags.amenity==='parking' || tags.parking || hw==='parking_aisle' || tags.building==='parking') pk.push(pts);
@@ -6160,6 +6308,40 @@ function fromOverpass(json){
       });
       if (low<1e9){ row[0]=Math.min(row[0], Math.max(2, low-0.5)); row[2]=0; row._hasParts=1; }
     });
+  }
+  if (elevParts.length){
+    // an outline whose parts all float (Alterlaa station: hall from level 2 up, the street runs
+    // underneath) is only the footprint of those parts: drop it instead of a solid block to the ground
+    b.forEach(function(row){
+      if (row._hasParts) return;
+      var pts=row.slice(3), minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
+      for (var i=0;i<pts.length;i+=2){ minx=Math.min(minx,pts[i]); maxx=Math.max(maxx,pts[i]); minz=Math.min(minz,pts[i+1]); maxz=Math.max(maxz,pts[i+1]); }
+      for (var e=0;e<elevParts.length;e++){
+        var ep=elevParts[e], sx=0,sz=0,n=0; for (var k=0;k<ep.length;k+=2){ sx+=ep[k]; sz+=ep[k+1]; n++; }
+        var cx=sx/n, cz=sz/n;
+        if (cx<minx||cx>maxx||cz<minz||cz>maxz) continue;
+        if (ptInPoly(pts,cx,cz)) { row._drop=1; return; }
+      }
+    });
+  }
+  // A building above the street (layer >= 1) that a road runs through is a deck/hall on stilts or a
+  // passage over the road: keep the street free under it, draw it from clearance height up.
+  b.forEach(function(row){
+    if (row._drop || !row._lay) return;
+    var pts=row.slice(3);
+    if (!roadThrough(pts, r)) return;
+    var top=row[0], base=top>7.5 ? 5 : Math.max(3, top*0.55);
+    ov.push([base, Math.max(top, base+2), row[1]].concat(pts));
+    row._drop=1;
+  });
+  if (b.some(function(row){ return row._drop; })){
+    var remap={}, nb=[];
+    b.forEach(function(row, i){ if (!row._drop){ remap[i]=nb.length; nb.push(row); } });
+    pf=pf.filter(function(q){ if (q.bi==null) return true; if (remap[q.bi]==null) { delete q.bi; delete q.own; return true; } q.bi=remap[q.bi]; return true; });
+    b=nb;
+  }
+  railViaducts(railBr, r, ov);
+  if (bparts.length){
     bparts.forEach(function(pr){ b.push(pr); });
   }
   // One station = one lot: OSM often has the station node + the forecourt area + the canopy
@@ -6171,7 +6353,7 @@ function fromOverpass(json){
     fm.forEach(function(f){ for (var i=0;i<keep.length;i++) if (Math.hypot(keep[i].x-f.x, keep[i].z-f.z)<35) return; keep.push(f); });
     fu=keep.map(function(f){ return f.r; });
   }
-  var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf,xo:xo};
+  var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf,xo:xo,ov:ov};
   poiMatch(out);
   return out;
 }
@@ -6663,6 +6845,7 @@ function injectStreamChunk(msg) {
       meshOsmExtras(group, data, { split: true });
     }, msg.key);
     enqueueMeshJob(() => { if (chunks.has(msg.key)) meshOsmExtrasB(group, data); }, msg.key);
+    enqueueMeshJob(() => { if (chunks.has(msg.key)) meshOverhead(group, data.ov); }, msg.key);
     enqueueMeshJob(() => { if (chunks.has(msg.key)) scatterDecor(group, data); }, msg.key);
     enqueueMeshJob(() => { if (chunks.has(msg.key)) meshTrafficLights(group, data.t || []); }, msg.key);
     enqueueMeshJob(() => {
@@ -8664,6 +8847,52 @@ function flatGeom(A) {
   return g;
 }
 
+// Structures above the street (rows [baseY, topY, colour, ...outline] from the stream worker:
+// bridged station halls, roofs on posts, skyways, railway viaduct decks, piers and abutments).
+// Heights are above the ground; drapeObject lifts every vertex onto the terrain like a road.
+const OV_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+function meshOverhead(group, rows) {
+  if (!rows || !rows.length) return;
+  const P = [], C = [], I = [], col = new THREE.Color();
+  for (const row of rows) {
+    const y0 = +row[0], y1 = +row[1], n = (row.length - 3) >> 1;
+    if (n < 3 || !(y1 > y0)) continue;
+    col.setHex(row[2] | 0);
+    const pts = [];
+    for (let i = 0; i < n; i++) pts.push(new THREE.Vector2(row[3 + i * 2], row[4 + i * 2]));
+    if (THREE.ShapeUtils.isClockWise(pts)) pts.reverse();
+    const v0 = P.length / 3;
+    const put = (x, y, z, k) => { P.push(x, y, z); C.push(col.r * k, col.g * k, col.b * k); };
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n], v = P.length / 3;
+      put(a.x, y0, a.y, 0.82); put(b.x, y0, b.y, 0.82); put(b.x, y1, b.y, 0.9); put(a.x, y1, a.y, 0.9);
+      I.push(v, v + 1, v + 2, v, v + 2, v + 3);
+    }
+    let tri;
+    try { tri = THREE.ShapeUtils.triangulateShape(pts, []); } catch (e) { tri = []; }
+    const top = P.length / 3;
+    for (const q of pts) put(q.x, y1, q.y, 1);
+    for (const t of tri) I.push(top + t[0], top + t[2], top + t[1]);
+    if (y0 > 0.05) {
+      const bot = P.length / 3;
+      for (const q of pts) put(q.x, y0, q.y, 0.7);
+      for (const t of tri) I.push(bot + t[0], bot + t[1], bot + t[2]);
+    }
+    if (P.length / 3 - v0 > 60000) break;
+  }
+  if (!I.length) return;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  geo.setIndex(I);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, OV_MAT);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.userData.overhead = true;
+  group.add(mesh);
+}
+window.__WD_OVERHEAD = () => { let rows = 0, meshes = 0; for (const g of chunks.values()) { const d = g.userData.osm; if (d && d.ov) rows += d.ov.length; g.traverse((o) => { if (o.userData && o.userData.overhead) meshes++; }); } return { rows, meshes }; };
+
 function meshOsmExtras(group, data, opts) {
   const swG = [], fwG = [], cyG = [], stG = [], drvG = [], zbG = [];
   const swRows = (data.sw && data.sw.length) ? data.sw : impliedSidewalks(data);
@@ -10270,6 +10499,23 @@ function gripScale() {
   return Math.max(0.55, 1 - wet * 0.14 - snow * 0.35);
 }
 
+const mapHold = { t: 0, on: false };
+function worldReadyAt(x, z) {
+  const g = chunks.get(Math.floor(x / CHUNK) + ',' + Math.floor(z / CHUNK));
+  if (!g || !g.userData.ready || g.userData.placeholder) return false;
+  if (playMode === 'stream' && !g.userData.shown) return false;
+  return Number.isFinite(heightAt(x, z));
+}
+function mapHoldAhead(s, dt) {
+  if (window.__WD_NO_HOLD || mode !== 'play' || !chunks.size) { mapHold.on = false; mapHold.t = 0; return false; }
+  const dir = s >= 0 ? 1 : -1, look = Math.max(9, Math.abs(s) * 1.1 + Math.abs(s) * Math.abs(s) / 22);
+  const hx = Math.sin(drive.heading) * dir, hz = -Math.cos(drive.heading) * dir;
+  const ok = worldReadyAt(drive.x, drive.z) && worldReadyAt(drive.x + hx * look, drive.z + hz * look) && worldReadyAt(drive.x + hx * look * 0.5, drive.z + hz * look * 0.5);
+  if (ok) { mapHold.on = false; mapHold.t = 0; return false; }
+  mapHold.t += dt;
+  mapHold.on = mapHold.t < 15; // a tile that never comes (no network) must not trap the car forever
+  return mapHold.on;
+}
 function updateDrive(dt) {
   dt = Math.min(dt, 0.05);
   const dry = careerNoFuel();
@@ -10362,6 +10608,11 @@ function updateDrive(dt) {
     if (s > 0) s -= Math.abs(r * s) * 0.04 * dt;
   }
   if (Math.abs(beta) > ARC.betaMax) beta = Math.sign(beta) * ARC.betaMax;
+  // Never drive into unfinished world: when the map tile or the height data just ahead (or under the
+  // car) is not on screen yet, brake to a stop at its edge and wait ("Loading map…"). The car used to
+  // run on into the empty area at a guessed ground height and sit below the street once the tile and
+  // its terrain arrived.
+  if (mapHoldAhead(s, dt)) s = s > 0 ? Math.max(0, s - 11 * dt) : Math.min(0, s + 11 * dt);
   s = Math.min(s, vmax + 2);
   drive.yawRate = r;
   drive.heading = finite(h0 + r * dt);
@@ -12792,6 +13043,33 @@ const NPC_TYPES = [
   // Kenney Car Kit tractor: rare, slow farm/municipal tractor
   { f: 'tractor', w: 1, L: 3.9, W: 2.0, m: 4500 }
 ];
+// Which meshes of a vehicle model are road wheels (spun with speed, steered). Name alone is not
+// enough: the Kenney SUV's spare tyre on the tailgate is called "wheel-back" and used to spin like a
+// road wheel, faster the faster the car drove. A road wheel is a wheel/tyre-named mesh that sits on
+// one side of the car (left/right in its name, or clearly off the centre line) and whose bottom is
+// level with the lowest wheel (it touches the road). Spare tyres, steering wheels and anything else
+// with "wheel" in its name stay part of the static body.
+function roadWheelTest(meshes) {
+  const cand = new Map();
+  let minY = Infinity, maxW = 0;
+  for (const m of meshes) {
+    const nm = String(m.name || '');
+    if (!/wheel|tyre|tire/i.test(nm) || /steer|spare|reserve/i.test(nm) || !m.geometry) continue;
+    m.geometry.computeBoundingBox();
+    const bb = m.geometry.boundingBox;
+    cand.set(m, bb);
+    minY = Math.min(minY, bb.min.y); maxW = Math.max(maxW, bb.max.y - bb.min.y);
+  }
+  let bx = 0;
+  for (const m of meshes) { if (!m.geometry) continue; m.geometry.computeBoundingBox(); bx = Math.max(bx, Math.abs(m.geometry.boundingBox.min.x), Math.abs(m.geometry.boundingBox.max.x)); }
+  return (m) => {
+    const bb = cand.get(m); if (!bb) return false;
+    const cx = (bb.min.x + bb.max.x) / 2, nm = String(m.name || '');
+    const side = /left|right|[-_][lr]$/i.test(nm) || Math.abs(cx) > bx * 0.3;
+    const onRoad = bb.min.y <= minY + Math.max(0.02, maxW * 0.2);
+    return side && onRoad;
+  };
+}
 function bakeVehicle(gltf, t) {
   const b = bakeGltf(gltf, { doubleSide: false });
   const sz = b.size;
@@ -12799,9 +13077,10 @@ function bakeVehicle(gltf, t) {
   const k = Math.min(1.35, Math.max(1, t.L / Math.max(0.5, sz.z * s)));
   const bodyG = [], wheels = [];
   let wL = null, wR = null, mat = null, r = 0.33;
+  const isRoad = roadWheelTest(b.meshes);
   for (const m of b.meshes) {
     const g = m.geometry;
-    if (/wheel[-_](front|back|rear)/i.test(m.name || '')) { // not the spare wheel on the SUV's tailgate
+    if (isRoad(m)) {
       g.computeBoundingBox();
       const c = g.boundingBox.getCenter(new THREE.Vector3());
       r = (g.boundingBox.max.y - g.boundingBox.min.y) * 0.5 * s;
@@ -12821,7 +13100,7 @@ function bakeVehicle(gltf, t) {
   }
   let body;
   try { body = [{ geometry: bodyG.length === 1 ? bodyG[0] : mergeGeometries(bodyG, false), material: mat }]; } catch (e) { body = null; }
-  if (!body || !body[0].geometry) body = b.meshes.filter((m) => !/wheel[-_](front|back|rear)/i.test(m.name || '')).map((m) => ({ geometry: m.geometry, material: m.material }));
+  if (!body || !body[0].geometry) body = b.meshes.filter((m) => !isRoad(m)).map((m) => ({ geometry: m.geometry, material: m.material }));
   return { t, body, wL, wR, wheels, r, len: sz.z * s * k, wid: sz.x * s, hgt: sz.y * s };
 }
 const npcDraw = { groups: [], types: [], dummy: new THREE.Object3D(), last: 0, totalW: 0 };
