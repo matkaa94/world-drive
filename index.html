@@ -1398,7 +1398,7 @@ function addSurfaceDetail(m, name, metres, strength, walls) {
   m.customProgramCacheKey = () => (prevKey ? prevKey() : '') + '|det' + name + (walls ? 'w' : '');
   m.needsUpdate = true;
 }
-// asphalt: Poly Haven asphalt_02 / asphalt_04; paving, concrete, grass, plaster: ambientCG (Matej's downloads)
+// road asphalt: ambientCG Road012A; parking/footways: Poly Haven asphalt_04; paving, concrete, grass, plaster: ambientCG (Matej's downloads)
 addSurfaceDetail(mats.road, 'asphalt', 5, 0.75);
 addSurfaceDetail(mats.parking, 'asphalt-park', 4, 0.6);
 addSurfaceDetail(mats.pave, 'paving', 2, 0.85);

@@ -20,8 +20,8 @@ KayKit (Kay Lousberg) — https://kaylousberg.itch.io/city-builder-bits
   Atlas downscaled to 256 px. License: CC0 1.0
 
 Surface textures (assets/textures/, 512 px, re-balanced to a neutral mean and used as world-space detail maps)
-  ambientCG (https://ambientcg.com): PavingStones070, Concrete034, Grass005, PaintedPlaster017 — License: CC0 1.0
-  Poly Haven (https://polyhaven.com) via the zuujis-cc0 GitHub mirror: asphalt_02, asphalt_04 — License: CC0 1.0
+  ambientCG (https://ambientcg.com): Road012A (road asphalt), PavingStones070, Concrete034, Grass005, PaintedPlaster017 — License: CC0 1.0
+  Poly Haven (https://polyhaven.com) via the zuujis-cc0 GitHub mirror: asphalt_04 (parking, footways) — License: CC0 1.0
 
 All kit GLBs are meshopt-compressed with gltfpack (-cc -noq -tr -kn -km -ke); geometry unchanged.
 
