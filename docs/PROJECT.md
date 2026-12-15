@@ -38,7 +38,6 @@ Single file: `index.html` (Three.js r187 + Cannon-es, CDN).
 | ESRI World Imagery | Satellite **surface only** on the terrain mesh |
 | Kenney kits | Instanced extras; uniform `setScalar` — never stretch |
 | OSRM | GPS path |
-| `api/mapillary.js` | Exists, **on hold**. Do not enable. Do not ask for a token |
 
 Chunks: **200 m**. Load radius 600 m, drop 1200 m, cache max 64 chunks.
 
@@ -47,7 +46,7 @@ Chunks: **200 m**. Load radius 600 m, drop 1200 m, cache max 64 chunks.
 - **OSM tags are the source of truth.** Kits decorate; they do not invent geometry that contradicts tags.
 - **Uniform kit scale only.** Never non-uniform stretch to a footprint.
 - **Satellite = ground texture.** Never a building or facade.
-- **Mapillary on hold.** Never ask Matej for a Mapillary token.
+- **Mapillary removed** (2026-12-15, Matej: won't be used in game). Old code is in git history.
 
 ## Architecture (workers / stream / lookahead)
 
@@ -76,7 +75,6 @@ Main thread owns the car, Cannon, Three scene, NPCs, and HUD.
 
 ## Do-not-do list
 
-- Do not ask for a Mapillary token or turn Mapillary on.
 - Do not stretch kits (`setScalar` only).
 - Do not use satellite as walls or facades.
 - Do not override OSM tags with kit heuristics.
@@ -85,13 +83,14 @@ Main thread owns the car, Cannon, Three scene, NPCs, and HUD.
 - Do not deploy production from GitHub; Origin is the deploy remote.
 - Do not “fix” only one brown facade at Wattgasse — if buildings sit on the road, find the general cause (last time: kit AABB + nearest-road clip).
 - Do not rewrite git history on Origin `main`.
-- Do not enable the Mapillary proxy (security: unbounded if left on). Do not expand the inline Vienna kit blobs unless Matej asks.
+- Do not re-inline the Vienna snapshot into index.html; it lives in `assets/data/vienna16-*.bin` (gzip JSON, fetched only for the Ottakring start).
+- New kit GLBs: compress with `gltfpack -cc -ce ext -noq -tr -kn -km -ke` (GLTFLoader has the Meshopt decoder).
 
 ## Layout
 
 ```
 index.html          game (almost everything)
-api/mapillary.js    unused / on hold
+assets/data/        Vienna 16 OSM snapshot (gzip, lazy-loaded)
 docs/PROJECT.md     this file
 docs/improvements.md live vs later vs leftovers
 README.md           short play + pointer here

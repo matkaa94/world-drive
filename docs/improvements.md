@@ -7,7 +7,7 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - GitHub (mirror + agent handoff): https://github.com/matkaa94/world-drive
 - OSM tags are the source of truth. Kits are extras only.
 - Never stretch a kit (uniform `setScalar` only). Satellite is a surface only — never a building.
-- Mapillary is on hold. Do not ask for a Mapillary token.
+- Mapillary was removed on 2026-12-15 (not used in gameplay).
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
 ## Matej's play-test findings (tracker)
@@ -184,6 +184,28 @@ Original arcade model in `updateDrive` (no third-party code). State: signed spee
 - Poles: `addPole` + 40 m cell index (`polesNear`), `knockPole` / `updateFallingPoles`. Debug `__WD_POLES()`, `__WD_POLE_NEAR()`.
 - Cars: `CAR_SPECS`, `carChoice` (localStorage `wd-car`), `applyCarChoice`, `buildSupercar` (lofted hull). Damage setting `settings.damage` (localStorage `wd-damage`).
 - Night shadows: headlight spot 0 casts (1024², 50 m); `lampSpots` (512², downward) for the nearest lamps.
+
+### Claude pass (2026-12-15) — resource use, perf overlay, cleanup
+
+Measured headless (Vienna start, driving, swiftshader so FPS is meaningless; real-device numbers needed from Matej):
+
+| | Before | After |
+|---|---|---|
+| Download per session | 13.1 MB | **7.8 MB** |
+| index.html | 1.69 MB | **0.85 MB** |
+| Kenney/Quaternius GLBs | 6.4 MB | **1.4 MB** (meshopt, same geometry) |
+| GPU texture memory (estimate) | 76 MB (57 copies of the same colormaps) | **46 MB** (shared) |
+| JS heap while driving (after GC) | 40 MB | 41 MB |
+| Draw calls / triangles per frame | ~460 / 370k (shadow frames ~680 / 790k) | same |
+| JS per frame | stream/mesh 8 ms (bursty), physics+HUD 3 ms, traffic+peds 1.6 ms | same |
+
+- [x] Performance overlay: Settings → "Show performance while playing" (or F3). Shows FPS, 1% low, worst frame, frame/game/logic/draw ms, game-thread CPU %, JS RAM, GPU memory estimate, draw calls, triangles, tiles, cars, downloaded MB, resolution. Saved in `wd-perf-hud`. Hook `__WD_PERF_STATS()`.
+- [x] FPS counter bug: it used the physics dt (capped at 50 ms), so it never showed below 20 FPS. Now real frame time.
+- [x] Mapillary removed (code + `api/mapillary.js`).
+- [x] Vienna snapshot moved out of index.html to `assets/data/vienna16-osm.bin` / `vienna16-extra.bin`, fetched only for the Ottakring start.
+- [x] Kit loading fully parallel; kit textures shared per image URL.
+- [x] Unused files removed: ambientCG textures, Poly Pizza clouds, 10 unused Kenney GLBs, dead cloud-loading loop.
+- [ ] Next perf candidates: shadow pass doubles draw calls (~+220 calls, +420k tris) — cull shadow casters by distance; 1024×192 canvas sign textures (~1 MB each); merge per-tile static meshes further; phones: auto-lower pixel ratio when FPS < 30.
 
 ## Idea: player accounts, home garage, world growth (Matej 2026-12-14, planning only)
 - **Account**: sign in (e.g. a magic-link email or Google via a small backend such as Supabase/Firebase, free tier). Until signed in, a local guest profile in IndexedDB that can be upgraded to an account later.
