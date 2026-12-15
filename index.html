@@ -902,6 +902,27 @@ function finishChunk(key, group) {
   rebuildTerrainHeights(ix, iz);
   if (noteUrban(key, group.userData.osm)) recolorTerrainAround(key);
   drapeObject(group);
+  // Shader warm-up: a tile that brings a new material variant (kit paint scheme, billboard, wet/snow patch...)
+  // used to compile its shaders synchronously on the first frame it was drawn (a 50-300 ms hitch on Windows/
+  // ANGLE). compileAsync builds them in the background (KHR_parallel_shader_compile); the tile is shown once
+  // they are ready (the old tile stays until then, so nothing pops out).
+  if (renderer.compileAsync && !group.userData.warm) {
+    group.userData.warm = true;
+    group.visible = true; // compileAsync only collects visible objects
+    let p = null;
+    try { p = renderer.compileAsync(group, camera, scene); } catch { p = null; }
+    group.visible = false;
+    if (p && p.then) {
+      const done = () => { if (chunks.get(key) === group) showChunk(group); };
+      p.then(done, done);
+      setTimeout(done, 1500); // never wait longer than that
+      return;
+    }
+  }
+  showChunk(group);
+}
+function showChunk(group) {
+  if (group.userData.shown) return;
   group.visible = true;
   group.userData.shown = true;
   const prev = group.userData.prev;
@@ -1338,11 +1359,62 @@ const mats = {
 mats.road.userData.wxRoad = true;
 mats.parking.userData.wxRoad = true;
 
+// CC0 surface detail (Poly Haven via the zuujis-cc0 GitHub mirror): neutral 512 px maps (mean 0.5 per channel),
+// projected in world space, so the flat material colours, wet/snow shading and night lights stay as they are and
+// the surfaces get real grain: asphalt with cracks, Viennese granite setts on plazas, concrete kerbs, plaster walls.
+// Walls pick the projection plane from the screen-space normal (no UVs needed on the OSM geometry).
+const detailTex = {};
+function loadDetailTex(name) {
+  if (detailTex[name]) return detailTex[name];
+  const t = new THREE.TextureLoader().load('assets/textures/' + name + '.jpg');
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.NoColorSpace; // a multiplier, not a colour
+  t.anisotropy = 8;
+  detailTex[name] = t;
+  return t;
+}
+function addSurfaceDetail(m, name, metres, strength, walls) {
+  if (!m || m.userData.detail) return;
+  m.userData.detail = name;
+  const tex = loadDetailTex(name);
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.uniforms.uDet = { value: tex };
+    sh.uniforms.uDetS = { value: 1 / metres };
+    sh.uniforms.uDetK = m.userData.detK || (m.userData.detK = { value: strength });
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDet; uniform float uDetS; uniform float uDetK;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n{ vec3 dP = cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz;\n'
+        + (walls
+          ? '  vec3 dN = abs(normalize(cross(dFdx(dP), dFdy(dP))));\n  vec2 dUv = dN.y > 0.6 ? dP.xz : (dN.x > dN.z ? dP.zy : dP.xy);\n'
+          : '  vec2 dUv = dP.xz;\n')
+        // fine grain up close + the same map 6x larger for patches/stains that still read from a distance
+        + '  vec3 dT = texture2D(uDet, dUv * uDetS).rgb * 2.0 * mix(vec3(1.0), texture2D(uDet, dUv * uDetS * 0.165 + 0.37).rgb * 2.0, 0.7);\n'
+        + '  float dFade = 1.0 - smoothstep(110.0, 360.0, length(vViewPosition));\n' // far away: plain colour (no shimmer)
+        + '  diffuseColor.rgb *= mix(vec3(1.0), dT, uDetK * dFade); }');
+  };
+  const prevKey = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
+  m.customProgramCacheKey = () => (prevKey ? prevKey() : '') + '|det' + name + (walls ? 'w' : '');
+  m.needsUpdate = true;
+}
+// asphalt: Poly Haven asphalt_02 / asphalt_04; paving, concrete, grass, plaster: ambientCG (Matej's downloads)
+addSurfaceDetail(mats.road, 'asphalt', 5, 0.75);
+addSurfaceDetail(mats.parking, 'asphalt-park', 4, 0.6);
+addSurfaceDetail(mats.pave, 'paving', 2, 0.85);
+addSurfaceDetail(mats.foot, 'asphalt-park', 4, 0.5);
+addSurfaceDetail(mats.kerb, 'concrete', 2.5, 0.5);
+addSurfaceDetail(mats.sidewalk, 'concrete', 3, 0.35);
+for (const k of ['grass', 'park', 'yard', 'flower']) addSurfaceDetail(mats[k], 'grass', 2.5, 0.7);
+addSurfaceDetail(mats.res, 'plaster', 3, 0.5, true);
+addSurfaceDetail(mats.ind, 'concrete', 4, 0.5, true);
+
 const bldMatCache = new Map();
 function getBuildingMat(c) {
   const key = c | 0;
   if (bldMatCache.has(key)) return bldMatCache.get(key);
   const mat = new THREE.MeshLambertMaterial({ color: key, map: winDay, side: THREE.DoubleSide });
+  addSurfaceDetail(mat, 'plaster', 3, 0.45, true);
   bldMatCache.set(key, mat);
   return mat;
 }
@@ -1581,6 +1653,219 @@ function pumpTerrainQueue() {
   }
 }
 
+function pushTerrainArrival(tx, ty) {
+  const nT = Math.pow(2, TERRAIN_Z);
+  const lonA = tx / nT * 360 - 180, lonB = (tx + 1) / nT * 360 - 180;
+  const latA = Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / nT))) * 180 / Math.PI;
+  const latB = Math.atan(Math.sinh(Math.PI * (1 - 2 * (ty + 1) / nT))) * 180 / Math.PI;
+  const a = latLonToWorld(latA, lonA), b = latLonToWorld(latB, lonB);
+  terrainArrivals.push([Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z)]);
+  terrainArrivalAt = performance.now();
+}
+
+// Ground clean-up. The AWS/Mapzen height tiles are partly surface models: in cities they contain
+// railway viaducts, elevated metro tracks, bridges and building blobs as 5-10 m ridges "of ground"
+// (S45 viaduct on Weinheimergasse, U3 tracks at Ottakringer Strasse). Roads, pavements and snow are
+// draped on the ground, so they folded up into ramps and buried the car. Every tile is therefore
+// cleaned before anything reads it:
+//  1. no-data / impossible pixels (Terrarium black = -32768 m, spikes) are replaced by neighbours;
+//  2. a morphological opening (min filter, then max filter) removes every raised feature narrower
+//     than TERRAIN_RIDGE_M on flat-ish ground. Real hills are far wider and pass through unchanged,
+//     steep mountain ridges are left alone, and the opening never raises the ground.
+// The filter reads a padded 3x3 tile window, so both sides of a tile seam get identical heights;
+// a neighbour that arrives later triggers a re-clean of the tiles next to it.
+const TERRAIN_RIDGE_M = 34;
+const terrainRaw = new Map();
+const terrainCleanMask = new Map();
+const terrainCleanStats = { tiles: 0, bad: 0, lowered: 0, maxDrop: 0, ms: 0 };
+// Pure function (no globals) so it can also run inside the terrain worker.
+function terrainCleanCore(nb, ty, z, ridgeM) {
+  const raw = nb[4];
+  const nT = Math.pow(2, z);
+  const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (ty + 0.5) / nT)));
+  const pxM = 40075016.7 * Math.cos(lat) / (nT * 256);
+  const r = Math.max(2, Math.min(10, Math.round(ridgeM / 2 / pxM)));
+  const P = 2 * r + 1, W = 256 + 2 * P, N = W * W;
+  const ok = (v) => Number.isFinite(v) && v > -450 && v < 9000;
+  // padded field from the 3x3 tile neighbourhood (missing neighbours: clamp to this tile's edge)
+  const f = new Float32Array(N);
+  let sum = 0, cnt = 0;
+  for (let i = 0; i < 65536; i++) if (ok(raw[i])) { sum += raw[i]; cnt++; }
+  const fill = cnt ? sum / cnt : 0;
+  for (let y = 0; y < W; y++) {
+    const gy = y - P, tyo = gy < 0 ? -1 : gy > 255 ? 1 : 0;
+    for (let x = 0; x < W; x++) {
+      const gx = x - P, txo = gx < 0 ? -1 : gx > 255 ? 1 : 0;
+      let src = nb[(tyo + 1) * 3 + txo + 1], px = gx & 255, py = gy & 255;
+      if (!src) { src = raw; px = Math.max(0, Math.min(255, gx)); py = Math.max(0, Math.min(255, gy)); }
+      const v = src[py * 256 + px];
+      f[y * W + x] = ok(v) ? v : NaN;
+    }
+  }
+  // 1. invalid pixels and single-pixel spikes/pits (> 25 m off all 8 neighbours) -> neighbour median
+  let bad = 0;
+  const tmp = [];
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, v = f[i];
+    if (v === v && y > 0 && x > 0 && y < W - 1 && x < W - 1) {
+      let lo = Infinity, hi = -Infinity;
+      for (let j = -W; j <= W; j += W) for (let k = -1; k <= 1; k++) {
+        if (!j && !k) continue;
+        const n = f[i + j + k];
+        if (n < lo) lo = n;
+        if (n > hi) hi = n; // NaN neighbours compare false and are skipped
+      }
+      if (lo === Infinity || (v >= lo - 25 && v <= hi + 25)) continue;
+    } else if (v === v) continue; // padded border: keep
+    tmp.length = 0;
+    for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+      if (!j && !k) continue;
+      const yy = y + j, xx = x + k;
+      if (yy < 0 || xx < 0 || yy >= W || xx >= W) continue;
+      const n = f[yy * W + xx];
+      if (n === n) tmp.push(n);
+    }
+    if (!tmp.length) { f[i] = fill; bad++; continue; }
+    tmp.sort((a, b) => a - b);
+    f[i] = tmp[tmp.length >> 1];
+    bad++;
+  }
+  // 2. opening = max(min(f)) with a (2r+1)^2 square, done separably (van Herk/Gil-Werman: ~3
+  //    compares per pixel whatever the window), then a 5x5 box blur so the plateaus left where a
+  //    ridge was cut off blend into the slope instead of forming steps.
+  const K = 2 * r + 1;
+  const line = new Float32Array(W + 2 * r + K), gb = new Float32Array(line.length), hb = new Float32Array(line.length);
+  const pass = (src, dst, horiz, isMin) => {
+    const pad = isMin ? Infinity : -Infinity, L = W + 2 * r;
+    for (let a = 0; a < W; a++) {
+      for (let c = 0; c < L; c++) {
+        const b = c - r;
+        line[c] = (b < 0 || b >= W) ? pad : (horiz ? src[a * W + b] : src[b * W + a]);
+      }
+      for (let c = L; c < line.length; c++) line[c] = pad;
+      for (let s0 = 0; s0 < L; s0 += K) {
+        const e = Math.min(s0 + K, line.length);
+        gb[s0] = line[s0];
+        for (let c = s0 + 1; c < e; c++) gb[c] = isMin ? Math.min(gb[c - 1], line[c]) : Math.max(gb[c - 1], line[c]);
+        hb[e - 1] = line[e - 1];
+        for (let c = e - 2; c >= s0; c--) hb[c] = isMin ? Math.min(hb[c + 1], line[c]) : Math.max(hb[c + 1], line[c]);
+      }
+      for (let b = 0; b < W; b++) {
+        const v = isMin ? Math.min(hb[b], gb[b + K - 1]) : Math.max(hb[b], gb[b + K - 1]);
+        dst[horiz ? a * W + b : b * W + a] = v;
+      }
+    }
+  };
+  const blur = (src, dst, horiz) => {
+    for (let a = 0; a < W; a++) {
+      const at = (c) => horiz ? src[a * W + c] : src[c * W + a];
+      let sm = at(0) + at(1) + at(2), n = 3; // window [b-2, b+2] clipped to the row
+      for (let b = 0; b < W; b++) {
+        if (b + 2 < W && b > 0) { sm += at(b + 2); n++; }
+        if (b - 3 >= 0) { sm -= at(b - 3); n--; }
+        dst[horiz ? a * W + b : b * W + a] = sm / n;
+      }
+    }
+  };
+  const g = new Float32Array(N), q = new Float32Array(N);
+  pass(f, g, true, true); pass(g, q, false, true);   // erosion
+  pass(q, g, true, false); pass(g, q, false, false); // dilation
+  blur(q, g, true); blur(g, q, false);
+  const out = new Float32Array(65536);
+  let lowered = 0, maxDrop = 0;
+  // Only flat ground loses its ridges: where the cleaned surface itself is steep (> 15-25 %, i.e.
+  // mountains, not streets) or the cut would be deeper than 12-18 m (taller than a viaduct), the real terrain is kept.
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+    const i = (y + P) * W + x + P;
+    const slope = Math.hypot(q[i + 1] - q[i - 1], q[i + W] - q[i - W]) / (2 * pxM);
+    const cut = Math.max(0, f[i] - q[i]);
+    const w = Math.max(0, Math.min(1, (0.25 - slope) / 0.1)) * Math.max(0, Math.min(1, (18 - cut) / 6));
+    const v = f[i] - w * cut;
+    const d = f[i] - v;
+    if (d > 0.5) lowered++;
+    if (d > maxDrop) maxDrop = d;
+    out[y * 256 + x] = v;
+  }
+  return { out, bad, lowered, maxDrop };
+}
+function terrainNeighbours(tx, ty) {
+  let mask = 0;
+  const nb = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const t = terrainRaw.get((tx + dx) + ',' + (ty + dy)) || null;
+    if (t) mask |= 1 << ((dy + 1) * 3 + dx + 1);
+    nb.push(t);
+  }
+  return { nb, mask };
+}
+function applyTerrainClean(key, res, mask, ms) {
+  terrainTiles.set(key, res.out);
+  terrainCleanMask.set(key, mask);
+  hTx = hTy = -1; // drop the cached tile reference in hPix
+  terrainCleanStats.tiles++; terrainCleanStats.bad += res.bad; terrainCleanStats.lowered += res.lowered;
+  terrainCleanStats.maxDrop = Math.max(terrainCleanStats.maxDrop, +res.maxDrop.toFixed(1));
+  terrainCleanStats.ms += ms;
+  const [tx, ty] = key.split(',').map(Number);
+  checkTerrainReclean(tx, ty); // a neighbour may have arrived while this tile was in the worker
+}
+// Re-clean a tile if raw neighbours exist now that were missing (edge-clamped) when it was cleaned.
+function checkTerrainReclean(tx, ty) {
+  const used = terrainCleanMask.get(tx + ',' + ty);
+  if (used === undefined) return;
+  if (terrainNeighbours(tx, ty).mask & ~used) queueTerrainReclean(tx, ty);
+}
+// The clean-up runs in a worker (~30 ms per tile would otherwise stall a phone's frame); a tile
+// only counts as loaded once its cleaned heights are back, so nothing is ever placed on raw data.
+let terrainWorker = null;
+const terrainWorkerJobs = new Map();
+let terrainWorkerSeq = 0;
+try {
+  const src = terrainCleanCore.toString() + '\nonmessage = (e) => { const d = e.data; const t0 = performance.now(); const res = terrainCleanCore(d.nb, d.ty, d.z, d.ridgeM); postMessage({ id: d.id, res, ms: performance.now() - t0 }, [res.out.buffer]); };';
+  terrainWorker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+  terrainWorker.onmessage = (e) => {
+    const job = terrainWorkerJobs.get(e.data.id);
+    if (!job) return;
+    terrainWorkerJobs.delete(e.data.id);
+    applyTerrainClean(job.key, e.data.res, job.mask, e.data.ms);
+    job.done();
+  };
+  terrainWorker.onerror = (e) => {
+    console.warn('terrain worker failed, cleaning on the main thread', e && e.message);
+    const jobs = [...terrainWorkerJobs.values()];
+    terrainWorker = null; terrainWorkerJobs.clear();
+    for (const j of jobs) j.retry();
+  };
+} catch (err) { terrainWorker = null; }
+function cleanTerrainTile(tx, ty) {
+  const key = tx + ',' + ty;
+  if (!terrainRaw.get(key)) return Promise.resolve();
+  const { nb, mask } = terrainNeighbours(tx, ty);
+  const sync = () => { const t0 = performance.now(); applyTerrainClean(key, terrainCleanCore(nb, ty, TERRAIN_Z, TERRAIN_RIDGE_M), mask, performance.now() - t0); };
+  if (!terrainWorker) { sync(); return Promise.resolve(); }
+  return new Promise((done) => {
+    const id = ++terrainWorkerSeq;
+    terrainWorkerJobs.set(id, { key, mask, done, retry: () => { sync(); done(); } });
+    terrainWorker.postMessage({ id, nb, ty, z: TERRAIN_Z, ridgeM: TERRAIN_RIDGE_M });
+  });
+}
+// Seam re-cleans run one per frame so a burst of arriving tiles never stalls the game.
+const terrainRecleanQ = new Set();
+let terrainRecleanBusy = false;
+function queueTerrainReclean(tx, ty) {
+  terrainRecleanQ.add(tx + ',' + ty);
+  if (terrainRecleanBusy) return;
+  terrainRecleanBusy = true;
+  const step = () => {
+    const k = terrainRecleanQ.values().next().value;
+    if (k === undefined) { terrainRecleanBusy = false; return; }
+    terrainRecleanQ.delete(k);
+    const [x, y] = k.split(',').map(Number);
+    cleanTerrainTile(x, y).then(() => { pushTerrainArrival(x, y); terrainDirty = true; setTimeout(step, 16); });
+  };
+  setTimeout(step, 16);
+}
+window.__WD_TERRAIN_CLEAN = () => ({ ...terrainCleanStats, ms: +terrainCleanStats.ms.toFixed(0), ridgeM: TERRAIN_RIDGE_M });
+
 async function loadTerrainTile(tx, ty) {
   const key = tx + ',' + ty;
   try {
@@ -1600,22 +1885,18 @@ async function loadTerrainTile(tx, ty) {
       h[i] = rgba[o] * 256 + rgba[o + 1] + rgba[o + 2] / 256 - 32768;
     }
     bmp.close();
-    terrainTiles.set(key, h);
+    terrainRaw.set(key, h);
+    await cleanTerrainTile(tx, ty);
+    // Neighbours cleaned before this tile arrived used edge-clamped data along the shared border:
+    // clean them again so both sides of the seam see the same ground.
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) checkTerrainReclean(tx + dx, ty + dy);
     terrainReadyN++;
     if (terrainReadyN === 1) {
       const originH = heightMSL(ORIGIN.lat, ORIGIN.lon);
       if (Number.isFinite(originH)) terrainBase = originH;
       terrainArrivals.push(null); // base height changed: everything already placed must be re-draped
     }
-    {
-      const nT = Math.pow(2, TERRAIN_Z);
-      const lonA = tx / nT * 360 - 180, lonB = (tx + 1) / nT * 360 - 180;
-      const latA = Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / nT))) * 180 / Math.PI;
-      const latB = Math.atan(Math.sinh(Math.PI * (1 - 2 * (ty + 1) / nT))) * 180 / Math.PI;
-      const a = latLonToWorld(latA, lonA), b = latLonToWorld(latB, lonB);
-      terrainArrivals.push([Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z)]);
-      terrainArrivalAt = performance.now();
-    }
+    pushTerrainArrival(tx, ty);
     terrainDirty = true;
   } catch (err) {
     console.warn('terrain tile', key, err);
@@ -2066,7 +2347,7 @@ scene.add(car.group);
 
 const KIT = {
   ready: false,
-  buildings: { res: [], com: [], ind: [], kay: [], dt: [] },
+  buildings: { res: [], com: [], ind: [], kay: [], sky: [], mod: [] },
   cars: [],
   trees: [],
   signs: [],
@@ -2165,7 +2446,8 @@ async function loadKit() {
     const debrisP = Promise.all(['debris-bumper', 'debris-door', 'debris-door-window', 'debris-tire', 'debris-plate-a', 'debris-plate-small-a', 'debris-spoiler-a', 'debris-bolt', 'debris-nut'].map(async (f) => {
       try { const d = bakeGltf(await glb('assets/kenney/car/' + f + '.glb'), { doubleSide: true }); d.f = f; return d; } catch (err) { console.warn('kit debris', f, err); return null; }
     }));
-    const treesP = Promise.all(['assets/quaternius/BirchTree_1.glb', 'assets/quaternius/CommonTree_3.glb', 'assets/quaternius/PineTree_1.glb'].map(async (url) => {
+    // Quaternius low-poly trees + Kenney (Road Block Kit / nature, CC0) tall leaf tree and tall pine
+    const treesP = Promise.all(['assets/quaternius/BirchTree_1.glb', 'assets/quaternius/CommonTree_3.glb', 'assets/quaternius/PineTree_1.glb', 'assets/kenney/nature/tree-tall.glb', 'assets/kenney/nature/tree-pine-tall.glb'].map(async (url) => {
       try { const t = bakeGltf(await glb(url), { doubleSide: true, skipBlack: true }); t.lodGeo = buildTreeLod(t, url); return t; }
       catch (err) { console.warn('kit tree', url, err); return null; }
     }));
@@ -2190,7 +2472,21 @@ async function loadKit() {
       'assets/kenney/city-suburban/building-type-k.glb'
     ].map(async (url) => { try { return bakeGltf(await glb(url)); } catch (err) { console.warn('kit res', url, err); return null; } }));
     const one = (url, what) => glb(url).then((g) => bakeGltf(g)).catch((err) => { console.warn(what, err); return null; });
-    const indP = one('assets/kenney/city-industrial/building-h.glb', 'kit ind');
+    // Kenney City Kit Industrial 2.0 (CC0): 20 halls / sheds for workshops, trade and storage
+    const indP = Promise.all('abcdefghijklmnopqrst'.split('').map((c) =>
+      one('assets/kenney/city-industrial/building-' + c + '.glb', 'kit ind').then((b) => { if (b) { b.src = 'ind'; b.name = 'ind-' + c; } return b; })));
+    // Kenney City Kit Commercial 2.1 skyscrapers: only offered for tall footprints
+    const skyP = Promise.all('abcde'.split('').map((c) =>
+      one('assets/kenney/city-commercial/building-skyscraper-' + c + '.glb', 'kit sky').then((b) => { if (b) { b.src = 'sky'; b.name = 'sky-' + c; } return b; })));
+    // Kenney Modular Buildings (CC0): 3 houses + 4 narrow towers, ready-made, with the kit's 2 paint variants
+    const modP = Promise.all(['house-a', 'house-b', 'house-c', 'tower-a', 'tower-b', 'tower-c', 'tower-d'].map((c) =>
+      one('assets/kenney/modular/building-sample-' + c + '.glb', 'kit modular').then((b) => { if (b) { b.src = 'mod'; b.name = 'mod-' + c; } return b; })));
+    const modMapsP = Promise.all(['a', 'b'].map((v) => loadTex('assets/kenney/modular/Textures/variation-' + v + '.png').then((t) => { t.flipY = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; }).catch(() => null)));
+    const extraP = Promise.all([
+      ['container-a', 'city-industrial/shipping-container-a'], ['container-b', 'city-industrial/shipping-container-b'], ['container-c', 'city-industrial/shipping-container-c'],
+      ['lampCurved', 'city-roads/light-curved'], ['billboard', 'racing/billboard'],
+      ['tramModern', 'train/train-tram-modern'], ['tramClassic', 'train/train-tram-classic']
+    ].map(([k, f]) => one('assets/kenney/' + f + '.glb', 'kit extra').then((b) => [k, b])));
     const garageP = one('assets/kenney/city-builder/building-garage.glb', 'kit garage');
     const lampP = one('assets/kenney/city-roads/light-square.glb', 'kit lamp');
     // KayKit City Builder Bits (CC0): 8 shop/apartment buildings + street furniture, one shared colour atlas
@@ -2207,25 +2503,18 @@ async function loadKit() {
     for (const t of await comMapsP) if (t) KIT.comMaps.push(t);
     await propsP;
     for (const r of await resP) if (r) KIT.buildings.res.push(r);
-    const ind = await indP; if (ind) KIT.buildings.ind.push(ind);
+    KIT.buildings.ind = (await indP).filter(Boolean);
+    KIT.buildings.sky = (await skyP).filter(Boolean);
+    KIT.buildings.mod = (await modP).filter(Boolean);
+    KIT.modMaps = [null, ...(await modMapsP).filter(Boolean)];
+    KIT.extra = {};
+    for (const [k, b] of await extraP) if (b) KIT.extra[k] = b;
     const garage = await garageP; if (garage) KIT.garage = garage;
     const lamp = await lampP; if (lamp) KIT.lights.push(lamp);
     KIT.buildings.kay = (await kayP).filter(Boolean);
     KIT.kayProps = {};
     for (const [f, b] of await kayPropsP) if (b) KIT.kayProps[f] = b;
     KIT.kayMaps = makeKayVariants(KIT.buildings.kay);
-    // Quaternius Downtown City MegaKit (CC0): 3 detailed brick buildings, 18k–45k triangles and ~3 MB each
-    // with textures, so they load in the background (not awaited) and are used sparingly.
-    KIT.buildings.dt = [];
-    {
-      Promise.all(['Building_Small_1', 'Building_Medium_2_001', 'Building_Large_2'].map((f) =>
-        glb('assets/quaternius-downtown/' + f + '.glb').then((g) => {
-          // vertex colours are wear/wetness masks (not paint); metal ORM channel made brick look black without an env map
-          g.scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) { m.vertexColors = false; m.metalnessMap = null; m.metalness = 0; if (m.roughness !== undefined) m.roughness = Math.max(0.55, m.roughness); m.needsUpdate = true; } });
-          const b = bakeGltf(g); b.src = 'downtown'; b.name = f; return b;
-        }).catch((err) => { console.warn('kit downtown', f, err); return null; })))
-        .then((list) => { KIT.buildings.dt = list.filter(Boolean); });
-    }
     applyPlayerKit();
     applyKitClouds();
     KIT.ready = !!(KIT.cars.length || KIT.trees.length || KIT.buildings.com.length);
@@ -2292,6 +2581,7 @@ function buildTreeLod(proto, name) {
     const mat = Array.isArray(m.material) ? m.material[0] : m.material;
     const col = new THREE.Color(1, 1, 1);
     if (mat && mat.color) col.copy(mat.color);
+    if (mat && mat.map && col.r > 0.95 && col.g > 0.95 && col.b > 0.95) col.set(/pine/i.test(name) ? 0x3c6e48 : 0x4f8a3e); // textured (Kenney atlas) crown
     const thin = Math.max(sx, sz) < sy * 0.3;
     if (!thin) col.multiplyScalar(0.72); // full crowns self-shade (double-sided leaves); match their darker look
     let pg = thin ? new THREE.CylinderGeometry(0.42, 0.5, 1, 5, 1, true)
@@ -3177,14 +3467,15 @@ function kitMapVariant(mat, maps, v, tag) {
   if (!m) { m = mat.clone(); m.map = maps[v]; kitVarMats.set(key, m); }
   return m;
 }
-// Random but stable per building (seed = position): mixes all three kits. Downtown (very detailed) only on
-// big tall footprints and only for about one in four of them.
-function kitPool(dims, i) {
+// Random but stable per building (seed = position): mixes the Kenney and KayKit kits; Kenney skyscrapers
+// only for tall footprints, Kenney industrial halls for trade/repair kinds.
+function kitPool(dims, i, kind) {
   const pool = [];
   for (const p of KIT.buildings.com || []) pool.push(p);
   for (const p of KIT.buildings.kay || []) pool.push(p);
-  const big = dims && dims.h >= 12 && dims.w >= 12 && dims.d >= 10;
-  if (big && KIT.buildings.dt && KIT.buildings.dt.length && npcHash(i * 0.37 + 11) < 0.25) for (const p of KIT.buildings.dt) pool.push(p);
+  for (const p of KIT.buildings.mod || []) pool.push(p);
+  if (dims && dims.h >= 24) for (const p of KIT.buildings.sky || []) pool.push(p);
+  if (/^(repair|car_repair|hardware|doityourself|trade|wholesale|car|tyres|garden_centre|storage)$/.test(kind || '')) for (const p of KIT.buildings.ind || []) pool.push(p);
   return pool;
 }
 // dims {w, d, h}: prefer kit models whose proportions fit the real building (a tall narrow model is
@@ -3194,8 +3485,9 @@ function pickPrefabKit(kind, seed, dims) {
   if (kind === 'police') return makePoliceKit();
   if (kind === 'church') return makeChurchKit();
   if (kind === 'worship') return makeWorshipKit();
-  if (kind === 'repair' && KIT.garage) return cloneBaked(KIT.garage);
-  const pool = kitPool(dims, i);
+  // workshops: half keep the Kenney garage, half get one of the 20 industrial halls
+  if (kind === 'repair' && KIT.garage && (!(KIT.buildings.ind || []).length || npcHash(i * 0.9 + 11) < 0.5)) return cloneBaked(KIT.garage);
+  const pool = kind === 'repair' ? (KIT.buildings.ind || []).slice() : kitPool(dims, i, kind);
 
   const list = pool.length ? pool : KIT.buildings.res;
   if (!list.length) return makeShopKit();
@@ -3206,19 +3498,20 @@ function pickPrefabKit(kind, seed, dims) {
       const sz = p.size || { x: 1, y: 1, z: 1 };
       // detailed models (up to 5 k triangles) only win when their shape clearly fits better
       const tris = p.tris || (p.tris = p.meshes.reduce((a, m) => a + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0));
-      const triPen = p.src === 'downtown' ? 0 : 0.3 * Math.max(0, tris / 1500 - 1);
+      const triPen = p.src === 'sky' || p.src === 'ind' ? 0 : 0.3 * Math.max(0, tris / 1500 - 1);
       return { p, e: Math.abs(Math.log(sz.x / sz.z) - tw) + 1.3 * Math.abs(Math.log(sz.y / sz.x) - th) + triPen };
     }).sort((a, b) => a.e - b.e);
-    // when this footprint drew a Downtown slot, use the best-fitting Downtown model (they would rarely win on shape)
-    const dtHit = ranked.find((r) => r.p.src === 'downtown');
-    proto = dtHit ? dtHit.p : ranked[Math.floor(npcHash(i * 1.7 + 3) * Math.min(5, ranked.length))].p;
+    proto = ranked[Math.floor(npcHash(i * 1.7 + 3) * Math.min(5, ranked.length))].p;
   }
   const g = cloneBaked(proto);
   g.userData.kitSrc = proto.src || 'kenney';
-  if (proto.src === 'kaykit') {
+  if (proto.src === 'mod') {
+    const v = Math.floor(npcHash(i * 1.9 + 13) * (KIT.modMaps ? KIT.modMaps.length : 1));
+    if (v) g.traverse((o) => { if (o.isMesh) o.material = kitMapVariant(o.material, KIT.modMaps, v, 'mod'); });
+  } else if (proto.src === 'kaykit') {
     const v = Math.floor(npcHash(i * 2.3 + 5) * (KIT.kayMaps ? KIT.kayMaps.length : 1));
     if (v) g.traverse((o) => { if (o.isMesh) o.material = kitMapVariant(o.material, KIT.kayMaps, v, 'kay'); });
-  } else if (proto.src !== 'downtown' && (KIT.buildings.com || []).includes(proto)) {
+  } else if ((KIT.buildings.com || []).includes(proto) || (KIT.buildings.sky || []).includes(proto)) {
     const v = Math.floor(npcHash(i * 3.1 + 7) * 3);
     if (v) g.traverse((o) => { if (o.isMesh) o.material = kitVariantMat(o.material, v); });
   }
@@ -6222,8 +6515,9 @@ function injectStreamChunk(msg) {
     }
     enqueueMeshJob(() => {
       if (!chunks.has(msg.key)) return;
-      meshOsmExtras(group, data);
+      meshOsmExtras(group, data, { split: true });
     }, msg.key);
+    enqueueMeshJob(() => { if (chunks.has(msg.key)) meshOsmExtrasB(group, data); }, msg.key);
     enqueueMeshJob(() => { if (chunks.has(msg.key)) scatterDecor(group, data); }, msg.key);
     enqueueMeshJob(() => { if (chunks.has(msg.key)) meshTrafficLights(group, data.t || []); }, msg.key);
     enqueueMeshJob(() => {
@@ -7693,6 +7987,7 @@ function bldArrays(rows, wantRoofs, holes) {
 // ---- end building mesher ----
 
 const bldWallMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: winDay, emissiveMap: winGlow, emissive: 0x000000 });
+addSurfaceDetail(bldWallMat, 'plaster', 3, 0.6, true);
 const bldRoofMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 
 function addBuildingMeshes(group, arr) {
@@ -8224,7 +8519,7 @@ function flatGeom(A) {
   return g;
 }
 
-function meshOsmExtras(group, data) {
+function meshOsmExtras(group, data, opts) {
   const swG = [], fwG = [], cyG = [], stG = [], drvG = [], zbG = [];
   const swRows = (data.sw && data.sw.length) ? data.sw : impliedSidewalks(data);
   const swTop = { pos: [], nor: [], uv: [] }, swSide = { pos: [], nor: [], uv: [] };
@@ -8290,7 +8585,13 @@ function meshOsmExtras(group, data) {
     addPole(group, { x: off.x, z: off.z, r: 0.08, kind: 'sign', obj: g });
     signs++;
   }
-  meshStreetObjects(group, data.xo || [], data.r);
+  if (opts && opts.split) return; // streaming: the rest runs as its own mesh job (meshOsmExtrasB), see below
+  meshOsmExtrasB(group, data);
+}
+// second half of a tile's extras (street objects, fuel stations, kit shops/POIs, leisure): split off so a
+// single mesh job stays ~10 ms on a desktop CPU instead of ~30 ms (frame hitch while tiles stream in)
+function meshOsmExtrasB(group, data) {
+  meshStreetObjects(group, data.xo || [], data.r, data);
   meshFuelStations(group, data.fu || []);
   meshPrefabs(group, data.pf || []);
   // meshSpawnYards (invented AABB "yard" grass, ~120 ms per tile on the main thread) removed:
@@ -8308,8 +8609,11 @@ function instancedProp(group, proto, mats, pole) {
   for (const im of made) { im.userData.skipDrape = true; if (pole && pole.inc) im.userData.inc = true; (group.userData.farHide || (group.userData.farHide = [])).push(im); }
   if (pole) mats.forEach((m, k) => addPole(group, { x: m.x, z: m.z, r: pole.r, kind: pole.kind, solid: !!pole.solid, inc: !!pole.inc, inst: made, idx: k }));
 }
-function meshStreetObjects(group, rows, roads) {
+function meshStreetObjects(group, rows, roads, data) {
   const P = KIT.props;
+  const X = KIT.extra || {};
+  const boxes = []; // site containers (Kenney Industrial shipping containers, 6 m site offices / stores)
+  const polys = data ? chunkBuildingPolys(data) : [];
   if (!P || !rows.length) return;
   const S = 6.5;
   const dummy = new THREE.Object3D();
@@ -8362,9 +8666,37 @@ function meshStreetObjects(group, rows, roads) {
       put('cfence', x, z, Math.PI - h);
       fenceN++;
       if (fenceN % 6 === 0) put('clight', x + Math.cos(h) * 0.5, z + Math.sin(h) * 0.5, -h);
+      if (fenceN % 22 === 11 && boxes.length < 6 && X['container-a']) {
+        // a container 4.5 m inside the fence: of the four directions the one farthest from any carriageway
+        let best = null;
+        for (const a of [h, h + Math.PI, h + Math.PI / 2, h - Math.PI / 2]) {
+          const dx = Math.cos(a), dz = Math.sin(a), cx = x + dx * 4.5, cz = z + dz * 4.5;
+          const gap = carriageGap(cx, cz, null);
+          if (gap < 3.5 || (best && gap <= best.gap)) continue;
+          if (polys.some((pl) => cx > pl.minx - 4 && cx < pl.maxx + 4 && cz > pl.minz - 4 && cz < pl.maxz + 4 && pushOutOfPoly(cx, cz, 3.2, pl.pts))) continue;
+          best = { cx, cz, gap, yaw: Math.atan2(dx, dz) + Math.PI / 2 };
+        }
+        if (best && !boxes.some((b) => Math.hypot(b.x - best.cx, b.z - best.cz) < 9)) boxes.push({ x: best.cx, z: best.cz, yaw: best.yaw });
+      }
     }
   }
   instancedProp(group, P.dumpster, bins.dumpster, { r: 0.95, kind: 'bin', solid: true });
+  if (boxes.length) {
+    const byKind = { 'container-a': [], 'container-b': [], 'container-c': [] };
+    for (const b of boxes) {
+      const k = ['container-a', 'container-b', 'container-c'][Math.floor(npcHash(b.x * 1.3 + b.z) * 3)];
+      const proto = X[k]; if (!proto) continue;
+      dummy.position.set(b.x, groundY(b.x, b.z) - 0.15, b.z);
+      dummy.rotation.set(0, b.yaw, 0);
+      dummy.scale.setScalar(6.06 / Math.max(0.1, proto.size.z));
+      dummy.updateMatrix();
+      byKind[k].push({ m: dummy.matrix.clone(), x: b.x, z: b.z });
+      // the long box: two more solid points toward the ends
+      for (const o of [-1.9, 1.9]) addPole(group, { x: b.x + Math.sin(b.yaw) * o, z: b.z + Math.cos(b.yaw) * o, r: 1.25, kind: 'bin', solid: true });
+    }
+    for (const k in byKind) instancedProp(group, X[k], byKind[k], { r: 1.25, kind: 'bin', solid: true });
+    group.userData.siteBoxes = boxes.length;
+  }
   instancedProp(group, P.cfence, bins.cfence, { r: 0.7, kind: 'fence' });
   instancedProp(group, P.clight, bins.clight, { r: 0.25, kind: 'fence' });
   // incident scene parts: remembered per tile so the setting can hide them (and their collisions)
@@ -8558,6 +8890,218 @@ function meshTram(group, rows) {
   add(rails, mats.rail, 4);
 }
 
+// ---- Moving trams (Kenney Train Kit, CC0) on the OSM railway=tram lines ----
+// A tram = 3 stretched tram bodies (~9.4 m each, 2.4 m wide: Vienna ULF size, ~30 m long) that follow the
+// rail polyline of the loaded tiles. Tile pieces are chained where their ends meet. The head leaves a trail;
+// each body sits on the trail between its two bogies, so the set bends through curves. Trams brake for the
+// player, NPC cars and other trams on the rails ahead, and are solid (very heavy) when the player hits them.
+const TRAM = { L: 9.4, GAP: 0.15, CARS: 3, W: 2.4, H: 3.4, V: 11.5, MAX: 3 };
+const trams = { list: [], spawnT: 0, polys: [], polysT: 0, group: null };
+function tramPolyLen(pts) { let L = 0; for (let i = 2; i < pts.length; i += 2) L += Math.hypot(pts[i] - pts[i - 2], pts[i + 1] - pts[i - 1]); return L; }
+function tramGatherPolys() {
+  const out = [];
+  for (const [key, g] of chunks) {
+    if (!g.userData || !g.userData.ready) continue;
+    const d = chunkIndex.get(key);
+    for (const pts of (d && d.tr) || []) if (pts && pts.length >= 4) { if (!pts._len) pts._len = tramPolyLen(pts); out.push(pts); }
+  }
+  trams.polys = out;
+}
+// point + heading at arc length s along a polyline (dir +1: travelling toward its end, -1: toward its start)
+function tramAt(pts, s, dir) {
+  const n = pts.length / 2;
+  let rem = s; // s = arc length from pts[0]; dir only flips the heading
+  for (let i = 1; i < n; i++) {
+    const x0 = pts[i * 2 - 2], z0 = pts[i * 2 - 1], x1 = pts[i * 2], z1 = pts[i * 2 + 1];
+    const L = Math.hypot(x1 - x0, z1 - z0);
+    if (rem <= L || i === n - 1) {
+      const t = L > 0 ? Math.min(1, Math.max(0, rem / L)) : 0;
+      return { x: x0 + (x1 - x0) * t, z: z0 + (z1 - z0) * t, hx: (x1 - x0) / (L || 1) * dir, hz: (z1 - z0) / (L || 1) * dir };
+    }
+    rem -= L;
+  }
+  return { x: pts[0], z: pts[1], hx: 1, hz: 0 };
+}
+// the polyline that continues where `pts` ends (heading hx/hz there): an end within 2.5 m, pointing onward
+function tramNext(ex, ez, hx, hz, from) {
+  let best = null, bs = 0.2;
+  for (const q of trams.polys) {
+    if (q === from) continue;
+    const n = q.length;
+    const cand = [[q[0], q[1], q[2] - q[0], q[3] - q[1], 1], [q[n - 2], q[n - 1], q[n - 4] - q[n - 2], q[n - 3] - q[n - 1], -1]];
+    for (const [x, z, dx, dz, dir] of cand) {
+      if (Math.hypot(x - ex, z - ez) > 2.5) continue;
+      const l = Math.hypot(dx, dz) || 1, dot = (dx * hx + dz * hz) / l;
+      if (dot > bs) { bs = dot; best = { pts: q, dir }; }
+    }
+  }
+  return best;
+}
+function tramBodyProto(i) {
+  const X = KIT.extra || {};
+  const p = (i & 1) && X.tramClassic ? X.tramClassic : (X.tramModern || X.tramClassic);
+  if (p && !p._red) {
+    // Kenney paints its trams blue; a hue-rotated copy of the colour map gives the red Vienna livery
+    p._red = true;
+    const mats = new Map();
+    for (const m of p.meshes) {
+      const img = m.material && m.material.map && m.material.map.image;
+      if (!img || !img.width) continue;
+      if (!mats.has(m.material)) {
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+        const x = c.getContext('2d'); x.filter = 'hue-rotate(155deg) saturate(1.2)'; x.drawImage(img, 0, 0);
+        const t = new THREE.CanvasTexture(c);
+        t.flipY = m.material.map.flipY; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = m.material.map.magFilter; t.minFilter = m.material.map.minFilter;
+        const nm = m.material.clone(); nm.map = t; mats.set(m.material, nm);
+      }
+      m.material = mats.get(m.material);
+    }
+  }
+  return p;
+}
+function spawnTram(pts, s, dir, seed) {
+  const proto = tramBodyProto(seed);
+  if (!proto) return null;
+  if (!trams.group) { trams.group = new THREE.Group(); trams.group.name = 'trams'; scene.add(trams.group); }
+  const g = new THREE.Group();
+  const cars = [];
+  for (let k = 0; k < TRAM.CARS; k++) {
+    const c = cloneBaked(proto);
+    c.scale.set(TRAM.W / Math.max(0.1, proto.size.x), TRAM.H / Math.max(0.1, proto.size.y), TRAM.L / Math.max(0.1, proto.size.z));
+    c.userData.skipDrape = true;
+    g.add(c); cars.push(c);
+  }
+  trams.group.add(g);
+  const total = TRAM.CARS * (TRAM.L + TRAM.GAP) + 2;
+  // trail = head positions, newest first; pre-filled backwards along the rail so all bodies sit on it
+  const trail = [];
+  for (let b = 0; b <= total + 2; b += 1) { const p = tramAt(pts, Math.min(pts._len, Math.max(0, s - b * dir)), dir); trail.push(p.x, p.z); }
+  const t = { pts, s, dir, v: TRAM.V * 0.6, g, cars, trail, stopT: 0, idle: 0, id: seed };
+  trams.list.push(t);
+  placeTramCars(t);
+  return t;
+}
+function trailPoint(tr, d) {
+  const i = Math.min(tr.length / 2 - 1, Math.max(0, d));
+  const k = Math.floor(i), f = i - k, k2 = Math.min(tr.length / 2 - 1, k + 1);
+  return { x: tr[k * 2] + (tr[k2 * 2] - tr[k * 2]) * f, z: tr[k * 2 + 1] + (tr[k2 * 2 + 1] - tr[k * 2 + 1]) * f };
+}
+function placeTramCars(t) {
+  t.boxes = [];
+  for (let k = 0; k < TRAM.CARS; k++) {
+    const d0 = k * (TRAM.L + TRAM.GAP);
+    const a = trailPoint(t.trail, d0 + 1.6), b = trailPoint(t.trail, d0 + TRAM.L - 1.6); // bogies
+    const x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
+    const h = Math.atan2(a.x - b.x, -(a.z - b.z)); // game heading: forward = (sin h, -cos h)
+    const c = t.cars[k];
+    c.position.set(x, groundY(x, z) + 0.05, z);
+    c.rotation.set(0, -h, 0);
+    t.boxes.push({ x, z, h });
+  }
+}
+function tramBlocked(t) {
+  const hx = Math.sin(t.boxes[0].h), hz = -Math.cos(t.boxes[0].h);
+  const fx = t.trail[0], fz = t.trail[1];
+  const ahead = (x, z, r) => { const dx = x - fx, dz = z - fz, a = dx * hx + dz * hz; return a > -1 && a < 4 + t.v * 2.2 && Math.abs(dx * -hz + dz * hx) < 1.6 + r; };
+  if (mode === 'play' && ahead(drive.x, drive.z, 1)) return true;
+  for (const ai of traffic) if (Math.abs(ai.x - fx) < 40 && Math.abs(ai.z - fz) < 40 && ahead(ai.x, ai.z, ai.hw || 0.9)) return true;
+  for (const o of trams.list) if (o !== t && o.boxes) for (const b of o.boxes) if (ahead(b.x, b.z, 1.2)) return true;
+  return false;
+}
+function updateTrams(dt) {
+  if (!KIT.extra || !(KIT.extra.tramModern || KIT.extra.tramClassic) || dt <= 0) return;
+  trams.polysT -= dt;
+  if (trams.polysT <= 0) { trams.polysT = 2; tramGatherPolys(); }
+  // spawn out of the player's close view, on a rail 90–420 m away
+  trams.spawnT -= dt;
+  if (trams.spawnT <= 0 && trams.list.length < TRAM.MAX && trams.polys.length) {
+    trams.spawnT = 3;
+    const cand = trams.polys.filter((q) => q._len > 80);
+    for (let tries = 0; tries < 6 && cand.length; tries++) {
+      const q = cand[Math.floor(Math.random() * cand.length)];
+      const s = 36 + Math.random() * (q._len - 72), dir = Math.random() < 0.5 ? 1 : -1;
+      const p = tramAt(q, s, dir), d = Math.hypot(p.x - drive.x, p.z - drive.z);
+      if (d < 90 || d > 420) continue;
+      if (trams.list.some((o) => Math.hypot(o.trail[0] - p.x, o.trail[1] - p.z) < 80)) continue;
+      spawnTram(q, s, dir, trams.list.length + Math.floor(Math.random() * 7));
+      break;
+    }
+  }
+  for (let i = trams.list.length - 1; i >= 0; i--) {
+    const t = trams.list[i];
+    const blocked = tramBlocked(t);
+    const target = blocked ? 0 : TRAM.V;
+    t.v += Math.max(-3.2 * dt, Math.min(1.1 * dt, target - t.v)); // gentle start, firm braking
+    let move = t.v * dt;
+    while (move > 0) {
+      const room = (t.dir > 0 ? t.pts._len - t.s : t.s);
+      if (move <= room) { t.s += move * t.dir; move = 0; break; }
+      t.s += room * t.dir; move -= room;
+      const e = tramAt(t.pts, t.s, t.dir);
+      const nx = tramNext(e.x, e.z, e.hx, e.hz, t.pts);
+      if (!nx) { t.v = 0; move = 0; t.idle += dt; break; }
+      t.pts = nx.pts; t.dir = nx.dir; t.s = nx.dir > 0 ? 0 : nx.pts._len;
+    }
+    const hp = tramAt(t.pts, t.s, t.dir);
+    if (Math.hypot(hp.x - t.trail[0], hp.z - t.trail[1]) > 0.05) {
+      // re-sample the trail at 1 m steps behind the new head
+      const old = t.trail, tr = [hp.x, hp.z];
+      let px = hp.x, pz = hp.z, need = 1, j = 0;
+      const maxN = old.length / 2;
+      while (tr.length / 2 < maxN && j < maxN) {
+        const qx = old[j * 2], qz = old[j * 2 + 1], L = Math.hypot(qx - px, qz - pz);
+        if (L >= need) { const f = need / L; px += (qx - px) * f; pz += (qz - pz) * f; tr.push(px, pz); need = 1; }
+        else { need -= L; px = qx; pz = qz; j++; }
+      }
+      while (tr.length < old.length) tr.push(tr[tr.length - 2], tr[tr.length - 1]);
+      t.trail = tr;
+    }
+    placeTramCars(t);
+    const far = Math.hypot(hp.x - drive.x, hp.z - drive.z);
+    if (far > 650 || (t.idle > 12 && far > 120)) {
+      trams.group.remove(t.g);
+      trams.list.splice(i, 1);
+    }
+  }
+}
+// player vs tram bodies: the tram is immovable for the car (30+ t), the car bounces off
+function collideTrams(DIM, mP) {
+  for (const t of trams.list) {
+    for (const b of t.boxes || []) {
+      if (Math.abs(b.x - drive.x) > 10 || Math.abs(b.z - drive.z) > 10) continue;
+      const c = obbContact(drive.x, drive.z, drive.heading, DIM.hl, DIM.hw, b.x, b.z, b.h, TRAM.L / 2, TRAM.W / 2);
+      if (!c) continue;
+      drive.x += c.nx * c.depth; drive.z += c.nz * c.depth;
+      const tvx = Math.sin(b.h) * t.v, tvz = -Math.cos(b.h) * t.v;
+      const vrel = (drive.vx - tvx) * c.nx + (drive.vz - tvz) * c.nz;
+      const bvx = drive.vx, bvz = drive.vz;
+      if (vrel < 0) {
+        drive.vx -= c.nx * vrel * 1.25; drive.vz -= c.nz * vrel * 1.25;
+        if (-vrel > 3) crashSparks(c.px, c.pz, c.nx, c.nz, Math.min(14, Math.round(-vrel)));
+        const offP = (c.px - drive.x) * Math.sin(drive.heading) + (c.pz - drive.z) * -Math.cos(drive.heading);
+        carYawKick(offP, c.nx, c.nz, -vrel);
+        t.v *= 0.5; t.stopT = 3;
+      }
+      crashImpact(Math.hypot(drive.vx - bvx, drive.vz - bvz), drive.vx - bvx, drive.vz - bvz, 'car');
+      resyncAfterHit();
+      if (chassis) { chassis.velocity.x = drive.vx; chassis.velocity.z = drive.vz; }
+    }
+  }
+}
+window.__WD_TRAMS = () => ({ polys: trams.polys.length, list: trams.list.map((t) => ({ x: Math.round(t.trail[0]), z: Math.round(t.trail[1]), v: +t.v.toFixed(1), d: Math.round(Math.hypot(t.trail[0] - drive.x, t.trail[1] - drive.z)), idle: +t.idle.toFixed(1) })) });
+// test hook: put a tram on the nearest rail, `ahead` metres from the closest point
+window.__WD_TRAM_HERE = (ahead) => {
+  tramGatherPolys();
+  let best = null, bd = 1e9;
+  for (const q of trams.polys) for (let i = 0; i < q.length; i += 2) { const d = Math.hypot(q[i] - drive.x, q[i + 1] - drive.z); if (d < bd && q._len > 45) { bd = d; best = q; } }
+  if (!best) return null;
+  let s = 0, acc = 0, bi = 0, bdd = 1e9;
+  for (let i = 2; i < best.length; i += 2) { acc += Math.hypot(best[i] - best[i - 2], best[i + 1] - best[i - 1]); const d = Math.hypot(best[i] - drive.x, best[i + 1] - drive.z); if (d < bdd) { bdd = d; bi = acc; } }
+  s = Math.min(best._len - 1, Math.max(36, bi + (ahead || 0)));
+  const t = spawnTram(best, s, 1, trams.list.length);
+  return t ? { dist: Math.round(bd), s: Math.round(s), len: Math.round(best._len) } : null;
+};
+
 function nearChunkSignal(x, z) {
   for (const cg of chunks.values()) {
     for (const s of cg.userData.signals || []) {
@@ -8744,19 +9288,29 @@ function lampGeom() {
 const TREE_G = treeGeom();
 const LAMP_G = lampGeom();
 
+function roadRowBox(row) {
+  if (row._bb && row._bb[4] === row.length) return row._bb;
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (let i = 5; i + 1 < row.length; i += 2) { const x = row[i], z = row[i + 1]; if (x < a) a = x; if (x > c) c = x; if (z < b) b = z; if (z > d) d = z; }
+  row._bb = [a, b, c, d, row.length];
+  return row._bb;
+}
 function treeBlocked(x, z, data) {
   const nearSpawn = spawnXZ && Math.hypot(x - spawnXZ.x, z - spawnXZ.z) < 22;
   const extra = nearSpawn ? 6.5 : 2.8;
-  const rows = [];
-  if (data && data.r) rows.push(...data.r);
-  for (const row of roadIndex) if (rows.indexOf(row) < 0) rows.push(row);
-  for (const row of rows) {
-    const w = row[0];
+  // Was: every candidate copied the whole road index into a new array with indexOf (O(n²), up to 13 ms per
+  // tree, ~90% of a tile's decoration time = the lag spike when new tiles stream in). Now a cached bounding
+  // box per road skips every road that is not near the point.
+  const near = (row) => {
+    const R = row[0] * 0.5 + extra, bb = roadRowBox(row);
+    if (x < bb[0] - R || x > bb[2] + R || z < bb[1] - R || z > bb[3] + R) return false;
     for (let i = 7; i < row.length; i += 2) {
-      const d = distToSeg(x, z, row[i - 2], row[i - 1], row[i], row[i + 1]);
-      if (d.d < w * 0.5 + extra) return true;
+      if (distToSeg(x, z, row[i - 2], row[i - 1], row[i], row[i + 1]).d < R) return true;
     }
-  }
+    return false;
+  };
+  if (data && data.r) for (const row of data.r) if (near(row)) return true;
+  for (const row of roadIndex) if (near(row)) return true;
   const trams = (data && data.tr) || [];
   for (const pts of trams) {
     for (let i = 2; i < pts.length; i += 2) {
@@ -8769,6 +9323,89 @@ function treeBlocked(x, z, data) {
 
 // KayKit (CC0) street furniture on the pavement: benches, bins, bushes and the odd hydrant, every ~38 m on
 // the side of the road opposite the lamps. Skips carriageways, junctions and building footprints.
+// Roadside billboards (Kenney Racing Kit frames, CC0) on big roads, ~every 240 m, with our own made-up ads
+// drawn into one shared 2x2 canvas atlas (one extra draw call per tile for all ad faces).
+const BB_ADS = [
+  { bg: '#0b1a33', fg: '#5fd3ff', t: 'WORLD DRIVE', s: 'Every street is a level' },
+  { bg: '#c8381e', fg: '#ffe9b0', t: 'WÜRSTEL WILLI', s: 'Käsekrainer · open 24/7' },
+  { bg: '#1f6b3a', fg: '#f3f7ee', t: 'DONAU REIFEN', s: 'Winter tyres · fitted today' },
+  { bg: '#f1e4c8', fg: '#4a2e1c', t: 'MELANGE & CO', s: 'Vienna coffee since 1902' }
+];
+// One proto per ad: the Kenney board's banner material ('tankco') gets our own ad canvas instead.
+const bbProtos = [];
+function billboardProto(i) {
+  const base = KIT.extra && KIT.extra.billboard;
+  if (!base) return null;
+  if (bbProtos[i]) return bbProtos[i];
+  const a = BB_ADS[i];
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = a.bg; x.fillRect(0, 0, 512, 256);
+  x.fillStyle = a.fg; x.textAlign = 'center';
+  x.font = '900 64px Trebuchet MS, Arial, sans-serif'; x.fillText(a.t, 256, 120, 470);
+  x.fillRect(156, 142, 200, 5);
+  x.font = 'bold 30px Trebuchet MS, Arial, sans-serif'; x.fillText(a.s, 256, 190, 470);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const meshes = base.meshes.map((m) => {
+    if (!/tankco/i.test((m.material && m.material.name) || '')) return m;
+    const mat = m.material.clone(); const o = m.material.map; t.flipY = o ? o.flipY : false; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (o) { t.repeat.copy(o.repeat); t.offset.copy(o.offset); } mat.map = t;
+    return { ...m, material: mat };
+  });
+  bbProtos[i] = { ...base, meshes };
+  return bbProtos[i];
+}
+// main roads: wide, or a 50+ km/h street/avenue (live OSM rows carry width, speed and the street name)
+function bigRoadRow(row) {
+  const w = +row[0] || 0, nm = String(row[4] || '');
+  return w >= 10 || (w >= 7 && +row[3] >= 50 && !/gasse|weg|steig|stiege|lane|close/i.test(nm));
+}
+function placeBillboards(group, data) {
+  const proto = billboardProto(0);
+  if (!proto || !(data.r && data.r.length) || settings.graphics === 'Low') return;
+  const drive = data.r.filter(isDriveRow);
+  const polys = chunkBuildingPolys(data);
+  const dummy = new THREE.Object3D();
+  const list = [], byAd = BB_ADS.map(() => []);
+  const sc = 4.2 / Math.max(0.1, proto.size.x);
+  for (const row of data.r) {
+    if (list.length >= 2) break;
+    if (row._br || !isDriveRow(row) || !bigRoadRow(row)) continue;
+    let acc = 120 + npcHash(row[5] * 0.37 + row[6] * 0.11) * 100;
+    for (let i = 7; i < row.length && list.length < 2; i += 2) {
+      const x0 = row[i - 2], z0 = row[i - 1], x1 = row[i], z1 = row[i + 1];
+      const seg = Math.hypot(x1 - x0, z1 - z0) || 1;
+      const ux = (x1 - x0) / seg, uz = (z1 - z0) / seg, px = -uz, pz = ux;
+      acc += seg;
+      if (acc < 240 || seg < 8) continue;
+      // first free spot (no building, off every carriageway) on either side; else retry on the next segment
+      let x = 0, z = 0, side = 0;
+      const s0 = npcHash(x0 * 0.7 + z0) < 0.5 ? 1 : -1;
+      for (const sd of [s0, -s0]) {
+        for (const off of [row[0] * 0.5 + 2.4, row[0] * 0.5 + 3.6, row[0] * 0.5 + 6]) {
+          const cx = (x0 + x1) / 2 + px * off * sd, cz = (z0 + z1) / 2 + pz * off * sd;
+          if (carriageGap(cx, cz, drive) < 1.6) continue;
+          if (polys.some((pl) => cx > pl.minx - 4 && cx < pl.maxx + 4 && cz > pl.minz - 4 && cz < pl.maxz + 4 && pushOutOfPoly(cx, cz, 2.1, pl.pts))) continue;
+          x = cx; z = cz; side = sd; break;
+        }
+        if (side) break;
+      }
+      if (!side) continue;
+      acc = 0;
+      dummy.position.set(x, groundY(x, z) - 0.1, z);
+      dummy.rotation.set(0, Math.atan2(-px * side, -pz * side), 0); // board faces the road
+      dummy.scale.setScalar(sc);
+      dummy.updateMatrix();
+      const e = { m: dummy.matrix.clone(), x, z };
+      list.push(e);
+      byAd[Math.floor(npcHash(x * 1.9 + z * 0.3) * BB_ADS.length)].push(e);
+    }
+  }
+  if (!list.length) return;
+  byAd.forEach((l, i) => instancedProp(group, billboardProto(i), l, { r: 0.6, kind: 'fence' }));
+  group.userData.billboards = list.length;
+  group.userData.bbAt = list.map((e) => ({ x: e.x, z: e.z }));
+}
 function placeStreetFurniture(group, data) {
   const P = KIT.kayProps;
   if (!P || !(data.r && data.r.length)) return;
@@ -8919,6 +9556,7 @@ function scatterDecor(group, data) {
     lampPos.push(...kept);
   }
   placeStreetFurniture(group, data);
+  placeBillboards(group, data);
   if (lampPos.length) {
     const maxL = 40;
     const dummy = new THREE.Object3D();
@@ -8926,10 +9564,14 @@ function scatterDecor(group, data) {
     if (KIT.lights.length && KIT.lights[0].meshes && KIT.lights[0].meshes.length) {
       // Kenney square lamp + ~1/3 KayKit street lights (arm along local -x, so yaw −90° vs Kenney's −z arm)
       const kay = KIT.kayProps && KIT.kayProps.streetlight;
-      const sets = [{ proto: KIT.lights[0], yaw: 0, m: [], at: [] }, { proto: kay, yaw: -Math.PI / 2, m: [], at: [] }];
+      // + Kenney curved lamps (City Kit Roads): one street keeps one style, so the choice is per ~60 m cell
+      const X = KIT.extra || {};
+      const sets = [{ proto: KIT.lights[0], yaw: 0, m: [], at: [] }, { proto: kay, yaw: -Math.PI / 2, m: [], at: [] },
+        { proto: X.lampCurved, yaw: 0, m: [], at: [] }];
       let n = 0;
       for (let i = 0; i < lampPos.length && n < count; i += 3, n++) {
-        const set = kay && npcHash(Math.round(lampPos[i] * 3.1 + lampPos[i + 2] * 7.7)) < 0.34 ? sets[1] : sets[0];
+        const hsh = npcHash(Math.round(lampPos[i] / 60) * 31.7 + Math.round(lampPos[i + 2] / 60) * 7.3);
+        const set = kay && hsh < 0.3 ? sets[1] : X.lampCurved && hsh < 0.62 ? sets[2] : sets[0];
         const hy = Math.max(0.4, set.proto.size.y || 5.2);
         dummy.position.set(lampPos[i], groundY(lampPos[i], lampPos[i + 2]), lampPos[i + 2]);
         dummy.rotation.y = lampYawTowardStreet(lampPos[i], lampPos[i + 2]) + set.yaw;
@@ -9670,6 +10312,7 @@ function updateDrive(dt) {
       resyncAfterHit();
       if (chassis) { chassis.velocity.x = drive.vx; chassis.velocity.z = drive.vz; }
     }
+    collideTrams(DIM, mP);
   }
   updateRepair(dt);
   dmg.shake = Math.max(0, dmg.shake - dt * 2.2);
@@ -11963,7 +12606,9 @@ const NPC_TYPES = [
   { f: 'car_hatchback', src: 'assets/kaykit/', w: 8, L: 4.2, W: 1.78, m: 1250 },
   { f: 'car_stationwagon', src: 'assets/kaykit/', w: 7, L: 4.8, W: 1.82, m: 1550 },
   { f: 'car_taxi', src: 'assets/kaykit/', w: 3, L: 4.7, W: 1.82, m: 1500 },
-  { f: 'car_police', src: 'assets/kaykit/', w: 2, L: 4.8, W: 1.85, m: 1600 }
+  { f: 'car_police', src: 'assets/kaykit/', w: 2, L: 4.8, W: 1.85, m: 1600 },
+  // Kenney Car Kit tractor: rare, slow farm/municipal tractor
+  { f: 'tractor', w: 1, L: 3.9, W: 2.0, m: 4500 }
 ];
 function bakeVehicle(gltf, t) {
   const b = bakeGltf(gltf, { doubleSide: false });
@@ -13880,13 +14525,20 @@ window.__WD_TEXLIST = () => {
   scene.traverse((o) => { const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []); for (const m of ms) if (m.map && seen.has(m.map)) seen.get(m.map).users++; });
   return [...seen.values()].sort((a, b) => b.mb - a.mb).slice(0, 25);
 };
+window.__WD_DETAILK = (k) => { const ms = [mats.road, mats.pave, mats.res, bldWallMat, mats.grass, mats.park, ...bldMatCache.values()]; for (const m of ms) if (m.userData.detK) m.userData.detK.value = k; return ms.filter((m) => m.userData.detK).length; };
 window.__WD_KITINFO = () => {
   const by = {}, at = {};
   for (const g of chunks.values()) g.traverse((o) => {
     if (o.userData && o.userData.prefab) { const k = o.userData.kitSrc || 'kit'; by[k] = (by[k] || 0) + 1; const v = o.getWorldPosition(new THREE.Vector3()); (at[k] || (at[k] = [])).push([+v.x.toFixed(1), +v.z.toFixed(1), Math.round(Math.hypot(v.x - drive.x, v.z - drive.z))]); }
   });
   for (const k in at) at[k].sort((a, b) => a[2] - b[2]);
-  return { kay: (KIT.buildings.kay || []).length, dt: (KIT.buildings.dt || []).length, kayMaps: (KIT.kayMaps || []).length, kayProps: Object.keys(KIT.kayProps || {}), placed: by, at, car: [drive.x, drive.z, drive.heading] };
+  const ex = { billboards: 0, siteBoxes: 0, bbAt: [] };
+  for (const g of chunks.values()) g.traverse((o) => {
+    ex.billboards += o.userData.billboards || 0; ex.siteBoxes += o.userData.siteBoxes || 0;
+    for (const b of o.userData.bbAt || []) ex.bbAt.push([Math.round(b.x), Math.round(b.z), Math.round(Math.hypot(b.x - drive.x, b.z - drive.z))]);
+  });
+  ex.bbAt.sort((a, b) => a[2] - b[2]);
+  return { ...ex, mod: (KIT.buildings.mod || []).length, kay: (KIT.buildings.kay || []).length, sky: (KIT.buildings.sky || []).length, ind: (KIT.buildings.ind || []).length, kayMaps: (KIT.kayMaps || []).length, kayProps: Object.keys(KIT.kayProps || {}), extra: Object.keys(KIT.extra || {}), placed: by, at, car: [drive.x, drive.z, drive.heading] };
 };
 window.__WD_PERF_STATS = () => { if (!perfHud.stats) perfGpuEstimate(); return perfHud.stats || { geoMB: perfHud.geoMB, texMB: perfHud.texMB }; };
 window.__WD_PERF_HUD = setPerfHud;
@@ -13933,6 +14585,7 @@ function loop() {
     updateDrive(dt);
     const trT0 = performance.now();
     updateTraffic(dt);
+    updateTrams(dt);
     adjustTrafficToDensity();
     updatePeds(dt);
     updateBirds(dt);
@@ -15174,6 +15827,7 @@ window.__WD_GOTO_XZ = function (x, z) {
   return { x, z };
 };
 window.__WD_LL = function () { const ll = worldToLatLon(drive.x, drive.z); return { lat: +ll.lat.toFixed(6), lon: +ll.lon.toFixed(6), x: +drive.x.toFixed(1), z: +drive.z.toFixed(1), headingDeg: Math.round(((drive.heading * 180 / Math.PI) % 360 + 360) % 360) }; };
+window.__WD_GY = (x, z) => groundY(x, z);
 window.__WD_GOTO_LL = function (lat, lon) { const p = latLonToWorld(lat, lon); return window.__WD_GOTO_XZ(p.x, p.z); };
 window.__WD_SNAP_ROAD = function () {
   const s = nearestRoad(drive.x, drive.z);
@@ -15969,6 +16623,7 @@ window.__WD_TICK = function (n, dt) {
   for (let i = 0; i < steps; i++) {
     updateDrive(step);
     updateTraffic(step);
+    updateTrams(step);
     updateDayNight(step);
     updateWxParticles(step);
     updateCamera(step);

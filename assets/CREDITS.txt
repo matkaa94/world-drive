@@ -1,9 +1,14 @@
 World Drive kit assets (all CC0 / public domain)
 
 Kenney.nl (Kenney Vervacke) — https://kenney.nl
-  City Kit Commercial, Suburban, Industrial — buildings
-  Car Kit — hatchback, sedan, taxi
-  City Kit Roads — square street light, construction props, dumpster
+  City Kit Commercial 2.1 — buildings + 5 skyscrapers
+  City Kit Suburban, City Kit Industrial 2.0 — houses, 20 industrial halls, shipping containers
+  Car Kit — traffic cars, tractor, debris
+  City Kit Roads — square + curved street lights, construction props, dumpster
+  Train Kit — modern + classic tram (moving trams, recoloured red)
+  Racing Kit — billboard frame (our own made-up ads on it)
+  Modular Buildings 2.1 — 3 sample houses, 4 sample towers + 2 paint variants (assets/kenney/modular/)
+  Road Block Kit (nature) — tall tree, tall pine (assets/kenney/nature/)
   License: CC0 1.0
 
 Quaternius — https://quaternius.com
@@ -14,9 +19,9 @@ KayKit (Kay Lousberg) — https://kaylousberg.itch.io/city-builder-bits
   City Builder Bits 1.0 — 5 cars, 8 buildings, street light, bench, bins, bush, hydrant (assets/kaykit/)
   Atlas downscaled to 256 px. License: CC0 1.0
 
-Quaternius — Downtown City MegaKit (free version) — https://quaternius.com/packs/downtowncitymegakit.html
-  Building_Small_1, Building_Medium_2_001, Building_Large_2 (assets/quaternius-downtown/)
-  Textures downscaled to 512 px JPEG. License: CC0 1.0
+Surface textures (assets/textures/, 512 px, re-balanced to a neutral mean and used as world-space detail maps)
+  ambientCG (https://ambientcg.com): PavingStones070, Concrete034, Grass005, PaintedPlaster017 — License: CC0 1.0
+  Poly Haven (https://polyhaven.com) via the zuujis-cc0 GitHub mirror: asphalt_02, asphalt_04 — License: CC0 1.0
 
 All kit GLBs are meshopt-compressed with gltfpack (-cc -noq -tr -kn -km -ke); geometry unchanged.
 
