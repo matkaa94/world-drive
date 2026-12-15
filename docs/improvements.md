@@ -215,6 +215,11 @@ Measured headless (Vienna start, driving, swiftshader so FPS is meaningless; rea
 - [x] Random colour when none is given: OSM buildings without `building:colour`/material get a stable random facade colour from a Vienna-like palette (`varyWallColours` in the stream worker); KayKit buildings get 1 of 5 hue variants of their atlas (`makeKayVariants`); Kenney keeps its 3 paint schemes.
 - [ ] Not available here: Kenney Racing/Train kits, older Quaternius packs, Poly Haven / ambientCG textures (downloads blocked in the cloud env — Matej can upload zips).
 
+### Visitor counter (2026-12-15)
+- Added GoatCounter (free, cookieless, no personal data) to `index.html`. It only counts on the github.io play link, not local tests.
+- Dashboard: https://world-drive.goatcounter.com (Matej creates the free account with site code `world-drive`; if that code is taken, change `GC_CODE` in `index.html`).
+- Shows unique visitors per day, pages, browsers/devices, screen sizes and countries. Counts start from the day it went live.
+
 ## Idea: player accounts, home garage, world growth (Matej 2026-12-14, planning only)
 - **Account**: sign in (e.g. a magic-link email or Google via a small backend such as Supabase/Firebase, free tier). Until signed in, a local guest profile in IndexedDB that can be upgraded to an account later.
 - **Profile data** (one row per player): id, name, home `{lat, lon, heading}`, garages `[{lat, lon, name, boughtAt}]`, money, XP/level, unlocked radius, cars + damage, discovered tiles (bitset per z15 tile), settings. Saved on pause/exit and every ~30 s; offline changes queued and merged by `updatedAt`.

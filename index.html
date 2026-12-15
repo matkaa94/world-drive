@@ -546,6 +546,19 @@
     }
   }
   </script>
+  <!-- Visitor counter (GoatCounter, cookieless, no personal data). Dashboard: https://world-drive.goatcounter.com
+       Only counts on the public play link, never on localhost/tests. Change GC_CODE if the site code differs. -->
+  <script>
+    (function () {
+      var GC_CODE = 'world-drive';
+      if (!/\.github\.io$/.test(location.hostname)) return;
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://gc.zgo.at/count.js';
+      s.setAttribute('data-goatcounter', 'https://' + GC_CODE + '.goatcounter.com/count');
+      document.head.appendChild(s);
+    })();
+  </script>
 </head>
 <body>
   <canvas id="game"></canvas>
