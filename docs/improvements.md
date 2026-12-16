@@ -333,6 +333,7 @@ Added 2026-12-11. Update this file whenever Matej adds an idea. GitHub is a mirr
 - `site/` = promo page, deployed by the Pages workflow to `/world-drive/about/` (game stays at `/world-drive/`). Plain HTML/CSS, screenshots as WebP in `site/img/`. Badges: Live / Partly live / Coming later — update them when a feature ships (garages, Open Road, races, OSM button, multiplayer).
 - Game About screen links to `./about/`.
 - Progress page `/about/progress.html` renders `docs/roadmap.md` (copied by the workflow). Tick items in roadmap.md when they ship, in plain player language.
+- Seasons section `#seasons` (Matej 2026-12-16): Vienna Rathaus + Ring in spring/summer/autumn/winter, tabs auto-cycle on desktop, stacked on phone. Shots made headless: `window.__WD_SEASON` set before boot, `__WD_WEATHER('clear')` or `'real'` + `__WD_WX_SET({...})` (set `vis` too, else today's real fog leaks in), `__WD_SUN('manual',h)`, `__WD_SHOTCAM` from spawn 48.2104,16.3604 at y 40, offset +60/+120, looking at -170/-20. Full PNGs in project files `world-drive-shots/seasons/`.
 
 ## Districts (2026-12-16)
 - **What a district is**: the OSM admin boundary at the car: `admin_level=9` where a city has districts (Vienna Bezirke, Munich Stadtbezirke, Berlin Bezirke, Graz…), else the municipality (`admin_level=8`, village / small town as a whole), else the next bigger level. Works worldwide.

@@ -22,7 +22,7 @@
 <nav><div class="wrap">
   <a class="brand" href="#top"><img src="img/globe-icon-transparent-256.png" alt="">WORLD DRIVE</a>
   <div class="links">
-    <a href="#what">The game</a><a href="#features">Features</a><a href="#career">Career</a><a href="#modes">Modes</a><a href="#osm">OpenStreetMap</a><a href="#roadmap">Roadmap</a><a href="progress.html">Progress</a>
+    <a href="#what">The game</a><a href="#features">Features</a><a href="#seasons">Seasons</a><a href="#career">Career</a><a href="#modes">Modes</a><a href="#osm">OpenStreetMap</a><a href="#roadmap">Roadmap</a><a href="progress.html">Progress</a>
   </div>
   <a class="btn play" href="../">Play now</a>
 </div></nav>
@@ -86,7 +86,7 @@
       <div class="fc reveal"><div class="ic">🌍</div><h3>Real map, live</h3><p>Streets, buildings, parks, water, trees and street furniture streamed from OpenStreetMap around your car, cached on your device.</p></div>
       <div class="fc reveal"><div class="ic">⛰️</div><h3>Real terrain</h3><p>Hills, valleys, river banks and bridges at their real heights.</p></div>
       <div class="fc reveal"><div class="ic">☀️</div><h3>Real sun &amp; sky</h3><p>Sun position, day and night from your time and place. Street lamps and lit windows at night.</p></div>
-      <div class="fc reveal"><div class="ic">🌧️</div><h3>Live weather</h3><p>Rain makes roads wet and slippery, snow lies as deep as it really does, real cloud cover. Or pick the weather yourself.</p></div>
+      <div class="fc reveal"><div class="ic">🌧️</div><h3>Real weather &amp; seasons</h3><p>Rain makes roads wet and slippery, snow lies as deep as it really does, real cloud cover. Trees change with the real season. <a href="#seasons">See one spot in all four seasons</a>.</p></div>
       <div class="fc reveal"><div class="ic">🚦</div><h3>Living traffic</h3><p>15 vehicle types that stop at real traffic lights, STOP and give-way signs. Busier in the city, quiet in the countryside.</p></div>
       <div class="fc reveal"><div class="ic">🚶</div><h3>Pedestrians &amp; life</h3><p>People on the pavements, café guests, umbrellas in the rain, birds and pigeons.</p></div>
       <div class="fc reveal"><div class="ic">🏎️</div><h3>Arcade handling</h3><p>Handbrake drifts, speed camera effects, skid marks and tyre smoke. Starter hatch or supercar.</p></div>
@@ -95,6 +95,32 @@
       <div class="fc reveal"><div class="ic">⛽</div><h3>Fuel &amp; repairs</h3><p>Real petrol stations and car repair shops from OSM. Fill up, pay for repairs, watch your tank.</p></div>
       <div class="fc reveal"><div class="ic">🚧</div><h3>Real road works</h3><p>Roads that OSM lists as under construction are closed with barriers, cones and workers, and marked on the map.</p></div>
       <div class="fc reveal"><div class="ic">📱</div><h3>PC &amp; phone</h3><p>Keyboard on PC, see-through touch controls on phone, fullscreen and install as an app.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- SEASONS -->
+<section id="seasons">
+  <div class="wrap">
+    <div class="eyebrow">Real weather &amp; seasons</div>
+    <h2>One spot, four seasons</h2>
+    <p class="lead">The world follows the real calendar and the real sky where you drive. Trees get fresh leaves in spring, full crowns in summer, turn orange in autumn and stand bare in winter. Live weather adds wet roads after rain and snow as deep as it really lies. Here is the Vienna City Hall and the Ring, unedited, in all four seasons.</p>
+    <div class="season-view reveal">
+      <div class="season-tabs" role="tablist">
+        <button class="on" data-s="spring">🌱 Spring</button><button data-s="summer">☀️ Summer</button><button data-s="autumn">🍂 Autumn</button><button data-s="winter">❄️ Winter</button>
+      </div>
+      <div class="gal seasons">
+        <figure data-s="spring"><img src="img/season-vienna-rathaus-spring.webp" alt="Vienna City Hall and the Ring in spring" loading="lazy"><figcaption>Spring: young light-green leaves, sunny</figcaption></figure>
+        <figure data-s="summer"><img src="img/season-vienna-rathaus-summer.webp" alt="Vienna City Hall and the Ring in summer" loading="lazy"><figcaption>Summer: full green crowns, high sun</figcaption></figure>
+        <figure data-s="autumn"><img src="img/season-vienna-rathaus-autumn.webp" alt="Vienna City Hall and the Ring in autumn" loading="lazy"><figcaption>Autumn: orange and brown leaves, wet roads after a shower</figcaption></figure>
+        <figure data-s="winter"><img src="img/season-vienna-rathaus-winter.webp" alt="Vienna City Hall and the Ring in winter" loading="lazy"><figcaption>Winter: bare trees, 15 cm of snow, snowfall</figcaption></figure>
+      </div>
+    </div>
+    <div class="feat season-facts">
+      <div class="fc reveal"><span class="badge live">Live</span><div class="ic">🗓️</div><h3>Seasons from the calendar</h3><p>Tree leaves follow today's date and your latitude, so the southern half of the world has summer when Europe has winter. Near the equator it stays green.</p></div>
+      <div class="fc reveal"><span class="badge live">Live</span><div class="ic">🌦️</div><h3>Weather from the real sky</h3><p>Rain, snow, fog and clouds come from live weather data for the place you drive. Roads stay wet after a shower and turn to slush when snow melts.</p></div>
+      <div class="fc reveal"><span class="badge live">Live</span><div class="ic">❄️</div><h3>Real snow depth</h3><p>Snow covers streets, roofs and trees only where it really lies, and lakes freeze after a real cold spell.</p></div>
+      <div class="fc reveal"><span class="badge live">Live</span><div class="ic">🎛️</div><h3>Or choose it yourself</h3><p>Pick clear, rain, snow or fog and any time of day in the settings.</p></div>
     </div>
   </div>
 </section>
@@ -272,6 +298,15 @@ const io = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecti
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 // lightbox
 const lb = document.getElementById('lb');
+(function () {
+  const tabs = document.querySelectorAll('.season-tabs button'), figs = document.querySelectorAll('.gal.seasons figure');
+  if (!tabs.length) return;
+  let auto = true, i = 0; const order = ['spring', 'summer', 'autumn', 'winter'];
+  const show = (s) => { tabs.forEach(b => b.classList.toggle('on', b.dataset.s === s)); figs.forEach(f => f.classList.toggle('on', f.dataset.s === s)); };
+  tabs.forEach(b => b.addEventListener('click', () => { auto = false; show(b.dataset.s); }));
+  show('spring');
+  setInterval(() => { if (!auto || matchMedia('(max-width:820px)').matches) return; i = (i + 1) % 4; show(order[i]); }, 3500);
+})();
 document.querySelectorAll('.gal figure').forEach(f => f.addEventListener('click', () => {
   lb.querySelector('img').src = f.querySelector('img').src;
   lb.querySelector('p').textContent = f.querySelector('figcaption').textContent;

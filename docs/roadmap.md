@@ -28,6 +28,7 @@ Sections: Done, In progress, Planned. Anything else is ignored by the page.
 ### Sky and weather
 - [x] Real sun — sun position, day and night from your real time and place, stars and clouds
 - [x] Live weather — wet, slippery roads in rain, snow as deep as it really lies, real cloud cover
+- [x] Four seasons — trees follow the real date and latitude: fresh leaves in spring, full green in summer, orange in autumn, bare in winter (website shows one spot in all four)
 - [x] Night — street lamps, lit windows and shop glass, headlight shadows
 - [x] Realistic water — waves from the real wind, rivers flowing downstream, sky and sun reflections, shoreline foam, rain rings, lakes that freeze after a real cold week
 
