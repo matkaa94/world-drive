@@ -318,6 +318,7 @@ Measured headless (Vienna start, driving, swiftshader so FPS is meaningless; rea
 9. **Cars, upgrades** — more vehicles and upgrades (handling itself moved to *Now*).
 10. **Races vs players** — time trial first, then 8-car collision races. After multiplayer exists.
 11. **Multiplayer** — shared world, other drivers visible.
+    - [ ] Matej 2026-12-16: show every player who is online and driving within about 1 km of your position (radius to tune), as a car on the street and a dot on minimap/big map. Needs player accounts on the Firebase backend (chosen over Supabase): each client sends position/heading/speed/car/paint a few times per second (or via a realtime channel), and only subscribes to players in its own area (geohash/tile buckets), so traffic and cost stay low. Remote cars are smoothed (interpolation), ghost/no-collision at first; collisions and races later.
 12. **Mapillary + semantic segmentation** — later: from street photos, extract paint, window position/size, signs, and other Mapillary detections; place them in-game at real size and pose. On hold until a client token. Do not ask for one. Until then, leave Mapillary unused (overlay no-op) to save cost.
 13. **OSM low-poly every building everywhere** — typed prefabs city-wide after the spawn look is approved. Names on buildings.
 17. **Idle undust** — while not playing, one (later several upgraded) cars auto-drive to uncover more streets.

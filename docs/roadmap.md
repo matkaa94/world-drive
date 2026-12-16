@@ -78,7 +78,7 @@ Sections: Done, In progress, Planned. Anything else is ignored by the page.
 - [ ] Growing career world — start with a small area around home and unlock a bigger world as you level up
 - [ ] Open Road mode — fully open map, place yourself anywhere up to 3 times a day, more travels to unlock; does not count for career completion
 - [ ] Player accounts — save your career in the cloud and play on several devices
-- [ ] Multiplayer — see other drivers in the same real world
+- [ ] Multiplayer — see other players who are online and driving near you (about 1 km around you) in the same real world, live on the street and on the map
 
 ### Racing
 - [ ] Hometown races — races on your own streets
