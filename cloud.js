@@ -19,6 +19,12 @@
   const FB = CONF.firebase && CONF.firebase.apiKey && CONF.firebase.projectId ? CONF.firebase : null;
   const SDK = (CONF.firebaseSdk || 'https://www.gstatic.com/firebasejs/13.5.1/').replace(/\/?$/, '/');
   const META_KEY = 'wd-cloud-v1';
+  // Google Identity Services (GIS) client id = the "Web client (auto created by Google Service)" of the
+  // Firebase project. With it, sign-in uses Google's own button / One Tap sheet on this page and hands
+  // the Google ID token to Firebase (signInWithCredential): no firebaseapp.com popup page involved,
+  // which failed on Chrome Android (popup result never came back to github.io, Matej 0.94/0.95).
+  // Needs https://matkaa94.github.io in that client's "Authorized JavaScript origins" (Google Cloud console).
+  const GIS_ID = CONF.googleClientId || '';
   const BOOT_WAIT_MS = 4000, SYNC_EVERY_MS = 90000, FOG_SHARD = 16;
 
   // ---------------------------------------------------------------- merge rules per save key
@@ -103,6 +109,9 @@
   const saveMeta = () => LS.set(META_KEY, JSON.stringify(meta));
 
   // ---------------------------------------------------------------- guest mode (Matej 2026-12-16)
+  // CHANGED by Matej the same day: guests DO keep their progress, on this device only; Google sign-in
+  // adds the same progress on every device. So GUEST_NO_SAVE is false and the redirect below is idle.
+  // (Kept switchable in case the rule changes back.) Old notes:
   // Not signed in = guest: progress is NOT saved. The game keeps reading and writing its saves as usual,
   // but for these keys the writes land in memory only (lost on reload). Progress already on the device
   // (from before accounts) is still read, kept untouched, and goes into the account on the first sign-in,
@@ -111,7 +120,8 @@
   const GUEST_KEYS = ['wd-career-v1', 'wd-fog-v1', 'wd-streets-v1', 'wd-districts-v1', 'wd-garages-v1', 'wd-last-spot-v1'];
   const PROGRESS_KEYS = GUEST_KEYS.concat(['wd-openroad-v1']);
   const shadow = new Map();
-  let guest = !!(FB && !meta.uid && SP);
+  const GUEST_NO_SAVE = false;
+  let guest = !!(GUEST_NO_SAVE && FB && !meta.uid && SP);
   if (SP) {
     SP.getItem = function (k) { return guest && this === localStorage && GUEST_KEYS.includes(k) && shadow.has(k) ? shadow.get(k) : rawGet.call(this, k); };
     SP.setItem = function (k, v) { if (guest && this === localStorage && GUEST_KEYS.includes(k)) { shadow.set(k, String(v)); return; } rawSet.call(this, k, v); };
@@ -126,7 +136,7 @@
   function localLevel() { const c = parse(LS.get('wd-career-v1')); return c && c.lvl > 1 ? c.lvl : 0; }
 
   // ---------------------------------------------------------------- Firebase (loaded on demand)
-  const st = { mods: null, sdk: null, app: null, auth: null, db: null, user: null, busy: null, lastSync: 0, newer: false, err: '', bootLate: false, booted: false };
+  const st = { msg: '', mods: null, sdk: null, app: null, auth: null, db: null, user: null, busy: null, lastSync: 0, newer: false, err: '', bootLate: false, booted: false };
   function loadSdk() {
     if (st.sdk) return st.sdk;
     st.sdk = Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore-lite.js')]).then(([A, U, F]) => {
@@ -149,7 +159,7 @@
     if (u) {
       if (meta.uid && meta.uid !== u.uid) { meta.keys = {}; meta.fog = {}; } // another account: everything local counts as new
       meta.uid = u.uid; meta.name = u.displayName || u.email || 'Player'; meta.photo = u.photoURL || '';
-    } else { meta.uid = ''; if (FB && SP && !st.booted) guest = true; } // sign-in expired: guest from now on
+    } else { meta.uid = ''; if (GUEST_NO_SAVE && FB && SP && !st.booted) guest = true; } // sign-in expired: guest from now on
     saveMeta(); ui();
   }
 
@@ -270,6 +280,7 @@
   function signIn() {
     if (!FB) return;
     st.err = '';
+    if (GIS_ID && !gisReady) { ui('Preparing Google sign-in…'); loadGis().then(() => ui()).catch((e) => { st.err = String(e && e.message || e); ui(); }); return; }
     if (!st.mods) { ui('Preparing Google sign-in… tap again in a moment'); loadSdk().then(() => ui()).catch((e) => { st.err = 'could not load sign-in (' + (e && e.message || e) + ')'; ui(); }); return; }
     const U = st.mods.U;
     const p = new U.GoogleAuthProvider();
@@ -321,6 +332,40 @@
     meta.keys = {}; meta.fog = {}; saveMeta();
   }
 
+  // ---------------------------------------------------------------- Google Identity Services sign-in
+  let gisP = null, gisReady = false;
+  function loadGis() {
+    if (!GIS_ID) return Promise.reject(new Error('no client id'));
+    if (gisP) return gisP;
+    gisP = new Promise((res, rej) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+      sc.onload = () => {
+        try {
+          google.accounts.id.initialize({ client_id: GIS_ID, callback: gisCredential, auto_select: false, cancel_on_tap_outside: true, use_fedcm_for_prompt: true, use_fedcm_for_button: true, context: 'signin', itp_support: true });
+          gisReady = true; res();
+        } catch (e) { rej(e); }
+      };
+      sc.onerror = () => rej(new Error('Google sign-in script did not load'));
+      document.head.appendChild(sc);
+    });
+    gisP.catch(() => { gisP = null; });
+    return gisP;
+  }
+  async function gisCredential(resp) {
+    st.err = ''; st.msg = 'Signing in…'; ui();
+    try {
+      const { U } = await loadSdk();
+      const r = await U.signInWithCredential(st.auth, U.GoogleAuthProvider.credential(resp.credential));
+      st.msg = ''; await afterSignIn(r.user);
+    } catch (e) { st.msg = ''; st.err = 'Google sign-in: ' + String((e && (e.code || e.message)) || e); ui(); }
+  }
+  function gisButton(el) {
+    if (!gisReady || !el) return;
+    const w = Math.max(200, Math.min(400, Math.floor((box && box.clientWidth || 300) - 28)));
+    try { google.accounts.id.renderButton(el, { type: 'standard', theme: 'filled_black', size: 'large', text: 'signin_with', shape: 'pill', width: w, logo_alignment: 'center' }); } catch (e) { /* */ }
+  }
+
   // ---------------------------------------------------------------- menu UI
   let box = null;
   function ui(msg) {
@@ -353,12 +398,15 @@
         '<button type="button" data-a="out" style="min-height:32px;padding:4px 12px;font-size:12px">Sign out</button>';
     } else {
       const lv = localLevel();
-      h = '<div style="color:#e7c56a;font-weight:600;margin-bottom:6px">Guest: your progress is not saved</div>' +
-        '<button type="button" data-a="in" class="primary" style="width:100%">Sign in with Google to save</button>' +
-        '<div style="opacity:.7;margin-top:6px">' + esc(msg || (lv ? 'Your level ' + lv + ' progress on this device goes into your account when you sign in.' : 'Same progress on all your devices.')) + '</div>';
+      h = '<div style="font-weight:600;margin-bottom:6px">Playing as guest: progress saved on this device only</div>' +
+        (gisReady ? '<div data-gsi style="display:flex;justify-content:center;min-height:44px"></div>'
+          : '<button type="button" data-a="in" class="primary" style="width:100%">Sign in with Google</button>') +
+        '<div style="opacity:.7;margin-top:6px">' + esc(msg || st.msg || (lv ? 'Sign in to keep your level ' + lv + ' progress on all your devices.' : 'Sign in to keep your progress on all your devices.')) + '</div>' +
+        (gisReady ? '<button type="button" data-a="in" style="margin-top:6px;min-height:28px;padding:2px 10px;font-size:11px;opacity:.7">Other sign-in window</button>' : '');
     }
     if (st.err) h += '<div style="color:#e7a06a;margin-top:6px">Cloud save: ' + esc(st.err) + '</div>';
     box.innerHTML = h;
+    if (!st.user) gisButton(box.querySelector('[data-gsi]'));
     hudHint();
   }
   // small line under the street name while driving
@@ -369,7 +417,7 @@
     if (!el) {
       el = document.createElement('div'); el.id = 'wd-guest-hint';
       el.style.cssText = 'font-size:11px;letter-spacing:.04em;color:#e7c56a;opacity:.85;margin-top:2px';
-      el.textContent = 'Guest · progress not saved · sign in from the menu';
+      el.textContent = 'Guest · progress not saved · sign in from the menu'; // only when GUEST_NO_SAVE
       loc.appendChild(el);
     }
     el.hidden = !guest || !!st.user;
@@ -378,7 +426,7 @@
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ui()); else ui();
     // returning from a redirect sign-in (phones where the popup was blocked)
     // guests: load the sign-in code in the background, so a tap can open the Google window at once
-    if (!meta.uid) setTimeout(() => { loadSdk().then(() => ui()).catch(() => {}); }, 1500);
+    if (!meta.uid) setTimeout(() => { loadSdk().then(() => ui()).catch(() => {}); if (GIS_ID) loadGis().then(() => ui()).catch(() => {}); }, 1200);
   }
 
   window.WDCloud = {

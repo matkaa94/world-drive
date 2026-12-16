@@ -21,16 +21,22 @@ them off (or offline, or not signed in) the game works exactly as before.
 
 Never send: your Google password, anything from **Service accounts** (private key JSON), or a CI token. Those are secrets and the game does not need them.
 
-### Guest mode (Matej 2026-12-16)
-Not signed in = guest: **no progress is saved** (career, fog, streets, districts, garages, continue spot).
-`cloud.js` redirects the game's localStorage writes for these keys to memory, so the game code is unchanged;
-a reload starts the guest from zero. The menu shows "Guest: your progress is not saved" + **Sign in with
-Google to save**, the driving screen a line under the street name. Exceptions:
-- Progress already on a device from before accounts is still read (not lost) and goes into the account on
-  the first sign-in, together with what was driven in that guest session.
-- Open Road ticket use (`wd-openroad-v1`) is saved even for guests, or a reload would give new tickets.
-- Signing out first uploads, then removes the progress from the device (next guest / another account
-  must not get it). If the upload fails (offline) sign-out is cancelled.
+### Guest mode (Matej 2026-12-16, final rule)
+Not signed in = guest: progress is saved **on this device only** (localStorage, as before accounts).
+Signing in with Google uploads it and keeps the same progress on every device. The menu box says
+"Playing as guest: progress saved on this device only" + **Sign in with Google**.
+- Signing out first uploads, then removes the progress from the device (the next guest or another
+  Google account must not get it); it comes back on the next sign-in. If the upload fails (offline)
+  sign-out is cancelled.
+- A "no save for guests" switch still exists in cloud.js (`GUEST_NO_SAVE`, off), from an earlier rule.
+
+### Sign-in method
+Google Identity Services (Google's own button / One Tap on the page) gets a Google ID token, which is
+given to Firebase with `signInWithCredential`. The Firebase popup (firebaseapp.com page) is only a
+fallback ("Other sign-in window"): on Chrome Android its result never came back to github.io (0.94/0.95).
+Setup: `config.js` `googleClientId` = the OAuth "Web client (auto created by Google Service)" of the
+Firebase project; in Google Cloud console → APIs & Services → Credentials → that client → Authorized
+JavaScript origins must contain `https://matkaa94.github.io` (later also `https://world-drive.io`).
 
 ### How it works
 - Menu shows **Sign in with Google**. After sign-in the progress of this device and the cloud copy are merged, the page restarts once, and from then on every device signed in to the same Google account shares one save.

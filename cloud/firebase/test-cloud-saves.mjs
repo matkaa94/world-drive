@@ -109,20 +109,20 @@ await A.page.evaluate(() => window.WDCloud.wipe());
 const left = await (await fetch('http://127.0.0.1:8080/v1/projects/demo-world-drive/databases/(default)/documents/players/' + (JSON.parse(await ls(A.page, 'wd-cloud-v1')).uid) + '/saves', { headers: { Authorization: 'Bearer owner' } })).json();
 console.log('cloud saves after wipe:', (left.documents || []).map((d) => d.name.split('/').pop()));
 assert.ok(!(left.documents || []).some((d) => /career|streets|districts|garages/.test(d.name)));
-// ---- guest mode: nothing saved without sign-in
+// ---- guest: progress saved on this device only (Matej changed the rule 2026-12-16)
 const G = await device('G', null);
-assert.equal(await G.page.evaluate(() => window.WDCloud.guest), true);
+assert.equal(await G.page.evaluate(() => window.WDCloud.guest), false, 'no in-memory-only guest mode');
 await G.page.evaluate(() => localStorage.setItem('wd-career-v1', JSON.stringify({ v: 1, lvl: 7, xp: 0, money: 1 })));
 assert.equal(JSON.parse(await G.page.evaluate(() => localStorage.getItem('wd-career-v1'))).lvl, 7, 'game sees its own save in the session');
 await G.page.reload({ waitUntil: 'domcontentloaded' }); await G.page.waitForFunction(() => window.WDCloud);
-assert.equal(await ls(G.page, 'wd-career-v1'), null, 'guest progress gone after reload');
-assert.match(await G.page.textContent('#wd-account'), /Guest: your progress is not saved/);
-assert.equal(await G.page.evaluate(() => !document.getElementById('wd-guest-hint').hidden), true, 'HUD guest line');
-console.log('Guest: progress kept in memory only, menu + HUD hint shown');
+assert.equal(JSON.parse(await ls(G.page, 'wd-career-v1')).lvl, 7, 'guest progress kept on this device after reload');
+assert.match(await G.page.textContent('#wd-account'), /progress saved on this device only/);
+assert.equal(await G.page.evaluate(() => document.getElementById('wd-guest-hint').hidden), true, 'no HUD guest warning');
+console.log('Guest: progress saved on this device, menu says so');
 // ---- device with progress from before accounts: read as guest, guest session progress + old progress go into the account on first sign-in
 const L = await device('L', { 'wd-career-v1': career(3, 0, 300), 'wd-fog-v1': J({ v: 1, b: { '500,-500': blk({ 9: 9 }) } }) });
 assert.equal(JSON.parse(await ls(L.page, 'wd-career-v1')).lvl, 3);
-assert.match(await L.page.textContent('#wd-account'), /level 3 progress on this device/);
+assert.match(await L.page.textContent('#wd-account'), /level 3 progress on all your devices/);
 await L.page.evaluate((c) => localStorage.setItem('wd-career-v1', c), career(6, 0, 300));
 assert.equal(JSON.parse(await L.page.evaluate(() => window.__rawCareer = Storage.prototype.getItem.call(localStorage, 'wd-career-v1'))).lvl, 6, 'session sees lvl 6');
 // new account, empty cloud: everything on the device is uploaded, no restart needed
@@ -133,7 +133,7 @@ assert.equal(await L.page.evaluate(() => window.WDCloud.guest), false);
 // sign out: progress leaves the device, next start is a guest with nothing
 const navO = L.page.waitForNavigation({ waitUntil: 'commit', timeout: 90000 });
 await L.page.evaluate(() => window.WDCloud.signOut()); await navO; await L.page.waitForFunction(() => window.WDCloud);
-assert.equal(await ls(L.page, 'wd-career-v1'), null); assert.equal(await L.page.evaluate(() => window.WDCloud.guest), true);
+assert.equal(await ls(L.page, 'wd-career-v1'), null);
 // sign in again: everything comes back from the cloud
 const navB = L.page.waitForNavigation({ waitUntil: 'commit', timeout: 90000 });
 await L.page.evaluate(() => window.WDCloud._testSignIn('legacy-player', 'Legacy')); await navB;

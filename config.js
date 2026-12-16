@@ -7,6 +7,9 @@ window.WD_CONFIG = {
   tileCache: '',
   // Google sign-in + cloud saves (Firebase web app config, see docs/cloud-saves.md). Paste the
   // firebaseConfig object from Firebase console → Project settings → Your apps → Web app.
+  // Google sign-in button / One Tap: OAuth "Web client (auto created by Google Service)" of the Firebase
+  // project (Google Cloud console → APIs & Services → Credentials). Public, like the Firebase values.
+  googleClientId: '137582385259-ca8cnddr8n27t5o8kbio192pdtcpuch7.apps.googleusercontent.com',
   firebase: {
     apiKey: 'AIzaSyAanAXSHrNAdn4mEE0Aw1N45XilJUVuGCU',
     authDomain: 'world-drive-8340c.firebaseapp.com',
