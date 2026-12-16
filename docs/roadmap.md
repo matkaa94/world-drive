@@ -63,6 +63,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Phone — see-through touch controls, fullscreen, install as an app
 - [x] Continue driving — pick up where you stopped last time
 - [x] Website — this page
+- [x] Cleaner streets — roadside billboards removed (December 2026)
 
 ## In progress
 
@@ -122,4 +123,5 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### Behind the scenes
 - [ ] Shared map cache — every map area is downloaded from OpenStreetMap only once and then shared with all players, so new areas load faster and the game never overloads the public map servers
+- [ ] Faster map loading — test bigger map pieces (one 1×1 km download instead of many 200 m pieces) and keep whichever loads the world around you fastest
 - [ ] Multi-AI workspace — one shared place where several AI assistants work on the game together; LibreChat is the main candidate, Open WebUI and AnythingLLM are the alternatives
