@@ -312,3 +312,7 @@ OSM Overpass + OSM API 0.6 XML fallback + IndexedDB `wd-osm-v2`. 200 m chunks, 1
 ---
 
 Added 2026-12-11. Update this file whenever Matej adds an idea. GitHub is a mirror; do not dump secrets; do not deploy from GitHub.
+
+## Promo website (2026-12-16)
+- `site/` = promo page, deployed by the Pages workflow to `/world-drive/about/` (game stays at `/world-drive/`). Plain HTML/CSS, screenshots as WebP in `site/img/`. Badges: Live / Partly live / Coming later — update them when a feature ships (garages, Open Road, races, OSM button, multiplayer).
+- Game About screen links to `./about/`.

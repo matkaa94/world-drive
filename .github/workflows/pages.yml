@@ -30,6 +30,7 @@ jobs:
           sed -i "s|__WD_BUILD__|${LABEL}|" _site/index.html
           grep -q "Version 0." _site/index.html
           cp -r assets _site/
+          cp -r site _site/about
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
