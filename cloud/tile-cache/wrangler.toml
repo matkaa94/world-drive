@@ -13,7 +13,7 @@ CONTACT_URL = "https://matkaa94.github.io/world-drive/about/"  # sent to Overpas
 [[d1_databases]]
 binding = "DB"
 database_name = "world-drive-tiles"
-database_id = "PASTE-DATABASE-ID-HERE"   # printed by: npx wrangler d1 create world-drive-tiles
+database_id = "c1f43878-6935-48e2-90f2-6c35de530d14"   # world-drive-tiles, region EEUR (created 2026-12-16)
 
 # Optional, later (needs R2 enabled on the account): keep tile bodies in R2 instead of D1.
 # [[r2_buckets]]
