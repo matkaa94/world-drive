@@ -52,7 +52,13 @@
     'wd-garages-v1': { kind: 'merge', merge: (a, b) => {
       const m = new Map();
       for (const g of [...((b && b.list) || []), ...((a && a.list) || [])]) { if (g && g.id != null) m.set(g.id, byT(m.get(g.id), g)); }
-      const list = [...m.values()]; list.sort((x, y) => (y.home ? 1 : 0) - (x.home ? 1 : 0));
+      // exactly one home garage: two devices that each made a home before syncing kept both, and the
+      // newer one replaced Matej's original home (2026-12-16). The OLDEST home stays, the other is dropped
+      // (it would also take a garage slot the player never paid for). Home always first in the list.
+      let list = [...m.values()];
+      const homes = list.filter((g) => g.home).sort((x, y) => (+x.t || 0) - (+y.t || 0));
+      if (homes.length > 1) list = list.filter((g) => !g.home || g === homes[0]);
+      list.sort((x, y) => (y.home ? 1 : 0) - (x.home ? 1 : 0) || (+x.t || 0) - (+y.t || 0));
       return Object.assign({}, b || {}, a || {}, { v: 1, list });
     } },
     // Open Road travel tokens: union of the use log (so two devices can't farm tokens), newest spot

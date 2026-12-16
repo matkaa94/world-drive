@@ -42,6 +42,9 @@
       position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
       background: linear-gradient(180deg, rgba(6,8,14,.25), rgba(6,8,14,.55));
     }
+    /* The hidden attribute must always win over a display: rule (the drift box showed "x1 Drift +0 XP"
+       all the time because #drift-hud sets display:flex and had no [hidden] rule). One rule for every element. */
+    [hidden] { display: none !important; }
     .screen[hidden], #hud[hidden], #pause[hidden], #settings[hidden], #no-webgl[hidden] { display: none !important; }
     .card {
       width: min(560px, 92vw); padding: 36px 40px; background: var(--panel);
