@@ -126,7 +126,7 @@
   function localLevel() { const c = parse(LS.get('wd-career-v1')); return c && c.lvl > 1 ? c.lvl : 0; }
 
   // ---------------------------------------------------------------- Firebase (loaded on demand)
-  const st = { sdk: null, app: null, auth: null, db: null, user: null, busy: null, lastSync: 0, newer: false, err: '', bootLate: false, booted: false };
+  const st = { mods: null, sdk: null, app: null, auth: null, db: null, user: null, busy: null, lastSync: 0, newer: false, err: '', bootLate: false, booted: false };
   function loadSdk() {
     if (st.sdk) return st.sdk;
     st.sdk = Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore-lite.js')]).then(([A, U, F]) => {
@@ -135,7 +135,8 @@
       st.db = F.getFirestore(st.app);
       const em = CONF.firebaseEmulator;
       if (em) { U.connectAuthEmulator(st.auth, em.auth, { disableWarnings: true }); F.connectFirestoreEmulator(st.db, em.host || '127.0.0.1', em.firestorePort || 8080); }
-      return { A, U, F };
+      st.mods = { A, U, F };
+      return st.mods;
     });
     st.sdk.catch(() => { st.sdk = null; });
     return st.sdk;
@@ -261,24 +262,29 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') liveSync(); });
 
   // ---------------------------------------------------------------- sign in / out
-  async function signIn() {
+  // The Google popup must open inside the tap itself, or the browser blocks it (phones are strict).
+  // So the SDK is loaded ahead (st.mods, see preload below) and signInWithPopup is called without any
+  // await before it. No redirect fallback: on github.io the redirect comes back from firebaseapp.com,
+  // a different site, and browsers that partition storage (Chrome, Safari) lose the result, which
+  // looked like "signed in but still the sign-in button" (Matej 0.94).
+  function signIn() {
     if (!FB) return;
-    st.err = ''; ui('Opening Google sign-in…');
-    try {
-      const { U } = await loadSdk();
-      const p = new U.GoogleAuthProvider();
-      p.setCustomParameters({ prompt: 'select_account' });
-      let cred;
-      try { cred = await U.signInWithPopup(st.auth, p); }
-      catch (e) {
-        if (e && /popup-blocked|operation-not-supported/.test(e.code || '')) { await U.signInWithRedirect(st.auth, p); return; }
-        throw e;
-      }
-      await afterSignIn(cred.user);
-    } catch (e) {
-      st.err = e && e.code === 'auth/popup-closed-by-user' ? '' : String(e && (e.code || e.message) || e);
+    st.err = '';
+    if (!st.mods) { ui('Preparing Google sign-in… tap again in a moment'); loadSdk().then(() => ui()).catch((e) => { st.err = 'could not load sign-in (' + (e && e.message || e) + ')'; ui(); }); return; }
+    const U = st.mods.U;
+    const p = new U.GoogleAuthProvider();
+    p.setCustomParameters({ prompt: 'select_account' });
+    let pr;
+    try { pr = U.signInWithPopup(st.auth, p); } catch (e) { pr = Promise.reject(e); }
+    ui('Waiting for Google sign-in…');
+    pr.then((cred) => afterSignIn(cred.user)).catch((e) => {
+      const c = (e && e.code) || '';
+      st.err = c === 'auth/popup-blocked' ? 'the browser blocked the Google window: allow pop-ups for this site and tap again'
+        : c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' ? 'sign-in window was closed before finishing, tap to try again'
+          : c === 'auth/unauthorized-domain' ? 'this address is not authorised in Firebase (Authentication → Settings → Authorised domains)'
+            : String(c || (e && e.message) || e);
       ui();
-    }
+    });
   }
   async function afterSignIn(u) {
     commitGuest();
@@ -371,7 +377,8 @@
   if (FB) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ui()); else ui();
     // returning from a redirect sign-in (phones where the popup was blocked)
-    if (!meta.uid) loadSdk().then(({ U }) => U.getRedirectResult(st.auth)).then((r) => { if (r && r.user) afterSignIn(r.user); }).catch(() => {});
+    // guests: load the sign-in code in the background, so a tap can open the Google window at once
+    if (!meta.uid) setTimeout(() => { loadSdk().then(() => ui()).catch(() => {}); }, 1500);
   }
 
   window.WDCloud = {
