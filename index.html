@@ -468,6 +468,28 @@
     body.phone .wd-pop { font-size: 16px; } body.phone .wd-pop.big { font-size: 20px; }
     #lvl-banner { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; z-index: 9; padding: 14px 48px 16px; border-radius: 18px; background: radial-gradient(ellipse at center, rgba(40,30,8,.86), rgba(20,14,4,.6) 70%, transparent); animation: wdLvl 3.2s ease forwards; overflow: hidden; }
     #lvl-banner[hidden] { display: none !important; }
+    #dist-line { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #e7c56a; margin-top: 3px; }
+    #dist-line[hidden] { display: none; }
+    #dist-banner { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; z-index: 10; padding: 16px 56px 18px; border-radius: 18px; background: radial-gradient(ellipse at center, rgba(8,40,24,.9), rgba(4,20,12,.6) 70%, transparent); animation: wdLvl 5s ease forwards; overflow: hidden; }
+    #dist-banner[hidden] { display: none !important; }
+    #dist-banner .lb-top { color: #9ee8bc; }
+    #dist-banner .db-name { font-size: 42px; font-weight: 900; line-height: 1.1; color: #eafff0; text-shadow: 0 3px 0 #0d4a28, 0 0 24px rgba(126,200,160,.8); white-space: nowrap; }
+    body.phone #dist-banner .db-name { font-size: 28px; }
+    .dist-pf { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .dist-card small { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .dist-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 5px; }
+    .dist-bar i { display: block; height: 100%; background: linear-gradient(90deg, #e7c56a, #7ec8a0); }
+    .dist-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+    .dist-row { border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+    .dist-row b { font-size: 13px; } .dist-row b em { font-style: normal; font-size: 10px; color: #e7c56a; margin-left: 4px; }
+    .dist-row .dist-bar { grid-column: 1 / -1; margin: 0; order: 3; } .dist-row .dist-p { font-size: 12px; color: var(--muted); } .dist-row small { grid-column: 1 / -1; order: 4; font-size: 10px; color: var(--muted); }
+    .dist-row.done { border-color: rgba(126,200,160,.5); } .dist-row.done .dist-p { color: #7ec8a0; } .dist-row.cur { border-color: rgba(231,197,106,.7); }
+    body.phone .dist-list { grid-template-columns: 1fr 1fr; } body.phone .dist-row b { font-size: 11px; }
+    .wd-dist-fit { font: 700 12px/1 inherit; letter-spacing: .08em; text-transform: uppercase; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(231,197,106,.6); background: rgba(12,14,20,.88); color: #e7c56a; cursor: pointer; }
+    .wd-dist-lbl { background: none; border: none; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; pointer-events: none; }
+    .wd-dist-lbl b { display: block; font-size: 14px; color: #fff4c8; text-shadow: 0 1px 3px #000, 0 0 8px #000; letter-spacing: .04em; }
+    .wd-dist-lbl span { font-size: 12px; font-weight: 700; color: #e7c56a; text-shadow: 0 1px 3px #000; }
+    .wd-dist-lbl.done b, .wd-dist-lbl.done span { color: #9ee8bc; }
     #lvl-banner::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,240,190,.45), transparent); animation: wdShine 1.2s .3s ease-out; }
     .lb-top { font-size: 13px; letter-spacing: .5em; color: #f3d78a; font-weight: 700; }
     .lb-num { font-size: 64px; font-weight: 900; line-height: 1; color: #fff4c8; text-shadow: 0 3px 0 #7a5810, 0 0 24px rgba(231,197,106,.8); }
@@ -745,6 +767,7 @@
       <div id="loc">
         <div id="street-name">Locating street…</div>
         <div id="loc-area">Ottakring / 16</div>
+        <div id="dist-line" hidden></div>
         <div id="loc-coords">48.213, 16.317 · 0°</div>
         <div id="traffic-line">Live traffic</div>
         <div id="gps-line" hidden></div>
@@ -761,6 +784,7 @@
       <div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div>
       <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud"><span id="fuel-ico">⛽</span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">50 L</span></div></div>
       <div id="pop-layer" aria-live="polite"></div>
+      <div id="dist-banner" hidden><div class="lb-top">DISTRICT DISCOVERED</div><div class="db-name" id="db-name"></div><div class="lb-sub" id="db-sub"></div></div>
       <div id="lvl-banner" hidden><div class="lb-top">LEVEL UP</div><div class="lb-num" id="lb-num">2</div><div class="lb-sub" id="lb-sub">+1 skill point</div></div>
       <div id="svc-panel" hidden><div id="svc-title">Fuel station</div><div id="svc-btns"></div><div id="svc-note"></div></div>
       <div id="job-offer" hidden>
@@ -12706,6 +12730,569 @@ function checkNewStreet(name) {
   if (m) setTimeout(() => addMoney(m, '', true), 300);
 }
 
+// ===================== Districts: uncover whole city districts / villages =====================
+// A "district" is the OSM admin boundary the player is in: admin_level 9 (Vienna Bezirke, Munich
+// Stadtbezirke, Berlin Bezirke …) where a city has them, else the municipality (level 8), else the
+// next bigger unit. Progress = share of the district's public drivable road cells (same global fog
+// grid as the fog of war) that are uncovered. 90 % = finished → big XP + money bonus, and the
+// neighbours of the finished district appear on the map.
+// Saves (cloud-sync ready, all mergeable):
+//   wd-districts-v1     progress only: per district {seen, tot, km, done, nb …}; merge = union of ids,
+//                       max(seen), earliest done.  Fog (wd-fog-v1) merges with bitwise OR.
+//   wd-district-geo-v1  boundary cache (simplified outlines); can always be fetched again.
+//   IndexedDB wd-dist-v1 road cells per district (cache, ~100–300 KB for a big district).
+// OSM traffic: per new district 1× Overpass is_in (or Nominatim fallback), 1× Nominatim lookup for
+// outlines, 1× Overpass roads (or OSM API map tiles fallback); neighbours 1× Overpass (or OSM API).
+const DIST_KEY = 'wd-districts-v1', DIST_GEO_KEY = 'wd-district-geo-v1', DIST_DB = 'wd-dist-v1';
+const DIST_DONE = 0.9;
+const DIST_HW = '^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)(_link)?$';
+const DIST_HW_RX = new RegExp(DIST_HW);
+const WORLD_LAND_KM2 = 148940000;
+const NOMI = 'https://nominatim.openstreetmap.org/';
+const DIST = (() => {
+  const d = { v: 1, start: '', d: {}, a: {} };
+  try {
+    const j = JSON.parse(localStorage.getItem(DIST_KEY) || 'null');
+    if (j && j.v === 1) return Object.assign(d, j, { d: j.d || {}, a: j.a || {} });
+  } catch { /* corrupt → fresh */ }
+  return d;
+})();
+const DGEO = (() => { try { return JSON.parse(localStorage.getItem(DIST_GEO_KEY) || '{}') || {}; } catch { return {}; } })();
+const DS = { busy: false, cur: '', lastTry: -1e9, tryLL: null, fails: 0, near: null, roads: new Map(), roadBusy: new Set(), roadFail: new Map(), expBusy: new Set(),
+  cellsAt: -1, tickAt: -1e9, ver: 1, geo: new Map(), world: new Map(), hudKey: '', msg: '', areaCache: null };
+function distSave() { try { localStorage.setItem(DIST_KEY, JSON.stringify(DIST)); } catch { /* quota */ } DS.ver++; }
+function distGeoSave() { try { localStorage.setItem(DIST_GEO_KEY, JSON.stringify(DGEO)); } catch { /* quota: outlines are only a cache */ } }
+// ---- outline encoding: rings of [lat,lon,…] as 1e-5° deltas ----
+function distEnc(rings) {
+  return rings.map((f) => {
+    let pa = 0, po = 0; const out = [];
+    for (let i = 0; i < f.length; i += 2) { const a = Math.round(f[i] * 1e5), o = Math.round(f[i + 1] * 1e5); out.push(a - pa, o - po); pa = a; po = o; }
+    return out.join(',');
+  }).join(';');
+}
+function distDec(s) {
+  return String(s || '').split(';').filter(Boolean).map((r) => {
+    const v = r.split(',').map(Number), f = new Float64Array(v.length); let a = 0, o = 0;
+    for (let i = 0; i + 1 < v.length; i += 2) { a += v[i]; o += v[i + 1]; f[i] = a / 1e5; f[i + 1] = o / 1e5; }
+    return f;
+  });
+}
+function distGeo(id) {
+  let g = DS.geo.get(id);
+  if (g) return g;
+  if (!DGEO[id]) return null;
+  const rings = distDec(DGEO[id]);
+  let s = 90, w = 180, n = -90, e = -180;
+  for (const f of rings) for (let i = 0; i < f.length; i += 2) { s = Math.min(s, f[i]); n = Math.max(n, f[i]); w = Math.min(w, f[i + 1]); e = Math.max(e, f[i + 1]); }
+  g = { rings, bb: [s, w, n, e] };
+  DS.geo.set(id, g);
+  return g;
+}
+function ringsHas(rings, lat, lon) {
+  let ins = false;
+  for (const r of rings) {
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      const yi = r[i], xi = r[i + 1], yj = r[j], xj = r[j + 1];
+      if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) ins = !ins;
+    }
+  }
+  return ins;
+}
+function geoHas(g, lat, lon) { return !!g && lat >= g.bb[0] && lat <= g.bb[2] && lon >= g.bb[1] && lon <= g.bb[3] && ringsHas(g.rings, lat, lon); }
+function ringAreaM2(f) {
+  let lat = 0; for (let i = 0; i < f.length; i += 2) lat += f[i]; lat /= f.length / 2;
+  const mx = 111320 * Math.cos(lat * Math.PI / 180), my = 111320; let s = 0;
+  for (let i = 0, j = f.length - 2; i < f.length; j = i, i += 2) s += f[j + 1] * mx * f[i] * my - f[i + 1] * mx * f[j] * my;
+  return s / 2;
+}
+function geoJsonRings(g) {
+  const polys = !g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+  const rings = []; let m2 = 0;
+  for (const p of polys) p.forEach((ring, k) => {
+    const f = []; for (const c of ring) f.push(c[1], c[0]);
+    if (f.length < 8) return;
+    rings.push(f); const a = Math.abs(ringAreaM2(f)); m2 += k ? -a : a;
+  });
+  return { rings, km2: Math.max(0, m2 / 1e6) };
+}
+function ringCentroid(g) {
+  // centre of the biggest ring's bbox, nudged inside if needed
+  let best = null, ba = -1;
+  for (const f of g.rings) { const a = Math.abs(ringAreaM2(f)); if (a > ba) { ba = a; best = f; } }
+  if (!best) return null;
+  let s = 90, w = 180, n = -90, e = -180;
+  for (let i = 0; i < best.length; i += 2) { s = Math.min(s, best[i]); n = Math.max(n, best[i]); w = Math.min(w, best[i + 1]); e = Math.max(e, best[i + 1]); }
+  const c = { lat: (s + n) / 2, lon: (w + e) / 2 };
+  if (ringsHas(g.rings, c.lat, c.lon)) return c;
+  // scan a few rows for an inside point
+  for (let k = 1; k < 12; k++) for (const sg of [1, -1]) {
+    const lat = c.lat + sg * k * (n - s) / 26;
+    for (let t = 1; t < 20; t++) { const lon = w + (e - w) * t / 20; if (ringsHas(g.rings, lat, lon)) return { lat, lon }; }
+  }
+  return c;
+}
+// ---- network helpers ----
+let nomiNext = 0;
+async function nomiJson(path) {
+  const now = Date.now(), wait = Math.max(0, nomiNext - now); nomiNext = now + wait + 1100; // Nominatim policy: ≤ 1 request / s
+  if (wait) await sleepMs(wait);
+  const r = await fetch(NOMI + path, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error('nominatim ' + r.status);
+  return r.json();
+}
+async function distOverpass(q, ms) {
+  const body = 'data=' + encodeURIComponent(q);
+  let last = 'overpass';
+  for (let i = 0; i < 3; i++) {
+    try {
+      const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ms || 30000);
+      const res = await fetch(OVERPASS[i], { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) { last = 'HTTP ' + res.status; continue; }
+      const j = await res.json();
+      if (j && Array.isArray(j.elements) && !overpassPartial(j)) return j;
+      last = 'partial';
+    } catch (e) { last = String(e && e.message || e); }
+  }
+  throw new Error(last);
+}
+async function osmApiJson(path) {
+  const r = await fetch('https://api.openstreetmap.org/api/0.6/' + path, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error('osm api ' + r.status);
+  return r.json();
+}
+const relNum = (id) => Number(String(id).slice(1));
+const admName = (t) => (t && (t.name || t['name:de'] || t['name:en'])) || '?';
+// admin relations containing a point: [{id:'r123', l:9, n:'Ottakring'}], deepest last
+async function distHierarchy(lat, lon) {
+  try {
+    const j = await distOverpass('[out:json][timeout:25];is_in(' + lat.toFixed(6) + ',' + lon.toFixed(6) + ')->.a;rel(pivot.a)[boundary=administrative][admin_level];out tags;', 30000);
+    const h = j.elements.filter((e) => e.type === 'relation' && e.tags).map((e) => ({ id: 'r' + e.id, l: parseInt(e.tags.admin_level, 10), n: admName(e.tags) })).filter((x) => x.l > 0);
+    if (h.length) return h.sort((a, b) => a.l - b.l);
+  } catch { /* fall back to Nominatim */ }
+  const r = await nomiJson('reverse?format=jsonv2&zoom=18&lat=' + lat.toFixed(6) + '&lon=' + lon.toFixed(6));
+  if (!r || !r.osm_type) throw new Error('no place');
+  const d = await nomiJson('details?format=json&addressdetails=1&osmtype=' + r.osm_type[0].toUpperCase() + '&osmid=' + r.osm_id);
+  const h = [];
+  if (d && d.osm_type === 'R' && d.category === 'boundary' && d.type === 'administrative' && d.admin_level) h.push({ id: 'r' + d.osm_id, l: +d.admin_level, n: d.localname || (d.names && d.names.name) || '?' });
+  for (const a of (d && d.address) || []) {
+    if (a.osm_type !== 'R' || a.type !== 'administrative' || !(a.admin_level > 0 && a.admin_level < 15)) continue;
+    if (!h.some((x) => x.id === 'r' + a.osm_id)) h.push({ id: 'r' + a.osm_id, l: +a.admin_level, n: a.localname || '?' });
+  }
+  if (!h.length) throw new Error('no admin areas');
+  return h.sort((a, b) => a.l - b.l);
+}
+function distPickUnit(h) { for (const l of [9, 8, 7, 6, 5]) { const c = h.find((x) => x.l === l); if (c) return c; } return null; }
+function distTownOf(h, unit) {
+  if (unit.l <= 8) return unit;
+  let best = null; for (const x of h) if (x.l >= 4 && x.l <= 8 && (!best || x.l > best.l)) best = x;
+  return best || unit;
+}
+function distStateOf(h, town) { return h.find((x) => x.l === 4) || h.find((x) => x.l === 3) || town; }
+// outlines via Nominatim lookup (server-side simplified: small download), up to 40 per request
+async function distFetchGeo(ids, thr) {
+  const need = ids.filter((id) => !DGEO[id]);
+  for (let i = 0; i < need.length; i += 40) {
+    const part = need.slice(i, i + 40);
+    const j = await nomiJson('lookup?format=jsonv2&polygon_geojson=1&polygon_threshold=' + thr + '&osm_ids=' + part.map((id) => 'R' + relNum(id)).join(','));
+    for (const x of j || []) {
+      const { rings, km2 } = geoJsonRings(x.geojson);
+      if (!rings.length) continue;
+      const id = 'r' + x.osm_id;
+      DGEO[id] = distEnc(rings); DS.geo.delete(id); DS.world.delete(id);
+      if (DIST.d[id]) DIST.d[id].km2 = +km2.toFixed(3);
+      if (DIST.a[id]) DIST.a[id].km2 = +km2.toFixed(1);
+      DS['km2_' + id] = km2;
+    }
+  }
+  distGeoSave();
+}
+// ---- road cells of a district ----
+let distDbP = null;
+function distDb() {
+  if (!distDbP) distDbP = new Promise((res, rej) => {
+    const q = indexedDB.open(DIST_DB, 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('roads');
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+  return distDbP;
+}
+async function distDbGet(k) {
+  try { const db = await distDb(); return await new Promise((res) => { const r = db.transaction('roads').objectStore('roads').get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); }); } catch { return null; }
+}
+async function distDbPut(k, v) { try { const db = await distDb(); db.transaction('roads', 'readwrite').objectStore('roads').put(v, k); } catch { /* cache only */ } }
+// sample every 5 m along the road lines, keep unique fog cells inside the outline
+function distCellsFromWays(ways, g) {
+  const seen = new Set(), cells = []; let m = 0;
+  const kLat = 111320;
+  for (const geom of ways) {
+    for (let i = 1; i < geom.length; i++) {
+      const a = geom[i - 1], b = geom[i];
+      const kLon = 111320 * Math.cos(a.lat * Math.PI / 180);
+      const len = Math.hypot((b.lat - a.lat) * kLat, (b.lon - a.lon) * kLon);
+      const n = Math.max(1, Math.ceil(len / 5));
+      let inSeg = 0;
+      for (let k = 0; k <= n; k++) {
+        const lat = a.lat + (b.lat - a.lat) * k / n, lon = a.lon + (b.lon - a.lon) * k / n;
+        if (!ringsHas(g.rings, lat, lon)) continue;
+        inSeg++;
+        const c = Math.floor(lon / FOG.dLon), r = Math.floor(-lat / FOG.dLat), key = (c + 2e6) * 4e6 + (r + 2e6);
+        if (seen.has(key)) continue;
+        seen.add(key); cells.push(c, r);
+      }
+      m += len * inSeg / (n + 1);
+    }
+  }
+  return { cells: Int32Array.from(cells), km: m / 1000 };
+}
+const distWayOk = (t) => t && DIST_HW_RX.test(t.highway || '') && !/^(private|no)$/.test(t.access || '') && t.area !== 'yes';
+async function distRoadWays(id, g) {
+  try {
+    const j = await distOverpass('[out:json][timeout:120];way(area:' + (3600000000 + relNum(id)) + ')[highway~"' + DIST_HW + '"][access!~"^(private|no)$"][area!=yes];out skel geom qt;', 130000);
+    const ways = j.elements.filter((e) => e.type === 'way' && e.geometry && e.geometry.length > 1).map((e) => e.geometry);
+    if (ways.length) return ways;
+  } catch { /* fall back to OSM API map tiles */ }
+  // fallback: OSM API 0.6 map calls over the outline's bbox (split when a tile has too many nodes)
+  const [s, w, n, e] = g.bb, tiles = [], ways = [];
+  for (let la = s; la < n; la += 0.02) for (let lo = w; lo < e; lo += 0.03) tiles.push({ s: la, w: lo, n: Math.min(n, la + 0.02), e: Math.min(e, lo + 0.03) });
+  if (tiles.length > 90) throw new Error('district too big for the OSM API fallback');
+  const seenW = new Set();
+  const grab = async (b, depth) => {
+    // skip tiles fully outside the outline (bbox corners and centre outside and no outline point inside)
+    const url = OSM_MAP + b.w.toFixed(5) + ',' + b.s.toFixed(5) + ',' + b.e.toFixed(5) + ',' + b.n.toFixed(5);
+    const res = await fetch(url, { headers: { Accept: 'application/xml' } });
+    if (res.status === 400 && depth < 3) {
+      const mla = (b.s + b.n) / 2, mlo = (b.w + b.e) / 2;
+      for (const q of [{ s: b.s, w: b.w, n: mla, e: mlo }, { s: b.s, w: mlo, n: mla, e: b.e }, { s: mla, w: b.w, n: b.n, e: mlo }, { s: mla, w: mlo, n: b.n, e: b.e }]) await grab(q, depth + 1);
+      return;
+    }
+    if (!res.ok) throw new Error('OSM map HTTP ' + res.status);
+    const j = osmXmlToJson(await res.text());
+    for (const el of j.elements) if (el.type === 'way' && distWayOk(el.tags) && !seenW.has(el.id)) { seenW.add(el.id); ways.push(el.geometry); }
+  };
+  const inside = (b) => {
+    for (const [la, lo] of [[b.s, b.w], [b.s, b.e], [b.n, b.w], [b.n, b.e], [(b.s + b.n) / 2, (b.w + b.e) / 2]]) if (ringsHas(g.rings, la, lo)) return true;
+    for (const f of g.rings) for (let i = 0; i < f.length; i += 2) if (f[i] >= b.s && f[i] <= b.n && f[i + 1] >= b.w && f[i + 1] <= b.e) return true;
+    return false;
+  };
+  const todo = tiles.filter(inside);
+  for (let i = 0; i < todo.length; i += 3) await Promise.all(todo.slice(i, i + 3).map((b) => grab(b, 0)));
+  return ways;
+}
+async function distLoadRoads(id) {
+  if (DS.roads.has(id) || DS.roadBusy.has(id)) return;
+  if (performance.now() - (DS.roadFail.get(id) || -1e9) < 90000) return;
+  const g = distGeo(id); if (!g) return;
+  DS.roadBusy.add(id);
+  try {
+    let rec = await distDbGet(id);
+    if (!rec || !rec.cells) {
+      DS.msg = 'Loading streets of ' + (DIST.d[id] ? DIST.d[id].n : 'district') + '…';
+      const ways = await distRoadWays(id, g);
+      const r = distCellsFromWays(ways, g);
+      rec = { cells: r.cells, km: r.km, t: Date.now() };
+      if (r.cells.length) distDbPut(id, rec);
+    }
+    const n = rec.cells.length / 2, un = new Int32Array(n);
+    for (let i = 0; i < n; i++) un[i] = i;
+    DS.roads.set(id, { cells: rec.cells, un, nUn: n, tot: n });
+    const d = DIST.d[id];
+    if (d) { d.tot = n; d.km = +rec.km.toFixed(2); }
+    DS.cellsAt = -1; DS.msg = '';
+  } catch (e) {
+    DS.roadFail.set(id, performance.now()); DS.msg = '';
+    console.warn('[districts] roads', id, e);
+  } finally { DS.roadBusy.delete(id); }
+}
+// ---- neighbours ----
+async function distNeighbourCands(id) {
+  try {
+    const j = await distOverpass('[out:json][timeout:60];rel(' + relNum(id) + ');way(r);rel(bw)[boundary=administrative][admin_level];out tags;', 70000);
+    const c = j.elements.filter((e) => e.type === 'relation' && e.tags).map((e) => ({ id: 'r' + e.id, l: parseInt(e.tags.admin_level, 10), n: admName(e.tags) }));
+    if (c.length) return c;
+  } catch { /* fall back to the OSM API: relations that use the boundary's ways */ }
+  const rel = await osmApiJson('relation/' + relNum(id) + '.json');
+  const wayIds = ((rel.elements && rel.elements[0] && rel.elements[0].members) || []).filter((m) => m.type === 'way').map((m) => m.ref).slice(0, 160);
+  const out = new Map();
+  for (let i = 0; i < wayIds.length; i += 6) {
+    await Promise.all(wayIds.slice(i, i + 6).map(async (w) => {
+      try {
+        const j = await osmApiJson('way/' + w + '/relations.json');
+        for (const e of j.elements || []) if (e.tags && e.tags.boundary === 'administrative' && e.tags.admin_level) out.set('r' + e.id, { id: 'r' + e.id, l: parseInt(e.tags.admin_level, 10), n: admName(e.tags) });
+      } catch { /* skip */ }
+    }));
+  }
+  return [...out.values()];
+}
+async function distExpand(id) {
+  const d = DIST.d[id];
+  if (!d || DS.expBusy.has(id)) return;
+  DS.expBusy.add(id);
+  try {
+    const cands = (await distNeighbourCands(id)).filter((c) => c.id !== id && !(d.par || []).includes(c.id) && c.id !== d.t && c.id !== d.s &&
+      (c.l === 8 || c.l === 9 || (d.l <= 7 && c.l === d.l)));
+    await distFetchGeo(cands.map((c) => c.id), 0.0002);
+    const withGeo = cands.filter((c) => distGeo(c.id));
+    // a municipality that contains one of the found city districts is their parent (e.g. Graz vs. its Bezirke): use the districts
+    const nine = withGeo.filter((c) => c.l === 9).map((c) => ringCentroid(distGeo(c.id))).filter(Boolean);
+    const myC = ringCentroid(distGeo(id));
+    const keep = withGeo.filter((c) => c.l !== 8 || (!nine.some((p) => geoHas(distGeo(c.id), p.lat, p.lon)) && !(myC && geoHas(distGeo(c.id), myC.lat, myC.lon))));
+    for (const c of keep) if (!DIST.d[c.id]) DIST.d[c.id] = { n: c.n, l: c.l, tot: 0, seen: 0, km: 0, done: 0, nb: null, at: Date.now(), km2: +(DS['km2_' + c.id] || 0).toFixed(3) };
+    d.nb = keep.map((c) => c.id);
+    distSave();
+  } catch (e) { console.warn('[districts] neighbours', id, e); }
+  finally { DS.expBusy.delete(id); }
+}
+// ---- locate the district at the car ----
+async function distLocate(lat, lon) {
+  DS.busy = true; DS.lastTry = performance.now(); DS.tryLL = { lat, lon };
+  try {
+    const h = await distHierarchy(lat, lon);
+    const unit = distPickUnit(h);
+    if (!unit) throw new Error('no district level here');
+    const town = distTownOf(h, unit), state = distStateOf(h, town);
+    // a known unit that turns out to be the parent of this one (a city that has districts) is replaced by its districts
+    for (const x of h) if (x.id !== unit.id && DIST.d[x.id] && !DIST.d[x.id].done) { delete DIST.d[x.id]; if (DIST.start === x.id) DIST.start = unit.id; }
+    await distFetchGeo([unit.id], 0.0002);
+    for (const [a, thr] of [[town, 0.001], [state, 0.005]]) {
+      if (!DIST.a[a.id]) DIST.a[a.id] = { n: a.n, l: a.l, km2: 0 };
+      if (!DGEO[a.id]) { try { await distFetchGeo([a.id], thr); } catch { /* areas are optional */ } }
+      if (!DIST.a[a.id].km2 && DS['km2_' + a.id]) DIST.a[a.id].km2 = +DS['km2_' + a.id].toFixed(1);
+    }
+    const isNew = !DIST.d[unit.id];
+    const linked = Object.values(DIST.d).some((x) => (x.nb || []).includes(unit.id));
+    if (isNew) DIST.d[unit.id] = { n: unit.n, l: unit.l, tot: 0, seen: 0, km: 0, done: 0, nb: null, at: Date.now(), km2: +(DS['km2_' + unit.id] || 0).toFixed(3) };
+    Object.assign(DIST.d[unit.id], { n: unit.n, l: unit.l, t: town.id, s: state.id, par: h.filter((x) => x.l < unit.l).map((x) => x.id) });
+    if (!DIST.start) DIST.start = unit.id;
+    DS.near = { id: unit.id, lat, lon };
+    DS.fails = 0;
+    distSave();
+    // start district (or a spawn far away from everything known): show its neighbours right away
+    if (!DIST.d[unit.id].nb && (unit.id === DIST.start || !linked)) distExpand(unit.id);
+  } catch (e) {
+    DS.fails++;
+    console.warn('[districts] locate', e);
+  } finally { DS.busy = false; }
+}
+function distAt(lat, lon) {
+  for (const id in DIST.d) if (geoHas(distGeo(id), lat, lon)) return id;
+  // simplified outlines can miss a border street by a few metres: stay with the last located one nearby
+  if (DS.near && Math.hypot((lat - DS.near.lat) * 111320, (lon - DS.near.lon) * 74000) < 250) return DS.near.id;
+  return '';
+}
+function distPct(d) { return d && d.tot > 0 ? Math.min(1, d.seen / d.tot) : 0; }
+// count uncovered road cells of the loaded districts (only the still-unseen ones are checked)
+function distCount() {
+  let changed = false;
+  for (const [id, r] of DS.roads) {
+    const d = DIST.d[id]; if (!d) continue;
+    let n = r.nUn;
+    for (let i = 0; i < n;) {
+      const k = r.un[i] * 2;
+      if (fogGet(r.cells[k], r.cells[k + 1])) { r.un[i] = r.un[n - 1]; n--; } else i++;
+    }
+    if (n !== r.nUn || d.seen !== r.tot - n) { r.nUn = n; d.seen = r.tot - n; d.tot = r.tot; changed = true; }
+    if (!d.done && d.tot > 20 && d.seen / d.tot >= DIST_DONE) distFinish(id);
+  }
+  if (changed) distSave();
+}
+function distBonus(d) {
+  const km = d.km || 0;
+  return { xp: Math.round((400 + 60 * km) * (1 + 0.15 * skR('carto'))), money: Math.round(250 + 30 * km) };
+}
+function distFinish(id) {
+  const d = DIST.d[id];
+  d.done = Date.now();
+  career.stats.districts = (career.stats.districts || 0) + 1;
+  const b = distBonus(d);
+  const el = $('dist-banner');
+  if (el) {
+    $('db-name').textContent = d.n;
+    $('db-sub').textContent = Math.round(distPct(d) * 100) + '% of ' + d.km.toFixed(1) + ' km streets · +' + b.xp.toLocaleString('en') + ' XP · +€' + b.money.toLocaleString('en');
+    el.hidden = true; void el.offsetWidth; el.hidden = false;
+    clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 5200);
+  }
+  addMoney(b.money, 'District bonus', true);
+  setTimeout(() => addXp(b.xp, 'District discovered · ' + d.n), 600);
+  coinBurst(40, 0x7ec8a0);
+  distSave(); careerSave(true);
+  distExpand(id); // its neighbours join the map
+}
+function distEnter(id) {
+  const d = DIST.d[id]; if (!d) return;
+  careerPop(d.n, d.done ? 'District discovered ✓' : (d.tot ? Math.round(distPct(d) * 100) + '% discovered' : 'New district'));
+}
+function distTick() {
+  if (mode !== 'play' || playMode !== 'stream') return;
+  const now = performance.now();
+  if (now - DS.tickAt < 1500) return;
+  DS.tickAt = now;
+  const ll = worldToLatLon(drive.x, drive.z);
+  const id = distAt(ll.lat, ll.lon);
+  if (id !== DS.cur) { DS.cur = id; if (id) distEnter(id); }
+  if (!id || !DIST.d[id].t) {
+    const moved = !DS.tryLL || Math.hypot((ll.lat - DS.tryLL.lat) * 111320, (ll.lon - DS.tryLL.lon) * 74000) > 300;
+    const wait = DS.fails ? Math.min(180000, 15000 * DS.fails) : (moved ? 4000 : 60000);
+    if (!DS.busy && now - DS.lastTry > wait) distLocate(ll.lat, ll.lon);
+  }
+  if (id) distLoadRoads(id);
+  if (career.stats.newCells !== DS.cellsAt) { DS.cellsAt = career.stats.newCells; distCount(); }
+  distHud();
+}
+function distHud() {
+  const el = $('dist-line'); if (!el) return;
+  const d = DS.cur && DIST.d[DS.cur];
+  const done = Object.values(DIST.d).filter((x) => x.done).length;
+  const txt = !d ? (DS.busy ? 'Finding district…' : '') : d.n + ' · ' + (d.done ? 'discovered ✓' : d.tot ? (distPct(d) * 100).toFixed(1) + '%' : DS.msg ? 'loading streets…' : '…') + (done ? ' · ' + done + ' done' : '');
+  if (txt === DS.hudKey) return;
+  DS.hudKey = txt; el.textContent = txt; el.hidden = !txt;
+}
+// ---- uncovered area (km²) inside an outline, from the fog grid ----
+function fogCellKm2(lat) { return FOG.dLat * 111320 * FOG.dLon * 111320 * Math.cos(lat * Math.PI / 180) / 1e6; }
+function fogAreaKm2(g) {
+  let km2 = 0;
+  for (const [k, a] of FOG.blocks) {
+    const [bc, br] = k.split(',').map(Number);
+    const n = -br * 64 * FOG.dLat, s = -(br + 1) * 64 * FOG.dLat, w = bc * 64 * FOG.dLon, e = (bc + 1) * 64 * FOG.dLon;
+    const ck = fogCellKm2((s + n) / 2);
+    if (g && (n < g.bb[0] || s > g.bb[2] || e < g.bb[1] || w > g.bb[3])) continue;
+    let all = !g;
+    if (g) { let inN = 0; for (const [la, lo] of [[s, w], [s, e], [n, w], [n, e], [(s + n) / 2, (w + e) / 2]]) if (ringsHas(g.rings, la, lo)) inN++; all = inN === 5 && !g.rings.some((f) => { for (let i = 0; i < f.length; i += 2) if (f[i] > s && f[i] < n && f[i + 1] > w && f[i + 1] < e) return true; return false; }); }
+    let cnt = 0;
+    for (let i = 0; i < 4096; i++) {
+      if (!a[i]) continue;
+      if (all) { cnt++; continue; }
+      const r = br * 64 + (i >> 6), c = bc * 64 + (i & 63);
+      if (ringsHas(g.rings, -(r + 0.5) * FOG.dLat, (c + 0.5) * FOG.dLon)) cnt++;
+    }
+    km2 += cnt * ck;
+  }
+  return km2;
+}
+function distAreaStats() {
+  const key = fogStats() + '|' + DS.ver;
+  if (DS.areaCache && DS.areaCache.key === key) return DS.areaCache;
+  const cur = DIST.d[DS.cur] || DIST.d[DIST.start] || null;
+  const out = { key, world: fogAreaKm2(null), town: null, state: null };
+  for (const [k, aid] of [['town', cur && cur.t], ['state', cur && cur.s]]) {
+    const a = aid && DIST.a[aid], g = aid && distGeo(aid);
+    if (a && g && a.km2 > 0) out[k] = { n: a.n, km2: a.km2, seen: fogAreaKm2(g) };
+  }
+  DS.areaCache = out;
+  return out;
+}
+function fmtPct(p) { if (p <= 0) return '0%'; if (p >= 10) return p.toFixed(1) + '%'; if (p >= 0.01) return p.toFixed(2) + '%'; return p.toFixed(Math.min(12, 1 - Math.floor(Math.log10(p)))) + '%'; }
+function distProfileHtml() {
+  const a = distAreaStats();
+  const card = (lab, name, seen, tot) => '<div class="pf-card dist-card"><span>' + lab + '</span><b>' + escHtml(name) + '</b><div class="dist-bar"><i style="width:' + Math.min(100, seen / tot * 100).toFixed(2) + '%"></i></div><small>' + fmtPct(seen / tot * 100) + ' discovered · ' + seen.toFixed(2) + ' of ' + Math.round(tot).toLocaleString('en') + ' km²</small></div>';
+  let h = '<div class="cr-h">Discovery</div><div class="pf dist-pf">' + card('World', 'Earth (land)', a.world, WORLD_LAND_KM2);
+  const same = a.town && a.state && a.town.n === a.state.n;
+  if (a.state) h += card(same ? 'State · town' : 'State', a.state.n, a.state.seen, a.state.km2);
+  if (a.town && !same) h += card('Town', a.town.n, a.town.seen, a.town.km2);
+  h += '</div>';
+  const list = Object.entries(DIST.d).sort((x, y) => (y[0] === DS.cur) - (x[0] === DS.cur) || !!y[1].done - !!x[1].done || distPct(y[1]) - distPct(x[1]) || x[1].n.localeCompare(y[1].n));
+  const done = list.filter((x) => x[1].done).length;
+  h += '<div class="cr-h">Districts · ' + done + ' of ' + list.length + ' discovered</div><div class="dist-list">';
+  if (!list.length) h += '<p class="cr-note">Drive to find your first district.</p>';
+  for (const [id, d] of list) {
+    const p = distPct(d) * 100;
+    h += '<div class="dist-row' + (d.done ? ' done' : '') + (id === DS.cur ? ' cur' : '') + '"><b>' + escHtml(d.n) + (id === DS.cur ? ' <em>you are here</em>' : '') + '</b><span class="dist-bar"><i style="width:' + Math.min(100, p / DIST_DONE).toFixed(1) + '%"></i></span><span class="dist-p">' +
+      (d.done ? '✓ ' + p.toFixed(0) + '%' : d.tot ? p.toFixed(1) + '% / ' + Math.round(DIST_DONE * 100) + '%' : 'not visited') + '</span><small>' + (d.km ? d.km.toFixed(1) + ' km streets · bonus ' + distBonus(d).xp.toLocaleString('en') + ' XP + €' + distBonus(d).money.toLocaleString('en') : d.km2 ? d.km2.toFixed(1) + ' km²' : '') + '</small></div>';
+  }
+  return h + '</div>';
+}
+// ---- map drawing ----
+function distWorldRings(id) {
+  const ok = ORIGIN.lat.toFixed(6) + ',' + ORIGIN.lon.toFixed(6);
+  let w = DS.world.get(id);
+  if (w && w.ok === ok) return w;
+  const g = distGeo(id); if (!g) return null;
+  const rings = g.rings.map((f) => { const o = new Float32Array(f.length); for (let i = 0; i < f.length; i += 2) { const p = latLonToWorld(f[i], f[i + 1]); o[i] = p.x; o[i + 1] = p.z; } return o; });
+  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+  for (const r of rings) for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); }
+  w = { ok, rings, bb: [x0, z0, x1, z1] };
+  DS.world.set(id, w);
+  return w;
+}
+// minimap / M map: district borders (ctx in world*sc space)
+function drawDistrictLines(ctx, sc, reach, bigMap) {
+  for (const id in DIST.d) {
+    const w = distWorldRings(id); if (!w) continue;
+    if (w.bb[0] > drive.x + reach || w.bb[2] < drive.x - reach || w.bb[1] > drive.z + reach || w.bb[3] < drive.z - reach) continue;
+    const d = DIST.d[id];
+    ctx.strokeStyle = d.done ? 'rgba(126,200,160,.9)' : id === DS.cur ? 'rgba(231,197,106,.95)' : 'rgba(231,197,106,.55)';
+    ctx.lineWidth = bigMap ? 3 : 2;
+    ctx.setLineDash(bigMap ? [10, 6] : [6, 4]);
+    for (const r of w.rings) {
+      ctx.beginPath();
+      for (let i = 0; i < r.length; i += 2) { if (i) ctx.lineTo(r[i] * sc, r[i + 1] * sc); else ctx.moveTo(r[i] * sc, r[i + 1] * sc); }
+      ctx.closePath(); ctx.stroke();
+    }
+  }
+  ctx.setLineDash([]);
+}
+// G map (Leaflet): known districts with name + %, everything else dimmed
+let distLeaf = null, distLeafVer = -1, distLeafCtl = null;
+function syncDriveMapDistricts() {
+  if (!driveLeaflet || typeof L === 'undefined') return;
+  if (distLeaf && distLeafVer === DS.ver) return;
+  distLeafVer = DS.ver;
+  if (distLeaf) driveLeaflet.removeLayer(distLeaf);
+  distLeaf = L.layerGroup();
+  const holes = [];
+  for (const id in DIST.d) {
+    const g = distGeo(id); if (!g) continue;
+    const d = DIST.d[id], lls = g.rings.map((f) => { const a = []; for (let i = 0; i < f.length; i += 2) a.push([f[i], f[i + 1]]); return a; });
+    holes.push(...lls);
+    const col = d.done ? '#7ec8a0' : id === DS.cur ? '#e7c56a' : '#d8c48a';
+    const pg = L.polygon(lls, { color: col, weight: id === DS.cur ? 4 : 2.5, dashArray: d.done ? null : '8 6', fillColor: col, fillOpacity: d.done ? 0.16 : 0.04, interactive: false });
+    distLeaf.addLayer(pg);
+    const c = ringCentroid(g);
+    if (c) distLeaf.addLayer(Object.assign(L.marker([c.lat, c.lon], { interactive: false, icon: L.divIcon({ className: 'wd-dist-lbl' + (d.done ? ' done' : ''), html: '<b>' + escHtml(d.n) + '</b><span>' + (d.done ? '✓ discovered' : d.tot ? (distPct(d) * 100).toFixed(1) + '%' : 'unexplored') + '</span>', iconSize: null }) }), { _wdBB: g.bb }));
+  }
+  // dim the rest of the world: undiscovered districts stay hidden until a neighbour is finished
+  if (holes.length) distLeaf.addLayer(L.polygon([[[-85, -180], [-85, 180], [85, 180], [85, -180]], ...holes], { stroke: false, fillColor: '#05070c', fillOpacity: 0.45, interactive: false }));
+  distLeaf.addTo(driveLeaflet);
+  distLabelCull();
+  if (!distLeafCtl) {
+    driveLeaflet.on('zoomend', distLabelCull);
+    const Ctl = L.Control.extend({ onAdd() {
+      const b = L.DomUtil.create('button', 'wd-dist-fit'); b.type = 'button'; b.textContent = 'Districts'; b.title = 'Show your districts';
+      L.DomEvent.disableClickPropagation(b);
+      b.onclick = () => distFitMap();
+      return b;
+    } });
+    distLeafCtl = new Ctl({ position: 'topright' }).addTo(driveLeaflet);
+  }
+}
+// names only where the district is big enough on screen (small inner districts would overlap when zoomed out)
+function distLabelCull() {
+  if (!distLeaf || !driveLeaflet) return;
+  distLeaf.eachLayer((m) => {
+    if (!m._wdBB || !m.getElement()) return;
+    const a = driveLeaflet.latLngToContainerPoint([m._wdBB[0], m._wdBB[1]]), b = driveLeaflet.latLngToContainerPoint([m._wdBB[2], m._wdBB[3]]);
+    m.getElement().style.display = Math.abs(b.x - a.x) > 110 && Math.abs(b.y - a.y) > 40 ? '' : 'none';
+  });
+}
+function distFitMap() {
+  if (!driveLeaflet) return;
+  let s = 90, w = 180, n = -90, e = -180;
+  for (const id in DIST.d) { const g = distGeo(id); if (!g) continue; s = Math.min(s, g.bb[0]); w = Math.min(w, g.bb[1]); n = Math.max(n, g.bb[2]); e = Math.max(e, g.bb[3]); }
+  if (s < n) driveLeaflet.fitBounds([[s, w], [n, e]], { padding: [20, 20] });
+}
+window.__WD_DIST = (cmd, arg) => {
+  if (cmd === 'reset') { for (const k of Object.keys(DIST.d)) delete DIST.d[k]; DIST.start = ''; DIST.a = {}; DS.roads.clear(); DS.near = null; DS.cur = ''; DS.lastTry = -1e9; distSave(); }
+  if (cmd === 'tick') { DS.tickAt = -1e9; distTick(); }
+  if (cmd === 'drive') { // test: mark a share of the current district's road cells as uncovered
+    const r = DS.roads.get(DS.cur); if (r) { const n = Math.floor(r.tot * (arg || 1)); for (let i = 0; i < n; i++) fogSet(r.cells[i * 2], r.cells[i * 2 + 1], 1); career.stats.newCells += n; DS.tickAt = -1e9; distTick(); }
+  }
+  if (cmd === 'expand') distExpand(arg || DS.cur);
+  const list = {};
+  for (const id in DIST.d) { const d = DIST.d[id]; list[id] = { n: d.n, l: d.l, pct: +(distPct(d) * 100).toFixed(2), tot: d.tot, seen: d.seen, km: d.km, km2: d.km2, done: !!d.done, nb: d.nb ? d.nb.length : null, geo: !!DGEO[id], roads: DS.roads.has(id) }; }
+  return { cur: DS.cur, start: DIST.start, busy: DS.busy, fails: DS.fails, msg: DS.msg, areas: DIST.a, list, roadBusy: [...DS.roadBusy], expBusy: [...DS.expBusy] };
+};
+window.__WD_DIST_AREAS = () => { DS.areaCache = null; const a = distAreaStats(); return { world: a.world, town: a.town, state: a.state }; };
+
 // ---- service stations: pay for fuel and repairs, buy upgrades at mechanics ----
 function nearestServiceCap(x, z, cap) {
   if (performance.now() - services.at > 2000) collectServices();
@@ -13137,6 +13724,7 @@ function updateCareer(dt) {
     if (n > 4) { career.stats.blocks++; career.stats.newCells += n; addXp((15 + n * 0.1) * (1 + 0.15 * skR('carto')), 'Block uncovered'); }
   }
   checkNewStreet(updateHUD._street);
+  distTick();
   // drift XP
   if (drive.drift && !cs.drift) cs.drift = { t: 0, v: 0 };
   if (cs.drift) {
@@ -13208,7 +13796,7 @@ function renderCareer() {
     }
     $('cr-garage').innerHTML = h;
   } else {
-    const st = career.stats, cells = fogStats();
+    const st = career.stats;
     const spec = CAR_SPECS[carChoice] || CAR_SPECS.starter;
     let pf = '', best = null, bestPts = 0, spent = 0;
     for (const bk in SKILLS) {
@@ -13223,8 +13811,8 @@ function renderCareer() {
     const head = '<div class="pf"><div class="pf-card"><span>Driver</span><b>Level ' + career.lvl + ' ' + title + '</b></div>' +
       '<div class="pf-card"><span>Car</span><b>' + spec.label + '</b></div>' +
       '<div class="pf-card"><span>Parts fitted</span><b>' + parts + ' / ' + partsMax + '</b></div>' +
-      '<div class="pf-card"><span>Skill points</span><b>' + spent + ' spent · ' + career.sp + ' free</b></div>' + pf + '</div><div class="cr-h">Career stats</div>';
-    const rows = [['Distance driven', st.km.toFixed(1) + ' km'], ['Map uncovered', (cells * 0.0124).toFixed(2) + ' km²'], ['Streets discovered', st.streets], ['Blocks uncovered', st.blocks],
+      '<div class="pf-card"><span>Skill points</span><b>' + spent + ' spent · ' + career.sp + ' free</b></div>' + pf + '</div>' + distProfileHtml() + '<div class="cr-h">Career stats</div>';
+    const rows = [['Distance driven', st.km.toFixed(1) + ' km'], ['Map uncovered', fogAreaKm2(null).toFixed(2) + ' km²'], ['Districts discovered', (st.districts || 0)], ['Streets discovered', st.streets], ['Blocks uncovered', st.blocks],
       ['Deliveries', st.jobs - st.taxi], ['Taxi rides', st.taxi], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
       ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
     $('cr-stats').innerHTML = head + '<div class="pf">' + rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
@@ -13232,7 +13820,7 @@ function renderCareer() {
     const rb = $('btn-career-reset');
     rb.onclick = () => {
       if (!rb._armed) { rb._armed = true; rb.textContent = 'Tap again to wipe all'; return; }
-      try { localStorage.removeItem(CAREER_KEY); localStorage.removeItem(FOG_KEY); localStorage.removeItem(STREETS_KEY); } catch { /* */ }
+      try { localStorage.removeItem(CAREER_KEY); localStorage.removeItem(FOG_KEY); localStorage.removeItem(STREETS_KEY); localStorage.removeItem(DIST_KEY); } catch { /* */ }
       location.reload();
     };
   }
@@ -15652,6 +16240,7 @@ function drawMinimap() {
     }
   }
   drawFog(ctx, sc, viewR * 1.45);
+  drawDistrictLines(ctx, sc, reach, bigMap);
   for (const key of chunks.keys()) {
     const data = chunkIndex.get(key);
     if (!data || !data.xo) continue;
@@ -17111,6 +17700,7 @@ function openDriveMap() {
       syncDriveMapMarker();
       syncDriveMapServices();
       fogLeafAt = 0; syncDriveMapFog();
+      syncDriveMapDistricts();
       if (mapVecLayer) mapVecLayer.redraw();
       mapLabels2dSoon();
       syncDriveMapGps(!!gps.dest);

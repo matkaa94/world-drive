@@ -44,6 +44,7 @@ Sections: Done, In progress, Planned. Anything else is ignored by the page.
 
 ### Career
 - [x] Uncover the world — the map starts under fog and every street you drive is revealed and counted
+- [x] Districts — real city districts and villages from OSM, each with its own % uncovered and a bonus when you finish it; world, state and town % on your profile
 - [x] Food delivery — pick up at real cafés and restaurants, deliver to real addresses
 - [x] Taxi — passengers from level 3
 - [x] Money, fuel and repairs — wallet, fuel tank, fill up at real petrol stations, repair at real garages
