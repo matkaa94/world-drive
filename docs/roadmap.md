@@ -70,12 +70,12 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Phone — see-through touch controls, fullscreen, install as an app
 - [x] Continue driving — pick up where you stopped last time
 - [x] Website — this page
+- [x] Player accounts — sign in with Google and keep the same career, map, garages and travel tickets on all your devices; without an account you play as a guest and nothing is saved (December 2026)
 - [x] Cleaner streets — roadside billboards removed (December 2026)
 
 ## In progress
 
 ### Accounts and servers
-- [ ] Player accounts — sign in with Google and keep the same career, map, garages and travel tickets on all your devices; built and tested, switched on once the game's server accounts are set up
 - [ ] Shared map cache — every map area is downloaded from OpenStreetMap only once and then shared with all players, so new areas load faster and the public map servers are spared; built and tested, switched on with the server accounts
 
 ### Looks and speed

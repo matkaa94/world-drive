@@ -89,14 +89,41 @@
 
   // ---------------------------------------------------------------- local meta
   function fnv(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
+  // raw access to the real localStorage (guest mode below redirects the game's own calls)
+  const SP = window.Storage && Storage.prototype;
+  const rawGet = SP ? SP.getItem : null, rawSet = SP ? SP.setItem : null, rawDel = SP ? SP.removeItem : null;
   const LS = {
-    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+    get(k) { try { return rawGet.call(localStorage, k); } catch (e) { return null; } },
+    set(k, v) { try { rawSet.call(localStorage, k, v); return true; } catch (e) { return false; } },
+    del(k) { try { rawDel.call(localStorage, k); } catch (e) { /* */ } }
   };
   let meta = parse(LS.get(META_KEY)) || {};
   if (!meta.keys) meta.keys = {};
   if (!meta.fog) meta.fog = {};
   const saveMeta = () => LS.set(META_KEY, JSON.stringify(meta));
+
+  // ---------------------------------------------------------------- guest mode (Matej 2026-12-16)
+  // Not signed in = guest: progress is NOT saved. The game keeps reading and writing its saves as usual,
+  // but for these keys the writes land in memory only (lost on reload). Progress already on the device
+  // (from before accounts) is still read, kept untouched, and goes into the account on the first sign-in,
+  // together with what was driven in this guest session. Open Road ticket use stays saved for guests,
+  // or a reload would hand out new tickets.
+  const GUEST_KEYS = ['wd-career-v1', 'wd-fog-v1', 'wd-streets-v1', 'wd-districts-v1', 'wd-garages-v1', 'wd-last-spot-v1'];
+  const PROGRESS_KEYS = GUEST_KEYS.concat(['wd-openroad-v1']);
+  const shadow = new Map();
+  let guest = !!(FB && !meta.uid && SP);
+  if (SP) {
+    SP.getItem = function (k) { return guest && this === localStorage && GUEST_KEYS.includes(k) && shadow.has(k) ? shadow.get(k) : rawGet.call(this, k); };
+    SP.setItem = function (k, v) { if (guest && this === localStorage && GUEST_KEYS.includes(k)) { shadow.set(k, String(v)); return; } rawSet.call(this, k, v); };
+    // a guest "Reset career" really starts over, also for progress from before accounts
+    SP.removeItem = function (k) { if (guest && this === localStorage && GUEST_KEYS.includes(k)) shadow.set(k, null); rawDel.call(this, k); };
+  }
+  // first sign-in: this guest session's progress becomes the device's save, then it is merged with the cloud
+  function commitGuest() {
+    for (const [k, v] of shadow) { if (v == null) LS.del(k); else LS.set(k, v); }
+    shadow.clear(); guest = false;
+  }
+  function localLevel() { const c = parse(LS.get('wd-career-v1')); return c && c.lvl > 1 ? c.lvl : 0; }
 
   // ---------------------------------------------------------------- Firebase (loaded on demand)
   const st = { sdk: null, app: null, auth: null, db: null, user: null, busy: null, lastSync: 0, newer: false, err: '', bootLate: false, booted: false };
@@ -121,7 +148,7 @@
     if (u) {
       if (meta.uid && meta.uid !== u.uid) { meta.keys = {}; meta.fog = {}; } // another account: everything local counts as new
       meta.uid = u.uid; meta.name = u.displayName || u.email || 'Player'; meta.photo = u.photoURL || '';
-    } else { meta.uid = ''; }
+    } else { meta.uid = ''; if (FB && SP && !st.booted) guest = true; } // sign-in expired: guest from now on
     saveMeta(); ui();
   }
 
@@ -254,17 +281,24 @@
     }
   }
   async function afterSignIn(u) {
+    commitGuest();
     setUser(u); ui('Syncing your progress…');
     // the game already read its saves: merge into localStorage, then restart so the game loads them
     const r = await sync({ full: true, apply: true });
     if (r.changed) { ui('Cloud progress loaded, restarting…'); setTimeout(() => location.reload(), 600); }
   }
+  // Sign out: progress is safe in the account, so it leaves this device (the next guest, or another
+  // Google account, must not get it). If the last sync fails, nothing is removed and sign-out waits.
   async function signOut() {
     if (!st.auth) return;
-    try { await sync({ full: false, apply: false }); } catch (e) { /* offline: keep local copy */ }
+    ui('Saving before sign-out…');
+    try { await sync({ full: false, apply: false }); }
+    catch (e) { st.err = 'offline: progress not uploaded yet, sign-out cancelled'; ui(); return; }
     const { U } = await loadSdk();
     await U.signOut(st.auth);
+    for (const k of PROGRESS_KEYS) LS.del(k);
     meta.keys = {}; meta.fog = {}; setUser(null);
+    location.reload();
   }
   const WIPE_KEYS = ['wd-career-v1', 'wd-streets-v1', 'wd-districts-v1', 'wd-garages-v1']; // what the game's Reset career removes
   // "Reset career": wipe the cloud copy too, or the merge would bring the old progress back
@@ -290,8 +324,9 @@
       if (!card) return;
       box = document.createElement('div');
       box.id = 'wd-account';
-      box.style.cssText = 'margin-top:14px;padding:10px 12px;border:1px solid var(--line,rgba(231,197,106,.35));border-radius:12px;font-size:13px;text-align:center';
-      card.appendChild(box);
+      box.style.cssText = 'margin:0 0 14px;padding:10px 12px;border:1px solid var(--line,rgba(231,197,106,.35));border-radius:12px;font-size:13px;text-align:center';
+      const at = card.querySelector('.car-pick');
+      if (at) card.insertBefore(box, at); else card.appendChild(box);
       box.addEventListener('click', (e) => {
         const b = e.target.closest('button'); if (!b) return;
         if (b.dataset.a === 'in') signIn();
@@ -311,11 +346,27 @@
         (st.newer ? '<button type="button" data-a="reload" class="primary" style="margin-bottom:6px">Newer progress from another device: reload</button>' : '') +
         '<button type="button" data-a="out" style="min-height:32px;padding:4px 12px;font-size:12px">Sign out</button>';
     } else {
-      h = '<button type="button" data-a="in" style="width:100%">Sign in with Google</button>' +
-        '<div style="opacity:.7;margin-top:6px">' + esc(msg || 'Keep your progress on all your devices. Playing without an account still works.') + '</div>';
+      const lv = localLevel();
+      h = '<div style="color:#e7c56a;font-weight:600;margin-bottom:6px">Guest: your progress is not saved</div>' +
+        '<button type="button" data-a="in" class="primary" style="width:100%">Sign in with Google to save</button>' +
+        '<div style="opacity:.7;margin-top:6px">' + esc(msg || (lv ? 'Your level ' + lv + ' progress on this device goes into your account when you sign in.' : 'Same progress on all your devices.')) + '</div>';
     }
     if (st.err) h += '<div style="color:#e7a06a;margin-top:6px">Cloud save: ' + esc(st.err) + '</div>';
     box.innerHTML = h;
+    hudHint();
+  }
+  // small line under the street name while driving
+  function hudHint() {
+    const loc = document.getElementById('loc');
+    if (!loc) return;
+    let el = document.getElementById('wd-guest-hint');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'wd-guest-hint';
+      el.style.cssText = 'font-size:11px;letter-spacing:.04em;color:#e7c56a;opacity:.85;margin-top:2px';
+      el.textContent = 'Guest · progress not saved · sign in from the menu';
+      loc.appendChild(el);
+    }
+    el.hidden = !guest || !!st.user;
   }
   if (FB) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ui()); else ui();
@@ -325,6 +376,7 @@
 
   window.WDCloud = {
     enabled: !!FB,
+    get guest() { return guest; },
     get user() { return st.user ? { uid: st.user.uid, name: meta.name } : null; },
     get state() { return { lastSync: st.lastSync, newer: st.newer, err: st.err, busy: !!st.busy, bootLate: st.bootLate }; },
     signIn, signOut, wipe,

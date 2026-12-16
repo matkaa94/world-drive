@@ -166,7 +166,9 @@ Full notes and setup steps: docs/cloud-saves.md, cloud/tile-cache/README.md.
 - [x] Tested with the Firebase emulator: 2 devices with separate guest progress, merge, live sync both ways, offline boot, wipe (cloud/firebase/test-cloud-saves.mjs)
 - [x] Tile cache Worker (cloud/tile-cache): world-fixed zoom-16 squares in D1 (free, no card), miss = 1 Overpass call, partial answers never stored, stale served + background refresh after 21 days, "map fixed" refresh endpoint, query-hash check (409 → game skips cache), ODbL attribution + Overpass User-Agent
 - [x] Game: stream worker asks the cache first (3 squares in flight, merge per block, trimmed to the block), any failure → Overpass as before; `?tilecache=<url>|off`; hook `__WD_TILECACHE()`
-- [ ] Matej: create Firebase project + Cloudflare account (steps in the docs), send the public config values / worker URL → paste into config.js and deploy
+- [x] Firebase project world-drive-8340c created by Matej (Google sign-in, matkaa94.github.io authorized, Firestore + rules); web config in config.js, sign-in live (2026-12-16)
+- [x] Guest mode (Matej 2026-12-16): without sign-in no progress is saved, hint in menu + under the street name; old device progress + the guest session go into the account on first sign-in; sign-out uploads then clears the device
+- [ ] Matej: create Cloudflare account (steps in the docs), send the public config values / worker URL → paste into config.js and deploy
 - [ ] Later: R2 for more tile storage (needs a card on file), multiplayer positions on the same Firebase project, anti-cheat checks for money/XP
 
 ## Shared OSM tile cache (Matej 2026-12-16, planning; first version built, see above)

@@ -21,12 +21,22 @@ them off (or offline, or not signed in) the game works exactly as before.
 
 Never send: your Google password, anything from **Service accounts** (private key JSON), or a CI token. Those are secrets and the game does not need them.
 
+### Guest mode (Matej 2026-12-16)
+Not signed in = guest: **no progress is saved** (career, fog, streets, districts, garages, continue spot).
+`cloud.js` redirects the game's localStorage writes for these keys to memory, so the game code is unchanged;
+a reload starts the guest from zero. The menu shows "Guest: your progress is not saved" + **Sign in with
+Google to save**, the driving screen a line under the street name. Exceptions:
+- Progress already on a device from before accounts is still read (not lost) and goes into the account on
+  the first sign-in, together with what was driven in that guest session.
+- Open Road ticket use (`wd-openroad-v1`) is saved even for guests, or a reload would give new tickets.
+- Signing out first uploads, then removes the progress from the device (next guest / another account
+  must not get it). If the upload fails (offline) sign-out is cancelled.
+
 ### How it works
 - Menu shows **Sign in with Google**. After sign-in the progress of this device and the cloud copy are merged, the page restarts once, and from then on every device signed in to the same Google account shares one save.
 - Boot: the game module awaits `window.__WD_CLOUD_READY` (max ~4 s). Signed in → cloud copy is pulled and merged into localStorage before the game reads it. Slower than 4 s / offline → the game starts with the local save and the merge result is used on the next start.
 - While playing: every 90 s and when the tab is hidden, saves that changed are merged into the cloud. The running game is never overwritten; if another device has newer progress the menu offers **Reload**.
 - **Reset career** also deletes career, streets, districts and fog from the cloud and garages from the cloud (Open Road token use stays, so a reset gives no extra tokens).
-- Sign out keeps the local copy on the device as a guest save.
 
 ### Synced keys and merge rules (`SAVE_KEYS` in `cloud.js`)
 | localStorage key | Merge when two devices both changed it |
