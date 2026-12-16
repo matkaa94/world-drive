@@ -23,6 +23,12 @@ The worker sends a User-Agent with a contact URL (Overpass usage policy) and ask
 Open `<url>/v1/stats` any time to see how many squares are stored.
 Nothing here is secret except your Cloudflare login; never share API tokens.
 
+## Live (2026-12-16)
+https://world-drive-tiles.world-drive.workers.dev (Matej's Cloudflare account, D1 `world-drive-tiles`, region EEUR).
+Overpass does not answer the worker usefully from Cloudflare, so misses are filled from the OSM API
+(`/api/0.6/map`, stored as OSM XML; the game converts it). A square with more than 50,000 nodes gets
+HTTP 400 there → 503 → the game asks Overpass itself. Redeploy after a change: `git pull` + `npx wrangler deploy` in this folder.
+
 ## API
 - `GET /v1/tile/16/{x}/{y}?h={queryHash}` → Overpass JSON (gzip). Header `X-WD-Cache: hit|miss|stale`.
 - `POST /v1/refresh/16/{x}/{y}` → refetch on next request (only for squares older than 1 h); for a later "I fixed the map here" button.

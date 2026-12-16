@@ -71,12 +71,10 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Continue driving — pick up where you stopped last time
 - [x] Website — this page
 - [x] Player accounts — sign in with Google and keep the same career, map, garages and travel tickets on all your devices; without an account your progress stays on that one device (December 2026)
+- [x] Shared map cache — every map area is downloaded from OpenStreetMap only once and then shared with all players, so areas others already visited load faster and the public map servers are spared (December 2026)
 - [x] Cleaner streets — roadside billboards removed (December 2026)
 
 ## In progress
-
-### Accounts and servers
-- [ ] Shared map cache — every map area is downloaded from OpenStreetMap only once and then shared with all players, so new areas load faster and the public map servers are spared; built and tested, switched on with the server accounts
 
 ### Looks and speed
 - [ ] Every OSM object in the game — more shops, amenities and points of interest get their own look
