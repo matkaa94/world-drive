@@ -33,26 +33,32 @@ Swap the part in brackets, keep the rest unchanged so the whole series matches.
 
 ### Cars
 
-Swap `[VEHICLE CLASS]` and `[FICTIONAL NAME]`; keep the rest unchanged.
+Swap `[VEHICLE CLASS]` and `[FICTIONAL NAME]`; keep the rest unchanged. The sheet gives all 4 sides of the same car (front, rear, left, right) so it can be used directly as a Tripo / Blender modelling reference and the sides blend cleanly.
 
 ```
-Create an image of a fictional [VEHICLE CLASS, e.g. compact hatchback / mid-size station wagon / sporty crossover / pickup / city bus] for the game "World Drive", named "[FICTIONAL NAME, e.g. Apex Wagon]".
+Create a turnaround reference sheet of a fictional [VEHICLE CLASS, e.g. compact hatchback / mid-size station wagon / sporty crossover / pickup / city bus] for the game "World Drive", named "[FICTIONAL NAME, e.g. Apex Wagon]".
 
 Design rules (important):
 - Invent an original, generic vehicle of this class. Use only typical real-world proportions for the class (size, wheelbase, roof line, overhangs) as a guide; do NOT reproduce any specific real car model.
-- Blend generic cues so it reads as "a modern station wagon", not as any brand. Original front fascia, original headlight and tail-light shapes, original grille.
+- Blend generic cues so it reads as "a modern [class]", not as any brand. Original front fascia, original headlight and tail-light shapes, original grille.
 - No real brand names, model names, logos, badges, emblems, signature grilles or signature lighting designs. No reversed or misspelled brand names. Badges, if any, are simple abstract shapes.
+
+Views (for 3D modelling reference):
+- 4 orthographic views of the exact same vehicle: front, rear, left side, right side.
+- Identical scale, ground line, lighting and colour in every view; views aligned on one sheet in a 2×2 grid (or 4 separate matching images).
+- No perspective distortion; camera centred at mid-body height for each view.
 
 Style:
 - Stylised low-poly 3D game asset, clean and modern (similar spirit to CC0 kits like Kenney / KayKit), slightly chunky and readable, not cartoonish.
 - Simplified geometry, crisp bevelled edges, a few large flat panels, no tiny details.
 - Matte, mostly flat colours with soft gradient shading. One solid body colour, dark grey/black trim, dark tinted glass with a subtle blue reflection, simple round wheels, dark tyres, light grey rims.
-- Soft daylight from upper left, gentle ambient occlusion, short soft contact shadow.
+- Soft even studio light, gentle ambient occlusion, short soft contact shadow.
 - Accent: subtle neon-blue (#3fa9ff) on light edges and headlights only, matching the game logo.
-- 3/4 front view, camera at about roof height, whole vehicle visible, consistent scale and lighting across the series.
-- Background: plain dark navy (#07080d) with a faint blue glow, or transparent.
-- No text, no watermark, no people.
+- Background: plain dark navy (#07080d), or transparent.
+- No text, no labels, no watermark, no people.
 ```
+
+Optional hero shot (for menus and the website): same prompt, but replace the "Views" block with "3/4 front view, camera at about roof height, whole vehicle visible, consistent scale and lighting across the series."
 
 ### Buildings (to come)
 
