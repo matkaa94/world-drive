@@ -78,7 +78,7 @@ nav .btn{padding:9px 18px;font-size:12px}
 .fc p{margin:0;color:var(--muted);font-size:14.5px}
 
 /* gallery */
-.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:30px}
+.gal{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:30px}
 .gal figure{margin:0;position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);cursor:zoom-in;background:#000}
 .gal figure img{aspect-ratio:16/9;object-fit:cover;width:100%;transition:transform .35s}
 .gal figure:hover img{transform:scale(1.05)}
