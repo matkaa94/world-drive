@@ -1378,6 +1378,142 @@ skyDome.frustumCulled = false;
 skyDome.renderOrder = -10;
 skyDome.userData.skipDrape = true;
 scene.add(skyDome);
+
+// ---- Water (2026-12-16 rework) ----
+// Own tileable wave normal map (assets/textures/water-normal.jpg, generated from a wind-wave spectrum, CC0),
+// three layers moving with the real wind (open-meteo speed + direction) on lakes and downstream along the
+// OSM waterway line on rivers. Reflects the same sky the dome draws (gradient, sun, real cloud cover, night),
+// Schlick Fresnel, sun glitter at the real solar position, rain-drop rings when it rains, darker/deeper
+// colour out in the open and a lighter shallow band + lapping foam along every bank (shore strip, worker).
+const waterNormTex = new THREE.TextureLoader().load('assets/textures/water-normal.jpg');
+waterNormTex.wrapS = waterNormTex.wrapT = THREE.RepeatWrapping;
+waterNormTex.colorSpace = THREE.NoColorSpace;
+waterNormTex.anisotropy = 4;
+const waterU = {
+  uTime: { value: 0 }, uSun: skyMat.uniforms.uSun, uDay: { value: 1 }, uRain: { value: 0 },
+  uWind: { value: new THREE.Vector2(2.5, 0.8) }, uNorm: { value: waterNormTex }, uIce: { value: 0 },
+  uT: skyMat.uniforms.uT, uCloud: skyMat.uniforms.uCloud, uGrey: skyMat.uniforms.uGrey, uSkyTime: skyMat.uniforms.uTime
+};
+function makeWaterMat(shore) {
+  return new THREE.ShaderMaterial({
+    fog: true,
+    side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: shore ? -2 : -1, polygonOffsetUnits: shore ? -6 : -2,
+    defines: shore ? { SHORE: 1 } : {},
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {}]),
+    vertexShader: `#include <fog_pars_vertex>
+      attribute vec2 flow; attribute float shore;
+      varying vec3 vW; varying vec2 vFlow; varying float vShore;
+      void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vFlow = flow; vShore = shore;
+        vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `uniform float uTime; uniform vec3 uSun; uniform float uDay; uniform float uRain; uniform vec2 uWind; uniform sampler2D uNorm; uniform float uIce;
+      uniform float uT; uniform float uCloud; uniform float uGrey; uniform float uSkyTime;
+      varying vec3 vW; varying vec2 vFlow; varying float vShore;
+      #include <fog_pars_fragment>
+      float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+      // the sky dome's colour in direction d (same formula, fewer cloud octaves), linear
+      vec3 skyCol(vec3 d){
+        float y = max(d.y, 0.0), h = y;
+        float dayK = smoothstep(0.04, 0.32, uT), nightK = 1.0 - smoothstep(0.0, 0.08, uT);
+        vec3 zen = mix(mix(vec3(0.17, 0.22, 0.42), vec3(0.19, 0.41, 0.80), dayK), vec3(0.006, 0.012, 0.04), nightK);
+        vec3 hor = mix(mix(vec3(0.93, 0.56, 0.32), vec3(0.69, 0.79, 0.91), dayK), vec3(0.05, 0.07, 0.12), nightK);
+        vec3 sd3 = normalize(uSun); float sd = max(dot(d, sd3), 0.0);
+        float low = (1.0 - dayK) * (1.0 - nightK);
+        hor = mix(hor, vec3(1.0, 0.62, 0.34), low * pow(sd, 3.0) * 0.7);
+        vec3 col = mix(hor, zen, pow(h, 0.55));
+        vec3 grey = mix(vec3(0.60, 0.63, 0.67), vec3(0.06, 0.07, 0.09), nightK);
+        col = mix(col, grey * mix(0.92, 1.05, h), uGrey);
+        vec2 uv = d.xz / (y + 0.1) * 1.4 + vec2(uSkyTime * 0.006, uSkyTime * 0.002);
+        float n = 0.5 * vn(uv) + 0.25 * vn(uv * 2.03 + vec2(17.1, 9.2)) + 0.125 * vn(uv * 4.12 + vec2(3.3, 41.7)) + 0.06;
+        float t0 = 0.92 - clamp(uCloud, 0.0, 1.0) * 0.7;
+        float cl = smoothstep(t0, t0 + 0.22, n) * smoothstep(0.0, 0.16, y);
+        vec3 cc = mix(vec3(0.62, 0.62, 0.66), vec3(1.0), dayK);
+        cc = mix(cc, vec3(1.0, 0.7, 0.5), low * 0.6);
+        cc = mix(cc, vec3(0.05, 0.06, 0.08), nightK) * mix(1.0, 0.72, uGrey);
+        col = mix(col, cc, cl * 0.92);
+        return pow(max(col, vec3(0.0)), vec3(2.2));
+      }
+      vec2 rainRings(vec2 p){
+        vec2 acc = vec2(0.0);
+        for (int l = 0; l < 2; l++) {
+          vec2 q = p * 1.7 + float(l) * vec2(3.7, 1.3);
+          vec2 c = floor(q), f = fract(q) - 0.5;
+          float h = h21(c + float(l) * 7.0);
+          vec2 d = f - (vec2(h21(c + 3.1), h21(c + 5.7)) - 0.5) * 0.5;
+          float r = length(d) + 1e-4, t = fract(uTime * 0.9 + h), R = t * 0.45;
+          float w = sin((r - R) * 46.0) * exp(-(r - R) * (r - R) * 420.0) * (1.0 - t);
+          acc += d / r * w;
+        }
+        return acc;
+      }
+      void main(){
+        vec3 vv = cameraPosition - vW; float dist = length(vv); vec3 v = vv / dist;
+        vec2 p = vW.xz;
+        float spd = length(uWind); vec2 wd = spd > 0.01 ? uWind / spd : vec2(1.0, 0.0);
+        float fl = length(vFlow); vec2 fd = fl > 0.01 ? vFlow / fl : wd;
+        float riv = clamp(fl, 0.0, 1.0);
+        vec2 dir = normalize(mix(wd, fd, riv * 0.85) + vec2(1e-4, 0.0));
+        vec2 per = vec2(-dir.y, dir.x);
+        vec2 q = vec2(dot(p, dir), dot(p, per));
+        float drift = 0.18 + spd * 0.05 + riv * 1.1; // m/s of the pattern
+        float calm = clamp(spd / 8.0, 0.0, 1.0);
+        float amp = max(0.35 + 0.85 * calm, riv * 0.8);
+        vec2 s1 = texture2D(uNorm, (q - vec2(uTime * drift, 0.0)) / 26.0).xy * 2.0 - 1.0;
+        vec2 q2 = vec2(q.x * 0.8 - q.y * 0.6, q.x * 0.6 + q.y * 0.8);
+        vec2 s2 = texture2D(uNorm, (q2 - vec2(uTime * drift * 0.8, uTime * 0.05)) / 9.5 + 0.37).xy * 2.0 - 1.0;
+        vec2 q3 = vec2(q.x * 0.6 + q.y * 0.8, -q.x * 0.8 + q.y * 0.6);
+        float near = 1.0 - smoothstep(25.0, 90.0, dist);
+        vec2 s3 = texture2D(uNorm, (q3 + vec2(uTime * 0.35, -uTime * drift * 0.5)) / 3.2 + 0.71).xy * 2.0 - 1.0;
+        s2 = vec2(s2.x * 0.8 - s2.y * 0.6, s2.x * 0.6 + s2.y * 0.8); // back into the q frame
+        s3 = vec2(s3.x * 0.6 - s3.y * 0.8, s3.x * 0.8 + s3.y * 0.6);
+        vec2 sl = s1 * 0.9 + s2 * 0.55 + s3 * 0.35 * near;
+        float far = 1.0 / (1.0 + dist * 0.006); // distant water reads smoother (grazing angle)
+        sl *= amp * mix(0.35, 1.0, far) * 0.20;
+        vec2 sw = dir * sl.x + per * sl.y;
+        if (uRain > 0.01) sw += rainRings(p) * uRain * 0.55 * near;
+        sw *= 1.0 - uIce * 0.9;
+        vec3 n = normalize(vec3(-sw.x, 1.0, -sw.y));
+        float cosT = max(dot(n, v), 0.0);
+        float F = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);
+        vec3 r = reflect(-v, n); r.y = abs(r.y);
+        vec3 refl = skyCol(normalize(r));
+        // rays that leave just above the horizon hit the far bank (trees, houses) in reality, not open sky:
+        // a soft dark band of shore colour, hazed like the fog the bank stands in
+        float bank = (1.0 - smoothstep(0.0, 0.07, r.y)) * smoothstep(40.0, 160.0, dist);
+        refl = mix(refl, mix(vec3(0.045, 0.060, 0.050), refl, 0.45 + 0.35 * uGrey) * (0.25 + 0.75 * uDay), bank * 0.65);
+        refl = mix(refl, vec3(dot(refl, vec3(0.30, 0.55, 0.15))) * vec3(0.92, 1.0, 1.0), 0.22); // ripples blur the sky: less saturated
+        float sh = vShore;
+        // body colour: what comes back from inside the water (no screen refraction): dark and clear out
+        // in the open, lighter where the bottom shows through near the bank; rivers carry more silt
+        vec3 deep = mix(vec3(0.036, 0.085, 0.092), vec3(0.060, 0.098, 0.080), riv);
+        vec3 shallow = mix(vec3(0.110, 0.200, 0.160), vec3(0.160, 0.185, 0.125), riv);
+        vec3 body = mix(deep, shallow, smoothstep(0.0, 1.0, sh));
+        vec3 sd = normalize(uSun);
+        float up = smoothstep(-0.04, 0.02, sd.y);
+        body += vec3(0.010, 0.030, 0.026) * clamp(dot(normalize(vec2(sw.x, sw.y) + 1e-5), -normalize(sd.xz + 1e-5)) * length(sw) * 4.0, 0.0, 1.0) * up;
+        body *= (0.10 + 0.90 * uDay) * (1.0 - uGrey * 0.35);
+        vec3 col = mix(body, refl, F);
+        vec3 sunCol = mix(vec3(1.0, 0.50, 0.22), vec3(1.0, 0.93, 0.80), smoothstep(0.04, 0.32, uT));
+        float rs = max(dot(r, sd), 0.0);
+        float glint = pow(rs, 1400.0) * 40.0 + pow(rs, 160.0) * 0.9;
+        col += sunCol * glint * up * (1.0 - uGrey * 0.92) * (1.0 - uRain * 0.6);
+        // ice: grey-white, matte, a little of the sky (cold snaps on still water)
+        col = mix(col, mix(vec3(0.42, 0.47, 0.50), skyCol(vec3(0.0, 1.0, 0.0)), 0.25) * (0.15 + 0.85 * uDay), uIce * (1.0 - riv));
+        #ifdef SHORE
+          float lap = 0.5 + 0.5 * sin(uTime * 1.3 + (p.x + p.y) * 0.35);
+          float fn = texture2D(uNorm, p / 7.0 + uTime * 0.015).x;
+          float foam = smoothstep(0.90 - lap * 0.05, 1.0, sh + (fn - 0.5) * 0.12) * (0.30 + 0.70 * calm) * (1.0 - uIce);
+          col = mix(col, vec3(0.78, 0.80, 0.78) * (0.12 + 0.88 * uDay), clamp(foam, 0.0, 1.0) * 0.6);
+        #endif
+        gl_FragColor = vec4(col, 1.0);
+        #include <fog_fragment>
+      }`
+  });
+}
 window.__WD_SKY = () => ({ fog: scene.fog.color.toArray(), near: scene.fog.near, far: scene.fog.far, uFog: skyMat.uniforms.uFog.value.toArray(), uT: skyMat.uniforms.uT.value, tm: renderer.toneMapping, composer: settings.graphics });
 
 const clouds = new THREE.Group();
@@ -1440,38 +1576,7 @@ const mats = {
   rail: new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.78, roughness: 0.28, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   groove: new THREE.MeshLambertMaterial({ color: 0x1c1e22, side: THREE.DoubleSide }),
   park: new THREE.MeshStandardMaterial({ color: 0x5a9a3e, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
-  // Water: world-space ripples, Fresnel reflection of the real sky/haze colour, sun glint at the real
-  // solar position, three.js fog. Same flat-shaded low-poly style as the rest of the world.
-  water: new THREE.ShaderMaterial({
-    fog: true,
-    side: THREE.DoubleSide,
-    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-      uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0.3, 0.6, -0.4) }, uSky: { value: new THREE.Color(0xb8c8d8) },
-      uDeep: { value: new THREE.Color(0x1f4a5a) }, uShallow: { value: new THREE.Color(0x3f7a80) }, uDay: { value: 1 }, uRain: { value: 0 }
-    }]),
-    vertexShader: `#include <fog_pars_vertex>
-      varying vec3 vW;
-      void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
-      #include <fog_vertex>
-      }`,
-    fragmentShader: `uniform float uTime; uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uDeep; uniform vec3 uShallow; uniform float uDay; uniform float uRain;
-      varying vec3 vW;
-      #include <fog_pars_fragment>
-      float wv(vec2 p){ return sin(p.x*0.35+uTime*0.9)*0.5 + sin(p.y*0.29-uTime*0.7)*0.5 + sin((p.x+p.y)*0.81+uTime*1.7)*0.25 + sin((p.x-p.y)*1.37-uTime*2.1)*(0.15+uRain*0.3); }
-      void main(){
-        vec2 p = vW.xz; float e = 0.5;
-        vec3 n = normalize(vec3(wv(p-vec2(e,0.0))-wv(p+vec2(e,0.0)), 5.0, wv(p-vec2(0.0,e))-wv(p+vec2(0.0,e))));
-        vec3 v = normalize(cameraPosition - vW);
-        float fr = 0.06 + 0.8 * pow(1.0 - max(dot(n, v), 0.0), 4.0);
-        vec3 base = mix(uDeep, uShallow, 0.4 + 0.25 * n.x) * (0.25 + 0.75 * uDay);
-        vec3 r = reflect(-v, n);
-        float sp = pow(max(dot(r, normalize(uSun)), 0.0), 220.0) * uDay * (1.0 - uRain) * 2.2;
-        vec3 c = mix(base, uSky * (0.35 + 0.65 * uDay), fr) + vec3(1.0, 0.95, 0.85) * sp;
-        gl_FragColor = vec4(c, 1.0);
-        #include <fog_fragment>
-      }`
-  }),
+  water: null, // built below (makeWaterMat) once the sky uniforms exist
   treeTrunk: new THREE.MeshStandardMaterial({ color: 0x5a3a24, roughness: 1 }),
   treeLeaf: new THREE.MeshStandardMaterial({ color: 0x2f6a34, roughness: 0.9 }),
   lamp: new THREE.MeshStandardMaterial({ color: 0xc8c4a8, emissive: 0x000000, roughness: 0.4 }),
@@ -1479,6 +1584,9 @@ const mats = {
   glassAmber: new THREE.MeshStandardMaterial({ color: 0x332200, emissive: 0xffaa22, emissiveIntensity: 0 }),
   glassGreen: new THREE.MeshStandardMaterial({ color: 0x003308, emissive: 0x33ff55, emissiveIntensity: 0 })
 };
+mats.water = makeWaterMat(false);
+mats.waterShore = makeWaterMat(true);
+for (const m of [mats.water, mats.waterShore]) Object.assign(m.uniforms, waterU);
 mats.road.userData.wxRoad = true;
 mats.parking.userData.wxRoad = true;
 
@@ -2440,6 +2548,9 @@ function drapeGeometry(geo) {
   if (geo.userData.bridge) {
     bridgeGeos.add(geo);
     for (let i = 0; i < pos.count; i++) { const x = arr[i * 3], z = arr[i * 3 + 2]; const d = bridgeDeckAt(x, z, 4); arr[i * 3 + 1] = by[i] + (d ? d.y : groundY(x, z)); }
+  } else if (geo.userData.anc) {
+    const an = geo.userData.anc; // water shore strip: every vertex at the height of its bank vertex
+    for (let i = 0; i < pos.count; i++) arr[i * 3 + 1] = by[i] + groundY(an[i * 2], an[i * 2 + 1]);
   } else for (let i = 0; i < pos.count; i++) arr[i * 3 + 1] = by[i] + groundY(arr[i * 3], arr[i * 3 + 2]);
   pos.needsUpdate = true;
   if (!geo.getAttribute('normal')) geo.computeVertexNormals();
@@ -3031,7 +3142,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p7:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p8:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -5711,7 +5822,7 @@ function pumpBuild(){
     Promise.resolve(buildKey(job.key, job.bbox)).then(function(){}, function(){}).then(function(){ buildActive--; pumpBuild(); });
   }
 }
-function emptySlice(){ return {bh:[],b:[],r:[],w:[],p:[],t:[],tr:[],fw:[],sw:[],pk:[],lp:[],zb:[],sg:[],drv:[],plat:[],rs:[],fu:[],pf:[],xo:[],ov:[]}; }
+function emptySlice(){ return {bh:[],b:[],r:[],w:[],wf:[],p:[],t:[],tr:[],fw:[],sw:[],pk:[],lp:[],zb:[],sg:[],drv:[],plat:[],rs:[],fu:[],pf:[],xo:[],ov:[]}; }
 function indexCompact(d){
   index = {};
   try { poiMatch(d); } catch (e) {}
@@ -5824,6 +5935,8 @@ function splitIntoTiles(packed, bk){
   ['t','lp','zb','sg','xo'].forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ put(kind,row,pt(row[0],row[1])); }); });
   (packed.rs||[]).forEach(function(r){ put('rs', r, pt(r.vx, r.vz)); });
   (packed.pf||[]).forEach(function(q){ if (isFinite(q.cx) && isFinite(q.cz)) put('pf', q, pt(q.cx, q.cz)); });
+  // a flow piece serves the water of every tile within 160 m (a wide river's centre line is often in the next tile)
+  (packed.wf||[]).forEach(function(sg){ var mx=(sg[0]+sg[2])/2, mz=(sg[1]+sg[3])/2, seen={}; for (var ox=-160;ox<=160;ox+=80) for (var oz=-160;oz<=160;oz+=80){ var k=pt(mx+ox,mz+oz); if(!seen[k]){ seen[k]=1; put('wf', sg, k); } } });
   (packed.tr||[]).forEach(function(row){ for(var i=2;i<row.length;i+=2){ put('tr',[row[i-2],row[i-1],row[i],row[i+1]], pt((row[i-2]+row[i])/2,(row[i-1]+row[i+1])/2)); } });
   return tiles;
 }
@@ -6041,6 +6154,15 @@ var GREEN_LANDUSE={grass:1,meadow:1,village_green:1,recreation_ground:1,forest:1
 var GREEN_NATURAL={grassland:1,wood:1,scrub:1,heath:1};
 function isGreen(tags){ return !tags.building && (GREEN_LEISURE[tags.leisure] || GREEN_LANDUSE[tags.landuse] || GREEN_NATURAL[tags.natural]); }
 var WATER_LINE_W={stream:2.5, canal:8, ditch:1.2, drain:1.5, brook:1.5};
+// Flow speed class per waterway line (OSM waterways are drawn downstream, so the line gives the direction).
+var WATER_FLOW={river:1, stream:0.8, brook:0.8, canal:0.3, ditch:0.3, drain:0.3};
+// Still water (lakes, ponds, reservoirs, docks): a waterway line drawn through it does not make it flow.
+function isStillWater(tags){
+  if (tags.waterway==='riverbank') return false;
+  var wt=String(tags.water||'');
+  if (/^(river|canal|stream|ditch|drain|rapids|wastewater)$/.test(wt)) return false;
+  return true;
+}
 function isWaterArea(tags){ return !tags.building && !(tags.tunnel && tags.tunnel!=='no') && tags.covered!=='yes' && (tags.natural==='water' || tags.waterway==='riverbank' || tags.waterway==='dock' || tags.landuse==='reservoir' || tags.landuse==='basin'); }
 // Big water bodies (Donau, Neue Donau, lakes) are multipolygons with members far outside the block;
 // the OSM API (and sometimes Overpass) only returns the members that touch the block, so the rings
@@ -6175,7 +6297,25 @@ function tileWater(packed, bk){
     }
   });
   packed.w=out;
-  delete packed.wh; delete packed.rivers;
+  // Flow lines for the water shader: waterway centre lines cut into <= 40 m pieces [x0,z0,x1,z1,speed],
+  // filed per tile by their middle. Pieces inside still water (a river line drawn through a lake) are dropped.
+  var lakes=(packed.lakes||[]).map(function(r){ var bb=bbOf(r); bb.r=r; return bb; }), wf=[];
+  var inLake=function(x,z){ for (var k=0;k<lakes.length;k++){ var q=lakes[k]; if (x<q.minx||x>q.maxx||z<q.minz||z>q.maxz) continue; if (ptInPoly(q.r,x,z)) return true; } return false; };
+  (packed.flows||[]).forEach(function(row){
+    var spd=row[0];
+    for (var i=1;i+3<row.length;i+=2){
+      var ax=row[i], az=row[i+1], bx2=row[i+2], bz2=row[i+3], L=Math.hypot(bx2-ax,bz2-az);
+      if (L<0.5) continue;
+      var n=Math.max(1, Math.ceil(L/40));
+      for (var sI=0;sI<n;sI++){
+        var x0=ax+(bx2-ax)*sI/n, z0=az+(bz2-az)*sI/n, x1=ax+(bx2-ax)*(sI+1)/n, z1=az+(bz2-az)*(sI+1)/n;
+        if (inLake((x0+x1)/2,(z0+z1)/2)) continue;
+        wf.push([+x0.toFixed(1), +z0.toFixed(1), +x1.toFixed(1), +z1.toFixed(1), spd]);
+      }
+    }
+  });
+  packed.wf=wf;
+  delete packed.wh; delete packed.rivers; delete packed.lakes; delete packed.flows;
   return packed;
 }
 // ---- Structures above the ground (bridged station halls, roofs on posts, skyways, rail viaducts).
@@ -6292,13 +6432,14 @@ function roadExtra(row, tags){
   if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
 }
 function fromOverpass(json){
-  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], bparts=[], xo=[], ov=[], railBr=[], elevParts=[], wood=[], wHole=[], rivers=[];
+  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], bparts=[], xo=[], ov=[], railBr=[], elevParts=[], wood=[], wHole=[], rivers=[], lakes=[], flows=[];
   var els=(json&&json.elements)||[];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=el.tags||{};
     if (el.type==='relation' && isWaterArea(tags)){
       var wr=mpRings(el, project);
-      wr.outer.forEach(function(ring){ var wp2=simp(ring,1.5,4000); if(wp2.length>=6 && area(wp2)>=30) w.push(wp2); });
+      var still=isStillWater(tags);
+      wr.outer.forEach(function(ring){ var wp2=simp(ring,1.5,4000); if(wp2.length>=6 && area(wp2)>=30){ w.push(wp2); if (still) lakes.push(wp2); } });
       // islands (Gänsehäufel in the Alte Donau, river islands): inner rings are land, not water
       wr.inner.forEach(function(ring){ var wi2=simp(ring,1.2,2000); if(wi2.length>=6 && area(wi2)>=20) wHole.push(wi2); });
       continue;
@@ -6455,15 +6596,15 @@ function fromOverpass(json){
       }
     } else if (isWaterArea(tags)){
       // closed water areas only (an open river centre line used to be ear-clipped into a fan)
-      if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]){ pts=simp(pts.slice(0,-2),1.5,2000); if(pts.length>=6) w.push(pts); }
+      if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]){ pts=simp(pts.slice(0,-2),1.5,2000); if(pts.length>=6){ w.push(pts); if (isStillWater(tags)) lakes.push(pts); } }
     } else if (tags.waterway==='river' && tags.tunnel!=='culvert' && tags.tunnel!=='yes'){
       // rivers are normally mapped as water areas too; the centre line only fills in where none is mapped
       var rw=parseFloat(tags.width); if(!(rw>1)) rw=14;
-      if (pts.length>=4) rivers.push([Math.min(rw,60)].concat(pts));
+      if (pts.length>=4){ rivers.push([Math.min(rw,60)].concat(pts)); flows.push([WATER_FLOW.river].concat(pts)); }
     } else if (WATER_LINE_W[tags.waterway] && tags.tunnel!=='culvert' && tags.tunnel!=='yes'){
       // streams, canals, ditches: real width when tagged, else a typical one
       var ww=parseFloat(tags.width); if(!(ww>0.5)) ww=WATER_LINE_W[tags.waterway];
-      if (pts.length>=4){ var L1=offsetLine(pts, ww/2), R1=offsetLine(pts, -ww/2), poly=L1.slice(); for(var q=R1.length-2;q>=0;q-=2) poly.push(R1[q],R1[q+1]); if(poly.length>=6) w.push(poly); }
+      if (pts.length>=4){ var L1=offsetLine(pts, ww/2), R1=offsetLine(pts, -ww/2), poly=L1.slice(); for(var q=R1.length-2;q>=0;q-=2) poly.push(R1[q],R1[q+1]); if(poly.length>=6) w.push(poly); flows.push([WATER_FLOW[tags.waterway]||0.5].concat(pts)); }
     } else if (isGreen(tags)){
       if (pts.length>=6 && pts[0]===pts[pts.length-2]) pts=pts.slice(0,-2);
       if ((tags.landuse==='forest'||tags.natural==='wood') && pts.length>=6){ var wd2=simp(pts,3,1500); if (wd2.length>=6 && area(wd2)>=200) wood.push(wd2); }
@@ -6553,7 +6694,7 @@ function fromOverpass(json){
     fm.forEach(function(f){ for (var i=0;i<keep.length;i++) if (Math.hypot(keep[i].x-f.x, keep[i].z-f.z)<35) return; keep.push(f); });
     fu=keep.map(function(f){ return f.r; });
   }
-  var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf,xo:xo,ov:ov,wood:wood, wh:wHole, rivers:rivers};
+  var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf,xo:xo,ov:ov,wood:wood, wh:wHole, rivers:rivers, lakes:lakes, flows:flows};
   poiMatch(out);
   return out;
 }
@@ -7403,15 +7544,86 @@ function varyWallColours(rows){
     r[1]=pal[Math.floor(hsh*pal.length)];
   }
 }
+// Water extras for the shader: per-vertex flow (downstream direction x speed class, from the nearest OSM
+// waterway line; still water = 0) and a shore strip along every real bank (not along tile cuts or the
+// seams that bridge islands into the ring): shore = 1 at the bank, 0 a few metres out, where it meets
+// the open-water polygon. Strip vertices are draped at the height of their bank vertex (anc).
+function waterShoreParts(key, data, wp){
+  var kp=key.split(','), tx0=(+kp[0])*CHUNK, tz0=(+kp[1])*CHUNK, tx1=tx0+CHUNK, tz1=tz0+CHUNK;
+  var segs=data.wf||[];
+  function flowAt(x,z){
+    var bd=250*250, fx=0, fz=0;
+    for (var i=0;i<segs.length;i++){
+      var g=segs[i], dx=g[2]-g[0], dz=g[3]-g[1], L2=dx*dx+dz*dz||1, t=((x-g[0])*dx+(z-g[1])*dz)/L2;
+      t=t<0?0:(t>1?1:t);
+      var ex=g[0]+dx*t-x, ez=g[1]+dz*t-z, d2=ex*ex+ez*ez;
+      if (d2<bd){ bd=d2; var L=Math.sqrt(L2); fx=dx/L*g[4]; fz=dz/L*g[4]; }
+    }
+    return [fx, fz];
+  }
+  var flow=[];
+  for (var v=0; v<wp.length; v+=3){ var f=segs.length?flowAt(wp[v], wp[v+2]):[0,0]; flow.push(f[0], f[1]); }
+  var pos=[], idx=[], sflow=[], shore=[], anc=[];
+  function upTri(A,B,C){
+    var cr=(pos[B*3]-pos[A*3])*(pos[C*3+2]-pos[A*3+2])-(pos[B*3+2]-pos[A*3+2])*(pos[C*3]-pos[A*3]);
+    if (cr>0) idx.push(A,C,B); else idx.push(A,B,C);
+  }
+  function onCut(ax,az,bx,bz){
+    var e=0.12;
+    return (Math.abs(ax-tx0)<e&&Math.abs(bx-tx0)<e)||(Math.abs(ax-tx1)<e&&Math.abs(bx-tx1)<e)||(Math.abs(az-tz0)<e&&Math.abs(bz-tz0)<e)||(Math.abs(az-tz1)<e&&Math.abs(bz-tz1)<e);
+  }
+  (data.w||[]).forEach(function(row){
+    var n=row.length/2; if (n<3) return;
+    var A=0, P=0;
+    for (var i=0;i<n;i++){ var j=(i+1)%n; A+=row[i*2]*row[j*2+1]-row[j*2]*row[i*2+1]; P+=Math.hypot(row[j*2]-row[i*2], row[j*2+1]-row[i*2+1]); }
+    if (!P) return;
+    var sg=A>=0?1:-1, area=Math.abs(A)/2;
+    var W=Math.max(0.8, Math.min(6, 0.8*area/P));
+    var keys={};
+    for (var i2=0;i2<n;i2++){ var j2=(i2+1)%n; keys[row[i2*2].toFixed(2)+','+row[i2*2+1].toFixed(2)+'>'+row[j2*2].toFixed(2)+','+row[j2*2+1].toFixed(2)]=1; }
+    var skip=[], nx=[], nz=[];
+    for (var e=0;e<n;e++){
+      var a=e, b=(e+1)%n, ax=row[a*2], az=row[a*2+1], bx=row[b*2], bz=row[b*2+1], dx=bx-ax, dz=bz-az, L=Math.hypot(dx,dz)||1;
+      var sk=L<0.05 || onCut(ax,az,bx,bz) || keys[bx.toFixed(2)+','+bz.toFixed(2)+'>'+ax.toFixed(2)+','+az.toFixed(2)]===1;
+      var ex=-dz/L*sg, ez=dx/L*sg;
+      // self-crossing bands (stream ribbons at sharp bends) can face the wrong way locally: check the side
+      if (!sk && n<=1500){
+        var mx0=(ax+bx)/2, mz0=(az+bz)/2, pr=Math.min(W,1.2);
+        var inA=ptInPoly(row, mx0+ex*pr, mz0+ez*pr);
+        if (!inA){ if (ptInPoly(row, mx0-ex*pr, mz0-ez*pr)){ ex=-ex; ez=-ez; } else sk=true; }
+      }
+      skip.push(sk); nx.push(ex); nz.push(ez);
+    }
+    for (var e2=0;e2<n;e2++){
+      if (skip[e2]) continue;
+      var p0=e2, p1=(e2+1)%n, base=pos.length/3;
+      [p0,p1].forEach(function(pv){
+        var ep=(pv+n-1)%n, en=pv; // edges before/after this vertex
+        var mx=nx[en], mz=nz[en];
+        if (!skip[ep]){ mx+=nx[ep]; mz+=nz[ep]; }
+        var ml=Math.hypot(mx,mz)||1; mx/=ml; mz/=ml;
+        var c=mx*nx[e2]+mz*nz[e2], k=W/Math.max(0.7,c);
+        if (c<0.2){ mx=nx[e2]; mz=nz[e2]; k=W; } // flipped neighbour: no miter
+        var x=row[pv*2], z=row[pv*2+1], f=segs.length?flowAt(x,z):[0,0];
+        pos.push(x, 0.045, z, x+mx*k, 0.045, z+mz*k);
+        shore.push(1, 0); anc.push(x, z, x, z); sflow.push(f[0], f[1], f[0], f[1]);
+      });
+      // quad: bank p0 (base), inner p0 (base+1), bank p1 (base+2), inner p1 (base+3); faces up
+      upTri(base, base+1, base+2); upTri(base+2, base+1, base+3);
+    }
+  });
+  return {flow:flow, pos:pos, idx:idx, sflow:sflow, shore:shore, anc:anc};
+}
 function postChunk(key, data, source){
   posted[key]=1;
   varyWallColours(data.b||[]); varyWallColours(data.bh||[]);
   var parts=[], transfer=[];
-  function addPart(kind, pos, idx){
+  function addPart(kind, pos, idx, extra){
     if (!pos.length) return;
-    var p=new Float32Array(pos), ix=new Uint32Array(idx);
-    parts.push({kind:kind, pos:p, idx:ix});
+    var p=new Float32Array(pos), ix=new Uint32Array(idx), part={kind:kind, pos:p, idx:ix};
+    parts.push(part);
     transfer.push(p.buffer, ix.buffer);
+    if (extra) for (var ek in extra){ var ea=new Float32Array(extra[ek]); part[ek]=ea; transfer.push(ea.buffer); }
   }
   try { poiMatch(data); } catch (e) {}
   var bld = bldArrays(data.b || [], true, data.bh || []);
@@ -7485,7 +7697,10 @@ function postChunk(key, data, source){
   var gp=[], gi=[], wp=[], wi=[];
   (data.p||[]).forEach(function(row){ polyFill(row, 0.06, gp, gi); });
   (data.w||[]).forEach(function(row){ polyFill(row, 0.03, wp, wi); });
-  addPart('park', gp, gi); addPart('water', wp, wi);
+  addPart('park', gp, gi);
+  var ws=waterShoreParts(key, data, wp);
+  addPart('water', wp, wi, {flow: ws.flow});
+  addPart('water_s', ws.pos, ws.idx, {flow: ws.sflow, shore: ws.shore, anc: ws.anc});
   var trees=[], lamps=[], coll=[];
   (data.r||[]).forEach(function(row){
     if (row._br) return;
@@ -7616,7 +7831,7 @@ function requestStreamChunk(key, force) {
 }
 
 function applyWorkerParts(group, parts, skipBld) {
-  const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, park: mats.park, water: mats.water, rail: mats.rail, groove: mats.groove,
+  const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, park: mats.park, water: mats.water, water_s: mats.waterShore, rail: mats.rail, groove: mats.groove,
     b_road: mats.road, b_pave: mats.pave, b_mark: mats.mark, b_deck: BRIDGE_DECK_MAT, b_rail: BRIDGE_RAIL_MAT };
   const bldCache = new Map();
   for (const part of parts || []) {
@@ -7638,12 +7853,15 @@ function applyWorkerParts(group, parts, skipBld) {
     geo.setAttribute('position', new THREE.BufferAttribute(part.pos, 3));
     geo.setIndex(new THREE.BufferAttribute(part.idx, 1));
     if (kind.indexOf('b_') === 0) geo.userData.bridge = true;
+    if (part.flow) geo.setAttribute('flow', new THREE.BufferAttribute(part.flow, 2));
+    if (part.shore) geo.setAttribute('shore', new THREE.BufferAttribute(part.shore, 1));
+    if (part.anc) geo.userData.anc = part.anc;
     if (kind.indexOf('bc') !== 0 && part.pos.length <= 18000) geo.computeVertexNormals();
     else if (kind.indexOf('bc') !== 0) enqueueMeshJob(() => { try { geo.computeVertexNormals(); } catch (e) {} });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = false;
     mesh.receiveShadow = false;
-    mesh.renderOrder = kind === 'rail' ? 4 : (kind === 'groove' ? 3 : (kind.indexOf('bc') === 0 ? 0 : 2));
+    mesh.renderOrder = kind === 'rail' ? 4 : (kind === 'groove' ? 3 : (kind.indexOf('bc') === 0 ? 0 : (kind === 'water_s' ? 3 : 2)));
     group.add(mesh);
   }
 }
@@ -13840,7 +14058,7 @@ function weatherFromObs(code, rain, snow) {
 async function fetchWeather(lat, lon) {
   try {
     const base = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(4) + '&longitude=' + lon.toFixed(4)
-      + '&current=weather_code,precipitation,cloud_cover,visibility,snowfall,rain';
+      + '&current=weather_code,precipitation,cloud_cover,visibility,snowfall,rain,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms';
     // snow depth on the ground, air temperature and the last 3 h of precipitation (wet streets after rain)
     let res = await fetch(base + ',snow_depth,temperature_2m&hourly=precipitation&past_hours=3&forecast_hours=1&timezone=UTC');
     if (!res.ok) res = await fetch(base);
@@ -13856,6 +14074,17 @@ async function fetchWeather(lat, lon) {
     wxState.snow = +c.snowfall || 0;
     wxState.cloud = +c.cloud_cover || 0;
     wxState.vis = +c.visibility || 20000;
+    if (Number.isFinite(+c.wind_speed_10m)) { wxState.windMs = +c.wind_speed_10m; wxState.windDir = +c.wind_direction_10m || 0; }
+    // lake ice needs a cold spell, not one cold morning: mean air temperature of the last 7 days (once per place)
+    const iceKey = lat.toFixed(1) + ',' + lon.toFixed(1);
+    if (wxState.temp7Key !== iceKey) {
+      wxState.temp7Key = iceKey;
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(4) + '&longitude=' + lon.toFixed(4) + '&hourly=temperature_2m&past_days=7&forecast_days=1&timezone=UTC')
+        .then((r) => (r.ok ? r.json() : null)).then((d) => {
+          const t = d && d.hourly && d.hourly.temperature_2m ? d.hourly.temperature_2m.slice(0, 168).filter((v) => v != null && Number.isFinite(+v)) : [];
+          if (t.length) wxState.temp7 = t.reduce((a2, v) => a2 + +v, 0) / t.length;
+        }).catch(() => { wxState.temp7Key = ''; });
+    }
     wxState.kind = weatherFromObs(wxState.code, wxState.rain, wxState.snow);
     wxState.fetched = performance.now();
   } catch { /* keep last */ }
@@ -13904,6 +14133,32 @@ function ensureWxParticles() {
     scene.add(p);
   }
 }
+// Water shader inputs: real sun, real wind (speed + direction from open-meteo), rain rate, lake ice after a
+// real cold spell (mean of the last 7 days, still water only; rivers keep flowing).
+const waterFx = { iceOverride: null };
+function updateWaterUniforms(dt) {
+  const wu = waterU;
+  wu.uTime.value += dt;
+  const sd = wu.uSun.value; // the sky dome's sun (real or manual time), so glints match the visible sun
+  wu.uDay.value = Math.max(0.06, Math.min(1, sd.y * 4 + 0.25));
+  const kind = activeWeather();
+  const wet = kind === 'rain' || kind === 'storm';
+  const rr = settings.weather === 'real' ? (wxState.rain || 0) : 2.5;
+  const rainT = wet ? Math.min(1, 0.35 + rr / 4) : 0;
+  wu.uRain.value += (rainT - wu.uRain.value) * Math.min(1, dt * 0.5);
+  let ws = Number.isFinite(wxState.windMs) ? wxState.windMs : 3, wdir = Number.isFinite(wxState.windDir) ? wxState.windDir : 270;
+  if (settings.weather !== 'real') ws = kind === 'storm' ? 14 : (wet ? 6 : 3);
+  if (window.__WD_WIND) { ws = window.__WD_WIND[0]; wdir = window.__WD_WIND[1]; }
+  // meteorological direction = where the wind comes FROM (0 = north); waves travel the other way. World: x east, z south
+  const a = wdir * Math.PI / 180, tx = -Math.sin(a) * ws, tz = Math.cos(a) * ws;
+  wu.uWind.value.x += (tx - wu.uWind.value.x) * Math.min(1, dt * 0.3);
+  wu.uWind.value.y += (tz - wu.uWind.value.y) * Math.min(1, dt * 0.3);
+  let ice = 0;
+  if (settings.weather === 'real' && Number.isFinite(wxState.temp7)) ice = Math.max(0, Math.min(1, (-1.5 - wxState.temp7) / 3));
+  if (waterFx.iceOverride != null) ice = waterFx.iceOverride;
+  wu.uIce.value = ice;
+}
+window.__WD_WATER_FX = (o) => { o = o || {}; if ('ice' in o) waterFx.iceOverride = o.ice; if ('wind' in o) window.__WD_WIND = o.wind; const u = waterU; let main = 0, strip = 0, sv = 0, flowing = 0; scene.traverse((m) => { if (!m.isMesh) return; if (m.material === mats.water) main++; else if (m.material === mats.waterShore) { strip++; sv += m.geometry.attributes.position.count; } else return; const f = m.geometry.getAttribute('flow'); if (f) for (let i = 0; i < f.count; i++) if (f.getX(i) || f.getY(i)) { flowing++; } }); return { main, strip, stripVerts: sv, flowingVerts: flowing, wind: [+u.uWind.value.x.toFixed(2), +u.uWind.value.y.toFixed(2)], rain: +u.uRain.value.toFixed(2), ice: u.uIce.value, day: +u.uDay.value.toFixed(2), temp7: wxState.temp7, windMs: wxState.windMs, windDir: wxState.windDir }; };
 function updateWxParticles(dt) {
   ensureWxParticles();
   const kind = activeWeather();
@@ -16574,13 +16829,7 @@ function loop() {
   const rawDt = clock.getDelta();
   clock.lastRawDt = rawDt;
   const dt = Math.min(0.05, rawDt);
-  mats.water.uniforms.uTime.value += dt;
-  {
-    const wu = mats.water.uniforms, sd = sun.userData.trueDir || sun.userData.dir;
-    if (sd) { wu.uSun.value.copy(sd); wu.uDay.value = Math.max(0.12, Math.min(1, sd.y * 4 + 0.25)); }
-    if (scene.fog) wu.uSky.value.copy(scene.fog.color);
-    wu.uRain.value = wxState.kind === 'rain' || wxState.kind === 'storm' ? 1 : 0;
-  }
+  updateWaterUniforms(dt);
   gameClock += dt;
   clouds.rotation.y += dt * 0.004;
   updateDayNight(dt);
