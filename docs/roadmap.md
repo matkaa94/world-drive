@@ -29,6 +29,7 @@ Sections: Done, In progress, Planned. Anything else is ignored by the page.
 - [x] Real sun — sun position, day and night from your real time and place, stars and clouds
 - [x] Live weather — wet, slippery roads in rain, snow as deep as it really lies, real cloud cover
 - [x] Night — street lamps, lit windows and shop glass, headlight shadows
+- [x] Realistic water — waves from the real wind, rivers flowing downstream, sky and sun reflections, shoreline foam, rain rings, lakes that freeze after a real cold week
 
 ### Life in the city
 - [x] Traffic — 15 vehicle types on real lanes, stopping at real traffic lights, STOP and give-way signs
@@ -63,10 +64,10 @@ Sections: Done, In progress, Planned. Anything else is ignored by the page.
 ## In progress
 
 ### Looks and speed
-- [ ] More realistic water — better lake, river and sea surfaces
 - [ ] Every OSM object in the game — more shops, amenities and points of interest get their own look
 - [ ] Smooth 60 FPS — more speed-ups, checked on real phones and PCs
 - [ ] Game balance — prices, pay and XP tuned from play tests
+- [ ] Water reflections of buildings and trees (mirror image of the shore, high graphics only)
 
 ## Planned
 

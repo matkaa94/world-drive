@@ -1424,7 +1424,8 @@ function makeWaterMat(shore) {
     fog: true,
     side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: shore ? -2 : -1, polygonOffsetUnits: shore ? -6 : -2,
-    defines: shore ? { SHORE: 1 } : {},
+    // phones: no fine third wave layer and no cloud detail in the reflection (cloud cover still greys it)
+    defines: Object.assign(shore ? { SHORE: 1 } : {}, phoneUi ? { WATER_LQ: 1 } : {}),
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {}]),
     vertexShader: `#include <fog_pars_vertex>
       attribute vec2 flow; attribute float shore;
@@ -1452,10 +1453,14 @@ function makeWaterMat(shore) {
         vec3 col = mix(hor, zen, pow(h, 0.55));
         vec3 grey = mix(vec3(0.60, 0.63, 0.67), vec3(0.06, 0.07, 0.09), nightK);
         col = mix(col, grey * mix(0.92, 1.05, h), uGrey);
+        #ifdef WATER_LQ
+        float cl = clamp(uCloud, 0.0, 1.0) * 0.55 * smoothstep(0.0, 0.16, y);
+        #else
         vec2 uv = d.xz / (y + 0.1) * 1.4 + vec2(uSkyTime * 0.006, uSkyTime * 0.002);
         float n = 0.5 * vn(uv) + 0.25 * vn(uv * 2.03 + vec2(17.1, 9.2)) + 0.125 * vn(uv * 4.12 + vec2(3.3, 41.7)) + 0.06;
         float t0 = 0.92 - clamp(uCloud, 0.0, 1.0) * 0.7;
         float cl = smoothstep(t0, t0 + 0.22, n) * smoothstep(0.0, 0.16, y);
+        #endif
         vec3 cc = mix(vec3(0.62, 0.62, 0.66), vec3(1.0), dayK);
         cc = mix(cc, vec3(1.0, 0.7, 0.5), low * 0.6);
         cc = mix(cc, vec3(0.05, 0.06, 0.08), nightK) * mix(1.0, 0.72, uGrey);
@@ -1492,7 +1497,11 @@ function makeWaterMat(shore) {
         vec2 s2 = texture2D(uNorm, (q2 - vec2(uTime * drift * 0.8, uTime * 0.05)) / 9.5 + 0.37).xy * 2.0 - 1.0;
         vec2 q3 = vec2(q.x * 0.6 + q.y * 0.8, -q.x * 0.8 + q.y * 0.6);
         float near = 1.0 - smoothstep(25.0, 90.0, dist);
+        #ifdef WATER_LQ
+        vec2 s3 = vec2(0.0);
+        #else
         vec2 s3 = texture2D(uNorm, (q3 + vec2(uTime * 0.35, -uTime * drift * 0.5)) / 3.2 + 0.71).xy * 2.0 - 1.0;
+        #endif
         s2 = vec2(s2.x * 0.8 - s2.y * 0.6, s2.x * 0.6 + s2.y * 0.8); // back into the q frame
         s3 = vec2(s3.x * 0.6 - s3.y * 0.8, s3.x * 0.8 + s3.y * 0.6);
         vec2 sl = s1 * 0.9 + s2 * 0.55 + s3 * 0.35 * near;
