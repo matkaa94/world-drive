@@ -33,6 +33,8 @@ Swap the part in brackets, keep the rest unchanged so the whole series matches.
 
 ### Cars
 
+The full car pipeline (IP sanitising checklist, 3D generation, rig spec, stats, repaint) is in `docs/car-pipeline.md`. Never put a real brand or model name in the prompt; describe the class and its real size only.
+
 Swap `[VEHICLE CLASS]` and `[FICTIONAL NAME]`; keep the rest unchanged. The sheet gives all 4 sides of the same car (front, rear, left, right) so it can be used directly as a Tripo / Blender modelling reference and the sides blend cleanly.
 
 ```

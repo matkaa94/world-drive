@@ -134,6 +134,22 @@ Why: ODbL lets us use OSM data, and wrong OSM facts are not our liability, but t
 - [ ] Fictional cars only, see docs/design-style.md (IP rules). Real cars only with an official licence.
 - [ ] Before a commercial launch: short check with an IP lawyer.
 
+## Car asset pipeline (Matej 2026-12-16, planning only, nothing generated yet)
+Full plan: `docs/car-pipeline.md` (stages, IP checklist, per-car change list, rig spec, stats, repaint, choices for Matej).
+- [x] Pipeline written down: 1 reference sheet → 2 IP sanitising → 3 3D generation + Blender clean-up → 4 standard rig → 5 stats → 6 repaint
+- [x] Per-car IP list for the 19 sheets in project files `car-references/` (A1, A2 OK, A3 minor; A4–Q7 single-frame grille + Audi lights; BMW 7/X3/X5/X7 kidney grille + air breathers + Hofmeister kink; BMW 2/3/4/5/X1 came out Audi-styled → regenerate)
+- [ ] Matej: answer the choices at the end of car-pipeline.md (3D route, GPU, regenerate vs edit, first garage, maker names, damage depth, textures, paint, NPCs)
+- [ ] Update the car prompt in docs/design-style.md: class + real size only, never a real model name; pick grille/lamp shapes from the safe list
+- [ ] Regenerate/clean the 13 flagged sheets, give each a fictional maker + model name, Matej signs off the IP checklist
+- [ ] Try TRELLIS.2 (MIT) on 1–2 clean sheets vs. a manual Blender model; compare time and look (Hunyuan3D ruled out: licence excludes the EU)
+- [ ] Write the rig validator (node names, nose −Z, real size, tri budget, materials, ≤300 KB meshopt GLB)
+- [ ] Game: GLB car loader by node name (wheels, lights, sockets, spare never spins), replaces hard-coded wheel positions in `buildSupercar`
+- [ ] Game: brake/reverse/indicator light meshes switched by the drive state
+- [ ] Game: one car table merging `CAR_SPECS` + `CAR_ECON` + name/model/paints; measured 0–100 via `__WD_STEP`; stats bars in the car picker
+- [ ] Game: paint slot repaint (per-car material clone), paint shop at garages, saved in the career save
+- [ ] Damage on `part_*` meshes (dents first, detachable parts later)
+- [ ] Before a commercial launch: IP lawyer reviews the whole garage
+
 ## For you to look at
 
 1. **Prefab typed buildings at spawn** — Wattgasse × Ottakringer. Police, church, shops, lamps. Waiting on your look.

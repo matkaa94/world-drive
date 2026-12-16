@@ -104,6 +104,13 @@ Sections: Done, In progress, Planned. Anything else is ignored by the page.
 - [ ] Contact and takedown — a contact address in the game and on this website, with fast removal through the replacement list, without waiting for a map edit
 - [ ] Fictional cars only — original vehicle designs and names, no real brands
 
+### New cars
+- [ ] Car design rules — every car is an original design with a made-up name; real grilles, lights and badges are removed before modelling
+- [ ] One standard for all cars — real size, spinning and steering wheels, working headlights, brake lights and indicators, parts that can be damaged
+- [ ] Car stats — top speed, 0–100 km/h, handling, braking and weight shown for every car in the garage
+- [ ] Paint shop — repaint your car in other colours
+- [ ] First new car set — about six cars, one per class (city car, hatch, saloon, coupé, SUV, supercar)
+
 ### More
 - [ ] More cars — a bigger garage of cars to buy and tune
 - [ ] Improve OSM from the game — a button that opens the map editor right where you are
