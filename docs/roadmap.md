@@ -45,6 +45,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Arcade handling — handbrake drifts, speed camera effects, skid marks and tyre smoke
 - [x] Two cars — starter hatch and supercar
 - [x] Crashes — dents, sparks, debris, engine smoke; lamp posts snap, hit cars spin off (damage can be switched off)
+- [x] Drift chains — link drifts for a growing multiplier up to x4; touching anything loses the drift and the chain (December 2026)
 
 ### Career
 - [x] Uncover the world — the map starts under fog and every street you drive is revealed and counted
@@ -55,6 +56,12 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Skill tree — Explorer, Racer and Tycoon branches
 - [x] Car upgrades — engine, tyres, brakes, armour and tank
 - [x] Ghost Run — a Racer skill that lets you slip through traffic for a few seconds
+- [x] Home garage — your first Main game start becomes your home garage, marked on the minimap, maps and in the world (December 2026)
+- [x] Garages and fast travel — the Tycoon skill "New garage" adds a garage where you stand; start at any garage or fast travel between them (December 2026)
+
+### Modes
+- [x] Two drive modes — Main game (career) and Open Road, picked on the start screen (December 2026)
+- [x] Open Road — fully open map, no fog; 3 travel tickets to place yourself anywhere on Earth, +1 ticket every 8 hours; does not count for your career (December 2026)
 
 ### Maps and controls
 - [x] Maps — minimap, big map with north, 2D map and a tilted 3D city map with street names
@@ -76,10 +83,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ## Planned
 
 ### World and modes
-- [ ] Home garage — your career start becomes your garage
-- [ ] Garages as fast travel — buy more garages around the world and jump between them
 - [ ] Growing career world — start with a small area around home and unlock a bigger world as you level up
-- [ ] Open Road mode — fully open map, place yourself anywhere up to 3 times a day, more travels to unlock; does not count for career completion
+- [ ] More Open Road travels — extra travel tickets to unlock or buy
 - [ ] Player accounts — save your career in the cloud and play on several devices
 - [ ] Multiplayer — see other players who are online and driving near you (about 1 km around you) in the same real world, live on the street and on the map
 
@@ -100,12 +105,14 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Landmark hunt — find and collect famous real landmarks in every city
 - [ ] Photo mode — free camera and postcards to share
 - [ ] Fix the map quests — rewards for improving OpenStreetMap
+- [ ] Daily box — one free box a day: skill point, a new car (common to legendary, incl. legendary builds of our cars), free repairs or refills (1x, rare 2x, epic 3x, legendary 5x), a 1-day unlimited Open Road ticket (legendary), 2x money or 2x XP boosts, or money straight to your wallet
 
 ### Legal / IP readiness
 - [ ] Brand-neutral shops — commercial brand names and logos from the map are swapped for generic storefronts ("Coffee", "Burger", "Market") or fictional names; parks, public buildings and generic places stay as they are
 - [ ] Name replacement list — any name that is flagged can be replaced or hidden at once
 - [ ] Contact and takedown — a contact address in the game and on this website, with fast removal through the replacement list, without waiting for a map edit
 - [ ] Fictional cars only — original vehicle designs and names, no real brands
+- [ ] Fair boxes — the daily box stays free and separate from anything paid; an "i" button shows the exact chance of every reward and rarity; items can never be traded or sold for real money; no paid boxes without a legal check first (paid loot boxes count as gambling in some countries, e.g. Belgium, possibly Austria)
 
 ### New cars
 - [ ] Car design rules — every car is an original design with a made-up name; real grilles, lights and badges are removed before modelling

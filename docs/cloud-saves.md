@@ -25,7 +25,7 @@ Never send: your Google password, anything from **Service accounts** (private ke
 - Menu shows **Sign in with Google**. After sign-in the progress of this device and the cloud copy are merged, the page restarts once, and from then on every device signed in to the same Google account shares one save.
 - Boot: the game module awaits `window.__WD_CLOUD_READY` (max ~4 s). Signed in → cloud copy is pulled and merged into localStorage before the game reads it. Slower than 4 s / offline → the game starts with the local save and the merge result is used on the next start.
 - While playing: every 90 s and when the tab is hidden, saves that changed are merged into the cloud. The running game is never overwritten; if another device has newer progress the menu offers **Reload**.
-- **Reset career** also deletes career, streets, districts and fog from the cloud (garages, Open Road tokens stay).
+- **Reset career** also deletes career, streets, districts and fog from the cloud and garages from the cloud (Open Road token use stays, so a reset gives no extra tokens).
 - Sign out keeps the local copy on the device as a guest save.
 
 ### Synced keys and merge rules (`SAVE_KEYS` in `cloud.js`)

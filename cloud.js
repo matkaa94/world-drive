@@ -266,6 +266,7 @@
     await U.signOut(st.auth);
     meta.keys = {}; meta.fog = {}; setUser(null);
   }
+  const WIPE_KEYS = ['wd-career-v1', 'wd-streets-v1', 'wd-districts-v1', 'wd-garages-v1']; // what the game's Reset career removes
   // "Reset career": wipe the cloud copy too, or the merge would bring the old progress back
   async function wipe() {
     if (!st.user) { meta.keys = {}; meta.fog = {}; saveMeta(); return; }
@@ -274,7 +275,7 @@
     for (const col of ['saves', 'fog']) {
       const snap = await F.getDocs(F.collection(st.db, 'players', uid, col));
       const b = F.writeBatch(st.db);
-      snap.forEach((d) => { if (col === 'fog' || d.id === 'wd-career-v1' || d.id === 'wd-streets-v1' || d.id === 'wd-districts-v1') b.delete(d.ref); });
+      snap.forEach((d) => { if (col === 'fog' || WIPE_KEYS.includes(d.id)) b.delete(d.ref); });
       await b.commit();
     }
     meta.keys = {}; meta.fog = {}; saveMeta();

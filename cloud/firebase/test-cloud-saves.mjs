@@ -107,6 +107,6 @@ await A.page.reload({ waitUntil: 'domcontentloaded' }); await A.page.waitForFunc
 await A.page.evaluate(() => window.WDCloud.wipe());
 const left = await (await fetch('http://127.0.0.1:8080/v1/projects/demo-world-drive/databases/(default)/documents/players/' + (JSON.parse(await ls(A.page, 'wd-cloud-v1')).uid) + '/saves', { headers: { Authorization: 'Bearer owner' } })).json();
 console.log('cloud saves after wipe:', (left.documents || []).map((d) => d.name.split('/').pop()));
-assert.ok(!(left.documents || []).some((d) => /career|streets|districts/.test(d.name)));
+assert.ok(!(left.documents || []).some((d) => /career|streets|districts|garages/.test(d.name)));
 console.log('ALL CLOUD SAVE TESTS PASSED');
 await browser.close();
