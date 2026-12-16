@@ -1033,7 +1033,7 @@ function finishChunk(key, group) {
   rebuildTerrainHeights(ix, iz);
   if (noteUrban(key, group.userData.osm)) recolorTerrainAround(key);
   drapeObject(group);
-  // Shader warm-up: a tile that brings a new material variant (kit paint scheme, billboard, wet/snow patch...)
+  // Shader warm-up: a tile that brings a new material variant (kit paint scheme, wet/snow patch...)
   // used to compile its shaders synchronously on the first frame it was drawn (a 50-300 ms hitch on Windows/
   // ANGLE). compileAsync builds them in the background (KHR_parallel_shader_compile); the tile is shown once
   // they are ready (the old tile stays until then, so nothing pops out).
@@ -2835,7 +2835,7 @@ async function loadKit() {
     const modMapsP = Promise.all(['a', 'b'].map((v) => loadTex('assets/kenney/modular/Textures/variation-' + v + '.png').then((t) => { t.flipY = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; }).catch(() => null)));
     const extraP = Promise.all([
       ['container-a', 'city-industrial/shipping-container-a'], ['container-b', 'city-industrial/shipping-container-b'], ['container-c', 'city-industrial/shipping-container-c'],
-      ['lampCurved', 'city-roads/light-curved'], ['billboard', 'racing/billboard'],
+      ['lampCurved', 'city-roads/light-curved'],
       ['tramModern', 'train/train-tram-modern'], ['tramClassic', 'train/train-tram-classic']
     ].map(([k, f]) => one('assets/kenney/' + f + '.glb', 'kit extra').then((b) => [k, b])));
     const garageP = one('assets/kenney/city-builder/building-garage.glb', 'kit garage');
@@ -11228,89 +11228,6 @@ function treeBlocked(x, z, data) {
 
 // KayKit (CC0) street furniture on the pavement: benches, bins, bushes and the odd hydrant, every ~38 m on
 // the side of the road opposite the lamps. Skips carriageways, junctions and building footprints.
-// Roadside billboards (Kenney Racing Kit frames, CC0) on big roads, ~every 240 m, with our own made-up ads
-// drawn into one shared 2x2 canvas atlas (one extra draw call per tile for all ad faces).
-const BB_ADS = [
-  { bg: '#0b1a33', fg: '#5fd3ff', t: 'WORLD DRIVE', s: 'Every street is a level' },
-  { bg: '#c8381e', fg: '#ffe9b0', t: 'WÜRSTEL WILLI', s: 'Käsekrainer · open 24/7' },
-  { bg: '#1f6b3a', fg: '#f3f7ee', t: 'DONAU REIFEN', s: 'Winter tyres · fitted today' },
-  { bg: '#f1e4c8', fg: '#4a2e1c', t: 'MELANGE & CO', s: 'Vienna coffee since 1902' }
-];
-// One proto per ad: the Kenney board's banner material ('tankco') gets our own ad canvas instead.
-const bbProtos = [];
-function billboardProto(i) {
-  const base = KIT.extra && KIT.extra.billboard;
-  if (!base) return null;
-  if (bbProtos[i]) return bbProtos[i];
-  const a = BB_ADS[i];
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-  const x = c.getContext('2d');
-  x.fillStyle = a.bg; x.fillRect(0, 0, 512, 256);
-  x.fillStyle = a.fg; x.textAlign = 'center';
-  x.font = '900 64px Trebuchet MS, Arial, sans-serif'; x.fillText(a.t, 256, 120, 470);
-  x.fillRect(156, 142, 200, 5);
-  x.font = 'bold 30px Trebuchet MS, Arial, sans-serif'; x.fillText(a.s, 256, 190, 470);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  const meshes = base.meshes.map((m) => {
-    if (!/tankco/i.test((m.material && m.material.name) || '')) return m;
-    const mat = m.material.clone(); const o = m.material.map; t.flipY = o ? o.flipY : false; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (o) { t.repeat.copy(o.repeat); t.offset.copy(o.offset); } mat.map = t;
-    return { ...m, material: mat };
-  });
-  bbProtos[i] = { ...base, meshes };
-  return bbProtos[i];
-}
-// main roads: wide, or a 50+ km/h street/avenue (live OSM rows carry width, speed and the street name)
-function bigRoadRow(row) {
-  const w = +row[0] || 0, nm = String(row[4] || '');
-  return w >= 10 || (w >= 7 && +row[3] >= 50 && !/gasse|weg|steig|stiege|lane|close/i.test(nm));
-}
-function placeBillboards(group, data) {
-  const proto = billboardProto(0);
-  if (!proto || !(data.r && data.r.length) || settings.graphics === 'Low') return;
-  const drive = data.r.filter(isDriveRow);
-  const polys = chunkBuildingPolys(data);
-  const dummy = new THREE.Object3D();
-  const list = [], byAd = BB_ADS.map(() => []);
-  const sc = 4.2 / Math.max(0.1, proto.size.x);
-  for (const row of data.r) {
-    if (list.length >= 2) break;
-    if (row._br || !isDriveRow(row) || !bigRoadRow(row)) continue;
-    let acc = 120 + npcHash(row[5] * 0.37 + row[6] * 0.11) * 100;
-    for (let i = 7; i < row.length && list.length < 2; i += 2) {
-      const x0 = row[i - 2], z0 = row[i - 1], x1 = row[i], z1 = row[i + 1];
-      const seg = Math.hypot(x1 - x0, z1 - z0) || 1;
-      const ux = (x1 - x0) / seg, uz = (z1 - z0) / seg, px = -uz, pz = ux;
-      acc += seg;
-      if (acc < 240 || seg < 8) continue;
-      // first free spot (no building, off every carriageway) on either side; else retry on the next segment
-      let x = 0, z = 0, side = 0;
-      const s0 = npcHash(x0 * 0.7 + z0) < 0.5 ? 1 : -1;
-      for (const sd of [s0, -s0]) {
-        for (const off of [row[0] * 0.5 + 2.4, row[0] * 0.5 + 3.6, row[0] * 0.5 + 6]) {
-          const cx = (x0 + x1) / 2 + px * off * sd, cz = (z0 + z1) / 2 + pz * off * sd;
-          if (carriageGap(cx, cz, drive) < 1.6) continue;
-          if (polys.some((pl) => cx > pl.minx - 4 && cx < pl.maxx + 4 && cz > pl.minz - 4 && cz < pl.maxz + 4 && pushOutOfPoly(cx, cz, 2.1, pl.pts))) continue;
-          x = cx; z = cz; side = sd; break;
-        }
-        if (side) break;
-      }
-      if (!side) continue;
-      acc = 0;
-      dummy.position.set(x, groundY(x, z) - 0.1, z);
-      dummy.rotation.set(0, Math.atan2(-px * side, -pz * side), 0); // board faces the road
-      dummy.scale.setScalar(sc);
-      dummy.updateMatrix();
-      const e = { m: dummy.matrix.clone(), x, z };
-      list.push(e);
-      byAd[Math.floor(npcHash(x * 1.9 + z * 0.3) * BB_ADS.length)].push(e);
-    }
-  }
-  if (!list.length) return;
-  byAd.forEach((l, i) => instancedProp(group, billboardProto(i), l, { r: 0.6, kind: 'fence' }));
-  group.userData.billboards = list.length;
-  group.userData.bbAt = list.map((e) => ({ x: e.x, z: e.z }));
-}
 function placeStreetFurniture(group, data) {
   const P = KIT.kayProps;
   if (!P || !(data.r && data.r.length)) return;
@@ -11418,7 +11335,6 @@ function scatterDecor(group, data) {
     lampPos.push(...kept);
   }
   placeStreetFurniture(group, data);
-  placeBillboards(group, data);
   if (lampPos.length) {
     const maxL = 40;
     const dummy = new THREE.Object3D();
@@ -17399,12 +17315,10 @@ window.__WD_KITINFO = () => {
     if (o.userData && o.userData.prefab) { const k = o.userData.kitSrc || 'kit'; by[k] = (by[k] || 0) + 1; const v = o.getWorldPosition(new THREE.Vector3()); (at[k] || (at[k] = [])).push([+v.x.toFixed(1), +v.z.toFixed(1), Math.round(Math.hypot(v.x - drive.x, v.z - drive.z))]); }
   });
   for (const k in at) at[k].sort((a, b) => a[2] - b[2]);
-  const ex = { billboards: 0, siteBoxes: 0, bbAt: [] };
+  const ex = { siteBoxes: 0 };
   for (const g of chunks.values()) g.traverse((o) => {
-    ex.billboards += o.userData.billboards || 0; ex.siteBoxes += o.userData.siteBoxes || 0;
-    for (const b of o.userData.bbAt || []) ex.bbAt.push([Math.round(b.x), Math.round(b.z), Math.round(Math.hypot(b.x - drive.x, b.z - drive.z))]);
+    ex.siteBoxes += o.userData.siteBoxes || 0;
   });
-  ex.bbAt.sort((a, b) => a[2] - b[2]);
   return { ...ex, mod: (KIT.buildings.mod || []).length, kay: (KIT.buildings.kay || []).length, sky: (KIT.buildings.sky || []).length, ind: (KIT.buildings.ind || []).length, kayMaps: (KIT.kayMaps || []).length, kayProps: Object.keys(KIT.kayProps || {}), extra: Object.keys(KIT.extra || {}), placed: by, at, car: [drive.x, drive.z, drive.heading] };
 };
 window.__WD_PERF_STATS = () => { if (!perfHud.stats) perfGpuEstimate(); return perfHud.stats || { geoMB: perfHud.geoMB, texMB: perfHud.texMB }; };

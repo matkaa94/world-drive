@@ -6,7 +6,6 @@ Kenney.nl (Kenney Vervacke) — https://kenney.nl
   Car Kit — traffic cars, tractor, debris
   City Kit Roads — square + curved street lights, construction props, dumpster
   Train Kit — modern + classic tram (moving trams, recoloured red)
-  Racing Kit — billboard frame (our own made-up ads on it)
   Modular Buildings 2.1 — 3 sample houses, 4 sample towers + 2 paint variants (assets/kenney/modular/)
   Road Block Kit (nature) — tall tree, tall pine (assets/kenney/nature/)
   License: CC0 1.0
