@@ -6170,20 +6170,30 @@ function tcGet(k){
     return fetch(TILE_CACHE.replace(/[/]+$/,'')+'/v1/tile/16/'+k+'?h='+tcHash(), {signal: ctrl&&ctrl.signal}).then(function(res){
       if (t) clearTimeout(t);
       if (res.status===409) { TC.off=Infinity; throw new Error('tile cache: other query version'); }
-      if (!res.ok) { if (res.status>=500) TC.off=Date.now()+60000; throw new Error('tile cache HTTP '+res.status); }
+      if (!res.ok) { if (res.status>=500) TC.off=Date.now()+600000; throw new Error('tile cache HTTP '+res.status); }
       var st=res.headers.get('X-WD-Cache'); if (TC.stat[st]!==undefined) TC.stat[st]++;
-      return res.json();
-    }).then(function(j){ if (!j || !j.elements) throw new Error('tile cache: bad data'); TC.stat.ok++; return j; });
+      return res.text();
+    }).then(function(t){
+      // Overpass JSON, or OSM API XML when the cache had to use the OSM API (starts with '<')
+      var j = t.charCodeAt(0)===60 ? osmXmlToJson(t) : JSON.parse(t);
+      if (!j || !j.elements) throw new Error('tile cache: bad data');
+      TC.stat.ok++; return j;
+    });
   });
   p.catch(function(){ TC.stat.fail++; if (TC.memo[k]===p) delete TC.memo[k]; });
   TC.memo[k]=p; TC.order.push(k);
   while (TC.order.length>18) { var old=TC.order.shift(); if (TC.order.indexOf(old)<0) delete TC.memo[old]; }
   return p;
 }
+function tcBounds(el){
+  var g=[]; if (el.geometry) g=el.geometry; else if (el.members) el.members.forEach(function(m){ if (m.geometry) g=g.concat(m.geometry); });
+  var bd=null; g.forEach(function(p){ if (!p) return; if (!bd) bd={minlat:p.lat,maxlat:p.lat,minlon:p.lon,maxlon:p.lon}; else { if(p.lat<bd.minlat)bd.minlat=p.lat; if(p.lat>bd.maxlat)bd.maxlat=p.lat; if(p.lon<bd.minlon)bd.minlon=p.lon; if(p.lon>bd.maxlon)bd.maxlon=p.lon; } });
+  return bd;
+}
 function tcTouches(el, b){
   var m=0.0005;
   if (el.type==='node') return el.lat>=b.s-m && el.lat<=b.n+m && el.lon>=b.w-m && el.lon<=b.e+m;
-  var bd=el.bounds; if (!bd) return true;
+  var bd=el.bounds || (el.bounds=tcBounds(el)); if (!bd) return true;
   return !(bd.minlat>b.n+m || bd.maxlat<b.s-m || bd.minlon>b.e+m || bd.maxlon<b.w-m);
 }
 function tcMerge(list, b){

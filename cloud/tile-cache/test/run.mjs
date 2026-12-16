@@ -50,9 +50,11 @@ try {
   // 5. bad input
   assert.equal((await fetch(`${base}/v1/tile/15/1/1`)).status, 400);
   assert.equal((await fetch(`${base}/v1/tile/16/99999999/1`)).status, 400);
-  // 6. partial Overpass answer is NOT stored; Overpass down → 503
-  await mode('partial'); r = await fetch(T(tx + 1, ty)); assert.equal(r.status, 503);
-  await mode('down'); r = await fetch(T(tx + 1, ty)); assert.equal(r.status, 503);
+  // 6. partial Overpass answer is NOT stored; Overpass down → the same square from the OSM API (XML)
+  await mode('partial'); r = await fetch(T(tx + 1, ty)); assert.equal(r.status, 200);
+  const xml = await r.text(); assert.ok(xml.startsWith('<?xml') && xml.includes('</osm>'), 'OSM API fallback');
+  console.log(`Overpass partial → OSM API fallback stored: ${xml.length} bytes XML`);
+  await mode('down');
   // 7. stale tile is still served while Overpass is down
   execSync(`npx wrangler d1 execute world-drive-tiles --local --command "UPDATE tiles SET fetched = 1"`, { stdio: 'ignore' });
   r = await fetch(T(tx, ty)); assert.equal(r.headers.get('x-wd-cache'), 'stale'); assert.equal((await r.json()).elements.length, j.elements.length);
@@ -66,9 +68,9 @@ try {
   // 9. "map fixed" signal only for tiles older than 1 h
   r = await (await fetch(`${base}/v1/refresh/16/${tx}/${ty}`, { method: 'POST' })).json(); assert.equal(r.queued, false);
   // 10. stats
-  const st = await (await fetch(base + '/v1/stats')).json(); assert.equal(st.tiles, 1); assert.ok(st.gzipBytes > 1000);
+  const st = await (await fetch(base + '/v1/stats')).json(); assert.equal(st.tiles, 2); assert.ok(st.gzipBytes > 1000);
   const ratio = JSON.stringify(j).length / st.gzipBytes;
-  console.log(`stats: ${st.tiles} tile, ${st.gzipBytes} gzip bytes (${ratio.toFixed(1)}x smaller than JSON)`);
+  console.log(`stats: ${st.tiles} tiles, ${st.gzipBytes} gzip bytes (${ratio.toFixed(1)}x smaller than JSON)`);
   console.log('ALL TILE CACHE TESTS PASSED');
 } finally {
   for (const k of kids) { try { k.kill('SIGTERM'); } catch { /* */ } }

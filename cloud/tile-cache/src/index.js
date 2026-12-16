@@ -21,11 +21,12 @@ const HIT_TOUCH_MS = DAY;              // write the "last used" time at most onc
 const REFRESH_LOCK_MS = 10 * 60000;    // one background refresh per tile per 10 min
 const MANUAL_REFRESH_MIN_AGE = 3600000; // "map fixed" signal only for tiles older than 1 h
 const PARTIAL_RX = /"remark"\s*:\s*"[^"]*(runtime error|timed out|timeout|out of memory|rate_limited)/i;
-const DEFAULT_OVERPASS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter'
-];
+// Overpass first (exactly the game's query). Live test 2026-12-16: from Cloudflare overpass-api.de failed
+// fast and the mirrors were too slow for a dense square (query timeout), so every miss ended in 503.
+// Fallback: the OSM API 0.6 map call for the same square, stored as OSM XML (the game converts it with
+// the same osmXmlToJson it already uses for its own OSM API fallback; body starts with '<').
+const DEFAULT_OVERPASS = ['https://overpass-api.de/api/interpreter'];
+const OSM_API_MAP = 'https://api.openstreetmap.org/api/0.6/map?bbox=';
 
 export default {
   async fetch(req, env, ctx) {
@@ -104,7 +105,7 @@ async function readBody(env, k, row) {
 const r2Key = (k) => 'osm/' + QUERY_HASH + '/' + k + '.json.gz';
 
 async function fetchAndStore(env, z, x, y) {
-  const text = await askOverpass(env, tileQuery(z, x, y));
+  const text = (await askOverpass(env, tileQuery(z, x, y))) || (await askOsmApi(env, tileBBox(z, x, y)));
   if (!text) return null;
   const gz = await gzip(text);
   const k = z + '/' + x + '/' + y, now = Date.now();
@@ -133,7 +134,7 @@ async function askOverpass(env, q) {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': ua, Accept: 'application/json' },
         body: 'data=' + encodeURIComponent(q),
-        signal: AbortSignal.timeout(55000)
+        signal: AbortSignal.timeout(+env.OVERPASS_TIMEOUT_MS || 30000)
       });
       if (!res.ok) continue;
       const text = await res.text();
@@ -142,6 +143,20 @@ async function askOverpass(env, q) {
     } catch { /* next server */ }
   }
   return null;
+}
+
+async function askOsmApi(env, b) {
+  if (env.NO_OSM_API === '1') return null;
+  const f = (v) => v.toFixed(7);
+  try {
+    const res = await fetch(OSM_API_MAP + f(b.w) + ',' + f(b.s) + ',' + f(b.e) + ',' + f(b.n), {
+      headers: { 'User-Agent': 'WorldDriveTileCache/1.0' + (env.CONTACT_URL ? ' (+' + env.CONTACT_URL + ')' : ''), Accept: 'application/xml' },
+      signal: AbortSignal.timeout(45000)
+    });
+    if (!res.ok) return null; // 400 = more than 50,000 nodes in the square: the game asks Overpass itself
+    const text = await res.text();
+    return text.indexOf('<osm') >= 0 && text.indexOf('</osm>') > 0 ? text : null;
+  } catch { return null; }
 }
 
 async function markRefresh(env, z, x, y) {
@@ -186,7 +201,7 @@ function gzResponse(gz, state, fetched) {
   return new Response(gz, {
     encodeBody: 'manual', // body is already gzip: pass it through, the browser unpacks it
     headers: {
-      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Type': 'application/json; charset=utf-8', // or OSM XML when the body starts with '<'
       'Content-Encoding': 'gzip',
       'Cache-Control': 'public, max-age=86400',
       'X-WD-Cache': state,
