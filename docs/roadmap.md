@@ -6,6 +6,8 @@ plain language, no code names. Keep it in sync with docs/improvements.md:
 when a tracker item ships, tick it here too ("- [x]"), move it to "Done" and add the month.
 Format: "## Section" > "### Group" > "- [x] Title — one-line description".
 Sections: Done, In progress, Planned. Anything else is ignored by the page.
+Pinned copy: every change to this file must also refresh /mnt/project-files/world-drive-todo.md
+(Matej pins that file in the project; same content without this comment, plus the date line).
 -->
 
 ## Done

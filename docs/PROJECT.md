@@ -1,6 +1,6 @@
 # World Drive — agent start
 
-Hand this file to a new agent. Read `docs/improvements.md` next. Art and image prompts: `docs/design-style.md`. Car models (IP rules, 3D pipeline, rig spec, stats, repaint): `docs/car-pipeline.md`. Public progress list: `docs/roadmap.md` (tick items there when they ship). Do not dump secrets.
+Hand this file to a new agent. Read `docs/improvements.md` next. Art and image prompts: `docs/design-style.md`. Car models (IP rules, 3D pipeline, rig spec, stats, repaint): `docs/car-pipeline.md`. Public progress list: `docs/roadmap.md` (tick items there when they ship). Whenever you change `docs/roadmap.md`, also refresh Matej's pinned copy `/mnt/project-files/world-drive-todo.md` (project files). Do not dump secrets.
 
 ## What it is
 
