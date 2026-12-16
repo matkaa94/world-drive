@@ -7,6 +7,12 @@ window.WD_CONFIG = {
   tileCache: '',
   // Google sign-in + cloud saves (Firebase web app config, see docs/cloud-saves.md). Paste the
   // firebaseConfig object from Firebase console → Project settings → Your apps → Web app.
-  firebase: null
-  // firebase: { apiKey: '…', authDomain: '…firebaseapp.com', projectId: '…', appId: '…' }
+  firebase: {
+    apiKey: 'AIzaSyAanAXSHrNAdn4mEE0Aw1N45XilJUVuGCU',
+    authDomain: 'world-drive-8340c.firebaseapp.com',
+    projectId: 'world-drive-8340c',
+    storageBucket: 'world-drive-8340c.firebasestorage.app',
+    messagingSenderId: '137582385259',
+    appId: '1:137582385259:web:229451960a7519f5d9392e'
+  }
 };
