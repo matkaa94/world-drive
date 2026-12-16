@@ -1,0 +1,342 @@
+// World Drive cloud saves: Google sign-in (Firebase Auth) + progress synced across devices (Firestore).
+// Classic script, loaded before the game module. Works purely on the game's localStorage saves, so the
+// game code does not change; without a Firebase config, without login or offline it does nothing.
+//
+// How it fits the game:
+//  - window.__WD_CLOUD_READY: the game module awaits it before it reads any save. Signed in → the cloud
+//    copy is pulled and merged into localStorage first (max BOOT_WAIT_MS, then the game starts anyway).
+//  - While playing: every SYNC_EVERY_MS (and when the tab is hidden) the saves that changed are merged
+//    into the cloud. The running game is never overwritten; progress from another device that arrives
+//    mid-session is offered with a "Reload" note and is loaded on the next start anyway.
+//  - Merge rules (SAVE_KEYS below): fog OR, sets union, districts max progress, career = the record
+//    with more total XP when two devices both played since the last sync, newest-wins for positions.
+//  - Firestore layout: players/{uid} (name, last seen), players/{uid}/saves/{key} {rev, at, data},
+//    players/{uid}/fog/{superblock} {b, at}. Rules: firestore.rules (only the owner can read/write).
+// Details, setup and how other features add their keys: docs/cloud-saves.md.
+(function () {
+  'use strict';
+  const CONF = window.WD_CONFIG || {};
+  const FB = CONF.firebase && CONF.firebase.apiKey && CONF.firebase.projectId ? CONF.firebase : null;
+  const SDK = (CONF.firebaseSdk || 'https://www.gstatic.com/firebasejs/13.5.1/').replace(/\/?$/, '/');
+  const META_KEY = 'wd-cloud-v1';
+  const BOOT_WAIT_MS = 4000, SYNC_EVERY_MS = 90000, FOG_SHARD = 16;
+
+  // ---------------------------------------------------------------- merge rules per save key
+  const xpNeed = (l) => Math.round(180 + 110 * Math.pow(Math.max(0, l - 1), 1.35));
+  function careerScore(c) {
+    let t = 0;
+    for (let l = 1; l < (c.lvl | 0); l++) t += xpNeed(l);
+    return t + (+c.xp || 0) + ((c.stats && +c.stats.km) || 0) * 1e-3;
+  }
+  const parse = (s) => { try { return JSON.parse(s); } catch (e) { return null; } };
+  const byT = (a, b) => ((b && +b.t) || 0) > ((a && +a.t) || 0) ? b : a;
+  const SAVE_KEYS = {
+    // whole record; if both devices changed it since the last sync, keep the one with more total XP
+    'wd-career-v1': { kind: 'record', better: (a, b) => careerScore(b) > careerScore(a) ? b : a },
+    // "continue driving" spot: the newest one
+    'wd-last-spot-v1': { kind: 'record', better: byT },
+    // uncovered streets: set union (newest kept when over the cap)
+    'wd-streets-v1': { kind: 'merge', merge: (a, b) => {
+      const s = new Set([...(Array.isArray(b) ? b : []), ...(Array.isArray(a) ? a : [])]);
+      const all = [...s]; return all.length > 10000 ? all.slice(all.length - 10000) : all;
+    } },
+    // districts: union of ids, max progress, earliest finish
+    'wd-districts-v1': { kind: 'merge', merge: mergeDistricts },
+    // garages (Open Road / garages thread): union by id, newer t wins for the same id
+    'wd-garages-v1': { kind: 'merge', merge: (a, b) => {
+      const m = new Map();
+      for (const g of [...((b && b.list) || []), ...((a && a.list) || [])]) { if (g && g.id != null) m.set(g.id, byT(m.get(g.id), g)); }
+      const list = [...m.values()]; list.sort((x, y) => (y.home ? 1 : 0) - (x.home ? 1 : 0));
+      return Object.assign({}, b || {}, a || {}, { v: 1, list });
+    } },
+    // Open Road travel tokens: union of the use log (so two devices can't farm tokens), newest spot
+    'wd-openroad-v1': { kind: 'merge', merge: (a, b) => {
+      const uses = [...new Set([...((a && a.uses) || []), ...((b && b.uses) || [])])].filter(Number.isFinite).sort((x, y) => x - y).slice(-20);
+      return Object.assign({}, b || {}, a || {}, { v: 1, uses, spot: byT(b && b.spot, a && a.spot) || null });
+    } }
+  };
+  function mergeDistricts(a, b) {
+    a = a && a.d ? a : { v: 1, start: '', d: {}, a: {} };
+    b = b && b.d ? b : { v: 1, start: '', d: {}, a: {} };
+    const out = { v: 1, start: a.start || b.start || '', d: {}, a: Object.assign({}, b.a || {}, a.a || {}) };
+    for (const id of new Set([...Object.keys(a.d), ...Object.keys(b.d)])) {
+      const x = a.d[id], y = b.d[id];
+      if (!x || !y) { out.d[id] = Object.assign({}, x || y); continue; }
+      const base = (+y.seen || 0) > (+x.seen || 0) ? y : x;
+      const o = Object.assign({}, x, y, base);
+      o.seen = Math.max(+x.seen || 0, +y.seen || 0); o.km = Math.max(+x.km || 0, +y.km || 0); o.tot = Math.max(+x.tot || 0, +y.tot || 0);
+      o.done = x.done && y.done ? Math.min(x.done, y.done) : (x.done || y.done || 0);
+      o.nb = x.nb && y.nb ? [...new Set([...x.nb, ...y.nb])] : (x.nb || y.nb || null);
+      if (x.at && y.at) o.at = Math.min(x.at, y.at);
+      out.d[id] = o;
+    }
+    return out;
+  }
+  // fog of war (wd-fog-v1 = {v:1, b:{"bc,br": base64 of 512 bytes}}): bitwise OR per 64x64 block
+  function orBlock(p, q) {
+    if (!p) return q; if (!q || p === q) return p;
+    const x = atob(p), y = atob(q); let s = '';
+    for (let i = 0; i < 512; i++) s += String.fromCharCode((x.charCodeAt(i) | y.charCodeAt(i)) & 255);
+    return btoa(s);
+  }
+  const shardOf = (bk) => { const p = bk.split(','); return Math.floor(+p[0] / FOG_SHARD) + '_' + Math.floor(+p[1] / FOG_SHARD); };
+  function fogShards(fogStr) {
+    const f = parse(fogStr), out = {};
+    if (!f || f.v !== 1 || !f.b) return out;
+    for (const k of Object.keys(f.b).sort()) { const s = shardOf(k); (out[s] || (out[s] = {}))[k] = f.b[k]; }
+    return out;
+  }
+
+  // ---------------------------------------------------------------- local meta
+  function fnv(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
+  const LS = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  };
+  let meta = parse(LS.get(META_KEY)) || {};
+  if (!meta.keys) meta.keys = {};
+  if (!meta.fog) meta.fog = {};
+  const saveMeta = () => LS.set(META_KEY, JSON.stringify(meta));
+
+  // ---------------------------------------------------------------- Firebase (loaded on demand)
+  const st = { sdk: null, app: null, auth: null, db: null, user: null, busy: null, lastSync: 0, newer: false, err: '', bootLate: false, booted: false };
+  function loadSdk() {
+    if (st.sdk) return st.sdk;
+    st.sdk = Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore-lite.js')]).then(([A, U, F]) => {
+      st.app = A.initializeApp(FB, 'world-drive');
+      st.auth = U.getAuth(st.app);
+      st.db = F.getFirestore(st.app);
+      const em = CONF.firebaseEmulator;
+      if (em) { U.connectAuthEmulator(st.auth, em.auth, { disableWarnings: true }); F.connectFirestoreEmulator(st.db, em.host || '127.0.0.1', em.firestorePort || 8080); }
+      return { A, U, F };
+    });
+    st.sdk.catch(() => { st.sdk = null; });
+    return st.sdk;
+  }
+  function firstUser(U) {
+    return new Promise((res) => { const off = U.onAuthStateChanged(st.auth, (u) => { off(); res(u); }); });
+  }
+  function setUser(u) {
+    st.user = u || null;
+    if (u) {
+      if (meta.uid && meta.uid !== u.uid) { meta.keys = {}; meta.fog = {}; } // another account: everything local counts as new
+      meta.uid = u.uid; meta.name = u.displayName || u.email || 'Player'; meta.photo = u.photoURL || '';
+    } else { meta.uid = ''; }
+    saveMeta(); ui();
+  }
+
+  // ---------------------------------------------------------------- sync
+  // apply = may write merged data into localStorage (only before the game has read it, or before a reload).
+  // full  = read every cloud doc (boot / sign-in); otherwise only keys that changed locally are sent.
+  async function sync(opt) {
+    if (st.busy) return st.busy.catch(() => {}).then(() => sync(opt)); // one at a time, never skip an asked sync
+    st.busy = (async () => {
+      const { F } = await loadSdk();
+      if (!st.user) return { changed: false };
+      const uid = st.user.uid, canApply = () => !!opt.apply; // read late: a boot sync that took too long must not write
+      const saves = F.collection(st.db, 'players', uid, 'saves'), fogCol = F.collection(st.db, 'players', uid, 'fog');
+      let changed = false, wrote = 0;
+      // ---- plain keys
+      const cloud = {};
+      if (opt.full) { (await F.getDocs(saves)).forEach((d) => { cloud[d.id] = d.data(); }); }
+      for (const key of Object.keys(SAVE_KEYS)) {
+        const spec = SAVE_KEYS[key], local = LS.get(key), m = meta.keys[key] || {};
+        const localChanged = local != null && fnv(local) !== m.h;
+        if (!opt.full && !localChanged) continue;
+        const ref = F.doc(saves, key);
+        const res = await F.runTransaction(st.db, async (tx) => {
+          const snap = await tx.get(ref), c = snap.exists() ? snap.data() : null;
+          const cRev = c ? (c.rev | 0) : 0, cData = c ? c.data : null;
+          const cloudChanged = cRev !== (m.rev | 0);
+          let result = local, push = false;
+          if (spec.kind === 'record') {
+            if (cData == null) { push = local != null; }
+            else if (local == null) result = cData;
+            else if (localChanged && cloudChanged) {
+              const pl = parse(local), pc = parse(cData);
+              result = spec.better(pl, pc) === pl ? local : cData;
+              push = result === local && local !== cData;
+            } else if (localChanged) push = local !== cData;
+            else if (cloudChanged) result = cData;
+          } else {
+            const merged = cData == null ? local : local == null ? cData : JSON.stringify(spec.merge(parse(local), parse(cData)));
+            result = merged; push = merged != null && merged !== cData;
+          }
+          const rev = push ? cRev + 1 : cRev;
+          if (push) tx.set(ref, { rev, at: Date.now(), data: result });
+          return { result, rev, push };
+        });
+        if (res.push) wrote++;
+        if (res.result != null && res.result !== local) {
+          if (canApply()) { LS.set(key, res.result); changed = true; meta.keys[key] = { rev: res.rev, h: fnv(res.result) }; }
+          else { st.newer = true; meta.keys[key] = { rev: m.rev | 0, h: local != null ? fnv(local) : '' }; if (res.push) meta.keys[key].rev = res.rev; }
+        } else meta.keys[key] = { rev: res.rev, h: local != null ? fnv(local) : '' };
+      }
+      // ---- fog of war, sharded
+      const localFog = LS.get('wd-fog-v1'), shards = fogShards(localFog), cloudFog = {};
+      if (opt.full) (await F.getDocs(fogCol)).forEach((d) => { cloudFog[d.id] = d.data().b || {}; });
+      const ids = new Set(Object.keys(shards)); if (opt.full) Object.keys(cloudFog).forEach((s) => ids.add(s));
+      const merged = {};
+      for (const s of ids) {
+        const mine = shards[s] || {}, h = fnv(JSON.stringify(mine));
+        const mineChanged = !!shards[s] && h !== meta.fog[s];
+        if (!opt.full && !mineChanged) continue;
+        const ref = F.doc(fogCol, s);
+        const out = mineChanged
+          ? await F.runTransaction(st.db, async (tx) => {
+            const snap = await tx.get(ref), c = snap.exists() ? (snap.data().b || {}) : {};
+            const o = Object.assign({}, c);
+            for (const k of Object.keys(mine)) o[k] = orBlock(o[k], mine[k]);
+            if (JSON.stringify(o) !== JSON.stringify(c)) { tx.set(ref, { b: o, at: Date.now() }); wrote++; }
+            return o;
+          })
+          : (() => { const o = Object.assign({}, cloudFog[s] || {}); for (const k of Object.keys(mine)) o[k] = orBlock(o[k], mine[k]); return o; })();
+        merged[s] = out; meta.fog[s] = h;
+      }
+      if (Object.keys(merged).length) {
+        const f = parse(localFog) || { v: 1, b: {} }; if (!f.b) f.b = {};
+        let diff = false;
+        for (const s of Object.keys(merged)) for (const k of Object.keys(merged[s])) if (f.b[k] !== merged[s][k]) { f.b[k] = merged[s][k]; diff = true; }
+        if (diff) {
+          if (canApply()) { const txt = JSON.stringify({ v: 1, b: f.b }); LS.set('wd-fog-v1', txt); changed = true; for (const [s, sh] of Object.entries(fogShards(txt))) meta.fog[s] = fnv(JSON.stringify(sh)); }
+          else st.newer = true;
+        }
+      }
+      if (opt.full) { try { await F.setDoc(F.doc(st.db, 'players', uid), { v: 1, name: meta.name || '', seen: Date.now() }, { merge: true }); } catch (e) { /* profile is optional */ } }
+      st.lastSync = Date.now(); st.err = ''; meta.at = st.lastSync; saveMeta();
+      return { changed, wrote };
+    })().catch((e) => { st.err = String(e && (e.code || e.message) || e); throw e; }).finally(() => { st.busy = null; ui(); });
+    return st.busy;
+  }
+
+  // ---------------------------------------------------------------- boot gate for the game module
+  window.__WD_CLOUD_READY = (async () => {
+    if (!FB || !meta.uid) { st.booted = true; return { cloud: false }; }
+    const work = (async () => {
+      const { U } = await loadSdk();
+      const u = await firstUser(U);
+      setUser(u);
+      if (!u) return { cloud: false };
+      const r = await sync({ full: true, get apply() { return !st.bootLate; } });
+      return { cloud: true, changed: r.changed };
+    })();
+    work.catch(() => {});
+    const t = new Promise((res) => setTimeout(() => res({ cloud: 'late' }), BOOT_WAIT_MS));
+    const r = await Promise.race([work.catch((e) => ({ cloud: 'error', error: String(e) })), t]);
+    if (r.cloud === 'late') { st.bootLate = true; work.then(() => ui()).catch(() => {}); }
+    st.booted = true;
+    return r;
+  })();
+
+  // ---------------------------------------------------------------- live sync while playing
+  function liveSync() { if (st.user && st.booted && !st.busy) sync({ full: false, apply: false }).catch(() => {}); }
+  setInterval(liveSync, SYNC_EVERY_MS);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') liveSync(); });
+
+  // ---------------------------------------------------------------- sign in / out
+  async function signIn() {
+    if (!FB) return;
+    st.err = ''; ui('Opening Google sign-in…');
+    try {
+      const { U } = await loadSdk();
+      const p = new U.GoogleAuthProvider();
+      p.setCustomParameters({ prompt: 'select_account' });
+      let cred;
+      try { cred = await U.signInWithPopup(st.auth, p); }
+      catch (e) {
+        if (e && /popup-blocked|operation-not-supported/.test(e.code || '')) { await U.signInWithRedirect(st.auth, p); return; }
+        throw e;
+      }
+      await afterSignIn(cred.user);
+    } catch (e) {
+      st.err = e && e.code === 'auth/popup-closed-by-user' ? '' : String(e && (e.code || e.message) || e);
+      ui();
+    }
+  }
+  async function afterSignIn(u) {
+    setUser(u); ui('Syncing your progress…');
+    // the game already read its saves: merge into localStorage, then restart so the game loads them
+    const r = await sync({ full: true, apply: true });
+    if (r.changed) { ui('Cloud progress loaded, restarting…'); setTimeout(() => location.reload(), 600); }
+  }
+  async function signOut() {
+    if (!st.auth) return;
+    try { await sync({ full: false, apply: false }); } catch (e) { /* offline: keep local copy */ }
+    const { U } = await loadSdk();
+    await U.signOut(st.auth);
+    meta.keys = {}; meta.fog = {}; setUser(null);
+  }
+  // "Reset career": wipe the cloud copy too, or the merge would bring the old progress back
+  async function wipe() {
+    if (!st.user) { meta.keys = {}; meta.fog = {}; saveMeta(); return; }
+    const { F } = await loadSdk();
+    const uid = st.user.uid;
+    for (const col of ['saves', 'fog']) {
+      const snap = await F.getDocs(F.collection(st.db, 'players', uid, col));
+      const b = F.writeBatch(st.db);
+      snap.forEach((d) => { if (col === 'fog' || d.id === 'wd-career-v1' || d.id === 'wd-streets-v1' || d.id === 'wd-districts-v1') b.delete(d.ref); });
+      await b.commit();
+    }
+    meta.keys = {}; meta.fog = {}; saveMeta();
+  }
+
+  // ---------------------------------------------------------------- menu UI
+  let box = null;
+  function ui(msg) {
+    if (!FB) return;
+    if (!box) {
+      const card = document.querySelector('#menu .card');
+      if (!card) return;
+      box = document.createElement('div');
+      box.id = 'wd-account';
+      box.style.cssText = 'margin-top:14px;padding:10px 12px;border:1px solid var(--line,rgba(231,197,106,.35));border-radius:12px;font-size:13px;text-align:center';
+      card.appendChild(box);
+      box.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.a === 'in') signIn();
+        else if (b.dataset.a === 'out') signOut();
+        else if (b.dataset.a === 'reload') location.reload();
+        else if (b.dataset.a === 'sync') sync({ full: false, apply: false }).catch(() => {});
+      });
+    }
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let h;
+    if (st.user) {
+      const when = st.lastSync ? new Date(st.lastSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      h = '<div style="display:flex;align-items:center;justify-content:center;gap:8px">' +
+        (meta.photo ? '<img src="' + esc(meta.photo) + '" alt="" width="22" height="22" referrerpolicy="no-referrer" style="border-radius:50%">' : '') +
+        '<b>' + esc(meta.name || 'Signed in') + '</b></div>' +
+        '<div style="opacity:.7;margin:4px 0 8px">' + esc(msg || (st.busy ? 'Syncing…' : when ? 'Progress saved to your Google account · ' + when : 'Progress saved to your Google account')) + '</div>' +
+        (st.newer ? '<button type="button" data-a="reload" class="primary" style="margin-bottom:6px">Newer progress from another device: reload</button>' : '') +
+        '<button type="button" data-a="out" style="min-height:32px;padding:4px 12px;font-size:12px">Sign out</button>';
+    } else {
+      h = '<button type="button" data-a="in" style="width:100%">Sign in with Google</button>' +
+        '<div style="opacity:.7;margin-top:6px">' + esc(msg || 'Keep your progress on all your devices. Playing without an account still works.') + '</div>';
+    }
+    if (st.err) h += '<div style="color:#e7a06a;margin-top:6px">Cloud save: ' + esc(st.err) + '</div>';
+    box.innerHTML = h;
+  }
+  if (FB) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => ui()); else ui();
+    // returning from a redirect sign-in (phones where the popup was blocked)
+    if (!meta.uid) loadSdk().then(({ U }) => U.getRedirectResult(st.auth)).then((r) => { if (r && r.user) afterSignIn(r.user); }).catch(() => {});
+  }
+
+  window.WDCloud = {
+    enabled: !!FB,
+    get user() { return st.user ? { uid: st.user.uid, name: meta.name } : null; },
+    get state() { return { lastSync: st.lastSync, newer: st.newer, err: st.err, busy: !!st.busy, bootLate: st.bootLate }; },
+    signIn, signOut, wipe,
+    sync: () => sync({ full: false, apply: false }),
+    keys: SAVE_KEYS,
+    // tests only (Firebase emulator): sign in with a fake Google account
+    async _testSignIn(sub, name) {
+      const { U } = await loadSdk();
+      const cred = U.GoogleAuthProvider.credential(JSON.stringify({ sub, email: sub + '@example.com', email_verified: true, name: name || sub }));
+      const r = await U.signInWithCredential(st.auth, cred);
+      await afterSignIn(r.user);
+      return st.user.uid;
+    },
+    _merge: { mergeDistricts, orBlock, careerScore, fogShards }
+  };
+})();

@@ -25,6 +25,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/
+          cp config.js cloud.js _site/
           BUILT=$(TZ=Europe/Vienna date '+%Y-%m-%d %H:%M')
           LABEL="Version 0.${{ github.run_number }} · ${GITHUB_SHA::7} · updated ${BUILT} Vienna"
           sed -i "s|__WD_BUILD__|${LABEL}|" _site/index.html

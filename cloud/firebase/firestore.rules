@@ -1,0 +1,24 @@
+rules_version = '2';
+// World Drive cloud saves: every player can only read and write their own documents.
+//   players/{uid}                 name, last seen
+//   players/{uid}/saves/{key}     {rev, at, data}  one localStorage save (JSON text)
+//   players/{uid}/fog/{shard}     {b, at}          fog-of-war blocks of a 16x16 block area
+// Paste into Firebase console → Firestore Database → Rules → Publish (or deploy with the Firebase CLI).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /players/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+      match /saves/{key} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && key.matches('wd-[a-z0-9-]+') && request.resource.data.data is string
+          && request.resource.data.data.size() < 900000 && request.resource.data.rev is int;
+      }
+      match /fog/{shard} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && shard.matches('-?[0-9]+_-?[0-9]+') && request.resource.data.b is map;
+      }
+    }
+  }
+}

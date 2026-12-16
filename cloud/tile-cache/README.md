@@ -1,0 +1,44 @@
+# World Drive shared OSM tile cache
+
+A Cloudflare Worker between the game and Overpass. The world is cut into fixed squares (slippy-map
+zoom 16, ~400 m in Vienna, ~600 m at the equator). The first player who needs a square makes the worker
+ask Overpass once; the compressed answer is stored in D1 and every later player gets it from there in
+milliseconds. Squares older than 21 days are still served and refreshed in the background, so OSM
+edits show up. If the worker is down, over quota, or built for another query version, the game goes
+straight to Overpass like before.
+
+Data © OpenStreetMap contributors, ODbL 1.0. The stored tiles are a derivative database of OSM: keep the
+attribution in the game and on the website; if the database is ever published it must be under ODbL.
+The worker sends a User-Agent with a contact URL (Overpass usage policy) and asks each square only once.
+
+## Setup (Matej, once, ~15 minutes; needs Node.js on your PC)
+1. Create a free account at https://dash.cloudflare.com/sign-up (no credit card needed for Workers + D1).
+2. On your PC: `git clone https://github.com/matkaa94/world-drive && cd world-drive/cloud/tile-cache && npm install`
+3. `npx wrangler login` (opens the browser, allow access).
+4. `npx wrangler d1 create world-drive-tiles` → copy the printed `database_id` into `wrangler.toml` (replace `PASTE-DATABASE-ID-HERE`).
+5. `npx wrangler d1 execute world-drive-tiles --remote --file=schema.sql`
+6. `npx wrangler deploy` → prints the URL, e.g. `https://world-drive-tiles.<name>.workers.dev`.
+7. Send that URL (it is public). It goes into `config.js` as `tileCache`.
+
+Open `<url>/v1/stats` any time to see how many squares are stored.
+Nothing here is secret except your Cloudflare login; never share API tokens.
+
+## API
+- `GET /v1/tile/16/{x}/{y}?h={queryHash}` → Overpass JSON (gzip). Header `X-WD-Cache: hit|miss|stale`.
+- `POST /v1/refresh/16/{x}/{y}` → refetch on next request (only for squares older than 1 h); for a later "I fixed the map here" button.
+- `GET /v1/stats`, `GET /` (attribution, query hash).
+- 409 = the game's query differs from the worker's (run `node sync-query.mjs`, redeploy).
+
+## Limits (free plan) and settings (`wrangler.toml` [vars])
+- 100k requests/day; one request per square, and the game keeps squares in memory during a session.
+- D1 database 500 MB: a dense Vienna square is ~250 KB compressed (~330 KB stored), a rural one a few KB.
+  Above `MAX_DB_MB` (380) the least-used squares are dropped and fetched again when someone drives there.
+  More room later: enable R2 (10 GB free, needs a card on file) and uncomment `[[r2_buckets]]`.
+- `REFRESH_DAYS` (21): age after which a square is refreshed in the background.
+- `ALLOW_ORIGIN`: `*` or the game's address only.
+
+## Test
+`npm test` runs the worker locally (wrangler dev, local D1) against a stand-in Overpass that serves real
+OSM data from the OSM API: miss → stored → hit without Overpass call, query mismatch 409, partial answers
+not stored, stale served when Overpass is down, background refresh, stats.
+After changing `overpassQ` in index.html: `node sync-query.mjs` (and `node sync-query.mjs --check` in CI).

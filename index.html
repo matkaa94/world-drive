@@ -639,6 +639,8 @@
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="config.js"></script>
+  <script src="cloud.js"></script>
   <script type="importmap">
   {
     "imports": {
@@ -930,6 +932,8 @@ import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import * as CANNON from 'cannon-es';
+// Cloud saves (cloud.js): when signed in, the cloud copy is merged into localStorage before any save is read.
+await Promise.race([window.__WD_CLOUD_READY, new Promise((r) => setTimeout(r, 6000))]).catch(() => {});
 
 // PHASE 2: Location selector – search, map preview (spaces allowed; Nominatim q= with %20).
 // PHASE 3: Live traffic volume from Vienna wall-clock (OSM-class heuristic; no TomTom/HERE key). Off in pause/settings, persisted.
@@ -964,6 +968,17 @@ const OVERPASS = [
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
 ];
 const OSM_MAP = 'https://api.openstreetmap.org/api/0.6/map?bbox=';
+// Shared OSM tile cache (cloud/tile-cache, Cloudflare Worker): set in config.js (WD_CONFIG.tileCache).
+// ?tilecache=<url> overrides it for a test, ?tilecache=off skips it. Empty = straight to Overpass as before.
+const TILE_CACHE_URL = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('tilecache');
+    if (q === 'off') return '';
+    if (q && /^https?:\/\//.test(q)) return q;
+  } catch (e) { /* */ }
+  const c = window.WD_CONFIG && window.WD_CONFIG.tileCache;
+  return typeof c === 'string' ? c : '';
+})();
 const OSM_CACHE_DB = 'wd-osm-v2';
 const osmCacheStats = { hit: 0, miss: 0, put: 0, region: 0 };
 const chunkRetryAt = new Map();
@@ -1261,6 +1276,13 @@ let fallbackUsed = '';
 let lastBenchmark = null;
 let playMode = 'stream';
 let geoWorker = null;
+// Shared tile cache stats from the stream worker: hits / misses / stale / failures this session.
+let tcStatWait = null;
+window.__WD_TILECACHE = () => new Promise((res) => {
+  if (!geoWorker) { res({ url: TILE_CACHE_URL, stat: null }); return; }
+  tcStatWait = res; geoWorker.postMessage({ type: 'tc-stat' });
+  setTimeout(() => { if (tcStatWait === res) { tcStatWait = null; res({ url: TILE_CACHE_URL, stat: 'timeout' }); } }, 3000);
+});
 let geoWorkerReady = false;
 const inflightChunks = new Set();
 const phMat = new THREE.MeshStandardMaterial({ color: 0x7a7a7a, roughness: 1 });
@@ -5828,12 +5850,14 @@ var LANE_W = ${JSON.stringify(LANE_W)};
 var ORIGIN = ${JSON.stringify(ORIGIN)};
 var OVERPASS = ${JSON.stringify(OVERPASS)};
 var OSM_MAP = ${JSON.stringify(OSM_MAP)};
+var TILE_CACHE = ${JSON.stringify(TILE_CACHE_URL)};
 var CIVIC_BLD = /^(public|government|civic|police|fire_station|school|hospital|church|chapel|cathedral|mosque|synagogue|temple|townhall)$/;
 var index = {};
 var buildQ=[], buildActive=0, BUILD_N=6;
 self.onmessage = function(ev){
   var msg = ev.data;
   if (msg.type === 'init') { indexCompact(msg.data); postMessage({type:'ready'}); return; }
+  if (msg.type === 'tc-stat') { postMessage({type:'tc-stat', url: TILE_CACHE, off: TC.off, hash: tcHash(), stat: TC.stat}); return; }
   if (msg.type === 'prefetch') {
     var dropped=[];
     (msg.keys||[]).forEach(function(k){ var bk=blockOf(k); if(blockDone[bk] || blockInflight[bk] || (index[k] && (index[k]._fetched || sliceHas(k)))) return; if(bgQueued()>=2){ dropped.push(k); return; } fetchBlock(bk, false).catch(function(){}); });
@@ -6069,8 +6093,83 @@ function fetchOsmMap(bbox, depth){
     }, Promise.resolve()).then(function(){ if(!out.length) throw err; return {elements:out}; });
   });
 }
-// Try up to two Overpass mirrors that are not cooling down after a 429/504, then the OSM API.
+// ---- Shared tile cache (cloud/tile-cache). The cache stores world-fixed zoom-16 squares (~400 m in
+// Vienna), each asked from Overpass once for all players. A 600 m block needs 2x2 to 3x3 squares; their
+// elements are merged (same way/relation only once) and trimmed to the block. Any cache failure, or a
+// cache built for another version of overpassQ (HTTP 409), falls back to Overpass as before.
+// overpassQ changed? Run: node cloud/tile-cache/sync-query.mjs, then redeploy the worker.
+var TC = { off: 0, memo: {}, order: [], hash: '', active: 0, q: [], stat: { ok: 0, hit: 0, miss: 0, stale: 0, fail: 0 } };
+function tcHash(){
+  if (!TC.hash) {
+    var s=overpassQ({s:'{{s}}',w:'{{w}}',n:'{{n}}',e:'{{e}}'}, false), h=0x811c9dc5;
+    for (var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; }
+    TC.hash=('0000000'+h.toString(16)).slice(-8);
+  }
+  return TC.hash;
+}
+function tcTiles(b){
+  var n=65536;
+  function tx(lon){ return Math.floor((lon+180)/360*n); }
+  function ty(lat){ var r=lat*Math.PI/180; return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n); }
+  var x0=tx(b.w), x1=tx(b.e), y0=ty(b.n), y1=ty(b.s), out=[];
+  for (var x=x0;x<=x1;x++) for (var y=y0;y<=y1;y++) out.push(x+'/'+y);
+  return out;
+}
+// at most 3 squares in flight: on a first visit every miss is one Overpass call by the cache
+function tcSlot(fn){
+  return new Promise(function(res, rej){
+    TC.q.push(function(){ TC.active++; fn().then(res, rej).then(function(){ TC.active--; if (TC.q.length) TC.q.shift()(); }); });
+    if (TC.active<3) TC.q.shift()();
+  });
+}
+function tcGet(k){
+  if (TC.memo[k]) return TC.memo[k];
+  var p = tcSlot(function(){
+    var ctrl = typeof AbortController!=='undefined' ? new AbortController() : null;
+    var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, 75000) : 0;
+    return fetch(TILE_CACHE.replace(/\/+$/,'')+'/v1/tile/16/'+k+'?h='+tcHash(), {signal: ctrl&&ctrl.signal}).then(function(res){
+      if (t) clearTimeout(t);
+      if (res.status===409) { TC.off=Infinity; throw new Error('tile cache: other query version'); }
+      if (!res.ok) { if (res.status>=500) TC.off=Date.now()+60000; throw new Error('tile cache HTTP '+res.status); }
+      var st=res.headers.get('X-WD-Cache'); if (TC.stat[st]!==undefined) TC.stat[st]++;
+      return res.json();
+    }).then(function(j){ if (!j || !j.elements) throw new Error('tile cache: bad data'); TC.stat.ok++; return j; });
+  });
+  p.catch(function(){ TC.stat.fail++; if (TC.memo[k]===p) delete TC.memo[k]; });
+  TC.memo[k]=p; TC.order.push(k);
+  while (TC.order.length>18) { var old=TC.order.shift(); if (TC.order.indexOf(old)<0) delete TC.memo[old]; }
+  return p;
+}
+function tcTouches(el, b){
+  var m=0.0005;
+  if (el.type==='node') return el.lat>=b.s-m && el.lat<=b.n+m && el.lon>=b.w-m && el.lon<=b.e+m;
+  var bd=el.bounds; if (!bd) return true;
+  return !(bd.minlat>b.n+m || bd.maxlat<b.s-m || bd.minlon>b.e+m || bd.maxlon<b.w-m);
+}
+function tcMerge(list, b){
+  var seen={}, out=[];
+  list.forEach(function(j){ (j.elements||[]).forEach(function(el){
+    if (!tcTouches(el, b)) return;
+    var key=el.type.charAt(0)+el.id, prev=seen[key];
+    if (prev) {
+      // a geometry cut at a square's edge (null points) is completed from the neighbour square
+      var g0=prev.geometry, g1=el.geometry;
+      if (g0 && g1 && g0.length===g1.length) for (var i=0;i<g0.length;i++) if (!g0[i] && g1[i]) g0[i]=g1[i];
+      return;
+    }
+    seen[key]=el; out.push(el);
+  }); });
+  return {elements: out, _cache: true};
+}
 function fetchTile(bbox){
+  if (TILE_CACHE && !(Date.now()<TC.off)) {
+    var ks=tcTiles(bbox);
+    if (ks.length<=16) return Promise.all(ks.map(tcGet)).then(function(list){ return tcMerge(list, bbox); }).catch(function(){ return fetchTileDirect(bbox); });
+  }
+  return fetchTileDirect(bbox);
+}
+// Try up to two Overpass mirrors that are not cooling down after a 429/504, then the OSM API.
+function fetchTileDirect(bbox){
   var eps = OVERPASS.filter(function(u){ return !(epCool[u] > Date.now()); });
   if (!eps.length) eps = OVERPASS.slice();
   var start = Math.floor(Math.random()*eps.length);
@@ -7793,6 +7892,7 @@ function onGeoMessage(ev) {
     }
     return;
   }
+  if (msg.type === 'tc-stat') { const r = tcStatWait; tcStatWait = null; if (r) r(msg); return; }
   if (msg.type === 'block' && msg.tiles) {
     const keep = [];
     for (const k of Object.keys(msg.tiles)) {
@@ -13964,7 +14064,9 @@ function renderCareer() {
     rb.onclick = () => {
       if (!rb._armed) { rb._armed = true; rb.textContent = 'Tap again to wipe all'; return; }
       try { localStorage.removeItem(CAREER_KEY); localStorage.removeItem(FOG_KEY); localStorage.removeItem(STREETS_KEY); localStorage.removeItem(DIST_KEY); } catch { /* */ }
-      location.reload();
+      rb.disabled = true;
+      // signed in: wipe the cloud copy too, or the next sync would merge the old progress back
+      Promise.race([Promise.resolve(window.WDCloud && window.WDCloud.wipe()), new Promise((r) => setTimeout(r, 5000))]).catch(() => {}).then(() => location.reload());
     };
   }
 }
