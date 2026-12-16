@@ -1,6 +1,6 @@
 # World Drive — agent start
 
-Hand this file to a new agent. Read `docs/improvements.md` next. Do not dump secrets.
+Hand this file to a new agent. Read `docs/improvements.md` next. Art and image prompts: `docs/design-style.md`. Public progress list: `docs/roadmap.md` (tick items there when they ship). Do not dump secrets.
 
 ## What it is
 
@@ -93,6 +93,9 @@ index.html          game (almost everything)
 assets/data/        Vienna 16 OSM snapshot (gzip, lazy-loaded)
 docs/PROJECT.md     this file
 docs/improvements.md live vs later vs leftovers
+docs/roadmap.md     public Done / In progress / Planned list (shown on the website)
+docs/design-style.md shared art style + AI image prompt templates (cars, later buildings/props)
+site/               promo website, deployed to /world-drive/about/
 README.md           short play + pointer here
 ```
 

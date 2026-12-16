@@ -31,6 +31,7 @@ jobs:
           grep -q "Version 0." _site/index.html
           cp -r assets _site/
           cp -r site _site/about
+          cp docs/roadmap.md _site/about/roadmap.md
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

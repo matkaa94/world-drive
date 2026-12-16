@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Drive · Progress: done and planned</title>
+<meta name="description" content="What is already in World Drive, what we are working on, and what is planned next.">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="./"><img src="img/globe-icon-transparent-256.png" alt="">WORLD DRIVE</a>
+  <div class="links">
+    <a href="./">Home</a><a href="./#features">Features</a><a href="./#modes">Modes</a><a href="#done">Done</a><a href="#in-progress">In progress</a><a href="#planned">Planned</a>
+  </div>
+  <a class="btn play" href="../">Play now</a>
+</div></nav>
+
+<div class="wrap page-head">
+  <div class="eyebrow">Progress</div>
+  <h1 style="font-size:clamp(30px,4vw,46px)">Done &amp; planned</h1>
+  <p class="lead" style="margin-top:14px">Everything World Drive can do today, what we are working on right now, and what comes next. This list is updated with every release.</p>
+  <div class="prog-sum" id="sum"></div>
+  <div class="prog-bar"><i id="bar" style="width:0"></i></div>
+</div>
+
+<div class="wrap" id="list" style="padding-bottom:80px"><p class="lead">Loading…</p></div>
+
+<footer>
+  <div class="wrap cols">
+    <div><p>Map data © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a>. World Drive is an early test build.</p></div>
+    <div><p><a href="../">Play the game</a><br><a href="./">Website home</a></p></div>
+  </div>
+</footer>
+
+<script>
+const SECTIONS = { 'Done': ['done', 'live', 'Live', '✓'], 'In progress': ['prog', 'part', 'Working on it', '…'], 'Planned': ['plan', 'soon', 'Coming later', '+'] };
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+fetch('roadmap.md', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((md) => {
+  md = md.replace(/<!--[\s\S]*?-->/g, '');
+  const data = []; let sec = null, grp = null;
+  for (const line of md.split('\n')) {
+    let m;
+    if ((m = line.match(/^##\s+(.+?)\s*$/)) && !line.startsWith('###')) { sec = SECTIONS[m[1]] ? { name: m[1], groups: [] } : null; if (sec) data.push(sec); grp = null; }
+    else if ((m = line.match(/^###\s+(.+?)\s*$/)) && sec) { grp = { name: m[1], items: [] }; sec.groups.push(grp); }
+    else if ((m = line.match(/^- \[( |x)\]\s+(.+)$/i)) && sec) {
+      if (!grp) { grp = { name: '', items: [] }; sec.groups.push(grp); }
+      const [t, ...d] = m[2].split(' — ');
+      const dd = d.join(' — ').trim();
+      grp.items.push({ t, d: dd ? dd[0].toUpperCase() + dd.slice(1) : '' });
+    }
+  }
+  const count = (n) => { const s = data.find((x) => x.name === n); return s ? s.groups.reduce((a, g) => a + g.items.length, 0) : 0; };
+  const nd = count('Done'), np = count('In progress'), nl = count('Planned');
+  document.getElementById('sum').innerHTML =
+    `<div class="n"><b style="color:var(--teal)">${nd}</b><span>features done</span></div>` +
+    `<div class="n"><b style="color:var(--blue)">${np}</b><span>in progress</span></div>` +
+    `<div class="n"><b style="color:var(--gold)">${nl}</b><span>planned</span></div>`;
+  document.getElementById('bar').style.width = (100 * nd / Math.max(1, nd + np + nl)).toFixed(1) + '%';
+  document.getElementById('list').innerHTML = data.map((s) => {
+    const [cls, badge, label, mk] = SECTIONS[s.name];
+    const id = s.name.toLowerCase().replace(/\s+/g, '-');
+    return `<section class="psec" id="${id}" style="padding:0"><h2>${esc(s.name)}<span class="badge ${badge}">${label}</span></h2>` +
+      s.groups.map((g) => `<div class="pgrp">${g.name ? `<h3>${esc(g.name)}</h3>` : ''}<div class="pitems">` +
+        g.items.map((i) => `<div class="pi ${cls}"><span class="mk">${mk}</span><div><b>${esc(i.t)}</b>${i.d ? `<p>${esc(i.d)}</p>` : ''}</div></div>`).join('') +
+        '</div></div>').join('') + '</section>';
+  }).join('');
+  if (location.hash) { const el = document.querySelector(location.hash); if (el) el.scrollIntoView(); }
+}).catch((e) => { document.getElementById('list').innerHTML = '<p class="lead">Could not load the progress list (' + esc(String(e.message || e)) + ').</p>'; });
+</script>
+</body>
+</html>

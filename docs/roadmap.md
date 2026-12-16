@@ -1,0 +1,103 @@
+# World Drive roadmap
+
+<!--
+Public progress list. The website (/about/progress.html) reads this file as it is, so write for players:
+plain language, no code names. Keep it in sync with docs/improvements.md:
+when a tracker item ships, tick it here too ("- [x]"), move it to "Done" and add the month.
+Format: "## Section" > "### Group" > "- [x] Title — one-line description".
+Sections: Done, In progress, Planned. Anything else is ignored by the page.
+-->
+
+## Done
+
+### Real world map
+- [x] Drive anywhere on Earth — choose any start location on the world map; the car snaps to the nearest street and faces along it
+- [x] Live OpenStreetMap — streets, buildings, parks, water and street objects stream in around the car, cached on your device
+- [x] Buildings at real size — real footprints and heights, courtyards, landmarks like the Stephansdom from OSM building parts
+- [x] Buildings in the air — station halls and skyways over streets start at their real height, you drive underneath
+- [x] Real terrain — hills and valleys from elevation data; the ground loads before anything is placed, nothing floats
+- [x] Bridges and viaducts — drivable bridge decks with piers, railway viaducts
+- [x] Lakes and rivers — real outlines with islands; drive in and you sink, then get towed out for a fee
+- [x] Parks, forests and trees — green areas from OSM, real mapped trees with our own seasonal low-poly tree set
+- [x] Pavements — raised sidewalks with kerbs in towns, country roads without city pavements and lamps
+- [x] Shops and cafés — four shopfront styles picked from the shop type, real chain colours, café terraces with guests
+- [x] Street objects — lamps, signs, benches, recycling containers, kiosks, construction fences
+- [x] Road works — roads under construction in OSM are closed with barriers, cones and workers
+- [x] Road numbers — unnamed roads show their real number (B1, A23) instead of nothing
+
+### Sky and weather
+- [x] Real sun — sun position, day and night from your real time and place, stars and clouds
+- [x] Live weather — wet, slippery roads in rain, snow as deep as it really lies, real cloud cover
+- [x] Night — street lamps, lit windows and shop glass, headlight shadows
+
+### Life in the city
+- [x] Traffic — 15 vehicle types on real lanes, stopping at real traffic lights, STOP and give-way signs
+- [x] Busy city, quiet countryside — traffic and pedestrians follow how built-up an area really is
+- [x] Trams — moving trams on real tram lines
+- [x] Pedestrians — people on pavements who jump out of the way, café guests, umbrellas in the rain
+- [x] Birds — flocks overhead, pigeons taking off near the car
+
+### Driving
+- [x] Arcade handling — handbrake drifts, speed camera effects, skid marks and tyre smoke
+- [x] Two cars — starter hatch and supercar
+- [x] Crashes — dents, sparks, debris, engine smoke; lamp posts snap, hit cars spin off (damage can be switched off)
+
+### Career
+- [x] Uncover the world — the map starts under fog and every street you drive is revealed and counted
+- [x] Food delivery — pick up at real cafés and restaurants, deliver to real addresses
+- [x] Taxi — passengers from level 3
+- [x] Money, fuel and repairs — wallet, fuel tank, fill up at real petrol stations, repair at real garages
+- [x] Skill tree — Explorer, Racer and Tycoon branches
+- [x] Car upgrades — engine, tyres, brakes, armour and tank
+- [x] Ghost Run — a Racer skill that lets you slip through traffic for a few seconds
+
+### Maps and controls
+- [x] Maps — minimap, big map with north, 2D map and a tilted 3D city map with street names
+- [x] Addresses — tap or hover a street on the map for its name and house number
+- [x] GPS — set a destination and follow the route
+- [x] Phone — see-through touch controls, fullscreen, install as an app
+- [x] Continue driving — pick up where you stopped last time
+- [x] Website — this page
+
+## In progress
+
+### Looks and speed
+- [ ] More realistic water — better lake, river and sea surfaces
+- [ ] Every OSM object in the game — more shops, amenities and points of interest get their own look
+- [ ] Smooth 60 FPS — more speed-ups, checked on real phones and PCs
+- [ ] Game balance — prices, pay and XP tuned from play tests
+
+## Planned
+
+### World and modes
+- [ ] Home garage — your career start becomes your garage
+- [ ] Garages as fast travel — buy more garages around the world and jump between them
+- [ ] Growing career world — start with a small area around home and unlock a bigger world as you level up
+- [ ] Open Road mode — fully open map, place yourself anywhere up to 3 times a day, more travels to unlock; does not count for career completion
+- [ ] Player accounts — save your career in the cloud and play on several devices
+- [ ] Multiplayer — see other drivers in the same real world
+
+### Racing
+- [ ] Hometown races — races on your own streets
+- [ ] Community races — city loops like around Central Park or the Vienna Ring
+- [ ] Race tracks — races on real-world race tracks mapped in OSM
+- [ ] Equal-car mode — same car for everyone, pure skill
+
+### New jobs and challenges
+- [ ] Parcel rounds — several drops in one run, plan your own route
+- [ ] Bus driver — real bus routes and stops from OSM, on time
+- [ ] Tow truck — recover broken-down and crashed cars
+- [ ] Snow plough and gritter — only when it really snows where you play
+- [ ] Ambulance and fire runs — emergency calls against the clock
+- [ ] Commute challenge — your real route to work as a time trial
+- [ ] Daily spot — the same city for everyone each day, with a leaderboard
+- [ ] Landmark hunt — find and collect famous real landmarks in every city
+- [ ] Photo mode — free camera and postcards to share
+- [ ] Fix the map quests — rewards for improving OpenStreetMap
+
+### More
+- [ ] More cars — a bigger garage of cars to buy and tune
+- [ ] Improve OSM from the game — a button that opens the map editor right where you are
+- [ ] Sounds — engines, crashes, rain and city ambience
+- [ ] Live traffic reports — real accidents and closures from open traffic feeds
+- [ ] Railway details — tracks, retaining walls and station halls with glass
