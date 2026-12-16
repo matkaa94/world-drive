@@ -150,6 +150,15 @@ Full plan: `docs/car-pipeline.md` (stages, IP checklist, per-car change list, ri
 - [ ] Damage on `part_*` meshes (dents first, detachable parts later)
 - [ ] Before a commercial launch: IP lawyer reviews the whole garage
 
+## Shared OSM tile cache (Matej 2026-12-16, planning only)
+Idea: a free serverless proxy between the game and Overpass. The game asks the proxy for tile X,Y; on a hit it returns the stored tile at once, on a miss it fetches Overpass once, stores the result for every later player and returns it. Wins: each tile is fetched once for all players (no Overpass rate-limit bans even if 1,000 players enter the same new area), no CORS problems (server-to-server), faster loads, and over time the visited world is archived and the game depends less on public APIs.
+- [ ] Compute: Cloudflare Worker (free tier 100k requests/day, runs at the edge near the player).
+- [ ] Storage: Cloudflare D1 (index/metadata) + R2 (gzipped tile blobs) to stay free and on one platform. Firebase stays the backend for accounts/saves; no Supabase needed for this.
+- [ ] Tile key must be world-fixed: today's IndexedDB key (`OSM_CACHE_DB = 'wd-osm-v2'`, key `p8:<origin lat,lon>:<chunkKey>`) depends on the player's ORIGIN, so it can't be shared. Use an absolute grid (e.g. lat/lon or z-tile based 200 m cells) + a format version; reuse the existing tile payload format (what `splitIntoTiles`/the worker already produce) so the client change is small.
+- [ ] Refresh/expiry: store fetch time per tile; serve cached but refetch in the background after N days (e.g. 7–30, busier areas sooner) and on a "map fixed" signal, so players' OSM edits show up. Bump the format version to invalidate everything when the parser changes.
+- [ ] Licence: cached data is ODbL. Keep "© OpenStreetMap contributors" attribution in game + site; the tile database is a derivative database, so share-alike applies if it is made public; follow Overpass usage policy (User-Agent, no hammering).
+- [ ] Fallback: if the proxy is down or over its quota, the game keeps going straight to Overpass/OSM API as today.
+
 ## Tooling: multi-AI workspace (Matej 2026-12-16, planning only)
 Later the work may move to a self-hosted workspace where several AIs (Claude, others) share chats, project files and tools. Candidates, all open source and self-hostable (check licence and hosting cost before choosing):
 - [ ] **LibreChat** (main candidate): one chat UI for many providers (Anthropic, OpenAI, Google, local models), agents, MCP tools, file uploads, multi-user.

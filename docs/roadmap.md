@@ -121,4 +121,5 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Railway details — tracks, retaining walls and station halls with glass
 
 ### Behind the scenes
+- [ ] Shared map cache — every map area is downloaded from OpenStreetMap only once and then shared with all players, so new areas load faster and the game never overloads the public map servers
 - [ ] Multi-AI workspace — one shared place where several AI assistants work on the game together; LibreChat is the main candidate, Open WebUI and AnythingLLM are the alternatives
