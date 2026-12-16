@@ -150,6 +150,14 @@ Full plan: `docs/car-pipeline.md` (stages, IP checklist, per-car change list, ri
 - [ ] Damage on `part_*` meshes (dents first, detachable parts later)
 - [ ] Before a commercial launch: IP lawyer reviews the whole garage
 
+## Tooling: multi-AI workspace (Matej 2026-12-16, planning only)
+Later the work may move to a self-hosted workspace where several AIs (Claude, others) share chats, project files and tools. Candidates, all open source and self-hostable (check licence and hosting cost before choosing):
+- [ ] **LibreChat** (main candidate): one chat UI for many providers (Anthropic, OpenAI, Google, local models), agents, MCP tools, file uploads, multi-user.
+- [ ] **Open WebUI**: polished UI, strongest for local models (Ollama) plus OpenAI-compatible APIs; licence has a branding clause since 2025.
+- [ ] **AnythingLLM**: workspaces with shared documents (RAG) and agents, desktop or Docker; good if the main need is "all AIs read the same docs".
+- [ ] Others to glance at: LobeChat (LobeHub), Jan (local-first desktop).
+- [ ] Decide: where it runs (own PC, small VPS), which AIs, and how it reaches the repo (GitHub) and these docs (docs/*.md stay the shared source of truth).
+
 ## For you to look at
 
 1. **Prefab typed buildings at spawn** — Wattgasse × Ottakringer. Police, church, shops, lamps. Waiting on your look.

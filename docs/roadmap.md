@@ -119,3 +119,6 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Sounds — engines, crashes, rain and city ambience
 - [ ] Live traffic reports — real accidents and closures from open traffic feeds
 - [ ] Railway details — tracks, retaining walls and station halls with glass
+
+### Behind the scenes
+- [ ] Multi-AI workspace — one shared place where several AI assistants work on the game together; LibreChat is the main candidate, Open WebUI and AnythingLLM are the alternatives
