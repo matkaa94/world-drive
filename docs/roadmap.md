@@ -55,6 +55,12 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Skill tree — Explorer, Racer and Tycoon branches
 - [x] Car upgrades — engine, tyres, brakes, armour and tank
 - [x] Ghost Run — a Racer skill that lets you slip through traffic for a few seconds
+- [x] Home garage — your first Main game start becomes your home garage, marked on the minimap, maps and in the world (December 2026)
+- [x] Garages and fast travel — the Tycoon skill "New garage" adds a garage where you stand; start at any garage or fast travel between them (December 2026)
+
+### Modes
+- [x] Two drive modes — Main game (career) and Open Road, picked on the start screen (December 2026)
+- [x] Open Road — fully open map, no fog; 3 travel tickets to place yourself anywhere on Earth, +1 ticket every 8 hours; does not count for your career (December 2026)
 
 ### Maps and controls
 - [x] Maps — minimap, big map with north, 2D map and a tilted 3D city map with street names
@@ -76,10 +82,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ## Planned
 
 ### World and modes
-- [ ] Home garage — your career start becomes your garage
-- [ ] Garages as fast travel — buy more garages around the world and jump between them
 - [ ] Growing career world — start with a small area around home and unlock a bigger world as you level up
-- [ ] Open Road mode — fully open map, place yourself anywhere up to 3 times a day, more travels to unlock; does not count for career completion
+- [ ] More Open Road travels — extra travel tickets to unlock or buy
 - [ ] Player accounts — save your career in the cloud and play on several devices
 - [ ] Multiplayer — see other players who are online and driving near you (about 1 km around you) in the same real world, live on the street and on the map
 

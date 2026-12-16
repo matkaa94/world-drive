@@ -374,6 +374,18 @@ Added 2026-12-11. Update this file whenever Matej adds an idea. GitHub is a mirr
 - Progress page `/about/progress.html` renders `docs/roadmap.md` (copied by the workflow). Tick items in roadmap.md when they ship, in plain player language.
 - Seasons section `#seasons` (Matej 2026-12-16): Vienna Rathaus + Ring in spring/summer/autumn/winter, tabs auto-cycle on desktop, stacked on phone. Shots made headless: `window.__WD_SEASON` set before boot, `__WD_WEATHER('clear')` or `'real'` + `__WD_WX_SET({...})` (set `vis` too, else today's real fog leaks in), `__WD_SUN('manual',h)`, `__WD_SHOTCAM` from spawn 48.2104,16.3604 at y 40, offset +60/+120, looking at -170/-20. Full PNGs in project files `world-drive-shots/seasons/`.
 
+## Drive modes: Main game + Open Road, garages (2026-12-16)
+Matej 2026-12-16: two drive modes; Open Road with 3 tokens (+1 per 8 h below 3) to place yourself anywhere; main start spot = fast-travel garage on the map; 1 skill point = another garage; at start pick only among your garages.
+- [x] Start screen: "Main game / Open Road" switch (device setting `wd-gamemode`).
+- [x] Main game: first start (Play Ottakring or "Choose your home garage") creates the **home garage** where the car stands. With garages, the menu offers "Start at Home garage / Garage N" (+ Continue where you stopped); free start-pin choice is gone.
+- [x] Tycoon skill **New garage** (1 point each, max 5, no prerequisite) → free slot; Upgrades tab → "Your garages": Build here (on a street, stopped, ≥ 300 m from other garages), Fast travel (reloads the 1×1 km around the garage).
+- [x] Garage markers: blue pulsing ring + "🏠 HOME GARAGE / GARAGE N" sign in the world (within 1.5 km), H/G squares on minimap + M map (edge-pinned), 🏠 on the G map with "Fast travel here" / "Route here".
+- [x] Open Road: tickets 3 max, +1 every 8 h while below 3; "Travel anywhere" uses one; that spot is the Open Road continue point (`wd-open-last-v1`). No XP, money, fuel, km, fog, streets, districts, jobs, towing fee. Map fully open. HUD shows "OPEN ROAD 🎟 2/3 · +1 in 7 h 59 min"; career screen is closed in Open Road.
+- Saves for cloud sync (agreed with the cloud-saves thread): `wd-garages-v1` `{v:1, list:[{id, lat, lon, h, label, t, home?}]}` merge = union by id, larger `t` wins; `wd-openroad-v1` `{v:1, uses:[ms], spot}` = ticket **use log** (tickets recomputed from it, so two devices can't farm tickets), merge = union of uses (newest 20), later `spot`. Device only: `wd-gamemode`, `wd-open-last-v1`. Menu refresh hook after a cloud pull: `__WD_GM_REFRESH()`.
+- Ticket clock is the device clock for now; a server time check comes with the backend.
+- Hooks: `__WD_GM()` state, `__WD_GM('mode','open'|'career')`, `__WD_GM('build')`, `__WD_GM('travel', id|index)`.
+- [ ] Later: extra Open Road tickets (unlock/buy), real garage building model next to the street, free repairs at your garages.
+
 ## Districts (2026-12-16)
 - **What a district is**: the OSM admin boundary at the car: `admin_level=9` where a city has districts (Vienna Bezirke, Munich Stadtbezirke, Berlin Bezirke, Graz…), else the municipality (`admin_level=8`, village / small town as a whole), else the next bigger level. Works worldwide.
 - **Progress** = share of the district's public drivable roads (motorway…residential, living_street; no service/track/private) that are uncovered in the fog grid, sampled every 5 m and counted per fog cell. **Finished at 90 %** (dead ends / gates can be unreachable). Bonus: XP `(400 + 60 × km of streets) × Cartographer`, money `€250 + €30 × km` (Ottakring 96 km → 6,183 XP + €3,142; Lunz am See 91 km; Maxvorstadt 58 km). First guess, Matej to balance — one district can give several levels early on.
