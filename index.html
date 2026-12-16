@@ -6167,7 +6167,7 @@ function tcGet(k){
   var p = tcSlot(function(){
     var ctrl = typeof AbortController!=='undefined' ? new AbortController() : null;
     var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, 75000) : 0;
-    return fetch(TILE_CACHE.replace(/\/+$/,'')+'/v1/tile/16/'+k+'?h='+tcHash(), {signal: ctrl&&ctrl.signal}).then(function(res){
+    return fetch(TILE_CACHE.replace(/[/]+$/,'')+'/v1/tile/16/'+k+'?h='+tcHash(), {signal: ctrl&&ctrl.signal}).then(function(res){
       if (t) clearTimeout(t);
       if (res.status===409) { TC.off=Infinity; throw new Error('tile cache: other query version'); }
       if (!res.ok) { if (res.status>=500) TC.off=Date.now()+60000; throw new Error('tile cache HTTP '+res.status); }

@@ -26,6 +26,8 @@ jobs:
           mkdir -p _site
           cp index.html _site/
           cp config.js cloud.js _site/
+          # tile cache worker must use the same Overpass query as the game (else the game skips the cache)
+          node cloud/tile-cache/sync-query.mjs --check || echo "::warning::overpassQ changed: run node cloud/tile-cache/sync-query.mjs and redeploy the tile cache worker"
           BUILT=$(TZ=Europe/Vienna date '+%Y-%m-%d %H:%M')
           LABEL="Version 0.${{ github.run_number }} · ${GITHUB_SHA::7} · updated ${BUILT} Vienna"
           sed -i "s|__WD_BUILD__|${LABEL}|" _site/index.html

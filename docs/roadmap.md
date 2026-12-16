@@ -74,6 +74,10 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ## In progress
 
+### Accounts and servers
+- [ ] Player accounts — sign in with Google and keep the same career, map, garages and travel tickets on all your devices; built and tested, switched on once the game's server accounts are set up
+- [ ] Shared map cache — every map area is downloaded from OpenStreetMap only once and then shared with all players, so new areas load faster and the public map servers are spared; built and tested, switched on with the server accounts
+
 ### Looks and speed
 - [ ] Every OSM object in the game — more shops, amenities and points of interest get their own look
 - [ ] Smooth 60 FPS — more speed-ups, checked on real phones and PCs
@@ -85,7 +89,6 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ### World and modes
 - [ ] Growing career world — start with a small area around home and unlock a bigger world as you level up
 - [ ] More Open Road travels — extra travel tickets to unlock or buy
-- [ ] Player accounts — save your career in the cloud and play on several devices
 - [ ] Multiplayer — see other players who are online and driving near you (about 1 km around you) in the same real world, live on the street and on the map
 
 ### Racing
@@ -129,6 +132,5 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Railway details — tracks, retaining walls and station halls with glass
 
 ### Behind the scenes
-- [ ] Shared map cache — every map area is downloaded from OpenStreetMap only once and then shared with all players, so new areas load faster and the game never overloads the public map servers
 - [ ] Faster map loading — test bigger map pieces (one 1×1 km download instead of many 200 m pieces) and keep whichever loads the world around you fastest
 - [ ] Multi-AI workspace — one shared place where several AI assistants work on the game together; LibreChat is the main candidate, Open WebUI and AnythingLLM are the alternatives

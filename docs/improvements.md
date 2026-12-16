@@ -158,14 +158,25 @@ Full plan: `docs/car-pipeline.md` (stages, IP checklist, per-car change list, ri
 - [ ] Damage on `part_*` meshes (dents first, detachable parts later)
 - [ ] Before a commercial launch: IP lawyer reviews the whole garage
 
-## Shared OSM tile cache (Matej 2026-12-16, planning only)
+## Cloud saves + shared tile cache (built 2026-12-16, waiting for Matej's Firebase + Cloudflare accounts)
+Full notes and setup steps: docs/cloud-saves.md, cloud/tile-cache/README.md.
+- [x] Google sign-in (Firebase Auth, popup; redirect fallback when the popup is blocked) in a menu box; `cloud.js` + `config.js` (public values only)
+- [x] Cloud saves synced across devices (Firestore): career (more total XP wins on a real conflict), fog OR (sharded 16×16 blocks), streets/districts union with max progress, garages union, Open Road token-use log union (no token farming on two devices), continue spot newest
+- [x] Offline / signed out / no config = game unchanged; boot waits max ~4 s for the cloud copy; live sync every 90 s and on tab hide; "Reset career" wipes the cloud copy too
+- [x] Tested with the Firebase emulator: 2 devices with separate guest progress, merge, live sync both ways, offline boot, wipe (cloud/firebase/test-cloud-saves.mjs)
+- [x] Tile cache Worker (cloud/tile-cache): world-fixed zoom-16 squares in D1 (free, no card), miss = 1 Overpass call, partial answers never stored, stale served + background refresh after 21 days, "map fixed" refresh endpoint, query-hash check (409 → game skips cache), ODbL attribution + Overpass User-Agent
+- [x] Game: stream worker asks the cache first (3 squares in flight, merge per block, trimmed to the block), any failure → Overpass as before; `?tilecache=<url>|off`; hook `__WD_TILECACHE()`
+- [ ] Matej: create Firebase project + Cloudflare account (steps in the docs), send the public config values / worker URL → paste into config.js and deploy
+- [ ] Later: R2 for more tile storage (needs a card on file), multiplayer positions on the same Firebase project, anti-cheat checks for money/XP
+
+## Shared OSM tile cache (Matej 2026-12-16, planning; first version built, see above)
 Idea: a free serverless proxy between the game and Overpass. The game asks the proxy for tile X,Y; on a hit it returns the stored tile at once, on a miss it fetches Overpass once, stores the result for every later player and returns it. Wins: each tile is fetched once for all players (no Overpass rate-limit bans even if 1,000 players enter the same new area), no CORS problems (server-to-server), faster loads, and over time the visited world is archived and the game depends less on public APIs.
-- [ ] Compute: Cloudflare Worker (free tier 100k requests/day, runs at the edge near the player).
-- [ ] Storage: Cloudflare D1 (index/metadata) + R2 (gzipped tile blobs) to stay free and on one platform. Firebase stays the backend for accounts/saves; no Supabase needed for this.
-- [ ] Tile key must be world-fixed: today's IndexedDB key (`OSM_CACHE_DB = 'wd-osm-v2'`, key `p8:<origin lat,lon>:<chunkKey>`) depends on the player's ORIGIN, so it can't be shared. Use an absolute grid (e.g. lat/lon or z-tile based 200 m cells) + a format version; reuse the existing tile payload format (what `splitIntoTiles`/the worker already produce) so the client change is small.
-- [ ] Refresh/expiry: store fetch time per tile; serve cached but refetch in the background after N days (e.g. 7–30, busier areas sooner) and on a "map fixed" signal, so players' OSM edits show up. Bump the format version to invalidate everything when the parser changes.
-- [ ] Licence: cached data is ODbL. Keep "© OpenStreetMap contributors" attribution in game + site; the tile database is a derivative database, so share-alike applies if it is made public; follow Overpass usage policy (User-Agent, no hammering).
-- [ ] Fallback: if the proxy is down or over its quota, the game keeps going straight to Overpass/OSM API as today.
+- [x] Compute: Cloudflare Worker (free tier 100k requests/day, runs at the edge near the player).
+- [x] Storage: Cloudflare D1 (index + gzipped tiles as base64; R2 optional later, it needs a card) to stay free and on one platform. Firebase stays the backend for accounts/saves; no Supabase needed for this.
+- [x] (zoom-16 slippy squares, query hash in the key) Tile key must be world-fixed: today's IndexedDB key (`OSM_CACHE_DB = 'wd-osm-v2'`, key `p8:<origin lat,lon>:<chunkKey>`) depends on the player's ORIGIN, so it can't be shared. Use an absolute grid (e.g. lat/lon or z-tile based 200 m cells) + a format version; reuse the existing tile payload format (what `splitIntoTiles`/the worker already produce) so the client change is small.
+- [x] Refresh/expiry (21 days, background refresh, POST /v1/refresh): store fetch time per tile; serve cached but refetch in the background after N days (e.g. 7–30, busier areas sooner) and on a "map fixed" signal, so players' OSM edits show up. Bump the format version to invalidate everything when the parser changes.
+- [x] Licence: cached data is ODbL. Keep "© OpenStreetMap contributors" attribution in game + site; the tile database is a derivative database, so share-alike applies if it is made public; follow Overpass usage policy (User-Agent, no hammering).
+- [x] Fallback: if the proxy is down or over its quota, the game keeps going straight to Overpass/OSM API as today.
 - [ ] Test other OSM fetch tile sizes (Matej 2026-12-16: "maybe 1 call for 1×1 km is faster than many 200×200 m tiles"): compare one 1×1 km request against 25 × 200 m tiles and a middle size (e.g. 400–500 m), measuring total load time, time until the first tile around the car is drivable, request count, payload size and Overpass timeout/429 risk. Earlier note (top of this file): a 1000 m Overpass request was 1.43 MB / ~38 s, so a big tile likely needs the shared cache (served in one go) or splitting into 200 m game tiles after one fetch. Decide the size together with the shared cache's world-fixed grid.
 
 ## Tooling: multi-AI workspace (Matej 2026-12-16, planning only)
