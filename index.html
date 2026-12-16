@@ -1123,9 +1123,25 @@ function disposeGroup(g) {
   scene.remove(g);
 }
 // Remove a replaced chunk's roads from the shared road index (and invalidate caches keyed on its length).
+// Membership lives in a WeakSet, never on the row itself: rows are saved to IndexedDB, and a flag on
+// the row (the old `row._inRoadIndex`) was saved with them (plus a copy of the whole road index), so a
+// square loaded again from the device cache came back "already indexed" and its roads were skipped:
+// HUD "Off-road", no street discovery, signs left on the carriageway (Matej, Ottakring, 1.02).
+let roadIndexed = new WeakSet();
+function resetRoadIndex() { roadIndex.length = 0; roadIndexed = new WeakSet(); roadGridN = -1; arterialCacheN = -1; TG.builtN = -1; }
+function addRoadRows(rows, any) {
+  let n = 0;
+  for (const row of rows || []) {
+    if (!row || (!any && !isDriveRow(row)) || roadIndexed.has(row)) continue;
+    roadIndexed.add(row); roadIndex.push(row); n++;
+  }
+  if (n) roadGridN = -1;
+  return n;
+}
 function dropChunkRoads(g) {
   const rows = g && g.userData.osm && g.userData.osm.r;
   if (!rows || !rows.length) return;
+  for (const r of rows) roadIndexed.delete(r);
   const dead = new Set(rows);
   let w = 0;
   for (let i = 0; i < roadIndex.length; i++) { const r = roadIndex[i]; if (!dead.has(r)) roadIndex[w++] = r; }
@@ -3241,7 +3257,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p8:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p9:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -3255,6 +3271,32 @@ function openOsmDb() {
     req.onerror = () => reject(req.error);
   });
 }
+
+// Squares saved under an older cache version are never read again: delete them once per session
+// (p8 squares from <= 1.02 also carried a copy of the whole road index per road, so they are big).
+let osmCachePurged = false;
+async function purgeOldOsmCache() {
+  if (osmCachePurged) return 0;
+  osmCachePurged = true;
+  const cur = osmCacheKey('').split(':')[0] + ':';
+  try {
+    const db = await openOsmDb();
+    return await new Promise((resolve) => {
+      let n = 0;
+      const tx = db.transaction('tiles', 'readwrite');
+      const req = tx.objectStore('tiles').openKeyCursor();
+      req.onsuccess = () => {
+        const c = req.result;
+        if (!c) return;
+        if (String(c.key).indexOf(cur) !== 0) { tx.objectStore('tiles').delete(c.key); n++; }
+        c.continue();
+      };
+      tx.oncomplete = () => resolve(n);
+      tx.onerror = () => resolve(n);
+    });
+  } catch { return 0; }
+}
+window.__WD_PURGE_OSM = () => { osmCachePurged = false; return purgeOldOsmCache(); };
 
 async function osmCacheGet(chunkKey) {
   try {
@@ -8076,11 +8118,11 @@ function injectStreamChunk(msg) {
     osmCacheSet(msg.key, msg.data);
     if (msg.data.r) {
       noteBridgeRows(msg.data.r);
-      for (const row of msg.data.r) {
-        if (isDriveRow(row) && !row._inRoadIndex) { row._inRoadIndex = roadIndex; roadIndex.push(row); }
-      }
+      for (const row of msg.data.r) if (row) delete row._inRoadIndex; // saved by versions up to 1.02
+      addRoadRows(msg.data.r);
     }
     pruneDecorForRoads(msg.data.r);
+    repoleForRoads(msg.data.r);
     const hasRoadPart = (msg.parts || []).some((p) => p && p.kind === 'road' && p.pos && p.pos.length);
     const hasBldPart = !kitsEvery && buildingStyle !== 'aerial' && (msg.parts || []).some((p) => p && p.kind === 'bld');
     if (!hasRoadPart) meshRoads(group, (msg.data.r || []).filter(isDriveRow));
@@ -8383,9 +8425,10 @@ async function startStreamMode() {
   setLoad(8, 'Loading Kenney / Quaternius kits…');
   await loadKit();
   setLoad(10, 'Preparing stream worker…');
+  setTimeout(() => { purgeOldOsmCache(); }, 20000);
   clearWorldMeshes();
   chunkIndex.clear();
-  roadIndex.length = 0;
+  resetRoadIndex();
   inflightChunks.clear();
   geoWorkerReady = false;
   if (geoWorker) { geoWorker.terminate(); geoWorker = null; workerHasTile.clear(); }
@@ -8960,7 +9003,7 @@ async function fetchTramRails(compact) {
 function indexChunks(data) {
   stitchRoads(data.r || []);
   chunkIndex.clear();
-  roadIndex.length = 0;
+  resetRoadIndex();
   const add = (ix, iz, kind, item) => {
     const k = ix + ',' + iz;
     let c = chunkIndex.get(k);
@@ -8973,7 +9016,7 @@ function indexChunks(data) {
       for (let i = off; i < row.length; i += 2) { sx += row[i]; sz += row[i + 1]; n++; }
       if (!n) continue;
       add(Math.floor(sx / n / CHUNK), Math.floor(sz / n / CHUNK), kind, row);
-      if (kind === 'r') roadIndex.push(row);
+      if (kind === 'r') addRoadRows([row], true);
     }
   };
   putPoly(data.b, 'b', 3);
@@ -9109,6 +9152,7 @@ function ensureChunk(key) {
   try {
     if (data) {
       group.userData.osm = data;
+      addRoadRows(data.r);
       meshRoads(group, (data.r || []).filter(isDriveRow));
       meshPolys(group, data.p, mats.park, 0.03);
       meshPolys(group, data.w, mats.water, 0.02);
@@ -9137,7 +9181,8 @@ function ensureChunk(key) {
 function disposeChunk(key) {
   const g = chunks.get(key);
   if (!g) return;
-  if (g.userData.prev) { disposeGroup(g.userData.prev); g.userData.prev = null; }
+  if (g.userData.prev) { dropChunkRoads(g.userData.prev); disposeGroup(g.userData.prev); g.userData.prev = null; }
+  dropChunkRoads(g); // unloaded squares leave the road index (they piled up as duplicates before)
   g.traverse((o) => {
     if (o.geometry) o.geometry.dispose();
   });
@@ -10949,6 +10994,7 @@ function meshTrafficLights(group, rows) {
     if (!merged) continue;
     const mesh = new THREE.Mesh(merged, mat);
     mesh.castShadow = !mat.isMeshBasicMaterial; // lit lamp bulbs sit inside the housing
+    mesh.userData.signalBake = true; // repoleForRoads swaps these when late roads arrive
     group.add(mesh);
   }
 }
@@ -11322,6 +11368,52 @@ function pruneDecorForRoads(rows) {
   pruneDecorForRoads.n = (pruneDecorForRoads.n || 0) + n;
   return n;
 }
+// Same for posts placed before a neighbouring square's roads arrived (a sign at a junction on the square
+// edge only saw its own square's roads): a speed sign moves to the kerb, the square's traffic signals /
+// stop / give-way / crossing signs are placed again (they are baked into one mesh), lamps/bins disappear.
+const repoleStats = { moved: 0, hidden: 0, rebuilt: 0 };
+function repoleForRoads(rows) {
+  const drv = (rows || []).filter(isDriveRow);
+  if (!drv.length) return 0;
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const r of drv) { const bb = roadRowBox(r); x0 = Math.min(x0, bb[0] - r[0]); x1 = Math.max(x1, bb[2] + r[0]); z0 = Math.min(z0, bb[1] - r[0]); z1 = Math.max(z1, bb[3] + r[0]); }
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  let n = 0;
+  for (const g of chunks.values()) {
+    const P = g.userData.poles;
+    if (!P || !P.length) continue;
+    let rebuildSignals = false;
+    for (const p of P) {
+      if (p.down || p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
+      if (carriageGap(p.x, p.z, drv) >= 0.3) continue;
+      n++;
+      if (p.kind === 'signal') { rebuildSignals = true; continue; }
+      if (p.kind === 'sign' && p.obj) {
+        const off = vergeXZ(p.x, p.z, drv);
+        if (!off.bad) {
+          p.obj.position.set(off.x, groundY(off.x, off.z), off.z);
+          if (Number.isFinite(off.heading)) p.obj.rotation.y = -off.heading;
+          p.x = off.x; p.z = off.z; repoleStats.moved++;
+          continue;
+        }
+        p.obj.visible = false;
+      }
+      if (p.inst) for (const im of p.inst) { im.setMatrixAt(p.idx, zero); im.instanceMatrix.needsUpdate = true; }
+      p.down = true; repoleStats.hidden++;
+    }
+    if (rebuildSignals && g.userData.osm && g.userData.osm.t) {
+      for (const p of P) if (p.kind === 'signal') p.down = true; // drop the old posts from collisions
+      g.userData.poles = P.filter((p) => p.kind !== 'signal');
+      for (const m of [...g.children]) if (m.userData.signalBake) { g.remove(m); m.geometry.dispose(); }
+      g.userData.signals = [];
+      meshTrafficLights(g, g.userData.osm.t);
+      if (g.userData.ready) for (const m of g.children) if (m.userData.signalBake && !m.geometry.userData.baseY) drapeGeometry(m.geometry);
+      repoleStats.rebuilt++;
+    }
+  }
+  return n;
+}
+window.__WD_REPOLE = () => ({ ...repoleStats });
 window.__WD_TREE_STATS = () => { const out = { tiles: 0, osm: 0, trees: 0, bushes: 0, mapped: 0, pruned: pruneDecorForRoads.n || 0, season: treeSeason() }; for (const g of chunks.values()) { const s = g.userData.treeStats; if (!s) continue; out.tiles++; out.osm += s.osm; out.forest = (out.forest || 0) + (s.forest || 0); out.trees += s.trees; out.bushes += s.bushes; out.mapped += s.mapped ? 1 : 0; } return out; };
 
 function treeGeom() {
@@ -11489,6 +11581,17 @@ function scatterDecor(group, data) {
     lampPos.push(...kept);
   }
   placeStreetFurniture(group, data);
+  if (lampPos.length) {
+    // Lamps generated along a road (w/2 + 0.8 m out) land on the crossing road at junctions: drop every
+    // lamp that stands on any carriageway (own tile + loaded neighbours; later tiles: repoleForRoads).
+    const lr = (data.r || []).filter(isDriveRow);
+    let w = 0;
+    for (let i = 0; i < lampPos.length; i += 3) {
+      if (carriageGap(lampPos[i], lampPos[i + 2], lr) < 0.3) continue;
+      lampPos[w++] = lampPos[i]; lampPos[w++] = lampPos[i + 1]; lampPos[w++] = lampPos[i + 2];
+    }
+    lampPos.length = w;
+  }
   if (lampPos.length) {
     const maxL = 40;
     const dummy = new THREE.Object3D();
@@ -19563,6 +19666,26 @@ window.__WD_SUNDIR = () => { const d = sun.userData.trueDir || sun.userData.dir;
 window.__WD_LOOK = function (x, y, z, lx, ly, lz, fov) {
   if (x == null) { shotCam = null; return; }
   shotCam = { x, y, z, lx, ly, lz, fov: fov || 50 };
+};
+window.__WD_ROAD_MISSING = function () {
+  const set = new Set(roadIndex); let rows = 0, miss = 0, flagged = 0; const ex = [];
+  for (const g of chunks.values()) { const d = g.userData.osm; if (!d || !d.r) continue; for (const r of d.r) { if (!isDriveRow(r)) continue; rows++; if (r._inRoadIndex) flagged++; if (!set.has(r)) { miss++; if (ex.length < 5) ex.push(roadName(r) || r[4]); } } }
+  return { rows, miss, flagged, idx: roadIndex.length, ex };
+};
+window.__WD_POLES_ON_ROAD = function () {
+  const out = { n: 0, on: 0, byKind: {}, ex: [] };
+  for (const g of chunks.values()) for (const p of (g.userData.poles || [])) {
+    if (p.down || p.kind === 'bin') continue;
+    out.n++;
+    const gap = carriageGap(p.x, p.z, null);
+    if (gap < 0.2) { out.on++; out.byKind[p.kind] = (out.byKind[p.kind] || 0) + 1; if (out.ex.length < 6) out.ex.push({ kind: p.kind, x: +p.x.toFixed(1), z: +p.z.toFixed(1), gap: +gap.toFixed(2) }); }
+  }
+  return out;
+};
+window.__WD_ROAD_DIAG = function () {
+  const info = window.__WD_ROAD_INFO();
+  let gridHit = null; eachDriveSeg(null, (row, x0, z0, x1, z1) => { const d = distToSeg(drive.x, drive.z, x0, z0, x1, z1).d; if (!gridHit || d < gridHit) gridHit = d; }, drive.x, drive.z);
+  return { x: +drive.x.toFixed(1), z: +drive.z.toFixed(1), idx: roadIndex.length, gridN: roadGridN, gridCells: roadGrid.size, nearestIdx: info && { name: info.name, d: +info.d.toFixed(1) }, nearestGrid: gridHit, hud: nearestStreetName(drive.x, drive.z) };
 };
 window.__WD_ROAD_INFO = function () {
   let best = null, bestD = 1e9;
