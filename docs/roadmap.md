@@ -45,6 +45,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Arcade handling — handbrake drifts, speed camera effects, skid marks and tyre smoke
 - [x] Two cars — starter hatch and supercar
 - [x] Crashes — dents, sparks, debris, engine smoke; lamp posts snap, hit cars spin off (damage can be switched off)
+- [x] Drift chains — link drifts for a growing multiplier up to x4; touching anything loses the drift and the chain (December 2026)
 
 ### Career
 - [x] Uncover the world — the map starts under fog and every street you drive is revealed and counted
@@ -100,12 +101,14 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Landmark hunt — find and collect famous real landmarks in every city
 - [ ] Photo mode — free camera and postcards to share
 - [ ] Fix the map quests — rewards for improving OpenStreetMap
+- [ ] Daily box — one free box a day: skill point, a new car (common to legendary, incl. legendary builds of our cars), free repairs or refills (1x, rare 2x, epic 3x, legendary 5x), a 1-day unlimited Open Road ticket (legendary), 2x money or 2x XP boosts, or money straight to your wallet
 
 ### Legal / IP readiness
 - [ ] Brand-neutral shops — commercial brand names and logos from the map are swapped for generic storefronts ("Coffee", "Burger", "Market") or fictional names; parks, public buildings and generic places stay as they are
 - [ ] Name replacement list — any name that is flagged can be replaced or hidden at once
 - [ ] Contact and takedown — a contact address in the game and on this website, with fast removal through the replacement list, without waiting for a map edit
 - [ ] Fictional cars only — original vehicle designs and names, no real brands
+- [ ] Fair boxes — the daily box stays free and separate from anything paid; an "i" button shows the exact chance of every reward and rarity; items can never be traded or sold for real money; no paid boxes without a legal check first (paid loot boxes count as gambling in some countries, e.g. Belgium, possibly Austria)
 
 ### New cars
 - [ ] Car design rules — every car is an original design with a made-up name; real grilles, lights and badges are removed before modelling

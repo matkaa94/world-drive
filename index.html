@@ -458,6 +458,15 @@
     body.phone #cc-bar { width: 46px; }
     body.phone #career-chip { padding: 5px 8px 5px 5px; }
     body.phone .pf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; } body.phone .pf-card, body.phone #cr-stats .st { padding: 5px 7px; } body.phone .pf-card b, body.phone #cr-stats .st b { font-size: 12px; } body.phone .pf-card span, body.phone #cr-stats .st span { font-size: 8px; }
+    #drift-hud { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 9px; border-radius: 12px; background: rgba(14,12,8,.55); border: 1px solid rgba(243,215,138,.35); pointer-events: none; z-index: 8; color: #fff4c8; }
+    #drift-hud b { font-size: 26px; font-weight: 900; color: #f3d78a; text-shadow: 0 2px 0 #3a2a08; }
+    #drift-hud span { display: flex; flex-direction: column; line-height: 1.15; }
+    #drift-hud i { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #e8e2cf; }
+    #drift-hud em { font-style: normal; font-size: 16px; font-weight: 800; }
+    #drift-hud u { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 2px; background: rgba(255,255,255,.15); text-decoration: none; }
+    #drift-hud s { display: block; height: 100%; background: #f3d78a; transform-origin: left; text-decoration: none; }
+    body.phone #drift-hud { top: 16%; } body.phone #drift-hud b { font-size: 20px; }
+    body.career-open #drift-hud { display: none !important; }
     #pop-layer { position: absolute; left: 50%; top: 34%; width: 0; height: 0; pointer-events: none; z-index: 8; }
     .wd-pop { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); white-space: nowrap; font-weight: 800; font-size: 20px; letter-spacing: .03em; color: #fff4c8; text-shadow: 0 2px 0 #3a2a08, 0 0 12px rgba(0,0,0,.6); animation: wdPop 1.9s cubic-bezier(.2,.8,.3,1) forwards; }
     .wd-pop small { display: block; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #e8e2cf; }
@@ -784,6 +793,7 @@
       <div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div>
       <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud"><span id="fuel-ico">⛽</span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">50 L</span></div></div>
       <div id="pop-layer" aria-live="polite"></div>
+      <div id="drift-hud" hidden><b id="dh-mult">x1</b><span><i id="dh-label">Drift</i><em id="dh-xp">+0 XP</em></span><u><s id="dh-bar"></s></u></div>
       <div id="dist-banner" hidden><div class="lb-top">DISTRICT DISCOVERED</div><div class="db-name" id="db-name"></div><div class="lb-sub" id="db-sub"></div></div>
       <div id="lvl-banner" hidden><div class="lb-top">LEVEL UP</div><div class="lb-num" id="lb-num">2</div><div class="lb-sub" id="lb-sub">+1 skill point</div></div>
       <div id="svc-panel" hidden><div id="svc-title">Fuel station</div><div id="svc-btns"></div><div id="svc-note"></div></div>
@@ -11806,6 +11816,7 @@ const fallingPoles = [];
 const _kq = new THREE.Quaternion(), _kax = new THREE.Vector3(), _km = new THREE.Matrix4(), _kt = new THREE.Matrix4(), _kti = new THREE.Matrix4(), _kp = new THREE.Vector3();
 function knockPole(p, vx, vz) {
   p.down = true;
+  driftContact();
   const v = Math.hypot(vx, vz) || 1;
   const f = { p, t: 0, dx: vx / v, dz: vz / v, base: [] };
   if (p.inst) for (const m of p.inst) { const M = new THREE.Matrix4(); m.getMatrixAt(p.idx, M); f.base.push(M); }
@@ -12149,6 +12160,7 @@ function resyncAfterHit() {
 // ---- crash feel: impact -> shake, sound, damage %, dents ----
 function crashImpact(dv, dvx, dvz, kind) {
   if (!Number.isFinite(dv)) return;
+  if (dv > 0.3) driftContact();
   const now = performance.now();
   const dmgOn = settings.damage !== 'off';
   if (dv < 2.2) { if (dmgOn) dmg.v = Math.min(1, dmg.v + dv * 0.0006 * careerArmour()); return; } // scraping along a wall
@@ -12509,7 +12521,7 @@ const UPGRADES = [
 const CAR_ECON = { starter: { tank: 50, lpkm: 0.95, repair: 350, upMul: 1 }, super: { tank: 72, lpkm: 1.7, repair: 1200, upMul: 2.5 } };
 const FUEL_PRICE = 1.69;
 const career = (() => {
-  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: { starter: {}, super: {} }, fuel: {}, stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0 } };
+  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: { starter: {}, super: {} }, fuel: {}, stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0 } };
   let c = null;
   try { c = JSON.parse(localStorage.getItem(CAREER_KEY) || 'null'); } catch { c = null; }
   if (!c || c.v !== 1) return d;
@@ -13868,24 +13880,73 @@ function updateCareer(dt) {
   }
   checkNewStreet(updateHUD._street);
   distTick();
-  // drift XP
-  if (drive.drift && !cs.drift) cs.drift = { t: 0, v: 0 };
-  if (cs.drift) {
-    if (drive.drift) { cs.drift.t += dt; cs.drift.v = Math.max(cs.drift.v, sp); }
-    else {
-      const t = cs.drift.t; cs.drift = null;
-      if (t > 0.8) {
-        career.stats.drifts++;
-        if (t > career.stats.bestDrift) career.stats.bestDrift = +t.toFixed(1);
-        addXp(t * 6 * (1 + 0.3 * skR('drift')), 'Drift ' + t.toFixed(1) + ' s');
-      }
-    }
-  }
+  driftTick(dt, sp);
   updateService(dt);
   updateJobs(dt);
   updateCoins(dt);
   careerHud(false);
   careerSave(false);
+}
+
+// ---- drift chains ----
+const DRIFT_CHAIN = { gap: 2.5, minT: 0.8, step: 0.5, max: 4 };
+function driftMult(n) { return Math.min(DRIFT_CHAIN.max, 1 + DRIFT_CHAIN.step * (n - 1)); }
+function driftBank() {
+  const ch = cs.chain; cs.chain = null;
+  if (!ch || ch.n < 1) return;
+  if (ch.n > (career.stats.bestChain || 0)) career.stats.bestChain = ch.n;
+  addXp(ch.xp, ch.n > 1 ? 'Drift chain x' + ch.n + ' · ' + ch.t.toFixed(1) + ' s' : 'Drift ' + ch.t.toFixed(1) + ' s');
+}
+// any contact while drifting or while a chain is open: no XP for it
+function driftContact() {
+  cs.driftBlock = true; // the slide that follows a hit is no drift
+  if (!cs.drift && !cs.chain) return;
+  const n = (cs.chain ? cs.chain.n : 0) + (cs.drift && cs.drift.t > DRIFT_CHAIN.minT ? 1 : 0);
+  cs.drift = null; cs.chain = null;
+  careerPop(n > 1 ? 'Chain x' + n + ' lost' : 'Drift failed', 'contact', 'minus');
+  driftHud();
+}
+function driftReset() { cs.drift = null; cs.chain = null; cs.driftBlock = false; driftHud(); }
+function driftTick(dt, sp) {
+  // drift XP: clean drifts chain (next one within DRIFT_CHAIN.gap s), any contact voids drift + chain
+  if (!drive.drift) cs.driftBlock = false;
+  if (drive.drift && !cs.drift && !cs.driftBlock) cs.drift = { t: 0, v: 0 };
+  if (cs.drift) {
+    if (drive.drift) { cs.drift.t += dt; cs.drift.v = Math.max(cs.drift.v, sp); }
+    else {
+      const t = cs.drift.t; cs.drift = null;
+      if (t > DRIFT_CHAIN.minT) {
+        const ch = cs.chain || (cs.chain = { n: 0, xp: 0, t: 0, gap: 0 });
+        ch.n++; ch.t += t; ch.gap = 0;
+        ch.xp += t * 6 * (1 + 0.3 * skR('drift')) * driftMult(ch.n);
+        career.stats.drifts++;
+        if (t > career.stats.bestDrift) career.stats.bestDrift = +t.toFixed(1);
+      }
+    }
+  }
+  if (cs.chain && !cs.drift) {
+    cs.chain.gap += dt;
+    if (cs.chain.gap > DRIFT_CHAIN.gap) driftBank();
+  }
+  driftHud();
+}
+let driftHudKey = '';
+function driftHud() {
+  const el = $('drift-hud');
+  if (!el) return;
+  const ch = cs.chain, d = cs.drift;
+  const live = d && d.t > 0.25;
+  if (!ch && !live) { if (driftHudKey) { driftHudKey = ''; el.hidden = true; } return; }
+  const n = (ch ? ch.n : 0) + (live ? 1 : 0);
+  const pend = Math.round((ch ? ch.xp : 0) + (live ? d.t * 6 * (1 + 0.3 * skR('drift')) * driftMult(n) : 0));
+  const left = ch && !live ? Math.max(0, 1 - ch.gap / DRIFT_CHAIN.gap) : 1;
+  const key = n + '|' + pend + '|' + Math.round(left * 20);
+  if (key === driftHudKey) return;
+  driftHudKey = key; el.hidden = false;
+  $('dh-mult').textContent = 'x' + driftMult(Math.max(1, n)).toFixed(1).replace('.0', '');
+  $('dh-label').textContent = n > 1 ? 'Drift chain ' + n : 'Drift';
+  $('dh-xp').textContent = '+' + pend + ' XP';
+  $('dh-bar').style.transform = 'scaleX(' + left.toFixed(2) + ')';
 }
 
 // ---- career screen ----
@@ -13957,7 +14018,7 @@ function renderCareer() {
       '<div class="pf-card"><span>Skill points</span><b>' + spent + ' spent · ' + career.sp + ' free</b></div>' + pf + '</div>' + distProfileHtml() + '<div class="cr-h">Career stats</div>';
     const rows = [['Distance driven', st.km.toFixed(1) + ' km'], ['Map uncovered', fogAreaKm2(null).toFixed(2) + ' km²'], ['Districts discovered', (st.districts || 0)], ['Streets discovered', st.streets], ['Blocks uncovered', st.blocks],
       ['Deliveries', st.jobs - st.taxi], ['Taxi rides', st.taxi], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
-      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
+      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
     $('cr-stats').innerHTML = head + '<div class="pf">' + rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
       '<div class="st"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div></div>';
     const rb = $('btn-career-reset');
@@ -14152,6 +14213,17 @@ window.__WD_FUEL_NEAR = () => {
   }
   return best;
 };
+// drift chain test hook: seq = [[drifting(bool), seconds] | ['hit']], run through the career tick at 30 Hz
+window.__WD_DRIFT = (seq) => {
+  const xp0 = career.xp;
+  for (const st of seq || []) {
+    if (st[0] === 'hit') { crashImpact(3, 0, 3, 'wall'); continue; }
+    const n = Math.round(st[1] * 30);
+    for (let i = 0; i < n; i++) { drive.drift = st[0]; driftTick(1 / 30, 15); }
+  }
+  drive.drift = false;
+  return { chain: cs.chain && { n: cs.chain.n, xp: Math.round(cs.chain.xp) }, drift: !!cs.drift, block: !!cs.driftBlock, xp: career.xp, lvl: career.lvl, gained: career.xp - xp0, bestChain: career.stats.bestChain, hud: !$('drift-hud').hidden && $('drift-hud').textContent };
+};
 window.__WD_STEP = (n, dt) => { for (let i = 0; i < (n | 0); i++) updateDrive(dt || 1 / 60); return drive; };
 window.__WD_CRASH = (dv, dvx, dvz, kind) => { crashImpact(dv, dvx, dvz, kind); return window.__WD_DMG(); };
 
@@ -14188,6 +14260,7 @@ function snapCamera() {
 }
 
 function resetDrive(toNearest) {
+  driftReset();
   shotCam = null;
   if (GHOST.on) { GHOST.on = false; GHOST.t = 0; GHOST.cd = ghostCd(skR('ghost')); ghostLook(false); }
   let x = finite(drive.x), z = finite(drive.z), h = finite(drive.heading);
