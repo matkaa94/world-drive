@@ -14528,11 +14528,21 @@ function garagesHtml() {
       (ok ? 'Build it here' + (st ? ': ' + gmEsc(st) : '') : tooClose ? 'Too close to ' + tooClose + ': drive at least 300 m away' : onRoad ? 'Stop the car to build here' : 'Park on a street to build here') + '</p></div>' +
       '<button type="button" data-gbuild="1"' + (ok ? ' class="primary"' : ' disabled') + '>Build here</button></div>';
   } else if (skR('garage') < GARAGE_MAX_SKILL) h += '<p class="cr-note">More garages: Tycoon skill "New garage" (1 skill point each).</p>';
+  // move the home garage to where you stand (Matej 2026-12-16: his home ended up in the wrong place after a sync)
+  const home = gl.find((g) => g.home);
+  if (home) {
+    const hp = latLonToWorld(home.lat, home.lon), atHome = Math.hypot(hp.x - drive.x, hp.z - drive.z) < 150;
+    const near = garageTooClose(true);
+    const ok = !atHome && onRoad && Math.abs(drive.speed) < 3 && !near;
+    h += '<div class="gr-row empty"><span class="gi">↪</span><div class="gt"><b>Move home garage</b><p>' +
+      (atHome ? 'Your home garage is here' : ok ? 'Move it here' + (st ? ': ' + gmEsc(st) : '') : near ? 'Too close to ' + near + ': drive at least 300 m away' : onRoad ? 'Stop the car to move it here' : 'Park on a street to move it here') + '</p></div>' +
+      '<button type="button" data-ghome="1"' + (ok ? '' : ' disabled') + '>Move here</button></div>';
+  }
   return h + '</div><div class="cr-h">Parts</div>';
 }
-function garageTooClose() {
+function garageTooClose(skipHome) {
   let hit = '';
-  garagesGet().list.forEach((g, i) => { const p = latLonToWorld(g.lat, g.lon); if (!hit && Math.hypot(p.x - drive.x, p.z - drive.z) < 300) hit = garageName(g, i).toLowerCase().replace(/^home/, 'your home'); });
+  garagesGet().list.forEach((g, i) => { if (skipHome && g.home) return; const p = latLonToWorld(g.lat, g.lon); if (!hit && Math.hypot(p.x - drive.x, p.z - drive.z) < 300) hit = garageName(g, i).toLowerCase().replace(/^home/, 'your home'); });
   return hit;
 }
 function garageBuildHere() {
@@ -14544,6 +14554,21 @@ function garageBuildHere() {
   if (g) { careerPop('🏠 Garage built', st); coinBurst(14, 0x3fb4ff); }
   renderCareer();
 }
+// same id, newer t: the cloud merge (union by id, newer t wins) carries the move to every device
+function garageMoveHomeHere() {
+  if (gameMode !== 'career' || carriageGap(drive.x, drive.z, null) >= 1 || Math.abs(drive.speed) >= 3 || garageTooClose(true)) return;
+  const g = garagesGet(), home = g.list.find((q) => q.home);
+  if (!home) return;
+  const ll = worldToLatLon(drive.x, drive.z);
+  const st = updateHUD._street && !/locating|off-road/i.test(updateHUD._street) ? updateHUD._street : 'Home';
+  const area = $('loc-area') ? $('loc-area').textContent : '';
+  Object.assign(home, { lat: +ll.lat.toFixed(6), lon: +ll.lon.toFixed(6), h: +(drive.heading || 0).toFixed(3), label: [st, area].filter(Boolean).join(' · ').slice(0, 80), t: Date.now() });
+  gmWrite(GARAGE_KEY, g);
+  gm.marksKey = ''; driveMapServicesDirty = true;
+  careerPop('🏠 Home garage moved', st); coinBurst(10, 0x3fb4ff);
+  if (window.WDCloud && window.WDCloud.user) window.WDCloud.sync().catch(() => {});
+  renderCareer();
+}
 function gmGarageUnlocked() {
   careerPop('🏠 New garage slot', 'Build it where you stand');
   careerTab = 'garage'; renderCareer();
@@ -14552,6 +14577,7 @@ $('career').addEventListener('click', (e) => {
   const t = e.target.closest('button[data-gtravel]');
   if (t) { const g = garagesGet().list.find((q) => q.id === t.dataset.gtravel); if (g) fastTravel(g); return; }
   if (e.target.closest('button[data-gbuild]')) garageBuildHere();
+  if (e.target.closest('button[data-ghome]')) garageMoveHomeHere();
 });
 $('or-chip').addEventListener('click', () => {
   const tk = orTokens();
@@ -14561,6 +14587,7 @@ window.__WD_GM = (cmd, arg) => {
   if (cmd === 'mode') gmSetMode(arg);
   if (cmd === 'travel') fastTravel(garagesGet().list.find((g) => g.id === arg) || garagesGet().list[+arg]);
   if (cmd === 'build') garageBuildHere();
+  if (cmd === 'home') garageMoveHomeHere();
   return { mode: gameMode, garages: garagesGet().list, slots: garageSlots(), tokens: orTokens(), open: orState() };
 };
 

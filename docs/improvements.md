@@ -170,6 +170,7 @@ Full notes and setup steps: docs/cloud-saves.md, cloud/tile-cache/README.md.
 - [x] Guest mode (Matej 2026-12-16, changed the same day): guests keep progress on their own device only; Google sign-in adds the same progress on all devices; sign-out uploads then clears the device
 - [x] Sign-in via Google Identity Services button + Firebase signInWithCredential (Firebase popup failed on Chrome Android); needs github.io in the OAuth client's JavaScript origins
 - [x] Cloudflare worker live (2026-12-16): https://world-drive-tiles.world-drive.workers.dev, D1 world-drive-tiles (EEUR), switched on in config.js. Live test: Overpass gives Cloudflare nothing usable (overpass-api.de fails fast, mirrors time out), so misses come from the OSM API 0.6 map call (stored as XML, ~250 KB gzip per dense square, 1–2.5 s); hits ~0.6 s. Vienna Museumsquartier 2nd start: 16/16 squares from the cache
+- [x] Matej 2026-12-16: home garage was in the wrong place after syncing → garages merge keeps the oldest home; Career → Garage tab has "Move home garage here" (stopped on a street, ≥300 m from other garages, free; syncs via newer t)
 - [ ] Later: R2 for more tile storage (needs a card on file), multiplayer positions on the same Firebase project, anti-cheat checks for money/XP
 
 ## Shared OSM tile cache (Matej 2026-12-16, planning; first version built, see above)
