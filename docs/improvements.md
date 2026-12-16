@@ -122,6 +122,14 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [ ] New side jobs and challenges (Matej 2026-12-16, website round; also on docs/roadmap.md): parcel rounds (several drops per run), bus driver on real OSM bus routes/stops, tow truck (recover crashed/broken-down cars), snow plough + gritter only when it really snows, ambulance/fire runs against the clock, commute challenge (own route to work as time trial), daily spot (same city for everyone + leaderboard), landmark hunt, photo mode + postcards, "fix the map" quests (reward confirmed OSM edits)
 
 - [ ] Famous landmarks look weak or are missing (website shoot 2026-12-16, 11 places): Colosseum not drawn at all (historic ruin, probably not a plain `building`), Eiffel Tower a white slab, Brandenburg Gate not visible, Tower Bridge and Sydney Harbour Bridge read as plain roads; Arc de Triomphe, Times Square, White House, Burj Khalifa read fine. Needs a worldwide rule for `historic=*`/`man_made=tower`/`tourism=attraction` landmarks and bridge towers.
+## Legal / IP readiness (Matej 2026-12-16, planning only, no code yet)
+Why: ODbL lets us use OSM data, and wrong OSM facts are not our liability, but trademarks are different. A brand owner sends a cease & desist to the game, not to the OSM volunteer; "fix it on OSM" does not stop that, and an OSM edit can take days. Industry practice (MSFS, truck sims, Pokémon GO): fictionalise commercial POIs, license prominent brands, and remove on complaint.
+- [ ] POI filter layer: keep generic/public POIs (parks, nature, public buildings, infrastructure, generic categories); swap commercial shop/restaurant brand names and logos for generic storefronts ("Coffee", "Burger", "Market") or procedural fictional names. Note: today `shopLook` shows real names on signs and real chain colours (BILLA, SPAR …), so this changes current behaviour.
+- [ ] Blocklist / replacement list for flagged names (by OSM id and by brand/name), applied at load, editable without a game release.
+- [ ] Takedown workflow: contact address in the game (About) and on the website; on a complaint, add the name to the list and deploy the same day, no waiting for an OSM edit. Keep a short log of requests.
+- [ ] Fictional cars only, see docs/design-style.md (IP rules). Real cars only with an official licence.
+- [ ] Before a commercial launch: short check with an IP lawyer.
+
 ## For you to look at
 
 1. **Prefab typed buildings at spawn** — Wattgasse × Ottakringer. Police, church, shops, lamps. Waiting on your look.

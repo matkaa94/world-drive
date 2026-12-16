@@ -96,6 +96,12 @@ Sections: Done, In progress, Planned. Anything else is ignored by the page.
 - [ ] Photo mode — free camera and postcards to share
 - [ ] Fix the map quests — rewards for improving OpenStreetMap
 
+### Legal / IP readiness
+- [ ] Brand-neutral shops — commercial brand names and logos from the map are swapped for generic storefronts ("Coffee", "Burger", "Market") or fictional names; parks, public buildings and generic places stay as they are
+- [ ] Name replacement list — any name that is flagged can be replaced or hidden at once
+- [ ] Contact and takedown — a contact address in the game and on this website, with fast removal through the replacement list, without waiting for a map edit
+- [ ] Fictional cars only — original vehicle designs and names, no real brands
+
 ### More
 - [ ] More cars — a bigger garage of cars to buy and tune
 - [ ] Improve OSM from the game — a button that opens the map editor right where you are
