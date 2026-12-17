@@ -54,7 +54,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Taxi — passengers from level 3
 - [x] Money, fuel and repairs — wallet, fuel tank, fill up at real petrol stations, repair at real garages
 - [x] Skill tree — Explorer, Racer and Tycoon branches
-- [x] Car upgrades — engine, tyres, brakes, armour and tank
+- [x] Car upgrades — engine, tyres, brakes, armour and a bigger fuel tank
+- [x] Fuel tank upgrades — every car starts with a 20 L tank; the Explorer skill "Long range" and the garage part "Bigger tank" add 5 L per level (December 2026)
 - [x] Ghost Run — a Racer skill that lets you slip through traffic for a few seconds
 - [x] Home garage — your first Main game start becomes your home garage, marked on the minimap, maps and in the world (December 2026)
 - [x] Garages and fast travel — the Tycoon skill "New garage" adds a garage where you stand; start at any garage or fast travel between them (December 2026)
@@ -64,7 +65,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Open Road — fully open map, no fog; 3 travel tickets to place yourself anywhere on Earth, +1 ticket every 8 hours; does not count for your career (December 2026)
 
 ### Maps and controls
-- [x] Maps — minimap, big map with north, 2D map and a tilted 3D city map with street names
+- [x] Maps — minimap, big map with north, 2D map and a tilted 3D city map with street names; both show your districts
 - [x] Addresses — tap or hover a street on the map for its name and house number
 - [x] GPS — set a destination and follow the route
 - [x] Phone — see-through touch controls, fullscreen, install as an app

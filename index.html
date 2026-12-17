@@ -653,7 +653,7 @@
     #drive-map-el .leaflet-bar a { background: rgba(12,14,20,.9); color: #f3d78a; border-color: var(--line); }
     #map3d-layer { position: absolute; inset: 0; z-index: 1; touch-action: none; cursor: grab; }
     #map3d-layer[hidden], #map3d-pop[hidden] { display: none !important; }
-    #map3d-labels, #wd-map-labels { position: absolute; left: 0; top: 0; pointer-events: none; }
+    #map3d-labels, #map3d-dist, #wd-map-labels { position: absolute; left: 0; top: 0; pointer-events: none; }
     #drive-map.map3d { background: transparent; align-items: flex-start; }
     #drive-map.map3d .card { position: relative; z-index: 2; margin-top: max(8px, env(safe-area-inset-top)); padding: 10px 14px; width: auto; max-width: 96vw; background: rgba(12,14,20,.78); }
     #drive-map.map3d #drive-map-el, #drive-map.map3d .card > p.muted { display: none; }
@@ -800,7 +800,7 @@
         <button id="drive-map-clear" type="button">Clear destination</button>
       </div>
     </div>
-    <div id="map3d-layer" hidden><canvas id="map3d-labels"></canvas></div>
+    <div id="map3d-layer" hidden><canvas id="map3d-dist"></canvas><canvas id="map3d-labels"></canvas></div>
     <div id="map3d-ctl"><button type="button" id="map3d-rot-l" title="Rotate">⟲</button><button type="button" id="map3d-rot-r" title="Rotate">⟳</button><button type="button" id="map3d-in">+</button><button type="button" id="map3d-out">−</button><button type="button" id="map3d-center">Car</button></div>
     <div id="map3d-tip" class="wd-map-tip" hidden></div>
     <div id="map3d-pop" hidden></div>
@@ -12876,7 +12876,8 @@ const SKILLS = {
     { id: 'eyes', name: 'Wide eyes', d: 'Uncover 20% wider around every street', max: 3 },
     { id: 'carto', name: 'Cartographer', d: '+15% XP from new streets and uncovered blocks', max: 3 },
     { id: 'local', name: 'Local knowledge', d: '+12% time for delivery speed bonuses', max: 3 },
-    { id: 'hunter', name: 'Street hunter', d: 'Each new street: +€3 and +10 XP extra', max: 3 }] },
+    { id: 'hunter', name: 'Street hunter', d: 'Each new street: +€3 and +10 XP extra', max: 3 },
+    { id: 'range', name: 'Long range', d: '+5 L fuel tank per level (every car starts with 20 L)', max: 5, root: true }] },
   racer: { label: 'Racer', col: '#e0704a', list: [
     { id: 'engine', name: 'Tuned engine', d: '+5% acceleration', max: 3 },
     { id: 'grip', name: 'Sticky tyres', d: '+4% cornering grip', max: 3 },
@@ -12895,9 +12896,12 @@ const UPGRADES = [
   { id: 'tyres', name: 'Sport tyres', d: '+6% cornering grip per stage', price: [250, 600, 1200] },
   { id: 'brakes', name: 'Brakes', d: '+10% braking per stage', price: [200, 450, 900] },
   { id: 'armour', name: 'Reinforced body', d: '−15% crash damage per stage', price: [300, 700, 1400] },
-  { id: 'tank', name: 'Bigger tank', d: '+20% fuel tank per stage', price: [150, 350, 700] }
+  { id: 'tank', name: 'Bigger tank', d: '+5 L fuel tank per stage (tank starts at 20 L)', price: [150, 300, 500, 800, 1200] }
 ];
-const CAR_ECON = { starter: { tank: 50, lpkm: 0.95, repair: 350, upMul: 1 }, super: { tank: 72, lpkm: 1.7, repair: 1200, upMul: 2.5 } };
+// Fuel tank: every car starts with 20 L (Matej 2026-12-17). Grows +5 L per level of the Explorer skill
+// "Long range" (max 5, all cars) and +5 L per garage stage of "Bigger tank" (max 5, per car) → 70 L max.
+const TANK_BASE = 20, TANK_STEP = 5;
+const CAR_ECON = { starter: { tank: TANK_BASE, lpkm: 0.95, repair: 350, upMul: 1 }, super: { tank: TANK_BASE, lpkm: 1.7, repair: 1200, upMul: 2.5 } };
 const FUEL_PRICE = 1.69;
 const career = (() => {
   const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: { starter: {}, super: {} }, fuel: {}, stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0 } };
@@ -12910,8 +12914,9 @@ const cs = { saveAt: 0, dirty: false, repairLeft: 0, fuelling: 0, fuelPaid: 0, s
 const skR = (id) => career.skills[id] | 0;
 const upL = (id) => ((career.up[carChoice] || {})[id]) | 0;
 const econ = () => CAR_ECON[carChoice] || CAR_ECON.starter;
-const tankL = () => econ().tank * (1 + 0.2 * upL('tank'));
-function fuelNow() { const f = career.fuel[carChoice]; return Number.isFinite(f) ? Math.min(f, tankL()) : tankL(); }
+const tankL = () => econ().tank + TANK_STEP * (skR('range') + upL('tank'));
+// stored fuel above the tank (old saves had 50–80 L tanks) is cut down for good, so a bigger tank later never adds free fuel
+function fuelNow() { const f = career.fuel[carChoice], t = tankL(); if (!Number.isFinite(f)) return t; if (f > t) career.fuel[carChoice] = t; return Math.min(f, t); }
 function setFuel(v) { career.fuel[carChoice] = Math.max(0, Math.min(tankL(), v)); cs.dirty = true; }
 const priceMul = () => 1 - 0.07 * skR('haggle');
 function careerNoFuel() { return mode === 'play' && gameMode !== 'open' && fuelNow() <= 0.001; }
@@ -14363,7 +14368,7 @@ function renderCareer() {
         const r = skR(s.id), locked = !s.root && i > 0 && skR(req.id) < 1;
         let pips = ''; for (let k = 0; k < s.max; k++) pips += '<i class="pip' + (k < r ? ' on' : '') + '"></i>';
         const can = !locked && r < s.max && career.sp > 0;
-        h += '<div class="sk' + (locked ? ' locked' : '') + '" data-sk="' + s.id + '"><b>' + s.name + '</b><p>' + (locked ? 'Unlock: 1 point in ' + req.name : s.id === 'ghost' ? ghostSkillText(r, s.max) : s.d) + '</p><div class="pips">' + pips + '</div>' +
+        h += '<div class="sk' + (locked ? ' locked' : '') + '" data-sk="' + s.id + '"><b>' + s.name + '</b><p>' + (locked ? 'Unlock: 1 point in ' + req.name : s.id === 'ghost' ? ghostSkillText(r, s.max) : s.id === 'range' ? s.d + ' · your tank now ' + Math.round(tankL()) + ' L' : s.d) + '</p><div class="pips">' + pips + '</div>' +
           '<button type="button" data-skill="' + s.id + '"' + (can ? '' : ' disabled') + ' title="Spend 1 skill point">+</button></div>';
       });
       h += '</div>';
@@ -14378,7 +14383,7 @@ function renderCareer() {
       let pips = ''; for (let k = 0; k < max; k++) pips += '<i class="pip' + (k < l ? ' on' : '') + '"></i>';
       const price = l < max ? Math.round(u.price[l] * mul) : 0;
       const can = atMech && l < max && career.money >= price;
-      h += '<div class="up-row"><div class="ui"><b>' + u.name + '</b><p>' + u.d + '</p></div><div class="pips">' + pips + '</div>' +
+      h += '<div class="up-row"><div class="ui"><b>' + u.name + '</b><p>' + u.d + (u.id === 'tank' ? ' · now ' + Math.round(tankL()) + ' L' : '') + '</p></div><div class="pips">' + pips + '</div>' +
         '<button type="button" data-up="' + u.id + '"' + (can ? ' class="primary"' : ' disabled') + '>' + (l >= max ? 'Maxed' : '€' + price.toLocaleString('en')) + '</button></div>';
     }
     $('cr-garage').innerHTML = garagesHtml() + h;
@@ -19020,7 +19025,7 @@ function map3dLabels() {
   if (!o || !o.city || !cv) return;
   const lay = $('map3d-layer'), W = lay.clientWidth, H = lay.clientHeight;
   camera.updateMatrixWorld();
-  const key = [map3d.tx, map3d.tz, map3d.dist, map3d.yaw, map3d.pitch, W, H, o.city.at, phoneUi].map((v) => typeof v === 'number' ? v.toFixed(2) : v).join('|');
+  const key = [map3d.tx, map3d.tz, map3d.dist, map3d.yaw, map3d.pitch, W, H, o.city.at, phoneUi, DS.ver].map((v) => typeof v === 'number' ? v.toFixed(2) : v).join('|');
   if (key === map3d.lblKey) return;
   map3d.lblKey = key;
   const r = renderer.domElement.getBoundingClientRect(), lr = lay.getBoundingClientRect();
@@ -19038,7 +19043,105 @@ function map3dLabels() {
       S[q * 2 + 1] = oy + (1 - (e[1] * wx + e[5] * wy + e[9] * wz + e[13]) / cw) * 0.5 * rh;
     }
   };
-  map3d.nLabels = drawStreetLabels(cv, W, H, o.city.rows, proj, mapAvoidRects(lay, '#drive-map .card, #map3d-ctl, #map3d-pop:not([hidden])'));
+  const avoid = mapAvoidRects(lay, '#drive-map .card, #map3d-ctl, #map3d-pop:not([hidden])');
+  const dl = map3dDistricts($('map3d-dist'), W, H, ox, oy, rw, rh, e);
+  map3d.nLabels = drawStreetLabels(cv, W, H, o.city.rows, proj, avoid.concat(dl));
+}
+// Districts on the 3D map, same look as the 2D map (syncDriveMapDistricts): dashed gold borders (current
+// district bold, discovered ones solid green with a light green fill), everything outside the known
+// districts dimmed, and a name + % label in the middle of each district that is big enough on screen.
+// Drawn on its own canvas under the street names; outlines are clipped against the camera's near plane
+// in clip space, so districts that reach behind the camera still fill correctly. Returns the label boxes
+// so street names keep clear of them.
+const _m3dy = new WeakMap(), _m3dc = new WeakMap();
+function map3dDistricts(cv, W, H, ox, oy, rw, rh, e) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
+  const x = cv.getContext('2d');
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  const out = [], gy0 = groundY(map3d.tx, map3d.tz), cityAt = map3d.objs.city.at, NEAR = 1;
+  // terrain height per outline point (far points, where no terrain is loaded, sit at the map centre's height)
+  const ys = (r) => {
+    let c = _m3dy.get(r);
+    if (c && c.at === cityAt) return c.y;
+    const y = new Float32Array(r.length >> 1);
+    for (let i = 0; i < y.length; i++) { const px = r[i * 2], pz = r[i * 2 + 1]; y[i] = Math.hypot(px - map3d.tx, pz - map3d.tz) < 1800 ? groundY(px, pz) + 0.5 : gy0; }
+    _m3dy.set(r, { at: cityAt, y });
+    return y;
+  };
+  // one outline → screen polygon (Sutherland–Hodgman against w > NEAR)
+  const ring = (r) => {
+    const y = ys(r), n = y.length, cl = [];
+    for (let i = 0; i < n; i++) {
+      const wx = r[i * 2], wz = r[i * 2 + 1], wy = y[i];
+      cl.push([e[0] * wx + e[4] * wy + e[8] * wz + e[12], e[1] * wx + e[5] * wy + e[9] * wz + e[13], e[3] * wx + e[7] * wy + e[11] * wz + e[15]]);
+    }
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = cl[i], b = cl[(i + 1) % n], ain = a[2] > NEAR, bin = b[2] > NEAR;
+      if (ain) pts.push(a);
+      if (ain !== bin) { const t = (NEAR - a[2]) / (b[2] - a[2]); pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, NEAR]); }
+    }
+    const S = new Float32Array(pts.length * 2);
+    pts.forEach((p, i) => { S[i * 2] = ox + (p[0] / p[2] + 1) * 0.5 * rw; S[i * 2 + 1] = oy + (1 - p[1] / p[2]) * 0.5 * rh; });
+    return S;
+  };
+  const trace = (S) => { if (S.length < 6) return; x.moveTo(S[0], S[1]); for (let i = 2; i < S.length; i += 2) x.lineTo(S[i], S[i + 1]); x.closePath(); };
+  const list = [];
+  for (const id in DIST.d) { const w = distWorldRings(id); if (w) list.push({ id, d: DIST.d[id], scr: w.rings.map(ring) }); }
+  if (!list.length) return out;
+  // dim the world outside the known districts (even-odd: districts are holes)
+  x.beginPath(); x.rect(-10, -10, W + 20, H + 20);
+  for (const L of list) for (const S of L.scr) trace(S);
+  x.fillStyle = 'rgba(5,7,12,0.45)'; x.fill('evenodd');
+  // current district last so its bold line sits on top of shared borders
+  list.sort((a, b) => (a.id === DS.cur) - (b.id === DS.cur));
+  for (const L of list) {
+    const d = L.d, cur = L.id === DS.cur, col = d.done ? '126,200,160' : cur ? '231,197,106' : '216,196,138';
+    x.beginPath(); for (const S of L.scr) trace(S);
+    x.fillStyle = 'rgba(' + col + ',' + (d.done ? 0.16 : 0.04) + ')'; x.fill('evenodd');
+    x.setLineDash(d.done ? [] : [10, 7]); x.lineWidth = cur ? 4 : 2.5; x.lineJoin = 'round';
+    x.strokeStyle = 'rgba(0,0,0,0.45)'; x.lineWidth += 2; x.stroke(); x.lineWidth -= 2;
+    x.strokeStyle = 'rgb(' + col + ')'; x.stroke();
+  }
+  x.setLineDash([]);
+  // labels: only when the district is big enough on screen (like distLabelCull on the 2D map)
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  const fs = phoneUi ? 12 : 14;
+  for (const L of list) {
+    const g = distGeo(L.id); if (!g) continue;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const S of L.scr) for (let i = 0; i < S.length; i += 2) { x0 = Math.min(x0, S[i]); x1 = Math.max(x1, S[i]); y0 = Math.min(y0, S[i + 1]); y1 = Math.max(y1, S[i + 1]); }
+    if (x1 - x0 < 110 || y1 - y0 < 40) continue;
+    let c = _m3dc.get(g); if (c === undefined) { c = ringCentroid(g); _m3dc.set(g, c); } if (!c) continue;
+    const p = latLonToWorld(c.lat, c.lon), dd = Math.hypot(p.x - map3d.tx, p.z - map3d.tz);
+    const wy = dd < 1800 ? groundY(p.x, p.z) + 2 : gy0;
+    const cw = e[3] * p.x + e[7] * wy + e[11] * p.z + e[15];
+    let sx = NaN, sy = NaN;
+    if (cw > NEAR) { sx = ox + ((e[0] * p.x + e[4] * wy + e[8] * p.z + e[12]) / cw + 1) * 0.5 * rw; sy = oy + (1 - (e[1] * p.x + e[5] * wy + e[9] * p.z + e[13]) / cw) * 0.5 * rh; }
+    const inside = (px, py) => { let k = false; for (const S of L.scr) for (let i = 0, j = S.length - 2; i < S.length; j = i, i += 2) if ((S[i + 1] > py) !== (S[j + 1] > py) && px < (S[j] - S[i]) * (py - S[i + 1]) / (S[j + 1] - S[i + 1]) + S[i]) k = !k; return k; };
+    // centre off screen (big district you are zoomed into): label it at the on-screen spot nearest the view centre
+    if (!(sx > 60 && sx < W - 60 && sy > 30 && sy < H - 30)) {
+      sx = NaN; let bd = 1e9;
+      for (let gx = 1; gx < 8; gx++) for (let gy = 1; gy < 6; gy++) {
+        const px = W * gx / 8, py = H * gy / 6, dd2 = Math.hypot(px - W / 2, (py - H * 0.3) * 1.4);
+        if (dd2 < bd && inside(px, py)) { bd = dd2; sx = px; sy = py; }
+      }
+      if (!Number.isFinite(sx)) continue;
+    }
+    const d = L.d, sub = d.done ? '✓ discovered' : d.tot ? (distPct(d) * 100).toFixed(1) + '%' : 'unexplored';
+    x.font = '700 ' + fs + 'px system-ui, sans-serif'; const w1 = x.measureText(d.n).width;
+    x.font = '700 ' + (fs - 2) + 'px system-ui, sans-serif'; const w2 = x.measureText(sub).width;
+    const hw = Math.max(w1, w2) / 2 + 10, hh = fs + 4;
+    if (out.some((q) => Math.abs(q.cx - sx) < q.hw + hw && Math.abs(q.cy - sy) < q.hh + hh)) continue;
+    x.fillStyle = 'rgba(8,10,14,0.62)'; x.beginPath(); x.roundRect(sx - hw, sy - hh, hw * 2, hh * 2, 8); x.fill();
+    x.shadowColor = '#000'; x.shadowBlur = 4;
+    x.font = '700 ' + fs + 'px system-ui, sans-serif'; x.fillStyle = d.done ? '#9ee8bc' : '#fff4c8'; x.fillText(d.n, sx, sy - fs * 0.45);
+    x.font = '700 ' + (fs - 2) + 'px system-ui, sans-serif'; x.fillStyle = d.done ? '#9ee8bc' : '#e7c56a'; x.fillText(sub, sx, sy + fs * 0.6);
+    x.shadowBlur = 0;
+    out.push({ cx: sx, cy: sy, hw: hw + 4, hh: hh + 4, ang: 0 });
+  }
+  return out;
 }
 // pointer → ground point
 const _m3r = new THREE.Raycaster(), _m3v = new THREE.Vector2();
