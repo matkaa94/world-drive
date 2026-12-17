@@ -2488,7 +2488,7 @@ function noteBridgeRows(rows) {
       // the approach fill changes the ground around this bridge: re-drape what is already placed there
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let i = 5; i + 1 < row.length; i += 2) { x0 = Math.min(x0, row[i]); x1 = Math.max(x1, row[i]); z0 = Math.min(z0, row[i + 1]); z1 = Math.max(z1, row[i + 1]); }
-      const m = ABUT_LEN + 20;
+      const m = ABUT_LEN + 4 + ABUT_SIDE + ABUT_FALL + 12;
       noteGroundChange([x0 - m, x1 + m, z0 - m, z1 + m]);
       terrainArrivalAt = performance.now();
       terrainDirty = true;
@@ -2502,16 +2502,52 @@ function noteBridgeRows(rows) {
 // ground found up to ABUT_LEN outward along the road (the real street level), and the ground in
 // front of the end is filled up to it and blended back to the data over ABUT_LEN: the approach road,
 // pavements and snow run level onto the deck, while the cutting under and beside the bridge stays.
-const ABUT_LEN = 24, ABUT_FALL = 6, ABUT_MAXUP = 8;
+// The fill follows the approach road itself (abutPath), not a straight line out of the bridge end:
+// where the street bends at the bridge (Loiblbrunnenbrücke, Penzing) the straight fill used to run off
+// into the field and the curving road fell off its edge, torn into ground-grid steps. The flat top
+// reaches ABUT_SIDE past the road edge, more than one 6.25 m ground cell, so the cells the road lies in
+// are all on the level top; then it falls to the data over ABUT_FALL.
+const ABUT_LEN = 24, ABUT_FALL = 9, ABUT_MAXUP = 8, ABUT_SIDE = 7.5;
 let abutGrid = new Map(), terrainVer = 0;
 const abutKey = (gx, gz) => (gx + 32768) * 65536 + (gz + 32768);
 function abutEndY(a) {
   if (a.ver === terrainVer) return a.y;
   const base = groundBase(a.x, a.z);
   let y = base;
-  for (let s = 3; s <= ABUT_LEN; s += 3) y = Math.max(y, groundBase(a.x + a.ux * s, a.z + a.uz * s));
+  if (a.path) {
+    // street level: highest ground along the approach road itself
+    const P = a.path;
+    for (let i = 3; i < P.length; i += 3) {
+      const L = P[i + 2] - P[i - 1], n = Math.max(1, Math.ceil(L / 3));
+      for (let k = 1; k <= n; k++) {
+        const t = k / n, sv = P[i - 1] + L * t;
+        if (sv < 3 || sv > ABUT_LEN) continue;
+        y = Math.max(y, groundBase(P[i - 3] + (P[i] - P[i - 3]) * t, P[i - 2] + (P[i + 1] - P[i - 2]) * t));
+      }
+    }
+  } else for (let s = 3; s <= ABUT_LEN; s += 3) y = Math.max(y, groundBase(a.x + a.ux * s, a.z + a.uz * s));
   a.y = Math.min(y, base + ABUT_MAXUP); a.ver = terrainVer;
   return a.y;
+}
+// position relative to the approach path of abutment a: { s: distance out from the bridge end, lat }
+function abutLocal(a, x, z) {
+  const P = a.path;
+  if (!P) {
+    const dx = x - a.x, dz = z - a.z;
+    return { s: dx * a.ux + dz * a.uz, lat: Math.abs(-dx * a.uz + dz * a.ux) };
+  }
+  let best = null;
+  for (let i = 3; i < P.length; i += 3) {
+    const ax = P[i - 3], az = P[i - 2], bx = P[i], bz = P[i + 1];
+    const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1;
+    let t = ((x - ax) * ex + (z - az) * ez) / L2;
+    // before the bridge end the first piece runs on (behind the abutment, under the deck)
+    if (i > 3) t = Math.max(0, t);
+    if (i < P.length - 3) t = Math.min(1, t);
+    const qx = ax + ex * t, qz = az + ez * t, lat = Math.hypot(x - qx, z - qz);
+    if (!best || lat < best.lat) best = { s: P[i - 1] + t * Math.sqrt(L2), lat };
+  }
+  return best;
 }
 function abutFill(x, z, h) {
   if (bridgeDirty) rebuildBridges();
@@ -2519,17 +2555,64 @@ function abutFill(x, z, h) {
   if (!list) return h;
   let out = h;
   for (const a of list) {
-    const dx = x - a.x, dz = z - a.z;
-    const sAl = dx * a.ux + dz * a.uz;
+    const loc = abutLocal(a, x, z);
+    const sAl = loc.s, lat = loc.lat;
     if (sAl < -3 || sAl > ABUT_LEN) continue;
-    const lat = Math.abs(-dx * a.uz + dz * a.ux);
     if (lat > a.hw + ABUT_FALL) continue;
     const ey = abutEndY(a);
     const t = Math.max(0, sAl) / ABUT_LEN, sm = t * t * (3 - 2 * t);
     const target = ey + (h - ey) * sm;
     if (target <= h) continue;
-    const wl = lat <= a.hw ? 1 : 1 - (lat - a.hw) / ABUT_FALL;
+    const u = lat <= a.hw ? 1 : 1 - (lat - a.hw) / ABUT_FALL, wl = u * u * (3 - 2 * u);
     out = Math.max(out, h + (target - h) * wl);
+  }
+  return out;
+}
+// The road that carries on from a bridge end, as [x, z, s, ...] (s = metres from the end), up to
+// ABUT_LEN + 4 m, or null. Picks the indexed street that touches the end and leaves it closest to
+// the bridge's own direction.
+function abutPath(P, ux, uz) {
+  rebuildRoadGrid();
+  const cx = P[0] / ROAD_CELL | 0, cz = P[1] / ROAD_CELL | 0;
+  let best = null;
+  const seen = new Set();
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+    const list = roadGrid.get((cx + dx) + ':' + (cz + dz));
+    if (!list) continue;
+    for (let k = 0; k < list.length; k += 6) {
+      const row = list[k];
+      if (seen.has(row) || row._br) continue;
+      seen.add(row);
+      for (let i = 5; i + 1 < row.length; i += 2) {
+        if (Math.hypot(row[i] - P[0], row[i + 1] - P[1]) > 1.2) continue;
+        for (const dir of [2, -2]) {
+          const j = i + dir;
+          if (j < 5 || j + 1 >= row.length) continue;
+          const vx = row[j] - row[i], vz = row[j + 1] - row[i + 1], vl = Math.hypot(vx, vz) || 1;
+          const dot = (vx * ux + vz * uz) / vl;
+          if (dot < 0.2 || (best && dot <= best.dot)) continue;
+          best = { dot, row, i, dir };
+        }
+      }
+    }
+  }
+  if (!best) return null;
+  const { row, dir } = best;
+  // start a few metres back on the bridge line so the fill reaches under the end of the deck
+  const out = [P[0] - ux * 3, P[1] - uz * 3, -3, row[best.i], row[best.i + 1], 0];
+  let s = 0;
+  for (let i = best.i + dir; i >= 5 && i + 1 < row.length; i += dir) {
+    const px = out[out.length - 3], pz = out[out.length - 2];
+    const L = Math.hypot(row[i] - px, row[i + 1] - pz);
+    if (L < 0.05) continue;
+    s += L;
+    out.push(row[i], row[i + 1], s);
+    if (s >= ABUT_LEN + 4) break;
+  }
+  if (s < ABUT_LEN + 4) {
+    // road ends inside the tile cut (or a junction): run on straight along its last direction
+    const n = out.length, ex = out[n - 3] - out[n - 6], ez = out[n - 2] - out[n - 5], el = Math.hypot(ex, ez) || 1;
+    out.push(out[n - 3] + ex / el * (ABUT_LEN + 4 - s), out[n - 2] + ez / el * (ABUT_LEN + 4 - s), ABUT_LEN + 4);
   }
   return out;
 }
@@ -2598,11 +2681,15 @@ function rebuildBridges() {
         Q = q; if (Math.hypot(q[0] - P[0], q[1] - P[1]) >= 3) break;
       }
       const L = Math.hypot(P[0] - Q[0], P[1] - Q[1]) || 1;
-      const a = { x: P[0], z: P[1], ux: (P[0] - Q[0]) / L, uz: (P[1] - Q[1]) / L, hw: c.w / 2 + 4, y: 0, ver: -1 };
+      const a = { x: P[0], z: P[1], ux: (P[0] - Q[0]) / L, uz: (P[1] - Q[1]) / L, hw: c.w / 2 + ABUT_SIDE, y: 0, ver: -1, path: null };
+      a.path = abutPath(P, a.ux, a.uz);
       c.ab.push(a);
-      const r = a.hw + ABUT_FALL, ex = a.x + a.ux * ABUT_LEN, ez = a.z + a.uz * ABUT_LEN;
-      const gx0 = Math.floor((Math.min(a.x, ex) - r - 3) / BR_CELL), gx1 = Math.floor((Math.max(a.x, ex) + r + 3) / BR_CELL);
-      const gz0 = Math.floor((Math.min(a.z, ez) - r - 3) / BR_CELL), gz1 = Math.floor((Math.max(a.z, ez) + r + 3) / BR_CELL);
+      const r = a.hw + ABUT_FALL;
+      let mnx = a.x, mxx = a.x, mnz = a.z, mxz = a.z;
+      const along = a.path || [a.x, a.z, 0, a.x + a.ux * ABUT_LEN, a.z + a.uz * ABUT_LEN, ABUT_LEN];
+      for (let q = 0; q < along.length; q += 3) { mnx = Math.min(mnx, along[q]); mxx = Math.max(mxx, along[q]); mnz = Math.min(mnz, along[q + 1]); mxz = Math.max(mxz, along[q + 1]); }
+      const gx0 = Math.floor((mnx - r - 3) / BR_CELL), gx1 = Math.floor((mxx + r + 3) / BR_CELL);
+      const gz0 = Math.floor((mnz - r - 3) / BR_CELL), gz1 = Math.floor((mxz + r + 3) / BR_CELL);
       for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
         const k = abutKey(gx, gz);
         if (!ag.has(k)) ag.set(k, []);
@@ -5919,8 +6006,73 @@ function runWorker(payload) {
   });
 }
 
+// Make a flat mesh follow the ground exactly once it is draped. The ground is a grid of 6.25 m cells
+// (CHUNK / TERRAIN_SEGS), each split into two triangles along the x+z diagonal. A park, lawn or road
+// triangle that only touches the ground at its own corners is a flat plate: on a hill it slices into
+// the slope on one side and floats over it on the other (the green shards and torn road edges seen in
+// Penzing). Cutting every triangle along the grid lines and the diagonals puts each piece inside one
+// ground triangle, so after draping it lies on the ground plane there. Works on plain arrays (pos =
+// x,y,z..., idx = triangles) and is shared with the stream worker. Returns {pos, idx}.
+function conformTris(pos, idx, cell) {
+  cell = cell || 6.25;
+  var inv = 1 / cell, P = [], I = [], vmap = new Map();
+  function vid(x, y, z) {
+    var k = Math.round(x * 100) + ',' + Math.round(z * 100) + ',' + Math.round(y * 1000);
+    var v = vmap.get(k);
+    if (v === undefined) { v = P.length / 3; P.push(x, y, z); vmap.set(k, v); }
+    return v;
+  }
+  // split a convex polygon (array of [x,y,z]) by the line f(p) = k; returns [below, above]
+  function cut(poly, f, k) {
+    var lo = [], hi = [], n = poly.length;
+    for (var i = 0; i < n; i++) {
+      var a = poly[i], b = poly[(i + 1) % n], fa = f(a) - k, fb = f(b) - k;
+      if (fa <= 0) lo.push(a);
+      if (fa >= 0) hi.push(a);
+      if ((fa < 0 && fb > 0) || (fa > 0 && fb < 0)) {
+        var t = fa / (fa - fb), q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+        lo.push(q); hi.push(q);
+      }
+    }
+    return [lo, hi];
+  }
+  var fams = [function (p) { return p[0] * inv; }, function (p) { return p[2] * inv; }, function (p) { return (p[0] + p[2]) * inv; }];
+  for (var t = 0; t < idx.length; t += 3) {
+    var A = idx[t] * 3, B = idx[t + 1] * 3, C = idx[t + 2] * 3;
+    var pieces = [[[pos[A], pos[A + 1], pos[A + 2]], [pos[B], pos[B + 1], pos[B + 2]], [pos[C], pos[C + 1], pos[C + 2]]]];
+    for (var fi = 0; fi < 3; fi++) {
+      var f = fams[fi], out = [];
+      for (var pi = 0; pi < pieces.length; pi++) {
+        var poly = pieces[pi], mn = Infinity, mx = -Infinity;
+        for (var q = 0; q < poly.length; q++) { var v = f(poly[q]); if (v < mn) mn = v; if (v > mx) mx = v; }
+        var k0 = Math.floor(mn) + 1, k1 = Math.ceil(mx) - 1;
+        if (k1 - k0 > 400) { out.push(poly); continue; } // absurd sliver/huge triangle: leave as is
+        for (var k = k0; k <= k1; k++) {
+          var sp = cut(poly, f, k);
+          if (sp[0].length >= 3) out.push(sp[0]);
+          poly = sp[1];
+          if (poly.length < 3) break;
+        }
+        if (poly.length >= 3) out.push(poly);
+      }
+      pieces = out;
+    }
+    for (var m = 0; m < pieces.length; m++) {
+      var pg = pieces[m], v0 = vid(pg[0][0], pg[0][1], pg[0][2]);
+      for (var j = 1; j + 1 < pg.length; j++) {
+        var v1 = vid(pg[j][0], pg[j][1], pg[j][2]), v2 = vid(pg[j + 1][0], pg[j + 1][1], pg[j + 1][2]);
+        if (v0 === v1 || v1 === v2 || v0 === v2) continue;
+        var ar = (P[v1 * 3] - P[v0 * 3]) * (P[v2 * 3 + 2] - P[v0 * 3 + 2]) - (P[v1 * 3 + 2] - P[v0 * 3 + 2]) * (P[v2 * 3] - P[v0 * 3]);
+        if (Math.abs(ar) < 1e-5) continue;
+        I.push(v0, v1, v2);
+      }
+    }
+  }
+  return { pos: P, idx: I };
+}
 function streamWorkerSrc() {
   return `
+${conformTris.toString()}
 ${mpRings.toString()}
 ${bldLin.toString()}
 ${bldFacade.toString()}
@@ -8042,7 +8194,9 @@ function postChunk(key, data, source){
       for (var li=0; li<nL; li++) arrows(pts, 0.26, mp, mi, -w/2 + (li+0.5)*laneW);
     }
   });
-  addPart('road', rp, ri); addPart('pave', pp, pi); addPart('mark', mp, mi);
+  // ground-level road surfaces follow the terrain grid (see conformTris); bridge parts follow the deck
+  var cR=conformTris(rp, ri), cP=conformTris(pp, pi), cM=conformTris(mp, mi);
+  addPart('road', cR.pos, cR.idx); addPart('pave', cP.pos, cP.idx); addPart('mark', cM.pos, cM.idx);
   addPart('b_road', Brp, Bri); addPart('b_pave', Bpp, Bpi); addPart('b_mark', Bmp, Bmi); addPart('b_deck', Bdp, Bdi); addPart('b_rail', Bxp, Bxi);
   var railp=[], raili=[], grv=[], gri=[];
   (data.tr||[]).forEach(function(pts){
@@ -8055,7 +8209,11 @@ function postChunk(key, data, source){
   var gp=[], gi=[], wp=[], wi=[];
   (data.p||[]).forEach(function(row){ polyFill(row, 0.06, gp, gi); });
   (data.w||[]).forEach(function(row){ polyFill(row, 0.03, wp, wi); });
-  addPart('park', gp, gi);
+  var cG=conformTris(gp, gi);
+  addPart('park', cG.pos, cG.idx);
+  // streams/rivers are long thin polygons: without this a single triangle ran 100+ m down a slope and
+  // cut a dark wall through the hillside (Rosenbach, Penzing)
+  var cW=conformTris(wp, wi); wp=cW.pos; wi=cW.idx;
   var ws=waterShoreParts(key, data, wp);
   addPart('water', wp, wi, {flow: ws.flow});
   addPart('water_s', ws.pos, ws.idx, {flow: ws.sflow, shore: ws.shore, anc: ws.anc});
@@ -11166,9 +11324,17 @@ function meshPolys(group, rows, mat, y) {
     for (let i = 2; i < row.length; i += 2) shape.lineTo(row[i], -row[i + 1]);
     shape.closePath();
     try {
-      const g = new THREE.ShapeGeometry(shape);
-      g.rotateX(-Math.PI / 2);
-      g.translate(0, y, 0);
+      const g0 = new THREE.ShapeGeometry(shape);
+      g0.rotateX(-Math.PI / 2);
+      g0.translate(0, y, 0);
+      // follow the ground grid, otherwise big lawns/lots are flat plates through the slope
+      const c = conformTris(Array.from(g0.attributes.position.array), g0.index ? Array.from(g0.index.array) : [...Array(g0.attributes.position.count).keys()]);
+      g0.dispose();
+      if (!c.idx.length) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(c.pos, 3));
+      g.setIndex(c.idx);
+      g.computeVertexNormals();
       geos.push(g);
     } catch { /* skip bad poly */ }
   }
@@ -12422,13 +12588,14 @@ function updateDrive(dt) {
   const sfx = Math.sin(drive.heading), sfz = -Math.cos(drive.heading);
   const srx = Math.cos(drive.heading), srz = Math.sin(drive.heading);
   const refY = drive.y - 1.05;
+  // road slope under the car: front/rear axle (about the car's length) and left/right wheels
   const slopeP = Math.atan2(
-    surfaceY(drive.x - sfx * 3.2, drive.z - sfz * 3.2, refY) - surfaceY(drive.x + sfx * 3.2, drive.z + sfz * 3.2, refY),
-    6.4
+    surfaceY(drive.x - sfx * 2.0, drive.z - sfz * 2.0, refY) - surfaceY(drive.x + sfx * 2.0, drive.z + sfz * 2.0, refY),
+    4.0
   );
   const slopeR = Math.atan2(
-    surfaceY(drive.x, drive.z, refY) - surfaceY(drive.x + srx * 2.2, drive.z + srz * 2.2, refY),
-    2.2
+    surfaceY(drive.x - srx * 1.0, drive.z - srz * 1.0, refY) - surfaceY(drive.x + srx * 1.0, drive.z + srz * 1.0, refY),
+    2.0
   );
   // body roll from cornering load, pitch from acceleration / braking
   const aLatCar = s * r;
@@ -14937,9 +15104,12 @@ window.__WD_CRASH = (dv, dvx, dvz, kind) => { crashImpact(dv, dvx, dvz, kind); r
 
 function syncCarMesh() {
   car.group.position.set(finite(drive.x), finite(drive.y) - 1.05, finite(drive.z));
-  car.group.rotation.y = -finite(drive.heading);
-  car.bodyPivot.rotation.z = finite(drive.roll);
-  car.bodyPivot.rotation.x = finite(drive.pitch);
+  // The whole car (kit body, supercar, wheels, lights) follows the road: yaw, then pitch about the
+  // car's own cross axis, then roll about its own length axis. Pitch/roll used to go to bodyPivot
+  // only, the old box body that is hidden as soon as a kit or the supercar is shown, so every car
+  // you actually see stayed dead level on hills. drive.pitch > 0 = nose down, drive.roll > 0 =
+  // right side down (that is how updateDrive computes them), hence the minus signs.
+  car.group.rotation.set(-finite(drive.pitch), -finite(drive.heading), -finite(drive.roll), 'YXZ');
   for (const s of car.spots) {
     s.target.position.set(s.position.x, 0.15, s.position.z - 18);
   }
@@ -16229,6 +16399,17 @@ function ensureNpcDraw() {
 }
 
 const _npcW = new THREE.Matrix4(), _npcR = new THREE.Matrix4();
+// Pitch (tp > 0 = nose down) and roll (tr > 0 = right side down) of an NPC from the road surface
+// under its axles / wheels, smoothed so steps in the height data do not make it twitch.
+function npcSlope(ai, len, wid, dt) {
+  const fx = Math.sin(ai.heading), fz = -Math.cos(ai.heading), rx = Math.cos(ai.heading), rz = Math.sin(ai.heading);
+  const hl = Math.max(1.2, (len || 4.2) * 0.42), hw = Math.max(0.6, (wid || 1.8) * 0.45), ry = ai.gy;
+  const p = Math.atan2(surfaceY(ai.x - fx * hl, ai.z - fz * hl, ry) - surfaceY(ai.x + fx * hl, ai.z + fz * hl, ry), 2 * hl);
+  const r = Math.atan2(surfaceY(ai.x - rx * hw, ai.z - rz * hw, ry) - surfaceY(ai.x + rx * hw, ai.z + rz * hw, ry), 2 * hw);
+  const k = 1 - Math.exp(-6 * Math.max(dt, 1 / 60));
+  ai.tp = (Number.isFinite(ai.tp) ? ai.tp : p) + (THREE.MathUtils.clamp(p, -0.45, 0.45) - (ai.tp || 0)) * k;
+  ai.tr = (Number.isFinite(ai.tr) ? ai.tr : r) + (THREE.MathUtils.clamp(r, -0.3, 0.3) - (ai.tr || 0)) * k;
+}
 function drawNpcs() {
   ensureNpcDraw();
   const d = npcDraw.dummy;
@@ -16244,7 +16425,9 @@ function drawNpcs() {
       const i = ty.n++;
       ai.gy = surfaceY(ai.x, ai.z, ai.gy != null ? ai.gy : groundY(ai.x, ai.z));
       d.position.set(ai.x, ai.gy, ai.z);
-      d.rotation.set(0, -ai.heading + Math.PI, 0);
+      // follow the road slope like the player car (nose down downhill); skipped far away
+      if (dCam < 220) npcSlope(ai, ty.v.len, ty.v.wid, dt);
+      d.rotation.set(ai.tp || 0, -ai.heading + Math.PI, ai.tr || 0, 'YXZ');
       d.scale.setScalar(1);
       d.updateMatrix();
       for (const im of ty.body) im.setMatrixAt(i, d.matrix);
