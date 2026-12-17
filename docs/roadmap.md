@@ -129,6 +129,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Car stats — top speed, 0–100 km/h, handling, braking and weight shown for every car in the garage
 - [ ] Paint shop — repaint your car in other colours
 - [ ] First new car set — about six cars, one per class (city car, hatch, saloon, coupé, SUV, supercar)
+- [ ] Low-poly model pipeline — turn a car or building picture into a 3D model with a free tool on our own PC (InstantMesh), then shrink it automatically to a few hundred polygons with a small script, so many cars and buildings load fast and the game stays at 60 FPS (to be tested on a second PC)
 
 ### More
 - [ ] More cars — a bigger garage of cars to buy and tune

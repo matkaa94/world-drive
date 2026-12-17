@@ -108,6 +108,21 @@ Recommended route (open for Matej's choice):
 4. Bake or repaint textures into the material slots of the rig spec (paint mask, not baked colour).
 5. A Blender Python script (to write later, `tools/car_rig_check.py`) checks the rig spec and exports the GLB.
 
+### Low-poly fast route (Matej 2026-12-17, to test on his other PC)
+
+A quicker, fully local alternative to step 2–3 above, for cars **and** buildings:
+
+1. **Picture**: a photo or drawing of the car/building (for cars: an IP-cleaned sheet from Stage 2, never a real model).
+2. **Image → 3D locally**: run InstantMesh (Apache 2.0) with Python on the local GPU (~16 GB VRAM). Output: a dense `.glb` (tens of thousands of polygons).
+3. **Automatic low-poly**: a small Python script with Trimesh decimates the mesh in one go, e.g. 50 000 → ~400 polygons (`mesh.simplify_quadric_decimation(face_count=400)`, needs the `fast-simplification` package), then exports `.glb`.
+4. **Result**: an angular, faceted low-poly model in our style that loads fast and keeps 60 FPS with many vehicles on the map.
+
+Notes for the test:
+- ~400 polygons fits NPC traffic, far LODs and background buildings; the player car budget above (≤ 15 k LOD0) allows much more detail, so try a few targets (400 / 1 500 / 5 000) and compare the look.
+- Decimation keeps wheels baked into the body; for drivable cars the wheels still have to be split off as separate standard wheels (rig spec, Stage 4), the rest of the car can stay as decimated.
+- Run the finished GLB through the same `gltfpack` compression and, once written, the rig validator.
+- Script to keep in the repo later: `tools/lowpoly.py <in.glb> <out.glb> --faces 400`.
+
 Honest expectation: AI gives a blockout in minutes, but turning it into a clean, rigged game car is still 1–3 h of Blender work per car. Simple low-poly cars may be faster to model directly from the sheet.
 
 ## Stage 4: standard car rig spec
