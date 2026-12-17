@@ -1118,10 +1118,43 @@ function showChunk(group) {
   const prev = group.userData.prev;
   if (prev) { group.userData.prev = null; disposeGroup(prev); }
 }
-function disposeGroup(g) {
-  g.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-  scene.remove(g);
+// Free an unloaded tile on the GPU. Geometries still drawn elsewhere (kit prototypes shared by the
+// instanced trees/props of every tile, lamp posts) are kept: disposing them used to drop their GPU
+// buffers for all other tiles too, so each unload made the remaining tiles upload them again. The
+// per-instance matrix buffers of instanced meshes and the tile's own textures (shop sign atlas, POI
+// labels) and materials (flagged userData.chunkOwned) were never freed before, so GPU memory and
+// texture count climbed for the whole session.
+const _liveGeo = new Set();
+// One plain colour material per colour for every tile (roofs, poles, signal boxes) instead of new ones
+// per tile, which were never disposed.
+const _sharedLambert = new Map();
+function sharedLambert(col, dbl) {
+  const k = col + (dbl ? 'd' : 's');
+  let m = _sharedLambert.get(k);
+  if (!m) { m = new THREE.MeshLambertMaterial({ color: col, side: dbl ? THREE.DoubleSide : THREE.FrontSide }); _sharedLambert.set(k, m); }
+  return m;
 }
+function disposeGroup(g) {
+  scene.remove(g);
+  const geos = new Set(), owned = new Set(), inst = [];
+  g.traverse((o) => {
+    if (o.geometry) geos.add(o.geometry);
+    if (o.isInstancedMesh) inst.push(o);
+    const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    for (const m of ms) if (m.userData && m.userData.chunkOwned) owned.add(m);
+  });
+  if (!geos.size && !owned.size && !inst.length) return;
+  _liveGeo.clear();
+  scene.traverse((o) => { if (o.geometry && geos.has(o.geometry)) _liveGeo.add(o.geometry); });
+  for (const geo of geos) if (!_liveGeo.has(geo) && !(geo.userData && geo.userData.keep)) geo.dispose();
+  _liveGeo.clear();
+  for (const m of inst) m.dispose(); // instanceMatrix / instanceColor buffers (the geometry is handled above)
+  for (const m of owned) {
+    for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k] && m[k].userData && m[k].userData.chunkOwned) m[k].dispose();
+    m.dispose();
+  }
+}
+function chunkOwnedMat(m) { m.userData.chunkOwned = true; if (m.map) m.map.userData.chunkOwned = true; return m; }
 // Remove a replaced chunk's roads from the shared road index (and invalidate caches keyed on its length).
 // Membership lives in a WeakSet, never on the row itself: rows are saved to IndexedDB, and a flag on
 // the row (the old `row._inRoadIndex`) was saved with them (plus a copy of the whole road index), so a
@@ -2616,6 +2649,19 @@ function abutPath(P, ux, uz) {
   }
   return out;
 }
+// Long sessions: bridges far behind the car leave the bridge list (they used to pile up, and every
+// rebuild walked all of them and re-draped decks of tiles that were already unloaded).
+function trimFarBridges() {
+  let n = 0;
+  for (const [id, row] of bridgeRows) {
+    let near = false;
+    for (let i = 5; i + 1 < row.length; i += 2) if (Math.hypot(row[i] - drive.x, row[i + 1] - drive.z) < KEEP_DATA_R) { near = true; break; }
+    if (!near) { bridgeRows.delete(id); n++; }
+  }
+  if (n) bridgeDirty = true;
+  return n;
+}
+function forgetBridgeGeo(ev) { bridgeGeos.delete(ev.target); }
 function rebuildBridges() {
   bridgeDirty = false;
   const rows = [...bridgeRows.values()];
@@ -2748,7 +2794,7 @@ function drapeGeometry(geo) {
   const by = geo.userData.baseY;
   const arr = pos.array;
   if (geo.userData.bridge) {
-    bridgeGeos.add(geo);
+    if (!bridgeGeos.has(geo)) { bridgeGeos.add(geo); geo.addEventListener('dispose', forgetBridgeGeo); }
     for (let i = 0; i < pos.count; i++) { const x = arr[i * 3], z = arr[i * 3 + 2]; const d = bridgeDeckAt(x, z, 4); arr[i * 3 + 1] = by[i] + (d ? d.y : groundY(x, z)); }
   } else if (geo.userData.anc) {
     const an = geo.userData.anc; // water shore strip: every vertex at the height of its bank vertex
@@ -3864,7 +3910,7 @@ function prefabLabel(text, w, look) {
   t.colorSpace = THREE.SRGBColorSpace;
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(L.pw || Math.max(3.2, (w || 8) * 0.55), L.ph || 0.85),
-    new THREE.MeshBasicMaterial({ map: t, transparent: !look, depthWrite: !!look, side: THREE.DoubleSide })
+    chunkOwnedMat(new THREE.MeshBasicMaterial({ map: t, transparent: !look, depthWrite: !!look, side: THREE.DoubleSide }))
   );
   mesh.userData.skipDrape = true;
   return mesh;
@@ -3901,7 +3947,7 @@ function flushSignAtlas(group, Q) {
   geo.setIndex(idx);
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(geo, chunkOwnedMat(new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })));
   m.userData.signAtlas = true;
   group.add(m);
   addDetail(group, m, 200, sx / list.length, sz / list.length);
@@ -4847,7 +4893,13 @@ function meshPrefabs(group, rows) {
   if (prefabLog.length > 600) prefabLog.splice(0, prefabLog.length - 600);
 }
 
-const leisureLog = [];
+const leisureLog = [], leisureSeen = new Set();
+// Debug logs (__WD_LEISURE / __WD_RES): newest 600 only, looked up by a Set. They grew for the whole
+// session and every placed park/house scanned the full list, so tile building got slower over time.
+function logCapped(list, seen, sig) {
+  seen.add(sig);
+  if (list.length >= 600) { const old = list.splice(0, list.length - 599); for (const e of old) seen.delete(e.sig); }
+}
 window.__WD_LEISURE = () => leisureLog.slice();
 
 function inChunkKey(cx, cz, key) {
@@ -4942,7 +4994,8 @@ function meshSpawnLeisure(group) {
   const parks = [], grass = [], flower = [], pitch = [], play = [];
   const note = (kind, rec, extra) => {
     const sig = kind + ':' + rec.cx + ',' + rec.cz;
-    if (leisureLog.some((e) => e.sig === sig)) return;
+    if (leisureSeen.has(sig)) return;
+    logCapped(leisureLog, leisureSeen, sig);
     leisureLog.push(Object.assign({ sig, k: kind, n: rec.n || '', cx: rec.cx, cz: rec.cz, fw: rec.fw, fd: rec.fd }, extra || {}));
   };
   for (const rec of sp.p || []) {
@@ -5240,7 +5293,7 @@ function filterKitBuildings(rows) {
   return (rows || []).filter((row) => !kitEligible(row));
 }
 
-const resLog = [];
+const resLog = [], resSeen = new Set();
 window.__WD_RES = () => resLog.slice();
 
 function meshSpawnRes(group) {
@@ -5301,7 +5354,8 @@ function meshSpawnResPlace(group, recs, extra, start) {
         buckets[idx].m.push(dummy.matrix.clone());
         buckets[idx].c.push(hashedFacade(0xcbb79a, rec.cx, rec.cz));
         const sig = 'res:' + rec.cx + ',' + rec.cz;
-        if (!resLog.some((e) => e.sig === sig)) {
+        if (!resSeen.has(sig)) {
+          logCapped(resLog, resSeen, sig);
           resLog.push({
             sig, k: rec.k, cx: rec.cx, cz: rec.cz, fw: rec.fw, fd: rec.fd,
             proto: idx, scale: +s.toFixed(3),
@@ -5588,6 +5642,21 @@ function nextMeshJobIndex() {
     if (d < bestD) { bestD = d; best = i; }
   }
   return best;
+}
+// Per-frame time for building tiles. It was a flat 8 ms whenever more than 4 jobs waited, which at
+// supercar speed is all the time: half of a 60 FPS frame went to building tiles far ahead. Now the
+// budget follows the real frame rate: full 8 ms while frames are fast (or the next job is a tile the
+// car is about to reach), down to 3 ms when frames already run slow.
+const jobFrame = { ema: 16.7, last: 0 };
+function meshJobBudget() {
+  const now = performance.now();
+  if (jobFrame.last) jobFrame.ema += (Math.min(100, now - jobFrame.last) - jobFrame.ema) * 0.1;
+  jobFrame.last = now;
+  if (meshJobQ.length <= 4) return 5;
+  if (jobFrame.ema < 18) return 8;
+  const i = nextMeshJobIndex(), k = meshJobQ[i] && meshJobQ[i]._key;
+  if (!k || chunkKeyDist(k) < 320) return 8; // the car is about to reach it: build it now
+  return jobFrame.ema > 26 ? 3 : 5;
 }
 function pumpMeshJobs(budgetMs) {
   const t0 = performance.now();
@@ -6097,6 +6166,18 @@ var buildQ=[], buildActive=0, BUILD_N=6;
 self.onmessage = function(ev){
   var msg = ev.data;
   if (msg.type === 'init') { indexCompact(msg.data); postMessage({type:'ready'}); return; }
+  if (msg.type === 'trim') {
+    // main thread dropped these far tiles: forget them here too (they come back from IndexedDB / the net)
+    var blocks={};
+    (msg.keys||[]).forEach(function(k){ delete index[k]; delete posted[k]; blocks[blockOf(k)]=1; });
+    Object.keys(blocks).forEach(function(bk){
+      if (blockInflight[bk]) return;
+      var p2=bk.split(','), bx=+p2[0], bz=+p2[1], any=false;
+      for (var dx=0; dx<BLOCK && !any; dx++) for (var dz=0; dz<BLOCK; dz++) if (index[(bx*BLOCK+dx)+','+(bz*BLOCK+dz)]) { any=true; break; }
+      if (!any) { delete blockDone[bk]; delete snapUpgrade[bk]; delete blockFail[bk]; }
+    });
+    return;
+  }
   if (msg.type === 'tc-stat') { postMessage({type:'tc-stat', url: TILE_CACHE, off: TC.off, hash: tcHash(), stat: TC.stat}); return; }
   if (msg.type === 'prefetch') {
     var dropped=[];
@@ -8610,6 +8691,63 @@ async function fetchOsrmRoute(lat0, lon0, lat1, lon1) {
   return coords.map(([lon, lat]) => { const w = latLonToWorld(lat, lon); return { x: w.x, z: w.z, name: '' }; });
 }
 
+// ---- Long sessions: forget what lies far behind the car ----
+// Every tile's OSM data used to stay in memory for the whole session (chunkIndex, the worker's tile
+// index, urban density cells, bridge rows). After a long fast drive that was hundreds of MB of JS heap,
+// slower GC pauses, and several per-second jobs (services list, GPS graph, bridge rebuild) that walked
+// everything ever loaded, so frame time crept up the longer you played (Matej, 2026-12-17, supercar).
+// Tiles past KEEP_DATA_R that are not on screen are dropped here; they are saved in IndexedDB and come
+// back from there when you return. Fuel/repair spots are kept as small records for the maps.
+const KEEP_DATA_R = 3000;
+const farSvc = new Map(); // chunk key -> service records of tiles dropped from chunkIndex
+const trimStats = { at: 0, runs: 0, tiles: 0, bridges: 0, urban: 0 };
+function chunkKeyDist(k) {
+  const c = k.indexOf(',');
+  const ix = +k.slice(0, c), iz = +k.slice(c + 1);
+  return Math.hypot((ix + 0.5) * CHUNK - drive.x, (iz + 0.5) * CHUNK - drive.z);
+}
+function serviceRecords(data) {
+  const out = [];
+  for (const row of data.fu || []) {
+    let sx = 0, sz = 0, n = 0, rad = 0;
+    for (let i = 0; i < row.length; i += 2) { sx += row[i]; sz += row[i + 1]; n++; }
+    if (!n) continue;
+    const cx = sx / n, cz = sz / n;
+    for (let i = 0; i < row.length; i += 2) rad = Math.max(rad, Math.hypot(row[i] - cx, row[i + 1] - cz));
+    out.push({ x: cx, z: cz, r: Math.min(30, rad) + 6, kind: row._popup ? 'garage' : 'fuel', name: row._name || (row._popup ? 'Roadside garage' : 'Fuel station') });
+  }
+  for (const p of data.pf || []) {
+    if (!p || p.k !== 'repair') continue;
+    const x = Number.isFinite(p.px) ? p.px : p.cx, z = Number.isFinite(p.pz) ? p.pz : p.cz;
+    if (!Number.isFinite(x)) continue;
+    out.push({ x, z, r: 16, kind: 'repair', name: p.n || 'Car repair' });
+  }
+  return out;
+}
+function trimFarData(force) {
+  const now = performance.now();
+  if (!force && now - trimStats.at < 4000) return;
+  trimStats.at = now; trimStats.runs++;
+  const drop = [];
+  for (const k of chunkIndex.keys()) if (!chunks.has(k) && !inflightChunks.has(k) && chunkKeyDist(k) > KEEP_DATA_R) drop.push(k);
+  for (const k of drop) {
+    const svc = serviceRecords(chunkIndex.get(k));
+    if (svc.length) farSvc.set(k, svc);
+    chunkIndex.delete(k);
+  }
+  if (farSvc.size > 4000) for (const k of [...farSvc.keys()].slice(0, farSvc.size - 4000)) farSvc.delete(k);
+  for (const k of farSvc.keys()) if (chunkIndex.has(k)) farSvc.delete(k);
+  let urban = 0;
+  for (const k of urbanCells.keys()) if (!chunkIndex.has(k) && chunkKeyDist(k) > KEEP_DATA_R) { urbanCells.delete(k); urban++; }
+  const wDrop = [];
+  for (const k of workerHasTile) if (!chunks.has(k) && !chunkIndex.has(k) && chunkKeyDist(k) > KEEP_DATA_R) wDrop.push(k);
+  for (const k of wDrop) workerHasTile.delete(k);
+  const wKeys = [...new Set(wDrop.concat(drop))];
+  if (wKeys.length && geoWorker) geoWorker.postMessage({ type: 'trim', keys: wKeys });
+  trimStats.tiles += drop.length; trimStats.urban += urban;
+  trimStats.bridges += trimFarBridges();
+  if (districtCache.size > 400) districtCache.clear();
+}
 function streamTick() {
   ensureTerrainAround(drive.x, drive.z, 700);
   dropFarTerrain(drive.x, drive.z);
@@ -8671,6 +8809,7 @@ function streamTick() {
   if (look.kmh >= 145 && look.kmh <= 165 && metrics.fillAt150 == null) metrics.fillAt150 = filled;
   if (look.kmh >= 95 && look.kmh <= 110) metrics.fillAt100 = filled;
   if (look.kmh >= 145) metrics.fillAt150 = filled;
+  trimFarData();
 }
 
 function applyStartOrigin() {
@@ -9471,10 +9610,7 @@ function disposeChunk(key) {
   if (!g) return;
   if (g.userData.prev) { dropChunkRoads(g.userData.prev); disposeGroup(g.userData.prev); g.userData.prev = null; }
   dropChunkRoads(g); // unloaded squares leave the road index (they piled up as duplicates before)
-  g.traverse((o) => {
-    if (o.geometry) o.geometry.dispose();
-  });
-  scene.remove(g);
+  disposeGroup(g);
   chunks.delete(key);
 }
 
@@ -10244,11 +10380,8 @@ function meshBuildings(group, rows) {
     }
   }
   for (const [col, list] of wallBins) addMerged(group, list, getBuildingMat(col), true, false);
-  for (const [col, list] of roofBins) {
-    const mat = new THREE.MeshLambertMaterial({ color: col, side: THREE.DoubleSide });
-    addMerged(group, list, mat, true, false);
-  }
-  if (spires.length) addMerged(group, spires, new THREE.MeshLambertMaterial({ color: 0x6a5348 }), true, false);
+  for (const [col, list] of roofBins) addMerged(group, list, sharedLambert(col, true), true, false);
+  if (spires.length) addMerged(group, spires, sharedLambert(0x6a5348, false), true, false);
 }
 
 async function rebuildLoadedBuildings(style) {
@@ -10601,7 +10734,7 @@ function meshOsmExtras(group, data, opts) {
   addMerged(group, stG, mats.foot, false, true, 1);
   addMerged(group, drvG, mats.parking, false, true, 2);
   addMerged(group, zbG, mats.zebra, false, false, 4);
-  const poleM = new THREE.MeshLambertMaterial({ color: 0x2a2c30 });
+  const poleM = sharedLambert(0x2a2c30, false);
   let signs = 0;
   for (const s of data.sg || []) {
     if (signs >= 10 || !(s[2] > 0)) continue;
@@ -11187,11 +11320,11 @@ const SIG_LAMPS = {
 };
 function meshTrafficLights(group, rows) {
   if (!rows || !rows.length) return;
-  const poleM = new THREE.MeshLambertMaterial({ color: 0x2a2c30 });
-  const boxM = new THREE.MeshLambertMaterial({ color: 0x141416 });
-  const redM = new THREE.MeshLambertMaterial({ color: 0xb4232a });
-  const whiteM = new THREE.MeshLambertMaterial({ color: 0xf4f4f4 });
-  const blueM = new THREE.MeshLambertMaterial({ color: 0x2a4a9a });
+  const poleM = sharedLambert(0x2a2c30, false);
+  const boxM = sharedLambert(0x141416, false);
+  const redM = sharedLambert(0xb4232a, false);
+  const whiteM = sharedLambert(0xf4f4f4, false);
+  const blueM = sharedLambert(0x2a4a9a, false);
   const signals = [];
   const placedXZ = [];
   const bakeRoot = new THREE.Group();
@@ -12877,24 +13010,23 @@ function nearFuelStation(x, z, pad) {
 const services = { list: [], at: 0, popups: [], popAt: 0 };
 function collectServices() {
   const out = [];
-  for (const data of chunkIndex.values()) {
-    for (const row of data.fu || []) {
-      let sx = 0, sz = 0, n = 0, rad = 0;
-      for (let i = 0; i < row.length; i += 2) { sx += row[i]; sz += row[i + 1]; n++; }
-      const cx = sx / n, cz = sz / n;
-      for (let i = 0; i < row.length; i += 2) rad = Math.max(rad, Math.hypot(row[i] - cx, row[i + 1] - cz));
-      out.push({ x: cx, z: cz, r: Math.min(30, rad) + 6, kind: row._popup ? 'garage' : 'fuel', name: row._name || (row._popup ? 'Roadside garage' : 'Fuel station') });
+  for (const data of chunkIndex.values()) for (const r of serviceRecords(data)) out.push(r);
+  for (const list of farSvc.values()) for (const r of list) out.push(r);
+  // the same place can arrive from two tiles; keep one (25 m grid, was a linear scan per entry)
+  const keep = [], grid = new Map();
+  for (const s of out) {
+    const gx = Math.floor(s.x / 25), gz = Math.floor(s.z / 25);
+    let dup = false;
+    for (let dx = -1; dx <= 1 && !dup; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const c = grid.get((gx + dx) + ',' + (gz + dz));
+      if (c && c.some((k) => Math.hypot(k.x - s.x, k.z - s.z) < 25)) { dup = true; break; }
     }
-    for (const p of data.pf || []) {
-      if (p.k !== 'repair') continue;
-      const x = Number.isFinite(p.px) ? p.px : p.cx, z = Number.isFinite(p.pz) ? p.pz : p.cz;
-      if (!Number.isFinite(x)) continue;
-      out.push({ x, z, r: 16, kind: 'repair', name: p.n || 'Car repair' });
-    }
+    if (dup) continue;
+    keep.push(s);
+    const gk = gx + ',' + gz;
+    if (!grid.has(gk)) grid.set(gk, []);
+    grid.get(gk).push(s);
   }
-  // the same place can arrive from two tiles; keep one
-  const keep = [];
-  for (const s of out) if (!keep.some((k) => Math.hypot(k.x - s.x, k.z - s.z) < 25)) keep.push(s);
   services.list = keep;
   services.at = performance.now();
   return keep;
@@ -13281,7 +13413,7 @@ function careerHud(force) {
 }
 
 // ---- fog of war ----
-const FOG = { dLat: 1e-4, dLon: 1.5e-4, B: 64, blocks: new Map(), canv: new Map(), dirty: new Set(), saveDirty: false, full: null, savedAt: 0 };
+const FOG = { dLat: 1e-4, dLon: 1.5e-4, B: 64, blocks: new Map(), canv: new Map(), dirty: new Set(), saveDirty: false, full: null, savedAt: 0, enc: new Map(), encDirty: new Set() };
 (() => {
   try {
     const raw = JSON.parse(localStorage.getItem(FOG_KEY) || 'null');
@@ -13289,6 +13421,7 @@ const FOG = { dLat: 1e-4, dLon: 1.5e-4, B: 64, blocks: new Map(), canv: new Map(
       const bin = atob(raw.b[k]), a = new Uint8Array(4096);
       for (let i = 0; i < 4096; i++) if (bin.charCodeAt(i >> 3) & (1 << (i & 7))) a[i] = 1;
       FOG.blocks.set(k, a);
+      FOG.enc.set(k, raw.b[k]);
     }
   } catch { /* corrupt: start fresh */ }
 })();
@@ -13297,12 +13430,17 @@ function fogSave(force) {
   const now = performance.now();
   if (!force && now - FOG.savedAt < 8000) return;
   FOG.savedAt = now; FOG.saveDirty = false;
-  const out = { v: 1, b: {} };
-  for (const [k, a] of FOG.blocks) {
+  // Only blocks changed since the last save are encoded again (all of them were, every 8 s, so the
+  // save got slower the more of the world you had discovered).
+  for (const k of FOG.encDirty) {
+    const a = FOG.blocks.get(k);
+    if (!a) { FOG.enc.delete(k); continue; }
     let s = '', any = false;
     for (let i = 0; i < 512; i++) { let byte = 0; for (let j = 0; j < 8; j++) if (a[i * 8 + j]) byte |= 1 << j; if (byte) any = true; s += String.fromCharCode(byte); }
-    if (any) out.b[k] = btoa(s);
+    if (any) FOG.enc.set(k, btoa(s)); else FOG.enc.delete(k);
   }
+  FOG.encDirty.clear();
+  const out = { v: 1, b: Object.fromEntries(FOG.enc) };
   try { localStorage.setItem(FOG_KEY, JSON.stringify(out)); } catch { /* quota */ }
 }
 function fogCellXZ(x, z) { const ll = worldToLatLon(x, z); return { c: Math.floor(ll.lon / FOG.dLon), r: Math.floor(-ll.lat / FOG.dLat) }; }
@@ -13317,7 +13455,7 @@ function fogSet(c, r, v) {
   if (!b) { b = new Uint8Array(4096); FOG.blocks.set(k, b); }
   const i = (r - br * 64) * 64 + (c - bc * 64);
   if (b[i]) return false;
-  b[i] = v; FOG.dirty.add(k); FOG.saveDirty = true;
+  b[i] = v; FOG.dirty.add(k); FOG.encDirty.add(k); FOG.saveDirty = true;
   return true;
 }
 function fogRevealAt(x, z, rad) {
@@ -18321,7 +18459,7 @@ function loop() {
   perfAcc._n++;
   renderer.info.reset();
   const pumpT0 = performance.now();
-  pumpMeshJobs(mode === 'play' ? (meshJobQ.length > 4 ? 8 : 5) : 14);
+  pumpMeshJobs(mode === 'play' ? meshJobBudget() : 14);
   const pumpMs = performance.now() - pumpT0;
   perfAcc.pump += pumpMs;
   if (terrainDirty) { terrainDirty = false; refreshAllTerrain(); }
