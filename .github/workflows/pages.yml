@@ -29,9 +29,11 @@ jobs:
           # tile cache worker must use the same Overpass query as the game (else the game skips the cache)
           node cloud/tile-cache/sync-query.mjs --check || echo "::warning::overpassQ changed: run node cloud/tile-cache/sync-query.mjs and redeploy the tile cache worker"
           BUILT=$(TZ=Europe/Vienna date '+%Y-%m-%d %H:%M')
-          LABEL="Version 0.${{ github.run_number }} · ${GITHUB_SHA::7} · updated ${BUILT} Vienna"
+          RUN=${{ github.run_number }}
+          VER="$((RUN / 100)).$(printf '%02d' $((RUN % 100)))"   # run 105 -> 1.05 (the 0.89 ... 1.04 series)
+          LABEL="Version ${VER} · ${GITHUB_SHA::7} · updated ${BUILT} Vienna"
           sed -i "s|__WD_BUILD__|${LABEL}|" _site/index.html
-          grep -q "Version 0." _site/index.html
+          grep -q "Version ${VER}" _site/index.html
           cp -r assets _site/
           cp -r site _site/about
           cp docs/roadmap.md _site/about/roadmap.md
