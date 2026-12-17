@@ -151,6 +151,16 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - Bridge approach fill ran straight out of the bridge end; where the street bends at the bridge the road ran off the 4 m wide fill and fell down its 6 m edge in grid steps. Now the fill follows the approach road itself (`abutPath`, `abutLocal`), the street level is sampled along it, the flat top reaches 7.5 m past the road edge (more than one ground cell) and falls off smoothly over 9 m.
   - Verified headless before/after at the Loiblbrunnenbrücke, Seeböckgasse (Ottakring, flat city street: centre dashes now visible), Lombard Street SF. No page errors.
 
+## Agenda ideas (Matej 2026-12-17, planning only, no code yet)
+- [ ] **Find Waldo** (working name): after proper pedestrians are built, generate one special "Waldo" character. Very low chance of appearing, can be found anywhere while driving; touching him gives a huge bonus. Details to come from Matej. IP note: "Where's Waldo/Wally" and its look are protected, so in public (website, roadmap) it is called "Hidden walker" and the character must be our own design (see docs/design-style.md).
+- [ ] **Leaderboards**: races (once racing exists), exploration, longest and best drifts, longest road driven. Needs the cloud backend (Firestore) for shared rankings.
+- [ ] **Idle explorer skill**: a skill/upgrade; when bought, an explorer uncovers new areas for the player while offline.
+  - Slow; costs fuel and repairs (crashes often at first).
+  - Upgrading the skill: fewer crashes, explores faster.
+  - Hard limit: explores for 8 hours, then stops (finished). Purpose: he can never finish a large area, only fill in some spots the player maybe didn't drive.
+  - On login, show how many streets he discovered.
+  - Open questions for later: which branch (Explorer fits), where he starts (last spot / home garage / a garage), whether his streets count fully for districts, and how the 8 h are restarted.
+
 ## Legal / IP readiness (Matej 2026-12-16, planning only, no code yet)
 Why: ODbL lets us use OSM data, and wrong OSM facts are not our liability, but trademarks are different. A brand owner sends a cease & desist to the game, not to the OSM volunteer; "fix it on OSM" does not stop that, and an OSM edit can take days. Industry practice (MSFS, truck sims, Pokémon GO): fictionalise commercial POIs, license prominent brands, and remove on complaint.
 - [ ] POI filter layer: keep generic/public POIs (parks, nature, public buildings, infrastructure, generic categories); swap commercial shop/restaurant brand names and logos for generic storefronts ("Coffee", "Burger", "Market") or procedural fictional names. Note: today `shopLook` shows real names on signs and real chain colours (BILLA, SPAR …), so this changes current behaviour.

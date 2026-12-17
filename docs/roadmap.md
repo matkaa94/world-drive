@@ -109,6 +109,11 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Fix the map quests — rewards for improving OpenStreetMap
 - [ ] Daily box — one free box a day: skill point, a new car (common to legendary, incl. legendary builds of our cars), free repairs or refills (1x, rare 2x, epic 3x, legendary 5x), a 1-day unlimited Open Road ticket (legendary), 2x money or 2x XP boosts, or money straight to your wallet
 
+### Play and compete
+- [ ] Hidden walker — once proper pedestrians are in, one rare, one-of-a-kind character can turn up anywhere in the world while you drive; touch him for a huge bonus (more details later)
+- [ ] Leaderboards — rankings for races, exploration, longest and best drifts, and the longest road driven
+- [ ] Idle explorer — a skill that keeps exploring new streets for you while you are offline: slow, uses fuel and needs repairs because he crashes a lot at first; upgrades make him faster and more careful. He drives for at most 8 hours and then stops, so he fills in streets you missed rather than finishing whole areas; when you log in you see how many streets he discovered
+
 ### Legal / IP readiness
 - [ ] Brand-neutral shops — commercial brand names and logos from the map are swapped for generic storefronts ("Coffee", "Burger", "Market") or fictional names; parks, public buildings and generic places stay as they are
 - [ ] Name replacement list — any name that is flagged can be replaced or hidden at once
