@@ -45,7 +45,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Arcade handling — handbrake drifts, speed camera effects, skid marks and tyre smoke
 - [x] Two cars — starter hatch and supercar
 - [x] Crashes — dents, sparks, debris, engine smoke; lamp posts snap, hit cars spin off (damage can be switched off)
-- [x] Drift chains — link drifts for a growing multiplier up to x4; touching anything loses the drift and the chain (December 2026)
+- [x] Drift chains — link drifts for a growing multiplier up to x4; hitting a car (or a 3rd light post) loses the drift and the chain, benches, bushes and other props don't (December 2026)
+- [x] Driving bonuses — XP for near misses with traffic, for stopping at red lights and STOP signs, and a steady-driving streak for keeping within 10 km/h below the limit (December 2026)
 
 ### Career
 - [x] Uncover the world — the map starts under fog and every street you drive is revealed and counted
@@ -56,6 +57,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Skill tree — Explorer, Racer and Tycoon branches
 - [x] Car upgrades — engine, tyres, brakes, armour and a bigger fuel tank
 - [x] Fuel tank upgrades — every car starts with a 20 L tank; the Explorer skill "Long range" and the garage part "Bigger tank" add 5 L per level (December 2026)
+- [x] Fuel gauge shows litres left and tank size; every skill card says what it gives now and at the next level (December 2026)
 - [x] Ghost Run — a Racer skill that lets you slip through traffic for a few seconds
 - [x] Home garage — your first Main game start becomes your home garage, marked on the minimap, maps and in the world (December 2026)
 - [x] Garages and fast travel — the Tycoon skill "New garage" adds a garage where you stand; start at any garage or fast travel between them (December 2026)

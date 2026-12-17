@@ -202,6 +202,7 @@
       display: flex; align-items: center; justify-content: center; letter-spacing: 0;
     }
     #limit-num[hidden] { display: none !important; }
+    #limit-num.est { opacity: .62; border-style: dashed; }
     #stream-ind {
       position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%);
       background: rgba(0,0,0,.55); padding: 6px 12px; border-radius: 99px; font-size: 12px; letter-spacing: .08em;
@@ -471,13 +472,13 @@
     #fuel-fill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #4fb36f, #a8e07a); transition: width .3s; }
     #fuel-hud.low #fuel-fill { background: linear-gradient(90deg, #e0503a, #f0a040); }
     #fuel-hud.low { animation: wdBlink 1s steps(2) infinite; }
-    #fuel-l { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+    #fuel-l { min-width: 52px; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
     @keyframes wdBlink { 50% { opacity: .45; } }
     body.phone #car-status { width: 86px; right: max(12px, env(safe-area-inset-right)); bottom: 174px; }
     body.phone #car-status #dmg-hud { width: auto; }
     body.phone.ctl-split #car-status { bottom: 280px; }
     body.phone.ctl-split.steer-right #car-status { right: auto; left: max(12px, env(safe-area-inset-left)); }
-    body.phone #fuel-l { display: none; }
+    body.phone #fuel-hud { flex-wrap: wrap; row-gap: 2px; } body.phone #fuel-bar { flex-basis: 50px; } body.phone #fuel-l { flex-basis: 100%; min-width: 0; text-align: right; font-size: 10px; }
     body.phone #career-chip { font-size: 11px; gap: 5px; }
     body.phone #cc-lvl { min-width: 22px; height: 22px; font-size: 11px; }
     body.phone #cc-bar { width: 46px; }
@@ -491,7 +492,12 @@
     #drift-hud u { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 2px; background: rgba(255,255,255,.15); text-decoration: none; }
     #drift-hud s { display: block; height: 100%; background: #f3d78a; transform-origin: left; text-decoration: none; }
     body.phone #drift-hud { top: 16%; } body.phone #drift-hud b { font-size: 20px; }
-    body.career-open #drift-hud { display: none !important; }
+    body.career-open #drift-hud, body.career-open #cruise-hud { display: none !important; }
+    #cruise-hud { position: absolute; left: 50%; top: calc(22% + 58px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 10px; background: rgba(8,20,14,.55); border: 1px solid rgba(126,200,160,.4); pointer-events: none; z-index: 8; color: #d6f5e2; white-space: nowrap; }
+    #cruise-hud i { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    #cruise-hud em { font-style: normal; font-size: 14px; font-weight: 800; color: #8fe0b0; }
+    #cruise-hud.paused { opacity: .6; }
+    body.phone #cruise-hud { top: calc(16% + 46px); padding: 3px 9px; } body.phone #cruise-hud i { font-size: 9px; } body.phone #cruise-hud em { font-size: 12px; }
     #pop-layer { position: absolute; left: 50%; top: 34%; width: 0; height: 0; pointer-events: none; z-index: 8; }
     .wd-pop { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); white-space: nowrap; font-weight: 800; font-size: 20px; letter-spacing: .03em; color: #fff4c8; text-shadow: 0 2px 0 #3a2a08, 0 0 12px rgba(0,0,0,.6); animation: wdPop 1.9s cubic-bezier(.2,.8,.3,1) forwards; }
     .wd-pop small { display: block; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #e8e2cf; }
@@ -610,6 +616,7 @@
     .sk-col h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
     .sk { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-bottom: 7px; background: rgba(255,255,255,.03); position: relative; }
     .sk.locked { opacity: .45; }
+    .sk .sk-now { display: block; font-style: normal; color: var(--c, var(--gold)); margin-top: 2px; }
     .sk b { font-size: 13px; } .sk p { margin: 2px 0 6px; font-size: 11px; color: var(--muted); line-height: 1.3; }
     .sk .pips { display: flex; gap: 4px; align-items: center; } .sk .pip { width: 16px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); } .sk .pip.on { background: var(--c, var(--gold)); }
     .sk button { position: absolute; right: 8px; top: 8px; min-height: 0; min-width: 0; width: 28px; height: 28px; padding: 0; border-radius: 50%; font-size: 16px; line-height: 1; }
@@ -623,7 +630,7 @@
     .st { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; } .st span { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); } .st b { font-size: 18px; }
     .cr-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     body.phone #cr-skills { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-    body.phone .sk p { display: none; } body.phone .sk { padding: 6px 8px; } body.phone .sk b { font-size: 11px; display: block; padding-right: 30px; }
+    body.phone .sk p { font-size: 9.5px; line-height: 1.25; margin: 1px 0 4px; padding-right: 26px; } body.phone .sk { padding: 6px 8px; } body.phone .sk b { font-size: 11px; display: block; padding-right: 30px; }
     body.phone .sk button { min-height: 0; width: 26px; height: 26px; top: 50%; transform: translateY(-50%); }
     body.phone .cr-tabs button { min-height: 36px; }
     body.phone .cr-lvl { width: 48px; height: 48px; } body.phone .cr-lvl b { font-size: 20px; }
@@ -824,9 +831,9 @@
       <button type="button" id="ghost-btn" class="g-off" hidden aria-label="Ghost run"><span id="ghost-ico">👻</span><span id="ghost-sec">Q</span></button>
       <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small>KM/H</small></div>
       <div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div>
-      <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud"><span id="fuel-ico">⛽</span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">50 L</span></div></div>
+      <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud"><span id="fuel-ico">⛽</span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">20 / 20 L</span></div></div>
       <div id="pop-layer" aria-live="polite"></div>
-      <div id="drift-hud" hidden><b id="dh-mult">x1</b><span><i id="dh-label">Drift</i><em id="dh-xp">+0 XP</em></span><u><s id="dh-bar"></s></u></div>
+      <div id="cruise-hud" hidden><span id="cr-hud-ico">🛡</span><i id="cr-hud-label">Steady driving</i><em id="cr-hud-xp">+0 XP</em></div><div id="drift-hud" hidden><b id="dh-mult">x1</b><span><i id="dh-label">Drift</i><em id="dh-xp">+0 XP</em></span><u><s id="dh-bar"></s></u></div>
       <div id="dist-banner" hidden><div class="lb-top">DISTRICT DISCOVERED</div><div class="db-name" id="db-name"></div><div class="lb-sub" id="db-sub"></div></div>
       <div id="lvl-banner" hidden><div class="lb-top">LEVEL UP</div><div class="lb-num" id="lb-num">2</div><div class="lb-sub" id="lb-sub">+1 skill point</div></div>
       <div id="svc-panel" hidden><div id="svc-title">Fuel station</div><div id="svc-btns"></div><div id="svc-note"></div></div>
@@ -12328,7 +12335,7 @@ function collideKinematic(nx, nz) {
       if (p.solid) {
         nx += ux * (rad - d); nz += uz * (rad - d);
         const into = drive.vx * ux + drive.vz * uz;
-        if (into < 0) { drive.vx -= ux * into * 1.15; drive.vz -= uz * into * 1.15; carYawKick(c.off, ux, uz, -into); }
+        if (into < 0) { drive.vx -= ux * into * 1.15; drive.vz -= uz * into * 1.15; carYawKick(c.off, ux, uz, -into); if (-into > 1.5) postHit(p); }
         hit = true; hitKind = 'pole';
       } else {
         knockPole(p, drive.vx, drive.vz);
@@ -12492,7 +12499,7 @@ const fallingPoles = [];
 const _kq = new THREE.Quaternion(), _kax = new THREE.Vector3(), _km = new THREE.Matrix4(), _kt = new THREE.Matrix4(), _kti = new THREE.Matrix4(), _kp = new THREE.Vector3();
 function knockPole(p, vx, vz) {
   p.down = true;
-  driftContact();
+  postHit(p);
   const v = Math.hypot(vx, vz) || 1;
   const f = { p, t: 0, dx: vx / v, dz: vz / v, base: [] };
   if (p.inst) for (const m of p.inst) { const M = new THREE.Matrix4(); m.getMatrixAt(p.idx, M); f.base.push(M); }
@@ -12837,7 +12844,7 @@ function resyncAfterHit() {
 // ---- crash feel: impact -> shake, sound, damage %, dents ----
 function crashImpact(dv, dvx, dvz, kind) {
   if (!Number.isFinite(dv)) return;
-  if (dv > 0.3) driftContact();
+  if (dv > 0.3 && kind === 'car') careerCrash('car');
   const now = performance.now();
   const dmgOn = settings.damage !== 'off';
   if (dv < 2.2) { if (dmgOn) dmg.v = Math.min(1, dmg.v + dv * 0.0006 * careerArmour()); return; } // scraping along a wall
@@ -13190,6 +13197,19 @@ const SKILLS = {
     { id: 'rush', name: 'Rush hour', d: 'Job offers 25% more often and +5% pay', max: 3 },
     { id: 'garage', name: 'New garage', d: '+1 garage: build it where you stand (Upgrades tab), at least 300 m from your other garages. Start there or fast travel to it', max: 5, root: true }] }
 };
+// What a skill gives at rank r (shown on the skill card as "Now … · next …"); null = no line
+const SKILL_NOW = {
+  eyes: (r) => '+' + 20 * r + '% reveal width', carto: (r) => '+' + 15 * r + '% discovery XP', local: (r) => '+' + 12 * r + '% delivery time',
+  hunter: (r) => '+€' + 3 * r + ' / +' + 10 * r + ' XP per street', range: (r) => (TANK_BASE + TANK_STEP * r) + ' L base tank',
+  engine: (r) => '+' + 5 * r + '% acceleration', grip: (r) => '+' + 4 * r + '% grip', drift: (r) => '+' + 30 * r + '% drift XP', top: (r) => '+' + 4 * r + '% top speed',
+  haggle: (r) => '−' + 7 * r + '% prices', tips: (r) => '+' + 10 * r + '% job pay', eco: (r) => '−' + 8 * r + '% fuel use', rush: (r) => '+' + 25 * r + '% offers, +' + 5 * r + '% pay',
+  garage: (r) => r + ' extra garage' + (r === 1 ? '' : 's')
+};
+function skillNowText(s, r) {
+  const f = SKILL_NOW[s.id];
+  if (!f) return '';
+  return '<em class="sk-now">' + (r ? 'Now ' + f(r) : 'Not learned') + (r < s.max ? ' · next ' + f(r + 1) : ' · maxed') + '</em>';
+}
 const UPGRADES = [
   { id: 'engine', name: 'Engine tune', d: '+7% power and +3% top speed per stage', price: [400, 900, 1800] },
   { id: 'tyres', name: 'Sport tyres', d: '+6% cornering grip per stage', price: [250, 600, 1200] },
@@ -13203,7 +13223,7 @@ const TANK_BASE = 20, TANK_STEP = 5;
 const CAR_ECON = { starter: { tank: TANK_BASE, lpkm: 0.95, repair: 350, upMul: 1 }, super: { tank: TANK_BASE, lpkm: 1.7, repair: 1200, upMul: 2.5 } };
 const FUEL_PRICE = 1.69;
 const career = (() => {
-  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: { starter: {}, super: {} }, fuel: {}, stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0 } };
+  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: { starter: {}, super: {} }, fuel: {}, stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0, nearMiss: 0, carefulStops: 0, bestSteady: 0, crashes: 0 } };
   let c = null;
   try { c = JSON.parse(localStorage.getItem(CAREER_KEY) || 'null'); } catch { c = null; }
   if (!c || c.v !== 1) return d;
@@ -13392,7 +13412,7 @@ function addXp(n, why, quiet) {
 let ccLast = '';
 function careerHud(force) {
   const need = xpNeed(career.lvl);
-  const key = career.lvl + '|' + career.xp + '|' + career.money + '|' + career.sp + '|' + Math.round(fuelNow() * 2);
+  const key = career.lvl + '|' + career.xp + '|' + career.money + '|' + career.sp + '|' + Math.round(fuelNow() * 10) + '|' + tankL();
   if (!force && key === ccLast) return;
   ccLast = key;
   if ($('cc-lvl')) {
@@ -13405,7 +13425,8 @@ function careerHud(force) {
   const f = fuelNow(), t = tankL();
   if ($('fuel-fill')) {
     $('fuel-fill').style.width = (f / t * 100).toFixed(1) + '%';
-    $('fuel-l').textContent = Math.round(f) + ' L';
+    $('fuel-l').textContent = (f < 9.95 ? f.toFixed(1) : Math.round(f)) + ' / ' + Math.round(t) + ' L';
+    $('fuel-hud').title = 'Fuel: ' + f.toFixed(1) + ' L left of a ' + Math.round(t) + ' L tank';
     $('fuel-hud').classList.toggle('low', f / t < 0.15);
   }
   const nf = $('nofuel');
@@ -14540,7 +14561,7 @@ function finishJob(j) {
 function updateCareer(dt) {
   if (mode !== 'play' || paused || playMode !== 'stream') return;
   gmTick(dt);
-  if (gameMode === 'open') return; // Open Road: no career progress, fuel, jobs or services
+  if (gameMode === 'open') { if (cs.cruise) { cs.cruise = null; cruiseHud(); } return; } // Open Road: no career progress, fuel, jobs or services
   const sp = Math.hypot(drive.vx || 0, drive.vz || 0);
   const dist = sp * dt;
   // fuel use: L/km of the car, more on throttle
@@ -14573,6 +14594,9 @@ function updateCareer(dt) {
   checkNewStreet(updateHUD._street);
   distTick();
   driftTick(dt, sp);
+  nearMissTick(sp);
+  carefulTick(dt, sp);
+  cruiseTick(dt, sp);
   updateService(dt);
   updateJobs(dt);
   updateCoins(dt);
@@ -14589,18 +14613,38 @@ function driftBank() {
   if (ch.n > (career.stats.bestChain || 0)) career.stats.bestChain = ch.n;
   addXp(ch.xp, ch.n > 1 ? 'Drift chain x' + ch.n + ' · ' + ch.t.toFixed(1) + ' s' : 'Drift ' + ch.t.toFixed(1) + ' s');
 }
-// any contact while drifting or while a chain is open: no XP for it
-function driftContact() {
+// Crash rule (Matej 2026-12-17): only a hit with a car (NPC car, tram) or the 3rd light post / sign post
+// within POST_WINDOW s counts as a crash. Benches, bushes, bins, trees, walls etc. never break a drift.
+// A crash voids the drift + chain, the steady-driving streak and any near miss being scored.
+const POST_LIMIT = 3, POST_WINDOW = 30;
+function postHit(p) {
+  if (gameMode === 'open' || mode !== 'play') return;
+  const t = cs.clock || 0;
+  if (p) { if (p._hitT != null && t - p._hitT < 3) return; p._hitT = t; }
+  cs.posts = (cs.posts || []).filter((q) => t - q < POST_WINDOW);
+  cs.posts.push(t);
+  if (cs.posts.length >= POST_LIMIT) { cs.posts = []; careerCrash('posts'); }
+  else if (cs.drift || cs.chain || (cs.cruise && cs.cruise.on)) careerPop('Post ' + cs.posts.length + ' / ' + POST_LIMIT, 'the 3rd one counts as a crash', 'minus');
+}
+function careerCrash(kind) {
+  const t = cs.clock || 0;
+  if (gameMode !== 'open' && !(cs.lastCrash != null && t - cs.lastCrash < 1)) { career.stats.crashes = (career.stats.crashes || 0) + 1; cs.dirty = true; }
+  cs.lastCrash = t;
+  driftContact(kind === 'posts' ? '3 posts hit' : 'crash');
+  cruiseEnd('crash');
+}
+window.__WD_POSTHIT = () => { postHit(null); return { posts: (cs.posts || []).length, chain: !!cs.chain, drift: !!cs.drift }; };
+function driftContact(why) {
   cs.driftBlock = true; // the slide that follows a hit is no drift
   if (!cs.drift && !cs.chain) return;
   const n = (cs.chain ? cs.chain.n : 0) + (cs.drift && cs.drift.t > DRIFT_CHAIN.minT ? 1 : 0);
   cs.drift = null; cs.chain = null;
-  careerPop(n > 1 ? 'Chain x' + n + ' lost' : 'Drift failed', 'contact', 'minus');
+  careerPop(n > 1 ? 'Chain x' + n + ' lost' : 'Drift failed', why || 'crash', 'minus');
   driftHud();
 }
 function driftReset() { cs.drift = null; cs.chain = null; cs.driftBlock = false; driftHud(); }
 function driftTick(dt, sp) {
-  // drift XP: clean drifts chain (next one within DRIFT_CHAIN.gap s), any contact voids drift + chain
+  // drift XP: clean drifts chain (next one within DRIFT_CHAIN.gap s), a crash (car / 3rd post) voids drift + chain
   if (!drive.drift) cs.driftBlock = false;
   if (drive.drift && !cs.drift && !cs.driftBlock) cs.drift = { t: 0, v: 0 };
   if (cs.drift) {
@@ -14641,6 +14685,167 @@ function driftHud() {
   $('dh-bar').style.transform = 'scaleX(' + left.toFixed(2) + ')';
 }
 
+// ---- careful / skilled driving bonuses (Matej 2026-12-17) ----
+// Near miss: pass a moving or oncoming car with less than NEAR.gap m between the bodies, at speed, without
+// touching it. Scored when the cars no longer overlap lengthwise; closer and faster = more XP.
+const NEAR = { gap: 0.9, minKmh: 30, minRelKmh: 20, cool: 6 };
+function nearMissTick(sp) {
+  if (GHOST.on || !traffic.length) return;
+  const DIM = carDims(), t = cs.clock || 0;
+  for (const ai of traffic) {
+    const dx = drive.x - ai.x, dz = drive.z - ai.z;
+    if (Math.abs(dx) > 14 || Math.abs(dz) > 14) { if (ai._nm) nearMissEnd(ai, sp); continue; }
+    const hx = Math.sin(ai.heading), hz = -Math.cos(ai.heading);
+    const lon = dx * hx + dz * hz, lat = dx * hz - dz * hx;
+    const ph = drive.heading - ai.heading, sn = Math.abs(Math.sin(ph)), cn = Math.abs(Math.cos(ph));
+    const extLat = sn * DIM.hl + cn * DIM.hw, extLon = cn * DIM.hl + sn * DIM.hw;
+    const overlap = Math.abs(lon) < (ai.hl || 2.1) + extLon;
+    const gap = Math.abs(lat) - (ai.hw || 0.9) - extLat;
+    if (overlap && gap < NEAR.gap) {
+      const rel = Math.hypot(drive.vx - hx * ai.v, drive.vz - hz * ai.v);
+      if (!ai._nm) ai._nm = { g: gap, v: rel, t };
+      else { ai._nm.g = Math.min(ai._nm.g, gap); ai._nm.v = Math.max(ai._nm.v, rel); }
+    } else if (ai._nm && !overlap) nearMissEnd(ai, sp);
+  }
+}
+function nearMissEnd(ai, sp) {
+  const m = ai._nm, t = cs.clock || 0; ai._nm = null;
+  if (!m || GHOST.on) return;
+  if (cs.lastCrash != null && cs.lastCrash >= m.t - 0.5) return; // touched it (or crashed meanwhile)
+  if (ai._nmT != null && t - ai._nmT < NEAR.cool) return;
+  if (m.g < 0.02 || sp * 3.6 < NEAR.minKmh || m.v * 3.6 < NEAR.minRelKmh) return;
+  ai._nmT = t;
+  const base = m.g < 0.35 ? 30 : m.g < 0.6 ? 20 : 12;
+  const xp = base * Math.min(2, Math.max(1, m.v * 3.6 / 50));
+  career.stats.nearMiss = (career.stats.nearMiss || 0) + 1;
+  addXp(xp, 'Near miss · ' + Math.max(0.1, m.g).toFixed(1) + ' m');
+}
+// Careful driver: come to a full stop (≥ 1 s) at a red / amber light or a STOP sign you drove up to.
+// Once per sign/light per 90 s; you must have been driving (≥ 12 km/h) within the last 15 s.
+const CAREFUL = { red: 15, stop: 10, reach: 28, again: 90 };
+function carefulTick(dt, sp) {
+  const t = cs.clock || 0;
+  if (sp > 12 / 3.6) cs.cfMoveT = t;
+  if (sp > 1 / 3.6) { cs.cfStill = 0; return; }
+  const was = cs.cfStill || 0; cs.cfStill = was + dt;
+  if (!(was < 1 && cs.cfStill >= 1)) return;
+  if (cs.cfMoveT == null || t - cs.cfMoveT > 15) return;
+  // nearest light / STOP sign only (a zebra crossing next to a signal must not hide it)
+  let c = null;
+  for (const key of chunkKeysAround(drive.x, drive.z, 60)) {
+    const data = chunkIndex.get(key);
+    if (data && data.t) for (const row of data.t) {
+      const k = row[2] | 0;
+      if (k !== 0 && k !== 1) continue;
+      const d = Math.hypot(row[0] - drive.x, row[1] - drive.z);
+      if (d < CAREFUL.reach && (!c || d < c.d)) c = { x: row[0], z: row[1], kind: k, d };
+    }
+  }
+  if (!c) return;
+  const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
+  const along = (c.x - drive.x) * fx + (c.z - drive.z) * fz;
+  if (along < -3 || along > CAREFUL.reach) return; // the light / sign must be ahead (or right beside you)
+  const key = Math.round(c.x) + ',' + Math.round(c.z);
+  const done = cs.cfDone || (cs.cfDone = new Map());
+  if (done.has(key) && t - done.get(key) < CAREFUL.again) return;
+  if (c.kind === 0 && lightStateForAxis(headingAxis(drive.heading), gameClock) === 'g') return;
+  done.set(key, t);
+  if (done.size > 200) for (const [k, v] of done) if (t - v > CAREFUL.again) done.delete(k);
+  career.stats.carefulStops = (career.stats.carefulStops || 0) + 1;
+  addXp(c.kind === 0 ? CAREFUL.red : CAREFUL.stop, c.kind === 0 ? 'Careful · stopped at red' : 'Careful · full stop at STOP');
+}
+// Steady driving: keep within 10 km/h below the speed limit (never above). After CRUISE.arm s the streak
+// starts and earns 1 → 2 XP/s (grows over a minute) while you stay in the band; above the limit or
+// slower it pauses. Stopping banks the XP, a crash (car / 3rd post) loses it.
+const CRUISE = { arm: 5, band: 10, tol: 1, min: 25 };
+function cruiseLimit() {
+  const t = cs.clock || 0;
+  if (cs.limFix) return cs.limFix;
+  if (cs.limT != null && t - cs.limT < 0.5) return cs.lim;
+  cs.limT = t;
+  const row = carriageGap(drive.x, drive.z, null) < 0.8 ? nearestRoadMeta(drive.x, drive.z) : null;
+  cs.lim = row ? (row[3] > 0 ? row[3] | 0 : postedMs(row)) : 0;
+  return cs.lim;
+}
+function cruiseTick(dt, sp) {
+  const c = cs.cruise || (cs.cruise = { on: false, arm: 0, run: 0, xp: 0, inBand: false });
+  const kmh = sp * 3.6, lim = cruiseLimit();
+  if (kmh < 3) { if (c.on) cruiseEnd('stop'); c.arm = 0; c.inBand = false; cruiseHud(); return; }
+  c.inBand = lim >= CRUISE.min && kmh >= lim - CRUISE.band && kmh <= lim + CRUISE.tol && !drive.drift;
+  if (!c.on) {
+    c.arm = c.inBand ? c.arm + dt : Math.max(0, c.arm - dt * 2);
+    if (c.arm >= CRUISE.arm) { c.on = true; c.run = 0; c.xp = 0; }
+  } else if (c.inBand) {
+    c.run += dt;
+    c.xp += dt * (1 + Math.min(1, c.run / 60));
+  }
+  c.lim = lim;
+  cruiseHud();
+}
+function cruiseEnd(why) {
+  const c = cs.cruise;
+  if (!c) return;
+  const was = c.on, xp = c.xp, run = c.run;
+  c.on = false; c.arm = 0; c.run = 0; c.xp = 0;
+  if (was && xp >= 1) {
+    if (why === 'crash') careerPop('Steady streak lost', '−' + Math.round(xp) + ' XP · crash', 'minus');
+    else { addXp(xp, 'Steady driving · ' + Math.round(run) + ' s'); career.stats.bestSteady = Math.max(career.stats.bestSteady || 0, Math.round(run)); }
+  }
+  cruiseHud();
+}
+let cruiseHudKey = '';
+function cruiseHud() {
+  const el = $('cruise-hud'), c = cs.cruise;
+  if (!el) return;
+  const show = c && (c.on || c.arm > 0.6) && mode === 'play' && gameMode !== 'open';
+  if (!show) { if (cruiseHudKey) { cruiseHudKey = ''; el.hidden = true; } return; }
+  const key = (c.on ? 1 : 0) + '|' + Math.round(c.xp) + '|' + (c.inBand ? 1 : 0) + '|' + Math.round(c.arm * 4) + '|' + c.lim;
+  if (key === cruiseHudKey) return;
+  cruiseHudKey = key; el.hidden = false;
+  el.classList.toggle('paused', c.on && !c.inBand);
+  $('cr-hud-label').textContent = c.on ? (c.inBand ? 'Steady ' + (c.lim - CRUISE.band) + '–' + c.lim : 'Steady · paused') : 'Steady driving…';
+  $('cr-hud-xp').textContent = c.on ? '+' + Math.round(c.xp) + ' XP' : Math.max(0, Math.ceil(CRUISE.arm - c.arm)) + ' s';
+}
+// test hook: seq = [[kmh, seconds] | ['crash']] through the steady-driving tick at 30 Hz with a fixed limit
+window.__WD_CRUISE = (seq, lim) => {
+  const xp0 = career.xp; cs.limFix = lim || 50;
+  for (const st of seq || []) {
+    if (st[0] === 'crash') { careerCrash('car'); continue; }
+    const n = Math.round(st[1] * 30);
+    for (let i = 0; i < n; i++) { cs.clock = (cs.clock || 0) + 1 / 30; cruiseTick(1 / 30, st[0] / 3.6); }
+  }
+  cs.limFix = 0;
+  return Object.assign(window.__WD_BONUS(), { gained: career.xp - xp0, hud: !$('cruise-hud').hidden && $('cruise-hud').textContent });
+};
+// test hook: an oncoming fake car passes the player with `gap` m between the bodies; returns XP gained
+window.__WD_NEAR_SIM = (gap, kmh, npcKmh) => {
+  const xp0 = career.xp, n0 = career.stats.nearMiss || 0, sv = { x: drive.x, z: drive.z, h: drive.heading, vx: drive.vx, vz: drive.vz };
+  const DIM = carDims(), v = (kmh || 60) / 3.6, vn = (npcKmh == null ? 40 : npcKmh) / 3.6;
+  const ai = { x: drive.x + DIM.hw + 0.9 + (gap == null ? 0.4 : gap), z: drive.z - 30, heading: Math.PI, v: vn, hl: 2.1, hw: 0.9 };
+  traffic.push(ai);
+  drive.heading = 0; drive.vx = 0; drive.vz = -v;
+  for (let i = 0; i < 90; i++) { cs.clock = (cs.clock || 0) + 1 / 30; drive.z -= v / 30; ai.z += vn / 30; nearMissTick(v); }
+  traffic.splice(traffic.indexOf(ai), 1);
+  Object.assign(drive, { x: sv.x, z: sv.z, heading: sv.h, vx: sv.vx, vz: sv.vz });
+  return { gained: career.xp - xp0, counted: (career.stats.nearMiss || 0) - n0 };
+};
+// test hook: put the car 8 m before the nearest light / STOP sign (kind 0/1), facing it, and stop there 1.2 s
+window.__WD_CAREFUL_SIM = (kind) => {
+  let best = null;
+  for (const data of chunkIndex.values()) for (const row of (data.t || [])) {
+    if ((row[2] | 0) !== (kind | 0)) continue;
+    const d = Math.hypot(row[0] - drive.x, row[1] - drive.z);
+    if (!best || d < best.d) best = { x: row[0], z: row[1], d };
+  }
+  if (!best) return null;
+  const xp0 = career.xp, h = drive.heading;
+  drive.x = best.x - Math.sin(h) * 8; drive.z = best.z + Math.cos(h) * 8;
+  cs.cfMoveT = cs.clock || 0; cs.cfStill = 0;
+  for (let i = 0; i < 40; i++) { cs.clock = (cs.clock || 0) + 1 / 30; carefulTick(1 / 30, 0); }
+  return { d: Math.round(best.d), light: lightStateForAxis(headingAxis(h), gameClock), gained: career.xp - xp0 };
+};
+window.__WD_BONUS = () => ({ cruise: cs.cruise && { on: cs.cruise.on, arm: +cs.cruise.arm.toFixed(1), xp: +cs.cruise.xp.toFixed(1), lim: cs.cruise.lim, inBand: cs.cruise.inBand }, posts: (cs.posts || []).length, lastCrash: cs.lastCrash, nearMiss: career.stats.nearMiss || 0, carefulStops: career.stats.carefulStops || 0, crashes: career.stats.crashes || 0, xp: career.xp, lvl: career.lvl });
+
 // ---- career screen ----
 let careerTab = 'skills';
 function openCareer(tab) {
@@ -14673,7 +14878,7 @@ function renderCareer() {
         const r = skR(s.id), locked = !s.root && i > 0 && skR(req.id) < 1;
         let pips = ''; for (let k = 0; k < s.max; k++) pips += '<i class="pip' + (k < r ? ' on' : '') + '"></i>';
         const can = !locked && r < s.max && career.sp > 0;
-        h += '<div class="sk' + (locked ? ' locked' : '') + '" data-sk="' + s.id + '"><b>' + s.name + '</b><p>' + (locked ? 'Unlock: 1 point in ' + req.name : s.id === 'ghost' ? ghostSkillText(r, s.max) : s.id === 'range' ? s.d + ' · your tank now ' + Math.round(tankL()) + ' L' : s.d) + '</p><div class="pips">' + pips + '</div>' +
+        h += '<div class="sk' + (locked ? ' locked' : '') + '" data-sk="' + s.id + '"><b>' + s.name + '</b><p>' + (s.id === 'ghost' ? ghostSkillText(r, s.max) : s.id === 'range' ? s.d + ' · your tank now ' + Math.round(tankL()) + ' L' : s.d) + (locked ? '<em class="sk-now">🔒 Unlock: 1 point in ' + req.name + '</em>' : skillNowText(s, r)) + '</p><div class="pips">' + pips + '</div>' +
           '<button type="button" data-skill="' + s.id + '"' + (can ? '' : ' disabled') + ' title="Spend 1 skill point">+</button></div>';
       });
       h += '</div>';
@@ -14711,7 +14916,7 @@ function renderCareer() {
       '<div class="pf-card"><span>Skill points</span><b>' + spent + ' spent · ' + career.sp + ' free</b></div>' + pf + '</div>' + distProfileHtml() + '<div class="cr-h">Career stats</div>';
     const rows = [['Distance driven', st.km.toFixed(1) + ' km'], ['Map uncovered', fogAreaKm2(null).toFixed(2) + ' km²'], ['Districts discovered', (st.districts || 0)], ['Streets discovered', st.streets], ['Blocks uncovered', st.blocks],
       ['Deliveries', st.jobs - st.taxi], ['Taxi rides', st.taxi], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
-      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
+      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', st.nearMiss || 0], ['Careful stops', st.carefulStops || 0], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Crashes', st.crashes || 0], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
     $('cr-stats').innerHTML = head + '<div class="pf">' + rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
       '<div class="st"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div></div>';
     const rb = $('btn-career-reset');
@@ -15230,7 +15435,8 @@ window.__WD_FUEL_NEAR = () => {
 window.__WD_DRIFT = (seq) => {
   const xp0 = career.xp;
   for (const st of seq || []) {
-    if (st[0] === 'hit') { crashImpact(3, 0, 3, 'wall'); continue; }
+    if (st[0] === 'hit') { crashImpact(3, 0, 3, st[1] || 'wall'); continue; }
+    if (st[0] === 'post') { postHit(null); continue; }
     const n = Math.round(st[1] * 30);
     for (let i = 0; i < n; i++) { drive.drift = st[0]; driftTick(1 / 30, 15); }
   }
@@ -18000,8 +18206,9 @@ function updateHUD(dt) {
     const info = nearestRoadMeta(drive.x, drive.z);
     const limEl = $('limit-num');
     if (limEl) {
-      const lim = info && info[3] > 0 ? info[3] | 0 : 0;
-      if (lim) { limEl.hidden = false; limEl.textContent = String(lim); }
+      const tagged = info && info[3] > 0;
+      const lim = tagged ? info[3] | 0 : info ? postedMs(info) : 0;
+      if (lim) { limEl.hidden = false; limEl.textContent = String(lim); limEl.classList.toggle('est', !tagged); limEl.title = tagged ? 'Speed limit (OSM)' : 'Usual limit for this road type (not tagged in OSM)'; }
       else limEl.hidden = true;
     }
   }
