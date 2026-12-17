@@ -146,7 +146,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] Near-miss bonus (Matej 2026-12-17): pass a car with < 0.9 m between the bodies at ≥ 30 km/h
 - [x] Careful driver XP (Matej 2026-12-17): full stop at a red/amber light (+15) or a STOP sign (+10)
 - [x] Steady-driving bonus (Matej 2026-12-17): within 10 km/h below the limit, starts after 5 s, lasts until you stop (banked) or crash (lost)
-- [ ] Performance drops after a while in the supercar (Matej 2026-12-17): handled in a separate thread
+- [x] Performance drops after a while in the supercar (Matej 2026-12-17): memory and per-frame work grew with every km driven. Fixed at the root, see "Long-session performance (2026-12-17)" below. Real-device FPS check still owed by Matej
 - [x] Road running into a wall / "bridge" at Liebknechtgasse, Ottakring (Matej 2026-12-17, phone shot). Two worldwide root causes, both fixed in the stream worker:
   - Big outlines were wrecked: buildings were simplified to at most 36 corners by keeping every k-th corner, so long blocks (Sandleitenhof: 298 nodes, Gemeindebauten, malls, courtyard blocks) became zig-zags whose walls crossed streets and courtyards. `simp()` now raises the Douglas-Peucker tolerance step by step (max 4 m) instead of decimating; buildings keep up to 72 corners.
   - Building passages were solid: OSM `tunnel=building_passage` / `covered=yes|arcade` (street through the ground floor: Sandleitenhof gate, Karl-Marx-Hof Halteraugasse + Felix-Braun-Gasse, Paris porte-cochères) drew the house as one block with the road ending in its facade. `carvePassages` cuts every building and building part along the passage (`cutHalf` splits the outline properly, no zero-width walls); the floors above become an overhead block from the clearance (`maxheight` + 0.4 m, else 4.2 m) up, no collision. Ground-level streets that run ≥ 3 m through a building with no passage tag (OSM gaps) are cut the same way, roof only if the building spans the whole carriageway.
@@ -463,4 +463,26 @@ Matej 2026-12-16: two drive modes; Open Road with 3 tokens (+1 per 8 h below 3) 
 - **Skills**: `SKILL_NOW` gives the total effect per rank → "Now … · next …" / "maxed"; locked cards keep the description plus "🔒 Unlock: 1 point in …".
 - Test hooks: `__WD_BONUS()`, `__WD_CRUISE([[kmh, s] | ['crash']], limit)`, `__WD_NEAR_SIM(gap, kmh, npcKmh)`, `__WD_CAREFUL_SIM(0|1)`, `__WD_POSTHIT()`, `__WD_DRIFT([... ['hit', 'car'|'wall'], ['post']])`.
 - Verified headless in Ottakring: wall hit keeps a x2 chain, car hit and 3rd post void it; steady 47 km/h in a 50 zone 23 s → +21 XP on stop, crash → lost, 60 km/h → nothing; near miss 0.3 m oncoming → +60 XP, 0.7 m → +19, 1.4 m or 20 km/h → 0; red light stop +15, green 0, STOP sign +10 and not again within 90 s. No page errors; desktop + phone screenshots checked.
+
+## Long-session performance (2026-12-17)
+
+Matej: FPS drops after playing a while with the supercar. Soak test: headless supercar drive Ottakring → airport → back (OSRM route, 50 m/s, 24 min, 72 km), counts every 60 s via `__WD_LEAKPROBE()` (hooks `__WD_PLACE`, `__WD_LL2XZ` drive the car without forcing stream ticks).
+
+Root causes (all grew for the whole session):
+- **Pole grid kept every passed tile alive**: `addPole` files posts in a global 40 m grid, entries were only pruned when the car came near that cell again, and each post references its tile group → every tile behind you stayed in memory with all meshes + OSM data. `disposeGroup` now removes them. This was most of the JS heap growth.
+- `chunkIndex` (OSM data of every tile ever loaded), the worker's tile index, `urbanCells`, `workerHasTile`: never trimmed. `trimFarData()` (every 4 s in `streamTick`) drops tiles > 3 km away that are not on screen (`KEEP_DATA_R`); they come back from IndexedDB. Fuel/repair spots stay as small records (`farSvc`) for the maps. `collectServices` (every 2 s) and the GPS graph walked everything ever loaded; the services dedupe was O(n²).
+- Bridges: `bridgeRows` never trimmed and `bridgeGeos` kept disposed geometries, so each new bridge rebuilt all bridges and re-draped decks of unloaded tiles. Now far bridges are dropped (`trimFarBridges`) and disposed geometries leave the set.
+- Tile unload freed geometries only: shop-sign atlas + POI label textures/materials (`chunkOwnedMat`) and InstancedMesh matrix buffers leaked on the GPU; meanwhile shared kit geometries (trees/props used by all tiles) were disposed and re-uploaded by every other tile. `disposeGroup` now keeps geometries still used in the scene. Roof/pole/signal materials are shared (`sharedLambert`) instead of new per tile.
+- `leisureLog`/`resLog` debug logs: unbounded + linear search per placed object → capped at 600 with a Set.
+- Fog save re-encoded every discovered block every 8 s → only changed blocks (`FOG.enc`).
+- Tile building took a flat 8 ms of every frame at speed → `meshJobBudget()`: 8 ms while frames are fast or the next tile is < 320 m away, 3–5 ms when frames already run slow.
+
+Measured (same 24-min drive, JS heap after forced GC / textures / tiles of OSM data in memory / bridge meshes):
+
+| | start | ~18 min (54 km) | 24 min (72 km) |
+|---|---|---|---|
+| before | 464 MB / 97 / 467 / 15 | 1,290 MB / 446 / 877 / 200 | 1,549 MB / 530 / 1,031 / 390 |
+| after | 384 MB / 51 / 182 / 5 | 422 MB / 72 / 152 / 30 | 300 MB / 53 / 152 / 45 |
+
+Headless FPS is meaningless (swiftshader); real-device FPS over a long session still to be checked by Matej.
 
