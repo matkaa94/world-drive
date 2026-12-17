@@ -18290,6 +18290,27 @@ window.__WD_KITINFO = () => {
 };
 window.__WD_PERF_STATS = () => { if (!perfHud.stats) perfGpuEstimate(); return perfHud.stats || { geoMB: perfHud.geoMB, texMB: perfHud.texMB }; };
 window.__WD_PERF_HUD = setPerfHud;
+// Long-session leak probe: sizes of every container that could grow while driving (Matej 2026-12-17,
+// FPS dropped after a long supercar session). Compare two calls minutes apart; nothing should trend up.
+window.__WD_LEAKPROBE = () => {
+  let objs = 0, meshes = 0; scene.traverse((o) => { objs++; if (o.isMesh) meshes++; });
+  const sz = (v) => (v == null ? null : v.size != null ? v.size : v.length);
+  const mem = performance.memory;
+  return {
+    heapMB: mem ? +(mem.usedJSHeapSize / 1048576).toFixed(1) : null,
+    geos: renderer.info.memory.geometries, texs: renderer.info.memory.textures, progs: (renderer.info.programs || []).length,
+    sceneKids: scene.children.length, objs, meshes,
+    chunks: chunks.size, chunkIndex: chunkIndex.size, terrainChunks: terrainChunks.size, terrainTiles: terrainTiles.size,
+    terrainRaw: terrainRaw.size, terrainCleanMask: terrainCleanMask.size, terrainFail: terrainFail.size, terrainWait: terrainWait.size,
+    urbanCells: urbanCells.size, satTileCache: satTileCache.size, bridgeRows: bridgeRows.size, bridgeGeos: bridgeGeos.size,
+    colliders: colliders.length, roadIndex: roadIndex.length, roadGrid: roadGrid.size, lampSpots: lampSpots.length, lightsPool: lightsPool.length,
+    traffic: traffic.length, peds: peds.length, idlers: idlers.length, fallingPoles: fallingPoles.length, debris: debris.list.length,
+    meshJobQ: meshJobQ.length, workerHasTile: workerHasTile.size, kitVarMats: kitVarMats.size, bldMatCache: bldMatCache.size,
+    speedSignMats: speedSignMats.size, aerialColourCache: aerialColourCache.size, districtCache: districtCache.size,
+    leisureLog: leisureLog.length, resLog: resLog.length, prefabLog: prefabLog.length, gzBytes: gzBytes.size,
+    chunkRetryAt: chunkRetryAt.size, arterialCache: sz(arterialCache), addrCache: _addrCache.size, lblW: _lblW.size,
+  };
+};
 
 let gameClock = 0; // seconds of simulated time; drives traffic lights and NPC timers together
 let shadowFrame = 0;
@@ -19885,6 +19906,14 @@ window.__WD_GOTO_XZ = function (x, z) {
   if (playMode === 'stream') streamTick();
   return { x, z };
 };
+// Soak-test hooks: place the car moving at v m/s without forcing a stream tick (the game loop streams
+// as it would for a real drive), and lat/lon → world x/z.
+window.__WD_PLACE = function (x, z, heading, v) {
+  drive.x = x; drive.z = z; drive.y = surfaceY(x, z) + 1.05; drive.heading = heading; drive.speed = v;
+  drive.vx = Math.sin(heading) * v; drive.vz = -Math.cos(heading) * v;
+  if (chassis) { chassis.position.set(x, drive.y, z); chassis.velocity.set(drive.vx, 0, drive.vz); }
+};
+window.__WD_LL2XZ = (lat, lon) => { const p = latLonToWorld(lat, lon); return { x: p.x, z: p.z }; };
 window.__WD_LL = function () { const ll = worldToLatLon(drive.x, drive.z); return { lat: +ll.lat.toFixed(6), lon: +ll.lon.toFixed(6), x: +drive.x.toFixed(1), z: +drive.z.toFixed(1), headingDeg: Math.round(((drive.heading * 180 / Math.PI) % 360 + 360) % 360) }; };
 window.__WD_GY = (x, z) => groundY(x, z);
 window.__WD_GOTO_LL = function (lat, lon) { const p = latLonToWorld(lat, lon); return window.__WD_GOTO_XZ(p.x, p.z); };
