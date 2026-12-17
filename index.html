@@ -1143,6 +1143,17 @@ function sharedLambert(col, dbl) {
 }
 function disposeGroup(g) {
   scene.remove(g);
+  // Poles of this tile leave the global 40 m pole grid. They were only removed lazily when the car came
+  // back near that cell, so every pole behind you kept its whole tile alive (meshes, geometry arrays,
+  // OSM data): the main long-session memory leak, ~1 GB of JS heap after 70 km.
+  const poleCells = addPole.cells;
+  if (poleCells && g.userData.poles) for (const p of g.userData.poles) {
+    const k = Math.floor(p.x / 40) + ',' + Math.floor(p.z / 40), c = poleCells.get(k);
+    if (!c) continue;
+    const i = c.indexOf(p); if (i >= 0) c.splice(i, 1);
+    if (!c.length) poleCells.delete(k);
+  }
+  g.userData.osm = null;
   const geos = new Set(), owned = new Set(), inst = [];
   g.traverse((o) => {
     if (o.geometry) geos.add(o.geometry);
@@ -18653,7 +18664,7 @@ window.__WD_LEAKPROBE = () => {
     meshJobQ: meshJobQ.length, workerHasTile: workerHasTile.size, kitVarMats: kitVarMats.size, bldMatCache: bldMatCache.size,
     speedSignMats: speedSignMats.size, aerialColourCache: aerialColourCache.size, districtCache: districtCache.size,
     leisureLog: leisureLog.length, resLog: resLog.length, prefabLog: prefabLog.length, gzBytes: gzBytes.size,
-    chunkRetryAt: chunkRetryAt.size, arterialCache: sz(arterialCache), addrCache: _addrCache.size, lblW: _lblW.size,
+    poleCells: addPole.cells ? addPole.cells.size : 0, chunkRetryAt: chunkRetryAt.size, arterialCache: sz(arterialCache), addrCache: _addrCache.size, lblW: _lblW.size,
   };
 };
 
