@@ -189,6 +189,7 @@ Full plan: `docs/car-pipeline.md` (stages, IP checklist, per-car change list, ri
 - [ ] Game: brake/reverse/indicator light meshes switched by the drive state
 - [ ] Game: one car table merging `CAR_SPECS` + `CAR_ECON` + name/model/paints; measured 0–100 via `__WD_STEP`; stats bars in the car picker
 - [ ] Game: paint slot repaint (per-car material clone), paint shop at garages, saved in the career save
+- [ ] Low-poly fast route (Matej 2026-12-17): picture → InstantMesh locally → `.glb` → Trimesh decimation to ~400 polygons (cars and buildings). Matej tests it on his other PC; remind him if it is not done. Details in car-pipeline.md "Low-poly fast route"
 - [ ] Damage on `part_*` meshes (dents first, detachable parts later)
 - [ ] Before a commercial launch: IP lawyer reviews the whole garage
 
