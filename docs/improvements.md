@@ -487,3 +487,14 @@ Measured (same 24-min drive, JS heap after forced GC / textures / tiles of OSM d
 
 Headless FPS is meaningless (swiftshader); real-device FPS over a long session still to be checked by Matej.
 
+### Lag when braking hard and in corners (Matej 2026-12-18, 1.12)
+
+Scripted supercar test (accelerate to 300 km/h, hard brake, handbrake/steering corners) with per-function timing (`__WD_SYSPROF('install', names)` then `__WD_SYSPROF()` → ms per frame). Tyre smoke, skid marks, sparks and sounds were all < 0.2 ms; the lag came from map work that corners trigger:
+- Look-ahead cone (up to 1.5 km) followed the car's nose; in a brake turn or drift it swept sideways and queued dozens of tiles. Now it follows the real travel direction smoothed over 1.5 s (`lookDirection`).
+- Every height-tile arrival rebuilt all ~150 terrain meshes (`refreshAllTerrain`) → only tiles under the changed boxes (`terrainDirtyBoxes`), one queue.
+- Re-drapes of shown tiles stacked up (one per arrival) and took 25–40 ms in one frame → one pending per tile, split into ~4 ms steps (`drapeObjectSliced`).
+- Traffic road graph rebuilt in one go (15–30 ms) whenever a tile loaded/unloaded → built in 3 ms slices (`tgBuildSteps`), numeric keys, lane paths cached per row.
+- `viennaClock` built an Intl formatter every frame → cached (−0.5 ms every frame).
+
+Corner phase, per frame (headless CPU ms): game logic 8.9 → 4.6, traffic 6.3 → 2.4, tile building 13.6 → 5–7, job backlog 227 → ~50–85. Remaining: first build of a new tile (`finishChunk`) is still one 20–40 ms job (headless) — next candidate if Matej still feels hitches.
+

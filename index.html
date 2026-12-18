@@ -1054,11 +1054,14 @@ const terrainArrivals = [];
 // heights above the car (Matej's "below ground after the map loaded" at Gregorygasse).
 let groundVer = 0;
 const groundLog = [];
+const terrainDirtyBoxes = []; // changed ground boxes not yet applied to terrain meshes (null = everything)
 function noteGroundChange(box) {
   groundVer++;
   groundLog.push([groundVer, box]);
   if (groundLog.length > 400) groundLog.splice(0, groundLog.length - 400);
   terrainArrivals.push(box);
+  terrainDirtyBoxes.push(box);
+  if (terrainDirtyBoxes.length > 200) terrainDirtyBoxes.splice(0, terrainDirtyBoxes.length - 1, null);
 }
 function groundChangedSince(key, ver) {
   if (ver === undefined || ver === groundVer) return ver === undefined;
@@ -1219,7 +1222,9 @@ function pumpTerrainRedrape() {
       const x0 = ix * CHUNK, z0 = iz * CHUNK;
       if (!boxes.some((b) => b && x0 <= b[1] && x0 + CHUNK >= b[0] && z0 <= b[3] && z0 + CHUNK >= b[2])) continue;
     }
-    enqueueMeshJob(() => { if (chunks.get(k) === g) drapeObject(g); }, k);
+    if (g.userData.redrapeQueued) continue; // one pending re-drape per tile (arrivals used to stack them)
+    g.userData.redrapeQueued = true;
+    enqueueMeshJob(() => { g.userData.redrapeQueued = false; if (chunks.get(k) === g) drapeObjectSliced(g, k, 0); }, k);
   }
 }
 let terrainBase = 225;
@@ -2894,22 +2899,60 @@ function drapeObject(root) {
   }
 }
 
-function refreshAllTerrain() {
-  const ix0 = Math.floor(((drive && drive.x) || 0) / CHUNK);
-  const iz0 = Math.floor(((drive && drive.z) || 0) / CHUNK);
-  const keys = [];
-  // every terrain chunk (was only +-2 around the car: further chunks stayed flat while roads,
-  // trees and buildings already used the real heights -> floating objects on a flat green plane)
-  for (const key of terrainChunks.keys()) keys.push(key);
-  keys.sort((a, b) => { const [ax, az] = a.split(',').map(Number), [bx, bz] = b.split(',').map(Number); return (Math.abs(ax - ix0) + Math.abs(az - iz0)) - (Math.abs(bx - ix0) + Math.abs(bz - iz0)); });
-  const step = () => {
-    const t0 = performance.now();
-    while (keys.length && performance.now() - t0 < 5) {
-      const key = keys.shift();
-      const [ix, iz] = key.split(',').map(Number);
-      rebuildTerrainHeights(ix, iz);
+// Re-drape of a tile that is already on screen, spread over frames (~4 ms per step): one whole tile
+// took 10-40 ms in a single frame, a visible hitch each time new height data arrived mid-corner.
+function drapeObjectSliced(root, key, start) {
+  if (!root || root.userData.placeholder) return;
+  const kids = root.children, t0 = performance.now();
+  if (start === 0) {
+    root.userData.drapeVer = groundVer;
+    root.traverse((o) => { if (o.userData && o.userData.sig) o.position.y = groundY(o.position.x, o.position.z); });
+  }
+  let i = start;
+  for (; i < kids.length; i++) {
+    if (i > start && performance.now() - t0 > 4) break;
+    const o = kids[i];
+    if (o.userData && o.userData.lodProxy) continue;
+    if (o.userData && o.userData.skipDrape) { if (!o.userData.sig) redrapeLoose(o); continue; }
+    if (o.isInstancedMesh) drapeInstanced(o);
+    else if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) drapeGeometry(o.geometry);
+  }
+  if (i < kids.length) enqueueMeshJob(() => { if (chunks.get(key) === root) drapeObjectSliced(root, key, i); }, key);
+}
+
+// Terrain meshes to rebuild after new height data. Only the terrain tiles under the changed area are
+// rebuilt now (box list from noteGroundChange); every height-tile arrival used to rebuild ALL ~150
+// loaded terrain tiles, and each arrival started another full pass. Driving into new ground at speed
+// (corners, braking turns) brings many arrivals in a row, which showed as lag (Matej 2026-12-18).
+// One queue, one job chain, nearest tiles first.
+const terrainRebuildQ = new Set();
+let terrainRebuildBusy = false;
+function refreshAllTerrain(boxes) {
+  const all = !boxes || !boxes.length || boxes.some((b) => b === null);
+  for (const key of terrainChunks.keys()) {
+    if (!all) {
+      const c = key.indexOf(','), ix = +key.slice(0, c), iz = +key.slice(c + 1);
+      const x0 = ix * CHUNK - 8, z0 = iz * CHUNK - 8, x1 = x0 + CHUNK + 16, z1 = z0 + CHUNK + 16;
+      if (!boxes.some((b) => x0 <= b[1] && x1 >= b[0] && z0 <= b[3] && z1 >= b[2])) continue;
     }
-    if (keys.length) enqueueMeshJob(step);
+    terrainRebuildQ.add(key);
+  }
+  if (terrainRebuildBusy || !terrainRebuildQ.size) return;
+  terrainRebuildBusy = true;
+  const step = () => {
+    const ix0 = Math.floor(((drive && drive.x) || 0) / CHUNK), iz0 = Math.floor(((drive && drive.z) || 0) / CHUNK);
+    const keys = [...terrainRebuildQ];
+    const dist = (k) => { const c = k.indexOf(','); return Math.abs(+k.slice(0, c) - ix0) + Math.abs(+k.slice(c + 1) - iz0); };
+    keys.sort((a, b) => dist(a) - dist(b));
+    const t0 = performance.now();
+    for (const key of keys) {
+      if (performance.now() - t0 >= 5) break;
+      terrainRebuildQ.delete(key);
+      if (!terrainChunks.has(key)) continue;
+      const c = key.indexOf(',');
+      rebuildTerrainHeights(+key.slice(0, c), +key.slice(c + 1));
+    }
+    if (terrainRebuildQ.size) enqueueMeshJob(step); else terrainRebuildBusy = false;
   };
   step();
 }
@@ -8576,10 +8619,30 @@ function injectStreamChunk(msg) {
 // Tiles we want meshed now: the 1x1 km box around the car, a speed-scaled cone ahead (so the next
 // tiles are finished long before the car reaches the border) and the next stretch of the GPS route.
 // Sorted by how soon the car gets there.
+// Look-ahead direction = where the car is really going, smoothed over ~1.5 s. It used to be the
+// car's nose: in a hard corner, a brake turn or a handbrake drift the nose swings fast, and the 1.5 km
+// look-ahead cone swept sideways, so dozens of tiles were queued and built mid-corner, most of them
+// never driven into (Matej 2026-12-18: lag when braking hard at speed and in corners).
+const lookDir = { x: 0, z: -1, at: 0, init: false };
+function lookDirection() {
+  const now = performance.now();
+  const dt = lookDir.at ? Math.min(0.5, (now - lookDir.at) / 1000) : 0;
+  lookDir.at = now;
+  const vx = finite(drive.vx), vz = finite(drive.vz), sp = Math.hypot(vx, vz);
+  let tx, tz;
+  if (sp > 4) { tx = vx / sp; tz = vz / sp; } else { tx = Math.sin(drive.heading); tz = -Math.cos(drive.heading); }
+  if (!lookDir.init) { lookDir.x = tx; lookDir.z = tz; lookDir.init = true; return lookDir; }
+  const k = 1 - Math.exp(-dt / 1.5);
+  lookDir.x += (tx - lookDir.x) * k; lookDir.z += (tz - lookDir.z) * k;
+  const l = Math.hypot(lookDir.x, lookDir.z) || 1;
+  lookDir.x /= l; lookDir.z /= l;
+  return lookDir;
+}
 function lookaheadKeys() {
   const v = Math.abs(drive.speed);
   const kmh = v * 3.6;
-  const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
+  const ld = lookDirection();
+  const fx = ld.x, fz = ld.z;
   const set = new Set();
   const addXZ = (x, z) => set.add(Math.floor(x / CHUNK) + ',' + Math.floor(z / CHUNK));
   const R0 = 500;
@@ -15493,6 +15556,7 @@ function snapCamera() {
 }
 
 function resetDrive(toNearest) {
+  lookDir.init = false;
   driftReset();
   shotCam = null;
   if (GHOST.on) { GHOST.on = false; GHOST.t = 0; GHOST.cd = ghostCd(skR('ghost')); ghostLook(false); }
@@ -16243,10 +16307,20 @@ const TRAFFIC_HOUR_WD = [0.08,0.06,0.05,0.05,0.06,0.14,0.40,0.84,0.98,0.76,0.56,
 const TRAFFIC_HOUR_SA = [0.10,0.08,0.06,0.05,0.05,0.08,0.18,0.28,0.42,0.54,0.60,0.64,0.66,0.62,0.56,0.52,0.50,0.48,0.42,0.32,0.24,0.18,0.14,0.12];
 const TRAFFIC_HOUR_SU = [0.08,0.06,0.05,0.05,0.05,0.06,0.10,0.16,0.22,0.30,0.38,0.42,0.44,0.42,0.38,0.34,0.30,0.26,0.22,0.18,0.14,0.12,0.10,0.08];
 
+// Cached: it ran every frame (day/night) and built a new Intl formatter each call (~0.8 ms/frame).
+let _viennaFmt = null, _viennaAt = -1e9, _viennaVal = null;
 function viennaClock() {
-  const parts = new Intl.DateTimeFormat('en-GB', {
+  const nowMs = performance.now();
+  if (_viennaVal && nowMs - _viennaAt < 1000) return _viennaVal;
+  _viennaAt = nowMs;
+  _viennaVal = viennaClockNow();
+  return _viennaVal;
+}
+function viennaClockNow() {
+  if (!_viennaFmt) _viennaFmt = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Vienna', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-  }).formatToParts(new Date());
+  });
+  const parts = _viennaFmt.formatToParts(new Date());
   const get = (type) => {
     const p = parts.find((x) => x.type === type);
     return p ? p.value : '';
@@ -16379,11 +16453,12 @@ const aiMats = [0x2c5aa0, 0xcfcfcf, 0x2a2a2a, 0xd9a441, 0x3d7a46].map((c) => new
 //  - At a node a car picks a connected outgoing link (never teleports), drives a Bézier turn,
 //    follows the car ahead with IDM, slows for curves, stops at red / stop signs, yields in the box.
 // ---------------------------------------------------------------------------------------------
-const TG = { nodes: new Map(), links: [], grid: new Map(), builtN: -1, builtAt: 0, ver: 0, stats: { turns: 0, uturns: 0, dead: 0, redStops: 0 } };
+const TG = { job: null, nodes: new Map(), links: [], grid: new Map(), builtN: -1, builtAt: 0, ver: 0, stats: { turns: 0, uturns: 0, dead: 0, redStops: 0 } };
 const TG_CELL = 60;
 const IDM = { a: 1.5, b: 2.6, s0: 2.6, T: 1.25 };
 
-function tgKey(x, z) { return Math.round(x * 2) + ',' + Math.round(z * 2); }
+// Numeric node key (half-metre grid); was a string per vertex, the main cost of each graph rebuild.
+function tgKey(x, z) { return (Math.round(x * 2) + 4194304) * 8388608 + (Math.round(z * 2) + 4194304); }
 
 function tgOffsetPolyline(pts, off) {
   const n = pts.length / 2, out = new Array(pts.length);
@@ -16420,10 +16495,19 @@ function tgPointAt(path, s, out) {
   return out;
 }
 
-function tgBuild() {
+const tgCellKey = (cx, cz) => (cx + 1048576) * 2097152 + (cz + 1048576);
+const tgRowCache = new WeakMap(); // row -> { L, posted, paths: 'startIdx:endIdx:dir:lane' -> path }
+// The graph build runs in slices of ~3 ms per frame (tgMaybeRebuild) and is swapped in when done; the
+// cars keep using the old graph meanwhile. One full build took 15-20 ms (headless) in a single frame,
+// every time a tile loaded or unloaded: a regular hitch while driving fast or cornering.
+function tgBuild() { TG.job = null; for (const _ of tgBuildSteps(Infinity)) { /* run to the end */ } }
+function* tgBuildSteps(budget) {
+  let _t0 = performance.now(), _y = 0;
+  const startN = roadIndex.length;
   const rows = roadIndex.filter(isThroughRoad);
   const count = new Map();
   for (const row of rows) {
+    if ((++_y & 63) === 0 && performance.now() - _t0 > budget) { yield; _t0 = performance.now(); }
     for (let i = 5; i + 1 < row.length; i += 2) {
       const k = tgKey(row[i], row[i + 1]);
       count.set(k, (count.get(k) || 0) + 1);
@@ -16434,18 +16518,19 @@ function tgBuild() {
   const alias = new Map();
   const vgrid = new Map();
   for (const row of rows) for (let i = 5; i + 1 < row.length; i += 2) {
-    const gk = Math.floor(row[i] / 8) + ':' + Math.floor(row[i + 1] / 8);
-    if (!vgrid.has(gk)) vgrid.set(gk, []);
-    vgrid.get(gk).push(row, i);
+    const gk = (Math.floor(row[i] / 8) + 262144) * 524288 + (Math.floor(row[i + 1] / 8) + 262144);
+    let vl = vgrid.get(gk); if (!vl) vgrid.set(gk, (vl = []));
+    vl.push(row, i);
   }
   for (const row of rows) {
+    if ((++_y & 63) === 0 && performance.now() - _t0 > budget) { yield; _t0 = performance.now(); }
     for (const i of [5, row.length - 2]) {
       const k = tgKey(row[i], row[i + 1]);
       if ((count.get(k) || 0) >= 2) continue;
       let best = null, bd = 4;
       const gx = Math.floor(row[i] / 8), gz = Math.floor(row[i + 1] / 8);
       for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
-        const list = vgrid.get((gx + dx) + ':' + (gz + dz));
+        const list = vgrid.get((gx + dx + 262144) * 524288 + (gz + dz + 262144));
         if (!list) continue;
         for (let j = 0; j < list.length; j += 2) {
           const r2 = list[j], vi = list[j + 1];
@@ -16466,6 +16551,7 @@ function tgBuild() {
     return nd;
   };
   for (const row of rows) {
+    if ((++_y & 63) === 0 && performance.now() - _t0 > budget) { yield; _t0 = performance.now(); }
     const last = row.length - 2;
     let startI = 5;
     for (let i = 7; i <= last; i += 2) {
@@ -16479,14 +16565,26 @@ function tgBuild() {
       const ek = a.k + '|' + b.k + '|' + Math.round(pts.length);
       if (seenEdge.has(ek)) continue; // same way delivered by two neighbouring tiles
       seenEdge.add(ek);
-      const L = laneLayout(row);
-      const posted = postedMs(row) / 3.6;
+      // Lane paths of a road piece are cached per row (WeakMap, nothing stored on the row itself):
+      // the graph is rebuilt whenever a tile loads or unloads, and recomputing every lane path of
+      // every road took ~30 ms each time, a hitch every ~2 s while tiles change fast (corners at speed).
+      let rc = tgRowCache.get(row);
+      if (!rc) { rc = { L: laneLayout(row), posted: postedMs(row) / 3.6, paths: new Map() }; tgRowCache.set(row, rc); }
+      const L = rc.L;
+      const posted = rc.posted;
+      const segKey = (i + 2 - pts.length) + ':' + i;
       const addDir = (dir) => {
         const nLanes = Math.max(1, dir > 0 ? (L.ow ? L.nL : L.lf) : L.lb);
-        const fwdPts = dir > 0 ? pts : (() => { const r = []; for (let j = pts.length - 2; j >= 0; j -= 2) r.push(pts[j], pts[j + 1]); return r; })();
+        let fwdPts = null;
         for (let lane = 0; lane < Math.min(nLanes, 3); lane++) {
-          const off = Math.abs(laneOffsetM(row, dir, lane));
-          const path = tgMakePath(tgOffsetPolyline(fwdPts, L.ow ? laneOffsetM(row, 1, lane) : off));
+          const ck = segKey + ':' + dir + ':' + lane;
+          let path = rc.paths.get(ck);
+          if (!path) {
+            if (!fwdPts) fwdPts = dir > 0 ? pts : (() => { const r = []; for (let j = pts.length - 2; j >= 0; j -= 2) r.push(pts[j], pts[j + 1]); return r; })();
+            const off = Math.abs(laneOffsetM(row, dir, lane));
+            path = tgMakePath(tgOffsetPolyline(fwdPts, L.ow ? laneOffsetM(row, 1, lane) : off));
+            rc.paths.set(ck, path);
+          }
           if (path.len < 0.5) continue;
           const from = dir > 0 ? a : b, to = dir > 0 ? b : a;
           const link = { id: links.length, row, dir, lane, nLanes, from, to, path, v0: posted };
@@ -16501,6 +16599,7 @@ function tgBuild() {
   }
   // Traffic controls (OSM traffic_signals / stop / give_way) sit on or next to the junction node.
   for (const nd of nodes.values()) {
+    if ((++_y & 63) === 0 && performance.now() - _t0 > budget) { yield; _t0 = performance.now(); }
     const nb = new Set();
     for (const l of nd.out) nb.add(l.to.k);
     for (const l of nd.inn) nb.add(l.from.k);
@@ -16511,16 +16610,17 @@ function tgBuild() {
   }
   const grid = new Map();
   for (const link of links) {
+    if ((++_y & 63) === 0 && performance.now() - _t0 > budget) { yield; _t0 = performance.now(); }
     const p = link.path.pts;
     for (let i = 0; i < p.length; i += 2) {
-      const gk = Math.floor(p[i] / TG_CELL) + ':' + Math.floor(p[i + 1] / TG_CELL);
+      const gk = tgCellKey(Math.floor(p[i] / TG_CELL), Math.floor(p[i + 1] / TG_CELL));
       let list = grid.get(gk);
       if (!list) grid.set(gk, (list = []));
       if (list[list.length - 1] !== link) list.push(link);
     }
   }
   TG.nodes = nodes; TG.links = links; TG.grid = grid;
-  TG.builtN = roadIndex.length; TG.builtAt = performance.now(); TG.ver++;
+  TG.builtN = startN; TG.builtAt = performance.now(); TG.ver++;
 }
 
 function tgFresh(link) {
@@ -16530,9 +16630,16 @@ function tgFresh(link) {
 }
 
 function tgMaybeRebuild() {
-  if (TG.builtN === roadIndex.length) return;
-  if (TG.builtN >= 0 && performance.now() - TG.builtAt < 2000) return;
-  tgBuild();
+  if (TG.job) {
+    if (!TG.job.next().done) return;
+    TG.job = null;
+  } else {
+    if (TG.builtN === roadIndex.length) return;
+    const first = !TG.links.length;
+    if (!first && performance.now() - TG.builtAt < 2000) return;
+    if (!first) { TG.job = tgBuildSteps(3); if (!TG.job.next().done) return; TG.job = null; }
+    else tgBuild(); // no graph yet: build at once
+  }
   // move every car onto the new copies of its links (same node keys) so lane queues stay shared
   for (const ai of traffic) {
     ai.link = tgFresh(ai.link);
@@ -16597,7 +16704,7 @@ function tgLinkNear(x, z, heading) {
   const cx = Math.floor(x / TG_CELL), cz = Math.floor(z / TG_CELL);
   const tmp = {};
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
-    for (const link of TG.grid.get((cx + dx) + ':' + (cz + dz)) || []) {
+    for (const link of TG.grid.get(tgCellKey(cx + dx, cz + dz)) || []) {
       const p = link.path.pts;
       for (let i = 2; i < p.length; i += 2) {
         const d = distToSeg(x, z, p[i - 2], p[i - 1], p[i], p[i + 1]);
@@ -18646,6 +18753,31 @@ window.__WD_KITINFO = () => {
 };
 window.__WD_PERF_STATS = () => { if (!perfHud.stats) perfGpuEstimate(); return perfHud.stats || { geoMB: perfHud.geoMB, texMB: perfHud.texMB }; };
 window.__WD_PERF_HUD = setPerfHud;
+// Per-system timing for profiling (test only; nothing is wrapped until __WD_SYSPROF('install')).
+// __WD_SYSPROF() returns ms per frame for each wrapped function since the last call, then resets.
+const _sysProf = { on: false, t: {}, n: {}, frames: 0, installed: false };
+function _spWrap(name, fn) {
+  return function () {
+    if (!_sysProf.on) return fn.apply(this, arguments);
+    const t0 = performance.now();
+    try { return fn.apply(this, arguments); } finally { _sysProf.t[name] = (_sysProf.t[name] || 0) + performance.now() - t0; _sysProf.n[name] = (_sysProf.n[name] || 0) + 1; }
+  };
+}
+window.__WD_SYSPROF = function (cmd, names) {
+  if (cmd === 'install' && !_sysProf.installed) {
+    _sysProf.installed = true; _sysProf.on = true;
+    const ok = [];
+    for (const nm of names || []) { try { if (eval('typeof ' + nm) === 'function') { eval(nm + ' = _spWrap(nm, ' + nm + ')'); ok.push(nm); } } catch (e) { /* not assignable */ } }
+    const r = renderer.render.bind(renderer);
+    renderer.render = _spWrap('renderer.render', r);
+    return ok;
+  }
+  const out = {};
+  const f = Math.max(1, perfAcc._n);
+  for (const k in _sysProf.t) out[k] = { ms: +(_sysProf.t[k] / f).toFixed(3), calls: +(_sysProf.n[k] / f).toFixed(1) };
+  _sysProf.t = {}; _sysProf.n = {};
+  return { frames: perfAcc._n, out };
+};
 // Long-session leak probe: sizes of every container that could grow while driving (Matej 2026-12-17,
 // FPS dropped after a long supercar session). Compare two calls minutes apart; nothing should trend up.
 window.__WD_LEAKPROBE = () => {
@@ -18680,7 +18812,7 @@ function loop() {
   pumpMeshJobs(mode === 'play' ? meshJobBudget() : 14);
   const pumpMs = performance.now() - pumpT0;
   perfAcc.pump += pumpMs;
-  if (terrainDirty) { terrainDirty = false; refreshAllTerrain(); }
+  if (terrainDirty) { terrainDirty = false; refreshAllTerrain(terrainDirtyBoxes.splice(0)); }
   pumpTerrainRedrape();
   pumpTerrainWait();
   const rawDt = clock.getDelta();
@@ -20256,6 +20388,7 @@ window.__WD_GOTO_NAMED = function (name, t, headingDeg) {
   return { ok: true, name: String(bestRow[4] || name), x: +best.x.toFixed(2), z: +best.z.toFixed(2), w: bestRow[0], heading: +drive.heading.toFixed(4), d: +bestD.toFixed(1) };
 };
 window.__WD_GOTO_XZ = function (x, z) {
+  lookDir.init = false;
   drive.x = x; drive.z = z; drive.y = surfaceY(x, z) + 1.05; drive.speed = 0; drive.vx = 0; drive.vz = 0;
   if (chassis) { chassis.position.set(x, drive.y, z); chassis.velocity.set(0, 0, 0); }
   snapCamera();
