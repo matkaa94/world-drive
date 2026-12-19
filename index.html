@@ -3249,10 +3249,49 @@ function buildTreeLod(proto, name) {
 function addDetail(group, obj, r, x, z) {
   (group.userData.detail || (group.userData.detail = [])).push({ obj, x: x === undefined ? obj.position.x : x, z: z === undefined ? obj.position.z : z, r });
 }
+// Tiles past the fog are hidden entirely. The camera draws to 6 km (sky dome) and every loaded tile
+// (up to ~140, kept to 1.6 km) was drawn even though fog covers everything past ~1 km: after some
+// minutes of driving the ring of loaded tiles filled up and draw calls reached 1,300-1,500 on Matej's
+// phone, ~20 ms per frame just to submit them (2026-12-19). `fogCulled` is separate from `shown`.
+function fogCullDist() { return Math.max(300, (scene.fog ? scene.fog.far : 1400) + 60); }
+const fogCullStats = { tiles: 0, terrain: 0 };
+function fogCullTiles(cx, cz) {
+  const D = fogCullDist();
+  let nt = 0, nter = 0;
+  const edgeD = (ix, iz) => {
+    const x0 = ix * CHUNK, z0 = iz * CHUNK;
+    const dx = cx < x0 ? x0 - cx : (cx > x0 + CHUNK ? cx - x0 - CHUNK : 0);
+    const dz = cz < z0 ? z0 - cz : (cz > z0 + CHUNK ? cz - z0 - CHUNK : 0);
+    return Math.hypot(dx, dz);
+  };
+  for (const [key, g] of chunks) {
+    const ud = g.userData;
+    if (!ud.shown) continue;
+    if (!ud.kxz) ud.kxz = key.split(',').map(Number);
+    const d = edgeD(ud.kxz[0], ud.kxz[1]);
+    const cull = ud.fogCulled ? d > D - 40 : d > D;
+    if (cull !== !!ud.fogCulled) { ud.fogCulled = cull; g.visible = !cull; }
+    if (cull) nt++;
+  }
+  for (const [key, m] of terrainChunks) {
+    const ud = m.userData;
+    if (!ud.kxz) ud.kxz = key.split(',').map(Number);
+    const d = edgeD(ud.kxz[0], ud.kxz[1]);
+    const cull = ud.fogCulled ? d > D - 40 : d > D;
+    if (cull !== !!ud.fogCulled) { ud.fogCulled = cull; m.visible = !cull; }
+    if (cull) nter++;
+  }
+  fogCullStats.tiles = nt; fogCullStats.terrain = nter;
+}
 function updateLod(force) {
   if (!force && (++LOD.frame % 10) !== 0) return;
   const cx = camera.position.x, cz = camera.position.z;
-  const treeD = LOD.treeOverride || (settings.graphics === 'High' ? 320 : (settings.graphics === 'Low' ? 170 : 240));
+  if (mode === 'play' && !(mapOpen && map3d.on)) fogCullTiles(cx, cz);
+  // Phones (not on High): pull detail distances in a bit. Each hidden tile layer
+  // saves draw calls, which is what limits phone frame times (Matej 2026-12-19).
+  const ph = phoneUi && settings.graphics !== 'High' && !LOD.treeOverride;
+  const treeD = LOD.treeOverride || (settings.graphics === 'High' ? 320 : (settings.graphics === 'Low' ? 170 : (ph ? 200 : 240)));
+  const layerD = ph ? Math.min(LOD.layerD, 240) : LOD.layerD, detailMax = ph ? Math.min(LOD.detailMax, 160) : LOD.detailMax;
   for (const [key, g] of chunks) {
     const ud = g.userData;
     if (!ud.lod && !ud.detail && !ud.farHide) continue;
@@ -3270,11 +3309,11 @@ function updateLod(force) {
       }
     }
     if (ud.farHide) {
-      const hide = ud.farHidden ? d > LOD.layerD - 20 : d > LOD.layerD;
+      const hide = ud.farHidden ? d > layerD - 20 : d > layerD;
       if (hide !== !!ud.farHidden || force) { ud.farHidden = hide; const incOff = settings.incidents === 'off'; for (const m of ud.farHide) m.visible = !hide && !(incOff && m.userData.inc); }
     }
     if (ud.detail) {
-      if (d > LOD.detailMax) {
+      if (d > detailMax) {
         if (!ud.detailHidden) { for (const e of ud.detail) e.obj.visible = false; ud.detailHidden = true; }
       } else {
         ud.detailHidden = false;
@@ -8747,7 +8786,7 @@ function updateStreamFog(dt) {
       const d = Math.hypot(ex, ez);
       if (d >= best) continue;
       const g = chunks.get(i + ',' + j);
-      const built = g && g.userData.ready && g.visible && !meshJobQ.some((f) => f._key === i + ',' + j);
+      const built = g && g.userData.ready && (g.visible || g.userData.fogCulled) && !meshJobQ.some((f) => f._key === i + ',' + j);
       if (!built) best = d;
     }
     streamFog.target = Math.max(260, best + 60);
@@ -11407,6 +11446,7 @@ const SIG_LAMPS = {
   ns: { r: new THREE.MeshBasicMaterial({ color: 0x551111 }), a: new THREE.MeshBasicMaterial({ color: 0x553308 }), g: new THREE.MeshBasicMaterial({ color: 0x114411 }) },
   ew: { r: new THREE.MeshBasicMaterial({ color: 0x551111 }), a: new THREE.MeshBasicMaterial({ color: 0x553308 }), g: new THREE.MeshBasicMaterial({ color: 0x114411 }) }
 };
+function signalVcMat() { return signalVcMat.m || (signalVcMat.m = new THREE.MeshLambertMaterial({ vertexColors: true })); }
 function meshTrafficLights(group, rows) {
   if (!rows || !rows.length) return;
   const poleM = sharedLambert(0x2a2c30, false);
@@ -11502,8 +11542,18 @@ function meshTrafficLights(group, rows) {
     for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
     geo.applyMatrix4(o.matrixWorld);
     geo.userData.signPole = o.parent && o.parent.userData.signPole;
-    if (!bins.has(o.material)) bins.set(o.material, []);
-    bins.get(o.material).push(geo);
+    // Plain lit parts (poles, boxes, sign faces) share ONE vertex-coloured mesh; only the lamps keep
+    // their own materials (their colour switches with the light phase). Was one mesh per material:
+    // ~5 extra draw calls per tile with signals, twice with shadows (Matej's phone, 2026-12-19).
+    let key = o.material;
+    if (o.material.isMeshLambertMaterial && !o.material.map && !o.material.transparent) {
+      const c = o.material.color, n = geo.attributes.position.count, col = new Float32Array(n * 3);
+      for (let v = 0; v < n; v++) { col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b; }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      key = signalVcMat();
+    }
+    if (!bins.has(key)) bins.set(key, []);
+    bins.get(key).push(geo);
   });
   for (const [mat, list] of bins) {
     const parts = list.map((g2) => ({ sp: g2.userData.signPole, n: g2.attributes.position.count }));
@@ -18939,7 +18989,7 @@ window.__WD_LEAKPROBE = () => {
     meshJobQ: meshJobQ.length, workerHasTile: workerHasTile.size, kitVarMats: kitVarMats.size, bldMatCache: bldMatCache.size,
     speedSignMats: speedSignMats.size, aerialColourCache: aerialColourCache.size, districtCache: districtCache.size,
     leisureLog: leisureLog.length, resLog: resLog.length, prefabLog: prefabLog.length, gzBytes: gzBytes.size,
-    poleCells: addPole.cells ? addPole.cells.size : 0, chunkRetryAt: chunkRetryAt.size, arterialCache: sz(arterialCache), addrCache: _addrCache.size, lblW: _lblW.size,
+    fogCulledTiles: fogCullStats.tiles, fogCulledTerrain: fogCullStats.terrain, poleCells: addPole.cells ? addPole.cells.size : 0, chunkRetryAt: chunkRetryAt.size, arterialCache: sz(arterialCache), addrCache: _addrCache.size, lblW: _lblW.size,
   };
 };
 
@@ -19021,7 +19071,9 @@ function loop() {
   updateLod();
   renderer.shadowMap.autoUpdate = false;
   shadowFrame++;
-  renderer.shadowMap.needsUpdate = settings.graphics === 'High' || (shadowFrame & 1) === 0 || Math.abs(drive.speed) > 22;
+  // Phones refresh the sun shadow every 2nd frame even at speed (each refresh is ~250 draw calls in
+  // town); three keeps the shadow matrix of the last refresh, so shadows only trail by one frame.
+  renderer.shadowMap.needsUpdate = settings.graphics === 'High' || (shadowFrame & 1) === 0 || (!phoneUi && Math.abs(drive.speed) > 22);
   if (mapOpen && map3d.on) { renderer.shadowMap.needsUpdate = false; renderer.render(mapScene, camera); }
   else if (composer && settings.graphics === 'High') composer.render();
   else renderer.render(scene, camera);
