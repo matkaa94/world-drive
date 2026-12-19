@@ -273,7 +273,7 @@
   })();
 
   // ---------------------------------------------------------------- live sync while playing
-  function liveSync() { if (st.user && st.booted && !st.busy) sync({ full: false, apply: false }).catch(() => {}); }
+  function liveSync() { if (st.user && st.booted && !st.busy) sync({ full: false, apply: false }).then(() => boardPush(false)).catch(() => {}); }
   setInterval(liveSync, SYNC_EVERY_MS);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') liveSync(); });
 
@@ -435,6 +435,55 @@
     if (!meta.uid) setTimeout(() => { loadSdk().then(() => ui()).catch(() => {}); if (GIS_ID) loadGis().then(() => ui()).catch(() => {}); }, 1200);
   }
 
+  // ---------------------------------------------------------------- leaderboards
+  // leaderboard/{uid} = { name, km, districts, drift, earned, streets, at }: one public row per signed-in
+  // player, written from the local career save (sync + when the board opens), readable by every signed-in
+  // player. The name is a nickname the player picks (default "Driver XXXX"), never the Google name.
+  // Rules: firestore.rules (owner writes only their row, numbers checked).
+  const BOARD_FIELDS = ['km', 'districts', 'drift', 'earned', 'streets'];
+  const BOARD_NAME_KEY = 'wd-board-name';
+  function boardName() {
+    const n = (LS.get(BOARD_NAME_KEY) || '').trim();
+    return n || (st.user ? 'Driver ' + st.user.uid.slice(0, 4).toUpperCase() : 'Driver');
+  }
+  function boardRow() {
+    const c = parse(LS.get('wd-career-v1')), s = (c && c.stats) || {};
+    const num = (v, max) => Math.max(0, Math.min(max, Math.round((+v || 0) * 10) / 10));
+    return { name: boardName(), km: num(s.km, 1e7), districts: Math.round(num(s.districts, 1e6)), drift: num(s.bestDrift, 3600), earned: Math.round(num(s.earned, 1e10)), streets: Math.round(num(s.streets, 1e7)) };
+  }
+  let boardSent = '';
+  async function boardPush(force) {
+    if (!st.user) return false;
+    const { F } = await loadSdk();
+    if (!LS.get(BOARD_NAME_KEY) && !boardSent) { // another device may have picked the nickname already
+      try { const d = await F.getDoc(F.doc(st.db, 'leaderboard', st.user.uid)); const n = d.exists() && d.data().name; if (n && !/^Driver [0-9A-Z]{4}$/.test(n)) LS.set(BOARD_NAME_KEY, String(n).slice(0, 20)); } catch (e) { /* rules not published yet */ }
+    }
+    const row = boardRow(), h = fnv(JSON.stringify(row));
+    if (!force && h === boardSent) return true;
+    await F.setDoc(F.doc(st.db, 'leaderboard', st.user.uid), Object.assign(row, { at: Date.now() }));
+    boardSent = h;
+    return true;
+  }
+  // top n players for one field, plus your own row (pushed first so you see your newest numbers)
+  async function boardTop(field, n) {
+    if (!BOARD_FIELDS.includes(field)) throw new Error('bad field');
+    if (!st.user) return { signedIn: false, rows: [], me: boardRow() };
+    const { F } = await loadSdk();
+    let pushErr = null;
+    try { await boardPush(false); } catch (e) { pushErr = e; }
+    const q = F.query(F.collection(st.db, 'leaderboard'), F.orderBy(field, 'desc'), F.limit(n || 20));
+    const rows = [];
+    (await F.getDocs(q)).forEach((d) => { const v = d.data(); rows.push({ me: d.id === st.user.uid, name: String(v.name || 'Driver').slice(0, 20), v: +v[field] || 0 }); });
+    return { signedIn: true, rows, me: boardRow(), pushErr: pushErr ? String(pushErr.code || pushErr.message || pushErr) : '' };
+  }
+  function boardSetName(name) {
+    const n = String(name || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 20);
+    if (n.length < 2) return false;
+    LS.set(BOARD_NAME_KEY, n);
+    boardPush(true).catch(() => {});
+    return n;
+  }
+
   window.WDCloud = {
     enabled: !!FB,
     get guest() { return guest; },
@@ -443,6 +492,7 @@
     signIn, signOut, wipe,
     sync: () => sync({ full: false, apply: false }),
     keys: SAVE_KEYS,
+    board: { fields: BOARD_FIELDS, top: boardTop, push: boardPush, name: boardName, setName: boardSetName },
     // tests only (Firebase emulator): sign in with a fake Google account
     async _testSignIn(sub, name) {
       const { U } = await loadSdk();

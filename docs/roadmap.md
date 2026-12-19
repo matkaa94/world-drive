@@ -44,7 +44,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ### Driving
 - [x] Arcade handling — handbrake drifts, speed camera effects, skid marks and tyre smoke
 - [x] Two cars — starter hatch and supercar
-- [x] Crashes — dents, sparks, debris, engine smoke; lamp posts snap, hit cars spin off (damage can be switched off)
+- [x] Crashes — dents, sparks, debris, engine smoke; lamp posts and traffic signs snap, hit cars spin off (damage can be switched off)
 - [x] Drift chains — link drifts for a growing multiplier up to x4; hitting a car (or a 3rd light post) loses the drift and the chain, benches, bushes and other props don't (December 2026)
 - [x] Driving bonuses — XP for near misses with traffic, for stopping at red lights and STOP signs, and a steady-driving streak for keeping within 10 km/h below the limit (December 2026)
 
@@ -61,6 +61,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Ghost Run — a Racer skill that lets you slip through traffic for a few seconds
 - [x] Home garage — your first Main game start becomes your home garage, marked on the minimap, maps and in the world (December 2026)
 - [x] Garages and fast travel — the Tycoon skill "New garage" adds a garage where you stand; start at any garage or fast travel between them (December 2026)
+- [x] Roadside fuel — when the tank runs dry, call roadside fuel (10 L at 3× the pump price) or get free help when broke; fill up at stations to save money (December 2026)
+- [x] Districts read 100% when finished — the % shows progress to finishing a district (December 2026)
 
 ### Modes
 - [x] Two drive modes — Main game (career) and Open Road, picked on the start screen (December 2026)
@@ -68,6 +70,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### Maps and controls
 - [x] Maps — minimap, big map with north, 2D map and a tilted 3D city map with street names; both show your districts
+- [x] Streets under the fog — every known street shows through the fog on all maps, so you can see where there is still something to discover (December 2026)
 - [x] Addresses — tap or hover a street on the map for its name and house number
 - [x] GPS — set a destination and follow the route
 - [x] Phone — see-through touch controls, fullscreen, install as an app
@@ -76,6 +79,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Player accounts — sign in with Google and keep the same career, map, garages and travel tickets on all your devices; without an account your progress stays on that one device (December 2026)
 - [x] Shared map cache — every map area is downloaded from OpenStreetMap only once and then shared with all players, so areas others already visited load faster and the public map servers are spared (December 2026)
 - [x] Cleaner streets — roadside billboards removed (December 2026)
+- [x] Leaderboards — most km driven, most districts, longest drift, most earnings and most streets discovered; signed-in players under a nickname they choose (December 2026)
 
 ## In progress
 
@@ -113,7 +117,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### Play and compete
 - [ ] Hidden walker — once proper pedestrians are in, one rare, one-of-a-kind character can turn up anywhere in the world while you drive; touch him for a huge bonus (more details later)
-- [ ] Leaderboards — rankings for races, exploration, longest and best drifts, and the longest road driven
+- [ ] More leaderboards — races, best drift chains and the longest road driven
 - [ ] Idle explorer — a skill that keeps exploring new streets for you while you are offline: slow, uses fuel and needs repairs because he crashes a lot at first; upgrades make him faster and more careful. He drives for at most 8 hours and then stops, so he fills in streets you missed rather than finishing whole areas; when you log in you see how many streets he discovered
 
 ### Legal / IP readiness

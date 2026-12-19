@@ -627,6 +627,12 @@
     .up-row button { min-height: 36px; min-width: 96px; }
     .cr-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
     #cr-stats { display: block; }
+    .lb-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .lb-tabs button { padding: 6px 10px; font-size: 12px; } .lb-tabs button.on { background: var(--accent, #e7c56a); color: #111; }
+    .lb-me { font-size: 13px; color: var(--muted); margin-bottom: 6px; } .lb-me b { color: #fff; }
+    .lb-name { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 10px; flex-wrap: wrap; } .lb-name input { width: 160px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: #fff; }
+    .lb-list { list-style: none; margin: 0; padding: 0; } .lb-list li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 5px; } .lb-list li.me { border-color: #e7c56a; background: rgba(231,197,106,.1); }
+    .lb-rk { width: 24px; font-weight: 800; color: #e7c56a; } .lb-nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lb-nm em { font-size: 10px; color: #e7c56a; font-style: normal; }
+    .lb-note { color: var(--muted); font-size: 13px; }
     .st { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; } .st span { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); } .st b { font-size: 18px; }
     .cr-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     body.phone #cr-skills { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -887,10 +893,11 @@
         <div class="cr-xp"><div id="cr-xp-txt">0 / 180 XP</div><div class="cr-bar"><i id="cr-xp-fill"></i></div></div>
         <div class="cr-money"><b id="cr-money">€200</b><span id="cr-sp">0 skill points</span></div>
       </div>
-      <div class="cr-tabs"><button type="button" data-tab="skills" class="on">Skill tree</button><button type="button" data-tab="garage">Upgrades</button><button type="button" data-tab="stats">Profile</button></div>
+      <div class="cr-tabs"><button type="button" data-tab="skills" class="on">Skill tree</button><button type="button" data-tab="garage">Upgrades</button><button type="button" data-tab="stats">Profile</button><button type="button" data-tab="board">Leaderboards</button></div>
       <div id="cr-skills" class="cr-pane"></div>
       <div id="cr-garage" class="cr-pane" hidden></div>
       <div id="cr-stats" class="cr-pane" hidden></div>
+      <div id="cr-board" class="cr-pane" hidden></div>
       <div class="cr-foot"><button type="button" class="primary" id="btn-career-close">Back to driving</button></div>
     </div></div>
     <div id="settings" class="screen" hidden><div class="card">
@@ -1188,6 +1195,7 @@ function addRoadRows(rows, any) {
   for (const row of rows || []) {
     if (!row || (!any && !isDriveRow(row)) || roadIndexed.has(row)) continue;
     roadIndexed.add(row); roadIndex.push(row); n++;
+    if (FOG_ROADS_ON && isDriveRow(row)) fogRoadRows([row]);
   }
   if (n) roadGridN = -1;
   return n;
@@ -11476,7 +11484,13 @@ function meshTrafficLights(group, rows) {
     g.position.set(off.x, 0, off.z);
     if (Number.isFinite(off.heading)) g.rotation.y = -off.heading;
     bakeRoot.add(g);
-    addPole(group, { x: off.x, z: off.z, r: kind === 0 || kind > 3 ? 0.22 : 0.08, kind: 'signal', solid: true });
+    // Big traffic-light masts stay solid. Stop / give-way / blue crossing signs are thin 5 cm posts
+    // and snap off like lamp posts (Matej 2026-12-19: they were harder than trees). They stay in the
+    // merged mesh; knocking one collapses its vertices there and a loose copy falls over.
+    const small = kind >= 1 && kind <= 3;
+    const pole = { x: off.x, z: off.z, r: small ? 0.08 : 0.22, kind: 'signal', solid: !small };
+    if (small) { g.userData.signPole = pole; pole.obj = g; pole.bake = []; }
+    addPole(group, pole);
   }
   group.userData.signals = signals;
   // Bake every pole/sign/lamp into one merged mesh per material (was ~14 draw calls per signal).
@@ -11487,14 +11501,18 @@ function meshTrafficLights(group, rows) {
     const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
     geo.applyMatrix4(o.matrixWorld);
+    geo.userData.signPole = o.parent && o.parent.userData.signPole;
     if (!bins.has(o.material)) bins.set(o.material, []);
     bins.get(o.material).push(geo);
   });
   for (const [mat, list] of bins) {
+    const parts = list.map((g2) => ({ sp: g2.userData.signPole, n: g2.attributes.position.count }));
     const merged = mergeGeometries(list, false);
     list.forEach((g2) => g2.dispose());
     if (!merged) continue;
     const mesh = new THREE.Mesh(merged, mat);
+    let at = 0;
+    for (const pt of parts) { if (pt.sp) pt.sp.bake.push({ mesh, start: at, count: pt.n }); at += pt.n; }
     mesh.castShadow = !mat.isMeshBasicMaterial; // lit lamp bulbs sit inside the housing
     mesh.userData.signalBake = true; // repoleForRoads swaps these when late roads arrive
     group.add(mesh);
@@ -12571,8 +12589,24 @@ function polesNear(x, z) {
 }
 const fallingPoles = [];
 const _kq = new THREE.Quaternion(), _kax = new THREE.Vector3(), _km = new THREE.Matrix4(), _kt = new THREE.Matrix4(), _kti = new THREE.Matrix4(), _kp = new THREE.Vector3();
+// A sign baked into the tile's merged signal mesh: squash its vertices to one point there (zero-area
+// triangles; baseY 0 so a later re-drape keeps them hidden) and put the loose sign group in the tile.
+function unbakeSign(p) {
+  for (const b of p.bake) {
+    const geo = b.mesh.geometry, pos = geo.attributes.position, by = geo.userData.baseY;
+    if (!pos) continue;
+    const y = groundY(p.x, p.z);
+    for (let i = b.start; i < b.start + b.count; i++) { pos.setXYZ(i, p.x, y, p.z); if (by) by[i] = 0; }
+    pos.needsUpdate = true;
+  }
+  p.bake = null;
+  p.obj.position.y = groundY(p.obj.position.x, p.obj.position.z);
+  p.obj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  if (p.g) p.g.add(p.obj);
+}
 function knockPole(p, vx, vz) {
   p.down = true;
+  if (p.bake && p.obj) unbakeSign(p);
   postHit(p);
   const v = Math.hypot(vx, vz) || 1;
   const f = { p, t: 0, dx: vx / v, dz: vz / v, base: [] };
@@ -12602,6 +12636,7 @@ function updateFallingPoles(dt) {
 window.__WD_POLE_NEAR = () => { let best = null, bd = 1e9; for (const g of chunks.values()) for (const p of (g.userData.poles || [])) { if (p.solid || p.down) continue; const d = Math.hypot(p.x - drive.x, p.z - drive.z); if (d < bd) { bd = d; best = { x: p.x, z: p.z, kind: p.kind, d: Math.round(d) }; } } return best; };
 window.__WD_SHADOWS = () => { const out = []; scene.traverse((o) => { if (o.isLight && o.castShadow) out.push(o.type + (o.intensity ? '' : '(off)')); }); return out; };
 window.__WD_POLE_DBG = () => { const p = __WD_POLE_NEAR(); let owner = null; for (const [k, g] of chunks) if ((g.userData.poles || []).some((q) => q.x === p.x && q.z === p.z)) owner = { k, pos: g.position.toArray() }; return { p, owner, around: chunkKeysAround(p.x, p.z, 30) }; };
+window.__WD_SIGNS = () => { let small = 0, solid = 0, down = 0, near = null, bd = 1e9; for (const g of chunks.values()) for (const p of (g.userData.poles || [])) { if (p.kind !== 'signal') continue; if (p.solid) { solid++; continue; } small++; if (p.down) { down++; continue; } const d = Math.hypot(p.x - drive.x, p.z - drive.z); if (d < bd) { bd = d; near = { x: p.x, z: p.z, d: Math.round(d), baked: !!p.bake } } } return { small, solid, down, near }; };
 window.__WD_POLES = () => { let n = 0, solid = 0, down = 0; for (const g of chunks.values()) for (const p of (g.userData.poles || [])) { n++; if (p.solid) solid++; if (p.down) down++; } return { n, solid, down }; };
 
 
@@ -13503,8 +13538,25 @@ function careerHud(force) {
     $('fuel-hud').title = 'Fuel: ' + f.toFixed(1) + ' L left of a ' + Math.round(t) + ' L tank';
     $('fuel-hud').classList.toggle('low', f / t < 0.15);
   }
-  const nf = $('nofuel');
-  if (nf) nf.hidden = !(mode === 'play' && f <= 0.001 && !(cs.svc && cs.svc.fuel));
+  noFuelHud();
+}
+// The "Out of fuel" box is checked on its own every frame. It used to ride on careerHud's change key,
+// which rounds fuel to 0.1 L: the last 0.04 L → 0 never changed the key, so the box stayed hidden until
+// something else (a restart) forced a redraw.
+const ROADSIDE_L = 10, ROADSIDE_FREE_L = 6, ROADSIDE_MUL = 3; // roadside fuel costs 3× the pump price per litre
+const roadsideCost = () => Math.ceil(ROADSIDE_L * FUEL_PRICE * ROADSIDE_MUL * priceMul());
+window.__WD_NOFUEL_DBG = () => ({ mode, gameMode, paused, playMode, fuel: fuelNow(), svc: !!(cs.svc && cs.svc.fuel), dry: careerNoFuel() });
+function noFuelHud() {
+  const nf = $('nofuel'); if (!nf) return;
+  const show = careerNoFuel() && !(cs.svc && cs.svc.fuel);
+  if (show) {
+    const c = roadsideCost(), k = c + '|' + (career.money >= c);
+    if (nf._k !== k) {
+      nf._k = k;
+      $('btn-roadside').innerHTML = (career.money >= c ? 'Roadside fuel ' + ROADSIDE_L + ' L · €' + c + ' <small>(3× pump price)</small>' : 'Free roadside help · ' + ROADSIDE_FREE_L + ' L') + ' <kbd>H</kbd>';
+    }
+  }
+  if (nf.hidden === show) nf.hidden = !show;
 }
 
 // ---- fog of war ----
@@ -13586,9 +13638,43 @@ function fogFillEnclosed() {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const idx = j * N + i; if (!seen[idx] && !reach[idx]) { fogSet(cc - H + i, rc - H + j, 2); n++; } }
   return n;
 }
+// Streets show through the fog on every map (Matej 2026-12-19: "on map all streets should be visible").
+// Known street cells (a district's public roads + every drivable road streamed in) are kept per fog
+// block and painted as a lighter tint inside the fog, so the street network reads everywhere while
+// buildings, parks and names stay hidden until discovered.
+const FOG_ROADS = new Map();
+function fogRoadCell(c, r) {
+  const bc = Math.floor(c / 64), br = Math.floor(r / 64), k = bc + ',' + br;
+  let b = FOG_ROADS.get(k);
+  if (!b) { b = new Uint8Array(4096); FOG_ROADS.set(k, b); }
+  const i = (r - br * 64) * 64 + (c - bc * 64);
+  if (b[i]) return false;
+  b[i] = 1; FOG.dirty.add(k);
+  return true;
+}
+function fogRoadCells(cells) { let n = 0; for (let i = 0; i + 1 < cells.length; i += 2) if (fogRoadCell(cells[i], cells[i + 1])) n++; if (n) fogLeafAt = 0; return n; }
+function fogRoadRows(rows) {
+  let n = 0;
+  for (const row of rows) {
+    let px = NaN, pz = NaN;
+    for (let i = ROAD_PTS; i + 1 < row.length; i += 2) {
+      const x = row[i], z = row[i + 1];
+      if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
+      if (!Number.isFinite(px)) { px = x; pz = z; }
+      const steps = Math.max(1, Math.ceil(Math.hypot(x - px, z - pz) / 6));
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps, ll = worldToLatLon(px + (x - px) * t, pz + (z - pz) * t);
+        if (fogRoadCell(Math.floor(ll.lon / FOG.dLon), Math.floor(-ll.lat / FOG.dLat))) n++;
+      }
+      px = x; pz = z;
+    }
+  }
+  if (n) fogLeafAt = 0;
+  return n;
+}
 function fogBlockCanvas(k) {
-  const a = FOG.blocks.get(k);
-  if (!a) {
+  const a = FOG.blocks.get(k), rd = FOG_ROADS.get(k);
+  if (!a && !rd) {
     if (!FOG.full) { FOG.full = document.createElement('canvas'); FOG.full.width = FOG.full.height = 64; const x = FOG.full.getContext('2d'); x.fillStyle = 'rgba(14,18,26,0.93)'; x.fillRect(0, 0, 64, 64); }
     return FOG.full;
   }
@@ -13596,7 +13682,11 @@ function fogBlockCanvas(k) {
   if (!cv || FOG.dirty.has(k)) {
     if (!cv) { cv = document.createElement('canvas'); cv.width = cv.height = 64; FOG.canv.set(k, cv); }
     const x = cv.getContext('2d'), img = x.createImageData(64, 64), d = img.data;
-    for (let i = 0; i < 4096; i++) { d[i * 4] = 14; d[i * 4 + 1] = 18; d[i * 4 + 2] = 26; d[i * 4 + 3] = a[i] ? 0 : 237; }
+    for (let i = 0; i < 4096; i++) {
+      if (a && a[i]) { d[i * 4 + 3] = 0; continue; }
+      const st = rd && rd[i];
+      d[i * 4] = st ? 104 : 14; d[i * 4 + 1] = st ? 114 : 18; d[i * 4 + 2] = st ? 130 : 26; d[i * 4 + 3] = st ? 225 : 237;
+    }
     x.putImageData(img, 0, 0);
     FOG.dirty.delete(k);
   }
@@ -13621,6 +13711,8 @@ function drawFog(ctx, sc, viewR) {
 function fogStats() { let n = 0; for (const a of FOG.blocks.values()) for (let i = 0; i < 4096; i++) if (a[i]) n++; return n; }
 // Leaflet layer for the G map
 let fogLeafLayer = null, fogLeafAt = 0;
+var FOG_ROADS_ON = true; // var: addRoadRows can run before this point during boot (reads undefined, skips)
+fogRoadRows(roadIndex.filter(isDriveRow));
 function syncDriveMapFog() {
   if (!driveLeaflet || typeof L === 'undefined') return;
   if (!fogLeafLayer) {
@@ -13936,6 +14028,7 @@ async function distLoadRoads(id) {
     const n = rec.cells.length / 2, un = new Int32Array(n);
     for (let i = 0; i < n; i++) un[i] = i;
     DS.roads.set(id, { cells: rec.cells, un, nUn: n, tot: n });
+    fogRoadCells(rec.cells);
     const d = DIST.d[id];
     if (d) { d.tot = n; d.km = +rec.km.toFixed(2); }
     DS.cellsAt = -1; DS.msg = '';
@@ -14020,7 +14113,11 @@ function distAt(lat, lon) {
   if (DS.near && Math.hypot((lat - DS.near.lat) * 111320, (lon - DS.near.lon) * 74000) < 250) return DS.near.id;
   return '';
 }
-function distPct(d) { return d && d.tot > 0 ? Math.min(1, d.seen / d.tot) : 0; }
+// Shown % = progress to finishing: covering DIST_DONE (90 %) of the district's street cells is 100 %, and
+// a finished district always reads 100 % (Matej 2026-12-19: Ottakring was finished but showed 92 %).
+// distCover() is the raw share of street cells seen, used for the finish rule itself.
+function distCover(d) { return d && d.tot > 0 ? Math.min(1, d.seen / d.tot) : 0; }
+function distPct(d) { if (!d) return 0; if (d.done) return 1; return Math.min(0.999, distCover(d) / DIST_DONE); }
 // count uncovered road cells of the loaded districts (only the still-unseen ones are checked)
 function distCount() {
   let changed = false;
@@ -14083,7 +14180,7 @@ function distHud() {
   const el = $('dist-line'); if (!el) return;
   const d = DS.cur && DIST.d[DS.cur];
   const done = Object.values(DIST.d).filter((x) => x.done).length;
-  const txt = !d ? (DS.busy ? 'Finding district…' : '') : d.n + ' · ' + (d.done ? 'discovered ✓' : d.tot ? (distPct(d) * 100).toFixed(1) + '%' : DS.msg ? 'loading streets…' : '…') + (done ? ' · ' + done + ' done' : '');
+  const txt = !d ? (DS.busy ? 'Finding district…' : '') : d.n + ' · ' + (d.done ? '100% ✓' : d.tot ? (distPct(d) * 100).toFixed(1) + '%' : DS.msg ? 'loading streets…' : '…') + (done ? ' · ' + done + ' done' : '');
   if (txt === DS.hudKey) return;
   DS.hudKey = txt; el.textContent = txt; el.hidden = !txt;
 }
@@ -14136,8 +14233,8 @@ function distProfileHtml() {
   if (!list.length) h += '<p class="cr-note">Drive to find your first district.</p>';
   for (const [id, d] of list) {
     const p = distPct(d) * 100;
-    h += '<div class="dist-row' + (d.done ? ' done' : '') + (id === DS.cur ? ' cur' : '') + '"><b>' + escHtml(d.n) + (id === DS.cur ? ' <em>you are here</em>' : '') + '</b><span class="dist-bar"><i style="width:' + Math.min(100, p / DIST_DONE).toFixed(1) + '%"></i></span><span class="dist-p">' +
-      (d.done ? '✓ ' + p.toFixed(0) + '%' : d.tot ? p.toFixed(1) + '% / ' + Math.round(DIST_DONE * 100) + '%' : 'not visited') + '</span><small>' + (d.km ? d.km.toFixed(1) + ' km streets · bonus ' + distBonus(d).xp.toLocaleString('en') + ' XP + €' + distBonus(d).money.toLocaleString('en') : d.km2 ? d.km2.toFixed(1) + ' km²' : '') + '</small></div>';
+    h += '<div class="dist-row' + (d.done ? ' done' : '') + (id === DS.cur ? ' cur' : '') + '"><b>' + escHtml(d.n) + (id === DS.cur ? ' <em>you are here</em>' : '') + '</b><span class="dist-bar"><i style="width:' + Math.min(100, p).toFixed(1) + '%"></i></span><span class="dist-p">' +
+      (d.done ? '✓ 100%' : d.tot ? p.toFixed(1) + '%' : 'not visited') + '</span><small>' + (d.km ? d.km.toFixed(1) + ' km streets · bonus ' + distBonus(d).xp.toLocaleString('en') + ' XP + €' + distBonus(d).money.toLocaleString('en') : d.km2 ? d.km2.toFixed(1) + ' km²' : '') + '</small></div>';
   }
   return h + '</div>';
 }
@@ -14188,7 +14285,7 @@ function syncDriveMapDistricts() {
     const pg = L.polygon(lls, { color: col, weight: id === DS.cur ? 4 : 2.5, dashArray: d.done ? null : '8 6', fillColor: col, fillOpacity: d.done ? 0.16 : 0.04, interactive: false });
     distLeaf.addLayer(pg);
     const c = ringCentroid(g);
-    if (c) distLeaf.addLayer(Object.assign(L.marker([c.lat, c.lon], { interactive: false, icon: L.divIcon({ className: 'wd-dist-lbl' + (d.done ? ' done' : ''), html: '<b>' + escHtml(d.n) + '</b><span>' + (d.done ? '✓ discovered' : d.tot ? (distPct(d) * 100).toFixed(1) + '%' : 'unexplored') + '</span>', iconSize: null }) }), { _wdBB: g.bb }));
+    if (c) distLeaf.addLayer(Object.assign(L.marker([c.lat, c.lon], { interactive: false, icon: L.divIcon({ className: 'wd-dist-lbl' + (d.done ? ' done' : ''), html: '<b>' + escHtml(d.n) + '</b><span>' + (d.done ? '✓ 100%' : d.tot ? (distPct(d) * 100).toFixed(1) + '%' : 'unexplored') + '</span>', iconSize: null }) }), { _wdBB: g.bb }));
   }
   // dim the rest of the world: undiscovered districts stay hidden until a neighbour is finished
   if (holes.length) distLeaf.addLayer(L.polygon([[[-85, -180], [-85, 180], [85, 180], [85, -180]], ...holes], { stroke: false, fillColor: '#05070c', fillOpacity: 0.45, interactive: false }));
@@ -14228,7 +14325,7 @@ window.__WD_DIST = (cmd, arg) => {
   }
   if (cmd === 'expand') distExpand(arg || DS.cur);
   const list = {};
-  for (const id in DIST.d) { const d = DIST.d[id]; list[id] = { n: d.n, l: d.l, pct: +(distPct(d) * 100).toFixed(2), tot: d.tot, seen: d.seen, km: d.km, km2: d.km2, done: !!d.done, nb: d.nb ? d.nb.length : null, geo: !!DGEO[id], roads: DS.roads.has(id) }; }
+  for (const id in DIST.d) { const d = DIST.d[id]; list[id] = { n: d.n, l: d.l, pct: +(distPct(d) * 100).toFixed(2), cover: +(distCover(d) * 100).toFixed(2), tot: d.tot, seen: d.seen, km: d.km, km2: d.km2, done: !!d.done, nb: d.nb ? d.nb.length : null, geo: !!DGEO[id], roads: DS.roads.has(id) }; }
   return { cur: DS.cur, start: DIST.start, busy: DS.busy, fails: DS.fails, msg: DS.msg, areas: DIST.a, list, roadBusy: [...DS.roadBusy], expBusy: [...DS.expBusy] };
 };
 window.__WD_DIST_AREAS = () => { DS.areaCache = null; const a = distAreaStats(); return { world: a.world, town: a.town, state: a.state }; };
@@ -14323,10 +14420,10 @@ function svcAction(what) {
 }
 $('svc-btns').addEventListener('click', (e) => { const b = e.target.closest('button[data-svc]'); if (b) svcAction(b.dataset.svc); });
 function roadsideHelp() {
-  if (fuelNow() > 0.001) return;
-  const cost = Math.ceil(45 * priceMul());
-  if (career.money >= cost) { addMoney(-cost, 'Roadside help'); setFuel(10); }
-  else { setFuel(6); careerPop('Free roadside help', 'enough to reach a station'); }
+  if (!careerNoFuel()) return;
+  const cost = roadsideCost();
+  if (career.money >= cost) { addMoney(-cost, 'Roadside fuel'); setFuel(ROADSIDE_L); careerPop('Roadside fuel', ROADSIDE_L + ' L at 3× pump price'); }
+  else { setFuel(ROADSIDE_FREE_L); careerPop('Free roadside help', 'enough to reach a station'); }
   careerHud(true);
 }
 $('btn-roadside').onclick = roadsideHelp;
@@ -14635,6 +14732,7 @@ function finishJob(j) {
 function updateCareer(dt) {
   if (mode !== 'play' || paused || playMode !== 'stream') return;
   gmTick(dt);
+  noFuelHud();
   if (gameMode === 'open') { if (cs.cruise) { cs.cruise = null; cruiseHud(); } return; } // Open Road: no career progress, fuel, jobs or services
   const sp = Math.hypot(drive.vx || 0, drive.vz || 0);
   const dist = sp * dt;
@@ -14941,7 +15039,8 @@ function renderCareer() {
   $('cr-money').textContent = '€' + career.money.toLocaleString('en');
   $('cr-sp').textContent = career.sp + ' skill point' + (career.sp === 1 ? '' : 's');
   for (const b of document.querySelectorAll('.cr-tabs button')) b.classList.toggle('on', b.dataset.tab === careerTab);
-  for (const t of ['skills', 'garage', 'stats']) $('cr-' + t).hidden = t !== careerTab;
+  for (const t of ['skills', 'garage', 'stats', 'board']) $('cr-' + t).hidden = t !== careerTab;
+  if (careerTab === 'board') { renderBoard(); return; }
   if (careerTab === 'skills') {
     let h = '';
     for (const bk in SKILLS) {
@@ -15003,6 +15102,50 @@ function renderCareer() {
     };
   }
 }
+// ---- leaderboards (Matej 2026-12-19): most km, most districts, longest drift, most money earned, most
+// streets discovered. Shared through Firestore (cloud.js WDCloud.board); needs Google sign-in to take part.
+const BOARDS = [
+  { id: 'km', label: 'Most km driven', fmt: (v) => v.toLocaleString('en', { maximumFractionDigits: 1 }) + ' km', mine: () => career.stats.km },
+  { id: 'districts', label: 'Most districts', fmt: (v) => String(v), mine: () => career.stats.districts || 0 },
+  { id: 'drift', label: 'Longest drift', fmt: (v) => v.toFixed(1) + ' s', mine: () => career.stats.bestDrift || 0 },
+  { id: 'earned', label: 'Most earnings', fmt: (v) => '€' + Math.round(v).toLocaleString('en'), mine: () => career.stats.earned || 0 },
+  { id: 'streets', label: 'Most streets discovered', fmt: (v) => String(v), mine: () => career.stats.streets || 0 }
+];
+const boardUi = { tab: 'km', cache: new Map(), busy: false };
+function renderBoard() {
+  const el = $('cr-board'), C = window.WDCloud, B = BOARDS.find((b) => b.id === boardUi.tab) || BOARDS[0];
+  const tabs = '<div class="lb-tabs">' + BOARDS.map((b) => '<button type="button" data-lb="' + b.id + '"' + (b.id === B.id ? ' class="on"' : '') + '>' + b.label + '</button>').join('') + '</div>';
+  const mine = '<div class="lb-me">You: <b>' + B.fmt(+B.mine() || 0) + '</b></div>';
+  if (!C || !C.enabled) { el.innerHTML = tabs + mine + '<p class="lb-note">Leaderboards need the online save (not set up in this build).</p>'; return; }
+  if (!C.user) { el.innerHTML = tabs + mine + '<p class="lb-note">Sign in with Google (main menu) to join the leaderboards and see other drivers.</p>'; return; }
+  const name = '<div class="lb-name">Your name on the boards: <input id="lb-nick" maxlength="20" value="' + escHtml(C.board.name()) + '"><button type="button" id="lb-nick-save">Save</button></div>';
+  const c = boardUi.cache.get(B.id);
+  let list = '<p class="lb-note">Loading…</p>';
+  if (c && c.err) list = '<p class="lb-note">' + escHtml(c.err) + '</p>';
+  else if (c) {
+    list = c.rows.length ? '<ol class="lb-list">' + c.rows.map((r, i) => '<li' + (r.me ? ' class="me"' : '') + '><span class="lb-rk">' + (i + 1) + '</span><span class="lb-nm">' + escHtml(r.name) + (r.me ? ' <em>you</em>' : '') + '</span><b>' + B.fmt(r.v) + '</b></li>').join('') + '</ol>' : '<p class="lb-note">No drivers on this board yet.</p>';
+  }
+  el.innerHTML = tabs + mine + name + list;
+  if ((!c || performance.now() - c.t > 60000) && !boardUi.busy) {
+    boardUi.busy = true;
+    C.board.top(B.id, 20).then((r) => { boardUi.cache.set(B.id, { t: performance.now(), rows: r.rows }); })
+      .catch((e) => {
+        const code = String((e && (e.code || e.message)) || e);
+        boardUi.cache.set(B.id, { t: performance.now(), err: /permission/i.test(code) ? 'Leaderboards are not switched on in the online save yet (new database rules needed).' : 'Could not load the leaderboard (offline?).' });
+      })
+      .finally(() => { boardUi.busy = false; if (careerTab === 'board' && !$('career').hidden) renderBoard(); });
+  }
+}
+$('cr-board').addEventListener('click', (e) => {
+  const t = e.target.closest('button[data-lb]');
+  if (t) { boardUi.tab = t.dataset.lb; renderBoard(); return; }
+  if (e.target.id === 'lb-nick-save') {
+    const n = window.WDCloud && window.WDCloud.board.setName($('lb-nick').value);
+    if (!n) { careerPop('Name too short', '2–20 letters or numbers', 'minus'); return; }
+    boardUi.cache.clear(); setTimeout(() => { if (careerTab === 'board') renderBoard(); }, 600);
+  }
+});
+$('cr-board').addEventListener('keydown', (e) => e.stopPropagation()); // typing a name must not drive the car
 $('career').addEventListener('click', (e) => {
   const tb = e.target.closest('.cr-tabs button');
   if (tb) { careerTab = tb.dataset.tab; renderCareer(); return; }
@@ -19821,7 +19964,7 @@ function map3dDistricts(cv, W, H, ox, oy, rw, rh, e) {
       }
       if (!Number.isFinite(sx)) continue;
     }
-    const d = L.d, sub = d.done ? '✓ discovered' : d.tot ? (distPct(d) * 100).toFixed(1) + '%' : 'unexplored';
+    const d = L.d, sub = d.done ? '✓ 100%' : d.tot ? (distPct(d) * 100).toFixed(1) + '%' : 'unexplored';
     x.font = '700 ' + fs + 'px system-ui, sans-serif'; const w1 = x.measureText(d.n).width;
     x.font = '700 ' + (fs - 2) + 'px system-ui, sans-serif'; const w2 = x.measureText(sub).width;
     const hw = Math.max(w1, w2) / 2 + 10, hh = fs + 4;

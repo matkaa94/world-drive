@@ -64,6 +64,7 @@ commutative and idempotent). The game code itself needs no change. Add the key t
 ### Firestore layout
 `players/{uid}` {v, name, seen} · `players/{uid}/saves/{key}` {rev, at, data: JSON text} · `players/{uid}/fog/{shard}` {b, at}.
 Records use a revision number: a device that synced rev N and changed nothing takes the cloud copy; a device that changed and sees rev N still pushes N+1.
+`leaderboard/{uid}` {name, km, districts, drift, earned, streets, at}: public leaderboard row (since 2026-12-19). Every signed-in player can read; only the owner writes, fields and number ranges are checked in the rules. Written by `WDCloud.board.push()` after every live sync and when the Leaderboards tab opens; `WDCloud.board.top(field, n)` reads the top n (single-field index, automatic). The name is a nickname (`wd-board-name` on the device, default "Driver XXXX"), never the Google name. **After this change the rules must be published again** (step 5 above), or the tab shows "not switched on yet".
 
 ### Test locally
 Firebase emulator: `cd cloud/firebase && npx firebase-tools emulators:start --only auth,firestore --project demo-world-drive`,
