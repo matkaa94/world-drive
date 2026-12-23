@@ -14235,7 +14235,7 @@ const bpName = (p) => p.n || bpWhat(p);
 function drawMinimapPlaces(ctx, R, sc, hdg, bigMap) {
   if (!bpAny()) return;
   const now = performance.now(), r = (bigMap ? 8.5 : 6) * miniPin.k, gap = r * 2.1 / sc, reach = R / sc * (bigMap ? 1.42 : 1) + 80, o = bp.near;
-  if (!o || o.big !== bigMap || Math.abs(o.gap - gap) > 1 || Math.hypot(o.x - drive.x, o.z - drive.z) > 60 || now - o.at > 3000) bp.near = { list: bpAround(drive.x, drive.z, reach, gap), x: drive.x, z: drive.z, gap, big: bigMap, at: now };
+  if (!o || o.big !== bigMap || Math.abs(o.gap - gap) > 1 || Math.hypot(o.x - drive.x, o.z - drive.z) > 60 || now - o.at > 3000 && o.n !== chunkIndex.size + bp.ver) bp.near = { list: bpAround(drive.x, drive.z, reach, gap), x: drive.x, z: drive.z, gap, big: bigMap, at: now, n: chunkIndex.size + bp.ver };
   const c = Math.cos(-hdg), s = Math.sin(-hdg), lim = R + r, list = bp.near.list;
   for (const pins of [false, true]) for (const p of list) {
     if (p.pin !== pins) continue;
