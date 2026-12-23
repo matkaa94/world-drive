@@ -39,6 +39,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] Lamp posts and speed signs snap off when hit; traffic lights, sign posts and EV chargers are solid
 - [x] World loading stuck (Matej 2026-12-20, Höhenstraße): start screen at 24/25 squares "1 pending", and in game "Loading map…" with grey world → every map download has a hard time limit, blocks always end, worker errors are answered, 2-minute watchdog retries silent squares (1.15)
 - [x] Damage costs money to repair (at real garages, since the career)
+- [x] "Block uncovered" came again for blocks already cleared (Matej 2026-12-23, in a district at 100 %): finished districts are drawn clear by `FOG_DONE`, but the block check only knew the driven cells. Now ground already clear on the map never counts, a block that closes in several pockets counts once (when all of it between its streets is clear), and blocks ringed by the idle explorer clear with his drive. Checked with 1 h simulated drives on real streets of Vienna, New York, Rome and Tokyo: 6 repeats before, 0 after; finished district 132 messages before, 0 after
 - [x] Pedestrian shirt colours changed while passing (colour was tied to the instance slot)
 - [x] Pages deploys failing ("Fetching artifact metadata failed"): build + deploy jobs, deploy retries twice
 - [x] More fuel stations than real: EV charging posts counted as stations + node/area/canopy duplicates → chargers are now kerbside posts, one lot per station
@@ -745,9 +746,17 @@ Skills added in `.claude/skills/`: `find-skills` (Vercel), `prop-artist`, `lowpo
 - [x] "© OpenStreetMap contributors" also stands on the main screen (not on a phone held sideways, no room), the 3D map and the big map (M); the 2D map already had it.
 - A new data source needs its line in `#credits` (index.html) and in assets/CREDITS.txt.
 
+<<<<<<< HEAD
 ## Smooth start and loading hints (2026-12-23, Matej: "let the game start with the prompt ... right now it takes a couple of seconds and lags")
 - Cause, measured with the draws stubbed: (1) shaders of cars and people were compiled on the first driving frame, (2) all start tiles were grouped (`batchTile`) 2-4.5 s after the start because `tileUpkeep` only ran in 'play', (3) the idle explorer waited 3 s, then parsed raw OSM squares on the main thread (80-127 ms freezes, one after the other) when his streets were not saved on the device.
 - [x] `settleStart()`: (1) and (2) now happen behind the loading card (at most `SETTLE_MS` 6 s; `__WD_METRICS.settleMs` / `settleLeft`). Tile upkeep and fog hiding also run on the ready screen.
 - [x] Idle explorer: download, parsing and the drive run in a worker (`idleWorkerSrc`). `idleBoot` starts it with the loading screen, `idleDeliver` pays and opens the report in `enterPlay`. Nothing is paid or uncovered before that, so closing the page while loading loses nothing. Streets are fetched ahead on the main screen. If they are late, the game starts anyway and the report follows; never during a race or time trial. A level-up is a line in the report instead of a banner behind it. Leaving the page open on the main screen for 10 minutes or more counts as being away too.
 - [x] Loading hints: `LOAD_HINTS` (computer / phone text, optional condition), 8 s each, "Next hint" button, the next start continues in the list (`wd-hint`). When a rule or key changes, change its hint.
 - New functions used by the worker must be in the list in `idleWorkerSrc` (they are copied with toString).
+=======
+## Map question marks and filter (2026-12-23, Matej: "completely in the border color ... include filter option on maps")
+- [x] Unfound sights are filled with their tier colour (`LM_TIER`, dark "?") on the minimap, M map, 2D and 3D map, in the street and in Career → Landmarks. Found ones keep the dark star with a tier ring.
+- [x] Filter button on the M, 2D and 3D map, one choice for all maps (`MF`, `mfOn(key)`), saved on the device as the hidden groups (`wd-map-filter-v1`). A new kind of map marker needs its line in `MF_GROUPS` and an `mfOn` check where it is drawn.
+- "Best sights" = Famous + World-famous only. The 2D map draws the 80 nearest sights after filtering, so it then reaches much further out (up to 25 km).
+- Always shown: car, route, destination, running job, other players, and the floating "?" in the street. Test hook `__WD_MF([hidden keys])`.
+>>>>>>> d7c5e76
