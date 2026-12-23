@@ -14337,6 +14337,7 @@ function map3dPlaceAt(cx, cy) { // the building pin under a tap
   }
   return best;
 }
+window.__WD_BPAT = map3dPlaceAt;
 window.__WD_BP = (x, z, R) => { const l = bpAround(x == null ? drive.x : x, z == null ? drive.z : z, R || 600, 40), n = {}; for (const p of l) n[BP_CATS[p.c].k] = (n[BP_CATS[p.c].k] || 0) + 1; return { n, total: l.length, pins: l.filter((p) => p.pin).length, far: bp.far.size, busy: bp.busy, some: l.slice(0, 40).map((p) => [BP_CATS[p.c].k, p.n, bpWhat(p)]) }; };
 
 // ---- Map filter (Matej 2026-12-23): one choice for the minimap, the M map and the 2D / 3D map.
