@@ -21616,6 +21616,19 @@ function gpsAhead() {
   return gps.at && path.length > 1 ? [gps.at, ...path.slice(1)] : path;
 }
 
+// The big maps show far more than the loaded roads, and gps.path ends where those end: the rest of the
+// way to the destination comes from the OSRM line.
+function gpsWhole() {
+  const path = gpsAhead(), far = gps.osrm, end = path[path.length - 1];
+  if (!gps.dest || !far || far.length < 2 || !end) return path;
+  const goal = far[far.length - 1];
+  if (Math.hypot(end.x - goal.x, end.z - goal.z) < 60) return path;
+  const near = (x, z) => { let at = 0, bd = 1e9; for (let i = 1; i < far.length; i++) { const d = distToSeg(x, z, far[i - 1].x, far[i - 1].z, far[i].x, far[i].z).d; if (d < bd) { bd = d; at = i; } } return { at, d: bd }; };
+  const e = near(end.x, end.z);
+  if (e.d < 80) return path.concat(far.slice(e.at));
+  return [{ x: drive.x, z: drive.z }, ...far.slice(near(drive.x, drive.z).at)]; // the two went different ways: one clean line
+}
+
 // OSRM route from where the car is now. Fallback for when the loaded roads cannot make a route.
 function requestOsrmRoute() {
   const dest = gps.dest;
@@ -21631,7 +21644,7 @@ function requestOsrmRoute() {
       gps.path = line; gps.at = null;
       updateGpsNav(false);
       syncDriveMapGps(first);
-    }
+    } else if (mapOpen) syncDriveMapGps(true);
   }).catch((err) => console.warn('route prefetch', err));
 }
 
@@ -22841,14 +22854,15 @@ function syncDriveMapGps(fit) {
   }
   if (gps.dest) {
     let dlat = gps.dest.lat, dlon = gps.dest.lon;
-    if (gps.path && gps.path.length) {
-      const last = gps.path[gps.path.length - 1];
+    const way = gpsWhole();
+    if (way.length) {
+      const last = way[way.length - 1];
       const ll = worldToLatLon(last.x, last.z);
       dlat = ll.lat; dlon = ll.lon;
     }
     driveDestMarker.setLatLng([dlat, dlon]);
     if (!driveLeaflet.hasLayer(driveDestMarker)) driveDestMarker.addTo(driveLeaflet);
-    const ll = gpsAhead().map((p) => {
+    const ll = way.map((p) => {
       const q = worldToLatLon(p.x, p.z);
       return [q.lat, q.lon];
     });
@@ -23024,7 +23038,7 @@ function map3dSeen(x, z) { if (gameMode === 'open') return 1; const c = fogCellX
 //            the stream worker (shared tile cache), which also keeps them for driving. Above M3_DETAIL houses are
 //            specks: blocks are neither drawn nor downloaded there, the base picture shows streets and houses.
 const M3_MAXD = 8000, M3_DETAIL = 2600, M3_PAN = 15000, M3_BLOCK = CHUNK * 3;
-const M3 = { hs: new Map(), hVer: 0, hAt: 0, ras: new Map(), rasLoading: 0, blocks: new Map(), wait: new Map(), job: null, net: 0, ver: 0, gen: 0, at: 0, viewKey: '', movedAt: 0, openAt: 0, pending: 0, bad: 0, frame: 0, mats: null };
+const M3 = { hs: new Map(), hVer: 0, hAt: 0, ras: new Map(), rasLoading: 0, blocks: new Map(), wait: new Map(), job: null, net: 0, ver: 0, gen: 0, at: 0, viewKey: '', movedAt: 0, openAt: 0, pending: 0, bad: 0, frame: 0, rest: 0, mats: null };
 const _m3fr = new THREE.Frustum(), _m3sp = new THREE.Sphere(), _m3box = new THREE.Box3();
 function m3Height(z, tx, ty) {
   const k = z + '/' + tx + '/' + ty, now = performance.now(); let t = M3.hs.get(k);
@@ -23333,6 +23347,7 @@ function m3Blocks(settled, hBusy) {
 function m3Tick() {
   const now = performance.now(), vk = [map3d.tx, map3d.tz, map3d.dist, map3d.yaw, map3d.pitch].map((v) => v.toFixed(2)).join();
   if (vk !== M3.viewKey) { M3.viewKey = vk; M3.movedAt = now; }
+  if (!M3.pending && now - M3.movedAt > 400 && now - M3.openAt > 1000 && (++M3.rest & 15)) return; // nothing moves, nothing is missing
   M3.frame++;
   camera.updateMatrixWorld();
   _m3fr.setFromProjectionMatrix(_m3pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -23341,8 +23356,9 @@ function m3Tick() {
   const b = m3Blocks(settled, hBusy), r = m3Raster(settled);
   M3.pending = b.pend + r.pend + (hBusy ? 1 : 0); M3.bad = b.bad + r.bad;
   if (!M3.pending) M3.idleAt = now;
-  const msg = M3.pending && now - M3.idleAt > 350 ? 'Loading map…' : M3.bad ? 'Part of the map could not load. Trying again…' : '';
-  if (msg !== M3.msg) { M3.msg = msg; $('map3d-load').hidden = !msg; $('map3d-load').classList.toggle('bad', !M3.pending); $('map3d-load').lastElementChild.textContent = msg; }
+  const slow = M3.pending && now - M3.idleAt > 350;
+  const msg = slow && (r.pend || hBusy) ? 'Loading map…' : M3.bad ? 'Part of the map could not load. Trying again…' : slow ? 'Loading buildings…' : '';
+  if (msg !== M3.msg) { M3.msg = msg; $('map3d-load').hidden = !msg; $('map3d-load').classList.toggle('bad', msg.startsWith('Part')); $('map3d-load').lastElementChild.textContent = msg; }
   trimFarData();
 }
 function m3Close() { // give the memory back for driving; downloads stay in the browser and IndexedDB caches
@@ -23411,7 +23427,7 @@ function map3dSyncIcons() {
   }
 }
 function map3dRoute() {
-  const o = map3d.objs, path = gpsAhead();
+  const o = map3d.objs, path = gpsWhole();
   const W = Math.max(5, Math.round(map3d.dist / 60) / 4), key = W + ':' + M3.hVer + ':' + path.length + ':' + (path[0] ? path[0].x.toFixed(0) + ',' + path[0].z.toFixed(0) : '') + ':' + (path.length ? path[path.length - 1].x.toFixed(0) : '');
   if (key === map3d.routeKey) return;
   map3d.routeKey = key;

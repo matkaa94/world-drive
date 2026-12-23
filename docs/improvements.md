@@ -790,3 +790,13 @@ Skills used: racing-feel, web-game-playtest. Measured with the real functions at
 - [x] Every route is removed when the car gets there (`gpsArrive`): map pin, sight, dealer, mechanic, gas station. With a job running, the job's route comes back.
 - Also when the destination is off the street (park, yard, big site): the end of the road part counts (`gpsRoadEnd`), but only once the map there is loaded.
 - Not touched: a job's own route (ends at pick-up / drop-off) and the way to a start line (ends when the race starts).
+
+## 3D map loads the whole view (2026-12-23, Matej: "when zoomed out, it should load more tiles")
+- Cause: the 3D map only drew the squares already streamed for driving (~1 km around the car) and never asked for more; zoom stopped at 1.3 km and dragging at 1.1 km from the car.
+- [x] Own loading in three layers (`m3Tick`): coarse AWS heights (`mapY`), the OSM picture tiles of the 2D map in our colours for any distance (`m3Raster`), and 600 m blocks of 3D streets and houses near the view centre (`m3Blocks`). Zoom out to 8 km, drag up to 15 km from the car.
+- [x] Note at the bottom: "Loading map…" (view not filled yet), "Loading buildings…" (only 3D houses still coming), or that a part could not load and is tried again.
+- Few requests: only the place you stop at, pictures only where no 3D block is, blocks from memory → IndexedDB → shared tile cache, no blocks above `M3_DETAIL` (2.6 km). Downloaded blocks are kept for driving. Everything drawn is freed when the map closes.
+- [x] The route on the 2D and 3D map runs to the destination (`gpsWhole`); it ended where the loaded roads ended.
+- [x] Open Road: the 3D map is no longer dimmed (it has no fog of war).
+- Rules: use `mapY()` in the 3D map, never `groundY()` (that downloads the fine driving heights for every place looked at). Test hook `__WD_MAP3D_LOAD()` (`pending` 0 = view complete).
+- Open: FPS of the zoomed-out map on a real phone.
