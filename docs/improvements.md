@@ -833,3 +833,7 @@ Skills used: racing-feel, web-game-playtest. Measured with the real functions at
 - Filter save: `wd-map-filter-v1` lists what differs from the default; a section with `off: true` starts hidden. "Show all" is now "Reset".
 - Skills: game-ui-ux; `maplibre-cartography` read for its icon and hierarchy rules, not added (written for another map library, no licence in its download).
 - Test hook `__WD_BP(x, z, R)`.
+
+## One tap, one action (2026-12-23, Matej's play test)
+- [x] Phone: tapping the level display opened the Career window and closed it again, because the same tap then landed on the window's X. Fixed for every window with a tap latch: a click only counts in a window or panel that was already open when the finger went down.
+- [x] Same family: holding a driving button (fuel gauge, job offer, race buttons) longer than 0.4 s acted twice. New buttons that act on `pointerdown` use `pressOnce()`.
