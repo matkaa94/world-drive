@@ -190,6 +190,13 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - Uncovers fog 20 m wide (counts fully for districts); new streets give half the normal XP / money (Street hunter + Cartographer apply). Report card at the top on return; profile row "Streets by your idle explorer".
   - the test district test, 8 h each (after each other, so later runs had less new): level 1 32 km / 82 streets / 13 crashes / €181; level 3 53 km / 112 streets / €194; level 5 91 km / 119 streets / 7 crashes / €216.
   - Road data: one Overpass `around` call (OSM API fallback, 4 tiles), cached 30 days in IndexedDB `wd-dist-v1` key `idle:<lat>,<lon>:<radius>`. Test hook `__WD_IDLE()`, `('away', min)`, `('run', min)`, `('rank', r)`.
+- [x] **Explorer crew: up to three idle explorers** (Matej 2026-12-23: "up to 3 free workers, so another skill obtainable and each worker can be upgraded like now").
+  - Explorer skill "Explorer crew" (`crew`, max 2, after Idle explorer): 1 skill point hires explorer 2, one more hires explorer 3. No money, only skill points. Each starts at level 1 and goes to level 5 for 1 point per level, in the crew's own panel (`crewHtml`). Points above level 1 are saved as `career.skills.idle2` / `idle3` (`CREW_UP`), so old saves and the cloud merge need nothing new; `idleLevel(n)` gives the level.
+  - `idleSimulate` drives all of them in one worker call: the one whose clock is furthest behind moves next (`idleDriver.step`). They share the start (home garage), the map, the list of known streets and the player's money. One download for the widest range, `idleWaysWithin` cuts it for lower levels.
+  - Somebody hired on the main screen after a break did not work during it (`career.idle.hired`).
+  - Report: with two or more explorers a table with one row each and a total. Test hook `__WD_IDLE('crew', [5, 3, 1])` sets the levels.
+  - Measured, 8 h with levels 5 / 3 / 1 in a dense city centre: 170-200 km, 430-520 new streets, about 9,000-11,000 XP, about €560-590 fuel and repairs. Watch whether that is too much XP at low levels.
+- [ ] **More explorers to buy** (Matej 2026-12-23, later): a fourth and further explorers for money. Not built. They would need more ground, for example starting from the other garages.
 
 ## Legal / IP readiness (Matej 2026-12-16, planning only, no code yet)
 Why: ODbL lets us use OSM data, and wrong OSM facts are not our liability, but trademarks are different. A brand owner sends a cease & desist to the game, not to the OSM volunteer; "fix it on OSM" does not stop that, and an OSM edit can take days. Industry practice (MSFS, truck sims, Pokémon GO): fictionalise commercial POIs, license prominent brands, and remove on complaint.
