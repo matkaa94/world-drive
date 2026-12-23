@@ -14,7 +14,7 @@ World Drive is a browser driving game over real OpenStreetMap streets. You spawn
 | Website | https://matkaa94.github.io/world-drive/about/ |
 | GitHub (only source) | https://github.com/matkaa94/world-drive |
 
-A push to `main` or a `claude/*` branch goes live through `.github/workflows/pages.yml`. The deploy guard refuses a commit that does not contain the live one: merge that one first. This repository starts at version 1.52.
+A push to `main` or a `claude/*` branch goes live through `.github/workflows/pages.yml`. The deploy guard refuses a commit that does not contain the live one: merge that one first. This repository starts at version 1.52 (version = run number + 151). Start new work from the live commit, `version.txt` on the site names it.
 
 ## Spawn
 
