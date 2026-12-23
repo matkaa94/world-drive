@@ -39,6 +39,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] Lamp posts and speed signs snap off when hit; traffic lights, sign posts and EV chargers are solid
 - [x] World loading stuck (Matej 2026-12-20, Höhenstraße): start screen at 24/25 squares "1 pending", and in game "Loading map…" with grey world → every map download has a hard time limit, blocks always end, worker errors are answered, 2-minute watchdog retries silent squares (1.15)
 - [x] Damage costs money to repair (at real garages, since the career)
+- [x] "Block uncovered" came again for blocks already cleared (Matej 2026-12-23, in a district at 100 %): finished districts are drawn clear by `FOG_DONE`, but the block check only knew the driven cells. Now ground already clear on the map never counts, a block that closes in several pockets counts once (when all of it between its streets is clear), and blocks ringed by the idle explorer clear with his drive. Checked with 1 h simulated drives on real streets of Vienna, New York, Rome and Tokyo: 6 repeats before, 0 after; finished district 132 messages before, 0 after
 - [x] Pedestrian shirt colours changed while passing (colour was tied to the instance slot)
 - [x] Pages deploys failing ("Fetching artifact metadata failed"): build + deploy jobs, deploy retries twice
 - [x] More fuel stations than real: EV charging posts counted as stations + node/area/canopy duplicates → chargers are now kerbside posts, one lot per station

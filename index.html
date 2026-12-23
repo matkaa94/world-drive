@@ -14339,11 +14339,20 @@ function fogRevealAt(x, z, rad) {
   return n;
 }
 // Unseen areas fully enclosed by seen cells (a block ringed by driven streets) clear completely.
-function fogFillEnclosed() {
-  const { c: cc, r: rc } = fogCellXZ(drive.x, drive.z);
-  const H = 48, N = H * 2 + 1;
+// Returns { n: cells cleared, fresh: those that were still dark on the map, block: a whole block is now clear }.
+// `block` is what "Block uncovered" is paid for, so each block counts once:
+//  - parts the map already shows clear (finished districts, see FOG_DONE) are filled in silently;
+//  - a wide block often closes in several pockets, one per pass; only the last one completes it.
+const FOG_BLOCK_MIN = 5; // cells; smaller leftovers are slivers between two passes, not a block
+function fogFillEnclosed(at = drive, H = 48) {
+  const { c: cc, r: rc } = fogCellXZ(at.x, at.z);
+  const N = H * 2 + 1, c0 = cc - H, r0 = rc - H;
   const seen = new Uint8Array(N * N), reach = new Uint8Array(N * N);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) seen[j * N + i] = fogGet(cc - H + i, rc - H + j) ? 1 : 0;
+  for (let br = Math.floor(r0 / 64); br * 64 < r0 + N; br++) for (let bc = Math.floor(c0 / 64); bc * 64 < c0 + N; bc++) {
+    const b = FOG.blocks.get(bc + ',' + br); if (!b) continue;
+    const ca = Math.max(c0, bc * 64), ce = Math.min(c0 + N, bc * 64 + 64), re = Math.min(r0 + N, br * 64 + 64);
+    for (let r = Math.max(r0, br * 64); r < re; r++) for (let c = ca; c < ce; c++) if (b[(r - br * 64) * 64 + c - bc * 64]) seen[(r - r0) * N + c - c0] = 1;
+  }
   const q = new Int32Array(N * N); let qh = 0, qt = 0;
   for (let i = 0; i < N; i++) for (const j of [0, N - 1]) {
     for (const idx of [j * N + i, i * N + j]) if (!seen[idx] && !reach[idx]) { reach[idx] = 1; q[qt++] = idx; }
@@ -14355,9 +14364,34 @@ function fogFillEnclosed() {
     if (y > 0 && !seen[idx - N] && !reach[idx - N]) { reach[idx - N] = 1; q[qt++] = idx - N; }
     if (y < N - 1 && !seen[idx + N] && !reach[idx + N]) { reach[idx + N] = 1; q[qt++] = idx + N; }
   }
-  let n = 0;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const idx = j * N + i; if (!seen[idx] && !reach[idx]) { fogSet(cc - H + i, rc - H + j, 2); n++; } }
-  return n;
+  const filled = [], fresh = [];
+  fogDoneSync();
+  for (let idx = 0; idx < N * N; idx++) if (!seen[idx] && !reach[idx]) {
+    filled.push(idx);
+    if (!fogShown(c0 + idx % N, r0 + ((idx / N) | 0))) fresh.push(idx);
+  }
+  for (const idx of filled) fogSet(c0 + idx % N, r0 + ((idx / N) | 0), 2);
+  return { n: filled.length, fresh: fresh.length, block: fresh.length >= FOG_BLOCK_MIN && fogBlockClear(fresh.map((idx) => [c0 + idx % N, r0 + ((idx / N) | 0)])) };
+}
+// Is one of the city blocks these cells lie in (the ground between its streets) completely clear now?
+function fogBlockClear(cells) {
+  const isRoad = (c, r) => { const bc = Math.floor(c / 64), br = Math.floor(r / 64), b = FOG_ROADS.get(bc + ',' + br); return b ? b[(r - br * 64) * 64 + c - bc * 64] : 0; };
+  const been = new Map(); // cell -> which flood visited it
+  for (let n = 0; n < cells.length; n++) {
+    const [c, r] = cells[n];
+    if (been.has(c + ',' + r) || isRoad(c, r)) continue;
+    const q = [[c, r]]; been.set(c + ',' + r, n);
+    let clear = true;
+    for (let i = 0; i < q.length && clear; i++) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const c1 = q[i][0] + dc, r1 = q[i][1] + dr, k = c1 + ',' + r1;
+      if (been.get(k) === n || isRoad(c1, r1)) continue;
+      // still dark, or ground an earlier flood gave up on (a finished flood leaves no open neighbours)
+      if (been.has(k) || !fogShown(c1, r1)) { clear = false; break; }
+      been.set(k, n); q.push([c1, r1]);
+    }
+    if (clear) return true;
+  }
+  return false;
 }
 // Streets show through the fog on every map (Matej 2026-12-19: "on map all streets should be visible").
 // Known street cells (a district's public roads + every drivable road streamed in) are kept per fog
@@ -14743,6 +14777,9 @@ async function idleRun(test) {
     const G = idleGraph(ways);
     const res = await idleSimulate(G, start, r, owed / 60000, career.money);
     st.owed = 0;
+    // blocks he ringed clear now, not one by one as "Block uncovered" when the player drives past later
+    const cellM = Math.min(FOG.dLat, FOG.dLon * Math.cos(start.lat * Math.PI / 180)) * 111320;
+    fogFillEnclosed(latLonToWorld(start.lat, start.lon), Math.min(400, Math.ceil((rad + 200) / cellM)));
     // pay and reward
     const fuel = Math.round(res.fuel), rep = Math.round(res.repair);
     const xp = Math.round(res.streets * 0.5 * (20 + 10 * skR('hunter')) * (1 + 0.15 * skR('carto')) + res.cells * 0.1 * (1 + 0.15 * skR('carto')));
@@ -17075,8 +17112,10 @@ function updateCareer(dt) {
   }
   if (cs.fillPending && now - cs.fillAt > 2500) {
     cs.fillAt = now; cs.fillPending = false;
-    const n = fogFillEnclosed();
-    if (n > 4) { career.stats.blocks++; career.stats.newCells += n; addXp((15 + n * 0.1) * (1 + 0.15 * skR('carto')), 'Block uncovered'); }
+    const f = fogFillEnclosed(), k = 1 + 0.15 * skR('carto');
+    career.stats.newCells += f.n;
+    if (f.block) { career.stats.blocks++; addXp((15 + f.fresh * 0.1) * k, 'Block uncovered'); }
+    else if (f.fresh) cs.xpAcc = (cs.xpAcc || 0) + f.fresh * 0.1 * k; // part of a block: paid with the next "Exploring"
   }
   checkNewStreet(updateHUD._street);
   distTick();
@@ -17836,7 +17875,7 @@ window.__WD_CAREER = (patch) => {
 window.__WD_JOB = (cmd) => { if (cmd === 'offer') offerJob(true); else if (cmd === 'accept') acceptOffer(); else if (cmd === 'cancel') cancelJob(); else if (cmd === 'tp') { const j = cs.job; if (j) { const at = j.phase === 'pickup' ? j.from : j.to; window.__WD_GOTO_XZ(at.x, at.z); drive.speed = 0; drive.vx = drive.vz = 0; } } return window.__WD_CAREER(); };
 window.__WD_SVC = (what) => { svcAction(what); return window.__WD_CAREER(); };
 window.__WD_FOG_FILL = () => fogFillEnclosed();
-window.__WD_FOG_RING = (r) => { let n = 0; for (let t = -r; t <= r; t += 5) for (const [x, z] of [[t, -r], [t, r], [-r, t], [r, t]]) n += fogRevealAt(drive.x + x, drive.z + z, 12); const f = fogFillEnclosed(); return { ring: n, filled: f }; };
+window.__WD_FOG_RING = (r) => { let n = 0; for (let t = -r; t <= r; t += 5) for (const [x, z] of [[t, -r], [t, r], [-r, t], [r, t]]) n += fogRevealAt(drive.x + x, drive.z + z, 12); const f = fogFillEnclosed(); return { ring: n, filled: f.n, fresh: f.fresh, block: f.block }; };
 // test helper: drive the GPS route through the given waypoints at v m/s, running the career tick
 window.__WD_CAREER_ROUTE = (pts, v) => {
   v = v || 12;
