@@ -39,6 +39,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] Lamp posts and speed signs snap off when hit; traffic lights, sign posts and EV chargers are solid
 - [x] World loading stuck (Matej 2026-12-20, Höhenstraße): start screen at 24/25 squares "1 pending", and in game "Loading map…" with grey world → every map download has a hard time limit, blocks always end, worker errors are answered, 2-minute watchdog retries silent squares (1.15)
 - [x] Damage costs money to repair (at real garages, since the career)
+- [x] "Block uncovered" came again for blocks already cleared (Matej 2026-12-23, in a district at 100 %): finished districts are drawn clear by `FOG_DONE`, but the block check only knew the driven cells. Now ground already clear on the map never counts, a block that closes in several pockets counts once (when all of it between its streets is clear), and blocks ringed by the idle explorer clear with his drive. Checked with 1 h simulated drives on real streets of Vienna, New York, Rome and Tokyo: 6 repeats before, 0 after; finished district 132 messages before, 0 after
 - [x] Pedestrian shirt colours changed while passing (colour was tied to the instance slot)
 - [x] Pages deploys failing ("Fetching artifact metadata failed"): build + deploy jobs, deploy retries twice
 - [x] More fuel stations than real: EV charging posts counted as stations + node/area/canopy duplicates → chargers are now kerbside posts, one lot per station
@@ -750,3 +751,9 @@ Skills added in `.claude/skills/`: `find-skills` (Vercel), `prop-artist`, `lowpo
 - `gps.dest.fuel` marks such a route; `renderGpsHud` lights the tank up. A pick-up, a job end or a cancelled job leaves a fuel route alone. New code that ends a job must keep that check.
 - [x] Full screen: until now only in Settings and only in the phone layout. Now `.fs-btn` on the main screen, next to Pause / Map on phones and under the clock on PC. The same button goes back. After leaving with the button, "automatic full screen" stays off until the page is opened again or the button is used.
 - `touchend` instead of `click` on phones: a second finger never makes a click, so the button also works while GAS is held. Where the browser cannot do it (iPhone, in-app browsers) a message says what to do.
+
+## Map question marks and filter (2026-12-23, Matej: "completely in the border color ... include filter option on maps")
+- [x] Unfound sights are filled with their tier colour (`LM_TIER`, dark "?") on the minimap, M map, 2D and 3D map, in the street and in Career → Landmarks. Found ones keep the dark star with a tier ring.
+- [x] Filter button on the M, 2D and 3D map, one choice for all maps (`MF`, `mfOn(key)`), saved on the device as the hidden groups (`wd-map-filter-v1`). A new kind of map marker needs its line in `MF_GROUPS` and an `mfOn` check where it is drawn.
+- "Best sights" = Famous + World-famous only. The 2D map draws the 80 nearest sights after filtering, so it then reaches much further out (up to 25 km).
+- Always shown: car, route, destination, running job, other players, and the floating "?" in the street. Test hook `__WD_MF([hidden keys])`.
