@@ -817,3 +817,13 @@ Skills used: racing-feel, web-game-playtest. Measured with the real functions at
 - [x] Open Road: the 3D map is no longer dimmed (it has no fog of war).
 - Rules: use `mapY()` in the 3D map, never `groundY()` (that downloads the fine driving heights for every place looked at). Test hook `__WD_MAP3D_LOAD()` (`pending` 0 = view complete).
 - Open: FPS of the zoomed-out map on a real phone.
+
+## Building types on the maps (2026-12-23, Matej: "include in map also building types and categorize properly", off by default)
+- [x] 16 categories (`BP_CATS`) on the round map, M map, 2D and 3D map, own section "Buildings" in the filter with All on / All off. Tap a pin (2D, 3D) for the name and "Route here".
+- Data: `placeCat` / `placeRow` turn OSM tags into rows `data.mp` = [x, z, category, name, what, 1 = building type only]. Before, hotels, museums, gyms and offices were dropped while reading. No new download: the squares already hold them. Device cache key is now `p13`, so saved squares are fetched once more.
+- Left out: homes (every second house), offices and halls without a name. Fuel, repair and dealers keep their own pins.
+- Tidy: `bpAround` joins double entries (grounds + building), gives a pin to the more important place where two are too close (order of `BP_CATS`), the rest are dots. Rounded squares = buildings, circles = game pins, which stay on top and larger.
+- 2D map: from zoom 16 the squares in view are loaded too (`bpLoad`: memory, device, shared tile cache; two at a time, nearest first).
+- Filter save: `wd-map-filter-v1` lists what differs from the default; a section with `off: true` starts hidden. "Show all" is now "Reset".
+- Skills: game-ui-ux; `maplibre-cartography` read for its icon and hierarchy rules, not added (written for another map library, no licence in its download).
+- Test hook `__WD_BP(x, z, R)`.
