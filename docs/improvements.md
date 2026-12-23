@@ -759,3 +759,9 @@ Skills used: racing-feel, web-game-playtest. Measured with the real functions at
 - [x] About lists every source: OpenStreetMap (ODbL), Open-Meteo (CC BY 4.0), all height-data sources in the wording the Terrain Tiles project asks for, models, textures, fonts, icons.
 - [x] "© OpenStreetMap contributors" also stands on the main screen (not on a phone held sideways, no room), the 3D map and the big map (M); the 2D map already had it.
 - A new data source needs its line in `#credits` (index.html) and in assets/CREDITS.txt.
+
+## Map question marks and filter (2026-12-23, Matej: "completely in the border color ... include filter option on maps")
+- [x] Unfound sights are filled with their tier colour (`LM_TIER`, dark "?") on the minimap, M map, 2D and 3D map, in the street and in Career → Landmarks. Found ones keep the dark star with a tier ring.
+- [x] Filter button on the M, 2D and 3D map, one choice for all maps (`MF`, `mfOn(key)`), saved on the device as the hidden groups (`wd-map-filter-v1`). A new kind of map marker needs its line in `MF_GROUPS` and an `mfOn` check where it is drawn.
+- "Best sights" = Famous + World-famous only. The 2D map draws the 80 nearest sights after filtering, so it then reaches much further out (up to 25 km).
+- Always shown: car, route, destination, running job, other players, and the floating "?" in the street. Test hook `__WD_MF([hidden keys])`.
