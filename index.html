@@ -833,7 +833,7 @@
       #career .card { grid-template: "head" auto "main" minmax(0, 1fr) "tabs" auto / minmax(0, 1fr); width: 100%; height: 100%; border: 0; border-radius: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
       .cr-head { gap: 12px; padding: 8px 12px; } .cr-lvl { display: grid; gap: 0; font-size: 12px; } .cr-lvl b { font-size: 22px; } #cr-close-txt { display: none; } .cr-money b { font-size: 15px; }
       .cr-tabs { flex-direction: row; gap: 2px; padding: 6px; border: 0; border-top: 1px solid var(--line); } #career .cr-tabs button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; font-size: 12px; } #cr-pack-dot, #cr-sp-dot { position: absolute; top: 5px; right: 22%; }
-      .cr-main { padding: 10px 12px; } #cr-skills { grid-template-columns: minmax(0, 1fr); align-content: space-between; } .sk-road { grid-template-columns: 1fr; } .sk-road h3 { display: flex; align-items: baseline; gap: 8px; } #career .sk { --d: 46px; } .sk b { font-size: 10.5px; } .sk-info { position: sticky; bottom: 0; top: auto; align-self: end; z-index: 2; padding: 12px 14px; gap: 8px; box-shadow: 0 -10px 24px #0a1122; } .sk-info .sk-txt { max-height: 92px; overflow-y: auto; } .sk-info .sk-txt:has(.sk-crew) { max-height: 236px; }
+      .cr-main { padding: 10px 12px; } #cr-skills { grid-template-columns: minmax(0, 1fr); align-content: space-between; } .sk-road { grid-template-columns: 1fr; } .sk-road h3 { display: flex; align-items: baseline; gap: 8px; } #career .sk { --d: 46px; } .sk b { font-size: 10.5px; } .sk-info { position: sticky; bottom: 0; top: auto; align-self: end; z-index: 2; padding: 12px 14px; gap: 8px; box-shadow: 0 -10px 24px #0a1122; } .sk-info .sk-txt { max-height: clamp(92px, 15.5dvh, 140px); overflow-y: auto; } .sk-info .sk-txt:has(.sk-crew) { max-height: 236px; }
     }
     @media (prefers-reduced-motion: reduce) { #menu *, #career * { animation: none !important; transition: none !important; } }
     /* paint & style: the car on a stage, choices beside it, price line below */
@@ -930,7 +930,7 @@
     /* ===== Symbols: level = highway shield, skill point = gold road-sign diamond (#i-sp) ===== */
     .lvl { display: inline-grid; place-items: center; flex: none; min-width: 2em; height: 2em; padding: 0 .42em .06em; font-style: normal; font-weight: 800; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; text-shadow: none;
       background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' preserveAspectRatio='none'%3E%3Cpath d='M12 1.4c2.2 1.5 4.800 1.700 7.200.5L22 5.400c-1 2-.9 3.800.1 5.900 1.500 4.700-2.600 9-10.100 11.300C4.500 20.300.400 16 1.900 11.300c1-2.100 1.100-3.900.1-5.900l2.800-3.500c2.400 1.200 5 1 7.200-.5z' fill='%231c6dc0' stroke='%23fff' stroke-width='1.700' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
-    .sp { display: inline-flex; align-items: center; gap: .28em; font-style: normal; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; } .sp .ic { width: 1.35em; height: 1.35em; } button.primary .sp { color: inherit; vertical-align: -.2em; } #career .sk-crew button { white-space: nowrap; } #career .sk-crew .sp { display: inline-flex; font-size: inherit; color: var(--gold); vertical-align: -.2em; }
+    .sp { display: inline-flex; align-items: center; gap: .28em; font-style: normal; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; } .sp .ic { width: 1.35em; height: 1.35em; } button.primary .sp { color: inherit; vertical-align: -.2em; } #career .sk-crew button { white-space: nowrap; } @media (max-height: 500px) and (orientation: landscape) { .sk-crew li { padding: 6px 8px; } #career .sk-info .sk-crew button { padding: 4px 7px; font-size: 12px; } .sk-crew b { font-size: 13px; } .sk-crew li > span { white-space: nowrap; } .sk-crew small { font-size: 11px; } } #career .sk-crew .sp { display: inline-flex; font-size: inherit; color: var(--gold); vertical-align: -.2em; }
     button.primary, .mm-nav em { --sp-star: var(--gold); } button.primary .ic, .mm-nav em .ic { color: #1b1405; }
     .e1 { color: #ffd257; } .e2 { color: #cfd8e6; } .e3 { color: #e09a62; }
     .cr-note .ic, .tt-best .ic, .jb-card p .ic, .pf-card b .ic, .inv-act .ic, .up-msg .ic, .wd-pop .ic, #boost-chip .ic, #job-line .ic, #goal-line .ic, #or-chip .ic, #svc-title .ic, #ir-title .ic, #jo-meta .ic, #nofuel .ic, #btn-golden .ic, #tt-r-head .ic { display: inline-block; vertical-align: -.24em; margin-right: .3em; }
@@ -9824,6 +9824,7 @@ const LOAD_HINTS = [
   ['Hire an idle explorer in the skill tree: he uncovers streets around your home garage while you are away.', null, () => gameMode !== 'open' && !skR('idle')],
   ['Your explorer works for up to 8 hours per break. Each level makes him faster and safer.', null, () => gameMode !== 'open' && skR('idle') > 0 && skR('idle') < 5],
   ['One explorer is not enough? The Explorer crew skill adds a second and a third one, each with his own level.', null, () => gameMode !== 'open' && skR('idle') > 0 && skR('crew') < 2],
+  ['Your explorers can earn money too: the Explorer jobs skill in the Tycoon branch sends them on deliveries and taxi rides.', null, () => gameMode !== 'open' && skR('idle') > 0 && !skR('gigs')],
   ['Press Q for a ghost run: for a few seconds you pass through traffic, but not through houses.', 'Tap the ghost button: for a few seconds you pass through traffic, but not through houses.', () => skR('ghost') > 0],
   ['Rain here is real rain. The road is slippery when it is wet, so brake earlier.'],
   ['Lakes and rivers are real too. Drive in and a tow truck pulls you out, for a fee.', null, () => gameMode !== 'open'],
@@ -14499,6 +14500,7 @@ const SKILLS = {
     { id: 'tips', name: 'Big tips', d: '+10% pay for every job', max: 3 },
     { id: 'eco', name: 'Eco driver', d: '−8% fuel use', max: 3 },
     { id: 'rush', name: 'Rush hour', d: 'Job offers 25% more often and +5% pay', max: 3 },
+    { id: 'gigs', name: 'Explorer jobs', d: 'Your idle explorers also do deliveries and taxi rides. Their normal levels bring more jobs and better pay, at no extra cost', max: 1, after: 'idle' },
     { id: 'garage', name: 'New garage', d: '+1 garage: build it where you stand (Upgrades tab), at least 300 m from your other garages. Start there or fast travel to it', max: 5, root: true }] }
 };
 // What a skill gives at rank r (shown on the skill card as "Now … · next …"); null = no line
@@ -14508,7 +14510,8 @@ const SKILL_NOW = {
   engine: (r) => '+' + 5 * r + '% acceleration', grip: (r) => '+' + 4 * r + '% grip', drift: (r) => '+' + 30 * r + '% drift XP', top: (r) => '+' + 4 * r + '% top speed',
   haggle: (r) => '−' + 7 * r + '% prices', tips: (r) => '+' + 10 * r + '% job pay', eco: (r) => '−' + 8 * r + '% fuel use', rush: (r) => '+' + 25 * r + '% offers, +' + 5 * r + '% pay',
   garage: (r) => r + ' extra garage' + (r === 1 ? '' : 's'),
-  idle: (r) => idleKmh(r) + ' km/h, ' + Math.round(idleCrashKm(r) * 100) / 10 + ' crashes per 10 km, ' + (idleRadius(r) / 1000).toFixed(1) + ' km around home'
+  idle: (r) => idleKmh(r) + ' km/h, ' + Math.round(idleCrashKm(r) * 100) / 10 + ' crashes per 10 km, ' + (idleRadius(r) / 1000).toFixed(1) + ' km around home' + (skR('gigs') ? ', up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay' : ''),
+  gigs: () => 'Up to ' + idleJobsMax(1) + ' jobs in 8 h at level 1, ' + idleJobsMax(5) + ' at level 5'
 };
 // Extra levels of the hired explorers 2 and 3 (they start at level 1). They count as points of the crew stop, not as
 // stops of their own. career.skills.idle2 / idle3 = points spent on top of level 1.
@@ -15098,6 +15101,13 @@ const idleKmh = (r) => 8 + 2 * (r - 1);                         // average speed
 const idleCrashKm = (r) => [0, 0.4, 0.3, 0.2, 0.12, 0.06][r] || 0.06; // crashes per km
 const idleSmart = (r) => 0.35 + 0.15 * (r - 1);                // how often he picks the unseen street at a junction
 const idleRadius = (r) => 1200 + 200 * (r - 1);                // m around the home garage
+// Jobs (Tycoon skill "Explorer jobs"): deliveries and taxi rides on the way, better with every normal explorer level.
+// He really drives to the pick-up and the drop-off, so a job costs exploring time. Pay = share of what the player gets
+// for the same job, XP = half of that share. A crash on a job halves both.
+const idleJobGap = (r) => ([0, 60, 50, 42, 35, 30][r] || 30) / (1 + 0.25 * skR('rush')); // minutes of exploring between two jobs
+const idleJobPay = (r) => 0.4 + 0.1 * r;                       // share of the player's pay
+const IDLE_JOB_STOP = 4;                                       // minutes at the pick-up and at the door
+const idleJobsMax = (r) => Math.floor(480 / (idleJobGap(r) + 2.4 / idleKmh(r) * 60 + 2 * IDLE_JOB_STOP)); // in 8 h without crashes, about 2.4 km each
 // The crew: explorer 1 is the "Idle explorer" skill itself; 2 and 3 are hired with "Explorer crew" at level 1 and
 // upgraded on their own (CREW_UP). They all start at the home garage, drive at the same time and share one map and one
 // purse, so nobody drives the streets another one has just uncovered.
@@ -15238,9 +15248,24 @@ function idleSimulate(ways, start, o) {
   }
   return cars.map((c) => c.res);
 }
+// drivable way from a node to a random other one, lo..hi metres away as the crow flies; null = nothing there
+function idleRoute(G, from, lo, hi) {
+  const prev = new Int32Array(G.lat.length).fill(-2), q = [from], fit = [], kx = 111320 * Math.cos(G.lat[from] * Math.PI / 180);
+  const dist = (u) => Math.hypot((G.lat[u] - G.lat[from]) * 111320, (G.lon[u] - G.lon[from]) * kx);
+  prev[from] = -1;
+  for (let h = 0; h < q.length; h++) {
+    const u = q[h], d = dist(u);
+    if (d >= lo && d <= hi && G.adj[u].length) fit.push(u);
+    for (const e of G.adj[u]) if (prev[e.to] === -2) { prev[e.to] = u; q.push(e.to); }
+  }
+  if (!fit.length) return null;
+  const to = fit[(Math.random() * fit.length) | 0], path = [];
+  for (let v = to; v !== from; v = prev[v]) path.push(v);
+  return { path: path.reverse(), km: dist(to) * 1.3 / 1000 };
+}
 // one explorer; step() drives him one street segment further (or plans his way) until done
 function idleDriver(G, start, o) {
-  const res = { mins: 0, km: 0, crashes: 0, fuel: 0, repair: 0, names: new Set(), keys: [], cells: 0, stop: 'time' };
+  const res = { mins: 0, km: 0, crashes: 0, fuel: 0, repair: 0, names: new Set(), keys: [], cells: 0, jobs: 0, taxi: 0, jobEur: 0, jobXp: 0, stop: 'time' };
   const me = { res, done: false, step };
   // start at the node closest to the garage that has a way out
   let cur = -1, bd = 1e18;
@@ -15251,10 +15276,33 @@ function idleDriver(G, start, o) {
   }
   if (cur < 0) { res.stop = 'noroads'; me.done = true; return me; }
   const { v, pc, smart, fuelEur, crashEur, mins, purse, streets: set } = o;
-  let from = -1, plan = null, steps = 0;
+  const { gig } = o; // null or { kinds: JOB_KIND entries, mul, gap, share, from: minute he may start }
+  let from = -1, plan = null, steps = 0, job = null, nextJob = gig ? gig.from + gig.gap * (0.3 + 0.7 * Math.random()) : Infinity;
+  // at the start of a job, at the pick-up or at the door
+  function jobStep() {
+    if (!job) {
+      const w = idleRoute(G, cur, 80, 800);
+      if (!w) { nextJob = res.mins + gig.gap; return; }
+      job = { k: gig.kinds[Math.random() < 0.4 ? gig.kinds.length - 1 : 0], hits: 0, km: 0 }; plan = w.path;
+    } else if (!job.km) {
+      res.mins += IDLE_JOB_STOP;
+      const w = idleRoute(G, cur, 380, 1800);
+      if (!w) { job = null; nextJob = res.mins + gig.gap; return; }
+      job.km = w.km; plan = w.path;
+    } else {
+      res.mins += IDLE_JOB_STOP;
+      if (res.mins <= mins) {
+        const f = gig.share * (job.hits ? 0.5 : 1), eur = Math.round((job.k.base + job.k.perKm * job.km) * gig.mul * f);
+        res.jobs++; if (job.k.taxi) res.taxi++;
+        res.jobEur += eur; purse.left += eur; res.jobXp += Math.round((job.k.xp + job.k.xpKm * job.km) * 0.5 * f);
+      }
+      job = null; nextJob = res.mins + gig.gap * (0.7 + 0.6 * Math.random());
+    }
+  }
   function end(why) { if (why) res.stop = why; me.done = true; res.mins = Math.min(res.mins, mins); }
   function step() {
     if (res.mins >= mins || ++steps > 400000) return end();
+    if (!(plan && plan.length) && (job || res.mins >= nextJob)) return jobStep();
     let nx = -1, seg = -1;
     if (plan && plan.length) { nx = plan.shift(); const e = G.adj[cur].find((q) => q.to === nx) || G.und[cur].find((q) => q.to === nx); if (e) seg = e.s; else plan = null; }
     if (seg < 0) {
@@ -15268,7 +15316,8 @@ function idleDriver(G, start, o) {
         if (fresh.length) pick = fresh[(Math.random() * fresh.length) | 0];
         else {
           const p = idleNearest(G, cur, 25000) || idleNearest(G, cur, 25000, true);
-          if (!p) return end('done');
+          if (!p && !gig) return end('done');
+          if (!p) { res.mins = Math.max(res.mins, nextJob); return; } // everything found: he waits for the next job
           plan = p; return;
         }
       }
@@ -15280,7 +15329,7 @@ function idleDriver(G, start, o) {
     if (cost > purse.left) return end('money');
     purse.left -= cost; res.fuel += cost; res.km += km; res.mins += km / v * 60;
     if (Math.random() < pc * km) {
-      res.crashes++; res.mins += IDLE_CRASH_MIN;
+      res.crashes++; res.mins += IDLE_CRASH_MIN; if (job) job.hits++;
       const bill = Math.min(crashEur, purse.left);
       purse.left -= bill; res.repair += bill;
       if (bill < crashEur) return end('money');
@@ -15300,10 +15349,10 @@ function idleDriver(G, start, o) {
 function idleWorkerSrc() {
   return `
 const OVERPASS = ${JSON.stringify(OVERPASS)}, OSM_MAP = ${JSON.stringify(OSM_MAP)}, DIST_HW = ${JSON.stringify(DIST_HW)}, DIST_HW_RX = new RegExp(DIST_HW), HW_TYPE_NAME = ${HW_TYPE_NAME};
-const IDLE_CRASH_MIN = ${IDLE_CRASH_MIN}, IDLE_REVEAL = ${IDLE_REVEAL};
+const IDLE_CRASH_MIN = ${IDLE_CRASH_MIN}, IDLE_REVEAL = ${IDLE_REVEAL}, IDLE_JOB_STOP = ${IDLE_JOB_STOP};
 const FOG = { dLat: ${FOG.dLat}, dLon: ${FOG.dLon}, blocks: new Map(), dirty: new Set(), encDirty: new Set() };
 let cells = [];
-${[overpassPartial, distOverpass, fetchTextT, osmXmlToJson, idleFetchWays, fogGet, fogRevealLL, idleGraph, idleSegUnseen, idleNearest, idleWaysWithin, idleDriver, idleSimulate].join('\n')}
+${[overpassPartial, distOverpass, fetchTextT, osmXmlToJson, idleFetchWays, fogGet, fogRevealLL, idleGraph, idleSegUnseen, idleNearest, idleWaysWithin, idleRoute, idleDriver, idleSimulate].join('\n')}
 const distWayOk = ${distWayOk};
 const fogMark = ${fogSet};
 const fogSet = (c, r, v) => { if (!fogMark(c, r, v)) return false; cells.push(c, r); return true; };
@@ -15378,7 +15427,9 @@ function idlePrepare(ways) {
       const dLa = m / 111320, dLo = m / (111320 * Math.cos(start.lat * Math.PI / 180));
       for (let br = Math.floor((-start.lat - dLa) / bLat); br <= Math.floor((-start.lat + dLa) / bLat); br++)
         for (let bc = Math.floor((start.lon - dLo) / bLon); bc <= Math.floor((start.lon + dLo) / bLon); bc++) { const b = FOG.blocks.get(bc + ',' + br); if (b) fog.set(bc + ',' + br, b); }
-      const crew = team.map((q) => ({ v: idleKmh(q.r), pc: idleCrashKm(q.r), smart: idleSmart(q.r), rad: idleRadius(q.r), mins: q.mins }));
+      const kinds = [{ ...JOB_KIND.food }, ...(career.lvl >= 3 ? [{ ...JOB_KIND.taxi, taxi: 1 }] : [])];
+      const gigOf = (r) => skR('gigs') ? { kinds, mul: (1 + 0.1 * skR('tips')) * (1 + 0.05 * skR('rush')), gap: idleJobGap(r), share: idleJobPay(r), from: Math.max(0, owed - (now - (hired.jobs || 0))) / 60000 } : null;
+      const crew = team.map((q) => ({ gig: gigOf(q.r), v: idleKmh(q.r), pc: idleCrashKm(q.r), smart: idleSmart(q.r), rad: idleRadius(q.r), mins: q.mins }));
       const o = { crew, fuelEur: IDLE_LPKM * FUEL_PRICE * priceMul() * (1 - 0.08 * skR('eco')), crashEur: IDLE_CRASH_EUR * priceMul(), money: career.money, streets: streetsSet() };
       IDLE.ready = { res: await idleCall({ cmd: 'sim', ways: w, start, o, fog }), owed, start, team, rad };
     } catch (e) {
@@ -15405,21 +15456,23 @@ function idlePay() {
     let n = 0;
     for (const k of w.keys) if (!set.has(k)) { set.add(k); n++; }
     streets += n;
-    return { n: team[i].n, r: team[i].r, km: +w.km.toFixed(1), mins: Math.round(w.mins), streets: n, crashes: w.crashes, stop: w.stop };
+    return { n: team[i].n, r: team[i].r, km: +w.km.toFixed(1), mins: Math.round(w.mins), streets: n, crashes: w.crashes, jobs: w.jobs, stop: w.stop };
   });
   st.owed = 0;
   const fuel = Math.round(sum('fuel')), rep = Math.round(sum('repair')), km = sum('km'), names = [...new Set(res.crew.flatMap((w) => w.names))].slice(0, 6);
-  const xp = Math.round(streets * 0.5 * (20 + 10 * skR('hunter')) * (1 + 0.15 * skR('carto')) + cells * 0.1 * (1 + 0.15 * skR('carto')));
-  const eur = Math.round(streets * 0.5 * (2 + 3 * skR('hunter')));
+  const xp = Math.round(streets * 0.5 * (20 + 10 * skR('hunter')) * (1 + 0.15 * skR('carto')) + cells * 0.1 * (1 + 0.15 * skR('carto')) + sum('jobXp'));
+  const jobs = sum('jobs'), jobEur = sum('jobEur'), eur = Math.round(streets * 0.5 * (2 + 3 * skR('hunter'))) + jobEur;
+  if (eur) addMoney(eur, '', true); // first the income: his job pay may have bought the fuel
   if (fuel + rep) addMoney(-(fuel + rep), '', true);
-  if (eur) addMoney(eur, '', true);
   if (xp) addXp(xp, '', true);
   career.stats.streets += streets; career.stats.newCells += cells;
   career.stats.idleStreets = (career.stats.idleStreets || 0) + streets;
   career.stats.idleKm = (career.stats.idleKm || 0) + km;
+  if (jobs) career.stats.idleJobs = (career.stats.idleJobs || 0) + jobs;
   try { localStorage.setItem(STREETS_KEY, JSON.stringify([...set].slice(-6000))); } catch { /* quota */ }
   st.runs = (st.runs || 0) + 1;
   const out = { at: Date.now(), away: owed, mins: Math.round(Math.max(...res.crew.map((w) => w.mins))), km: +km.toFixed(1), streets, cells, km2: +(cells * (FOG.dLat * 111320) * (FOG.dLon * 111320 * Math.cos(start.lat * Math.PI / 180)) / 1e6).toFixed(3), crashes: sum('crashes'), fuel, repair: rep, xp, eur, stop: res.crew[0].stop, from: start.label, names, crew };
+  if (skR('gigs')) Object.assign(out, { jobs, taxi: sum('taxi'), jobEur, jobXp: sum('jobXp') });
   if (career.lvl > lvl0) out.lvl = career.lvl;
   st.last = out; IDLE.last = out;
   cs.dirty = true; careerSave(true); DS.cellsAt = -1;
@@ -15440,18 +15493,20 @@ function crewStops(crew, full) {
 function idleShowReport(p) {
   const el = $('idle-report'); if (!el) return;
   const full = p.away >= IDLE_MAX_MS - 60000, crew = p.crew || [], many = crew.length > 1;
+  const gig = p.jobs != null, col = (v) => gig ? '<td>' + (v || 0) + '</td>' : '';
   const why = many ? crewStops(crew, full) : { time: full ? 'He stopped after his 8 hours.' : 'He drove until you came back.', money: 'He stopped when your money for fuel and repairs ran out.', done: 'He found no more new streets near home.', stuck: 'He got stuck at a dead end.', noroads: 'He could not find a street to start on.' }[p.stop] || '';
   el.classList.toggle('many', many);
   $('ir-title').textContent = many ? '🧭 Idle explorers report' : '🧭 Idle explorer report';
   $('ir-body').innerHTML = 'While you were away (' + idleFmtMin(p.away / 60000) + '), your ' + (many ? crew.length + ' explorers set out' : 'explorer drove <b>' + p.km.toLocaleString('en') + ' km</b>') + ' from ' + escHtml(p.from) + (many ? '. ' : ' in ' + idleFmtMin(p.mins) + '. ') + why +
     '<div class="ir-grid">' + (many ? '' : '<span>New streets</span><b>' + p.streets + '</b>') + '<span>Map uncovered</span><b>' + (p.km2 || 0).toFixed(2) + ' km²</b>' + (many ? '' : '<span>Crashes</span><b>' + p.crashes + '</b>') +
+    (gig ? '<span>Jobs done</span><b>' + p.jobs + (p.jobs ? ', €' + p.jobEur.toLocaleString('en') : '') + '</b>' : '') +
     '<span>Reward</span><b class="g">+' + p.xp + ' XP' + (p.eur ? ' · +€' + p.eur : '') + '</b><span>Fuel + repairs</span><b class="r">−€' + (p.fuel + p.repair) + '</b>' + (p.lvl ? '<span>Level up</span><b class="g">You are now level ' + p.lvl + '</b>' : '') + '</div>' +
-    (many ? '<table class="ir-crew"><tr><th>Who</th><th>Driven</th><th>New streets</th><th>Crashes</th></tr>' + crew.map((w) => '<tr><td>Explorer ' + w.n + ' <i>level ' + w.r + '</i></td><td>' + w.km.toLocaleString('en') + ' km</td><td>' + w.streets + '</td><td>' + w.crashes + '</td></tr>').join('') + '<tr class="all"><td>Together</td><td>' + p.km.toLocaleString('en') + ' km</td><td>' + p.streets + '</td><td>' + p.crashes + '</td></tr></table>' : '') +
+    (many ? '<table class="ir-crew"><tr><th>Who</th><th>Driven</th><th>New streets</th>' + (gig ? '<th>Jobs</th>' : '') + '<th>Crashes</th></tr>' + crew.map((w) => '<tr><td>Explorer ' + w.n + ' <i>level ' + w.r + '</i></td><td>' + w.km.toLocaleString('en') + ' km</td><td>' + w.streets + '</td>' + col(w.jobs) + '<td>' + w.crashes + '</td></tr>').join('') + '<tr class="all"><td>Together</td><td>' + p.km.toLocaleString('en') + ' km</td><td>' + p.streets + '</td>' + col(p.jobs) + '<td>' + p.crashes + '</td></tr></table>' : '') +
     (p.names.length ? '<small>' + p.names.map(escHtml).join(' · ') + (p.streets > p.names.length ? ' …' : '') + '</small>' : '');
   if (p.lvl) $('lvl-banner').hidden = true; // it would open right behind this card
   el.hidden = false;
 }
-$('ir-ok').addEventListener('click', (e) => { e.stopPropagation(); $('idle-report').hidden = true; });
+$('ir-ok').addEventListener('click', (e) => { e.stopPropagation(); $('idle-report').hidden = true; DS.cellsAt = -1; });
 window.__WD_IDLE = (cmd, arg) => {
   const st = idleState();
   if (cmd === 'away') { st.owed = Math.min(IDLE_MAX_MS, (arg || 60) * 60000); IDLE.tries = 0; IDLE.nextTry = 0; return st.owed; }
@@ -15839,7 +15894,7 @@ function distCount() {
       if (fogGet(r.cells[k], r.cells[k + 1])) { r.un[i] = r.un[n - 1]; n--; } else i++;
     }
     if (n !== r.nUn || d.seen !== r.tot - n) { r.nUn = n; d.seen = r.tot - n; d.tot = r.tot; changed = true; }
-    if (!d.done && d.tot > 20 && d.seen / d.tot >= DIST_DONE) distFinish(id);
+    if (!d.done && d.tot > 20 && d.seen / d.tot >= DIST_DONE && $('idle-report').hidden) distFinish(id); // not on top of the explorers' report
   }
   if (changed) distSave();
 }
@@ -18354,13 +18409,13 @@ function closeCareer() {
   syncPhoneUi();
 }
 // ---- skill roads: each branch is a road, each skill a stop on it; the picked stop is explained beside the map ----
-const SKILL_ICO = { eyes: 'eye', carto: 'map', local: 'compass', hunter: 'signpost', range: 'fuel', idle: 'bot', crew: 'users', engine: 'gauge', grip: 'disc-3', drift: 'flame', top: 'rocket', ghost: 'ghost', haggle: 'percent', tips: 'hand-coins', eco: 'leaf', rush: 'timer', garage: 'warehouse' };
+const SKILL_ICO = { eyes: 'eye', carto: 'map', local: 'compass', hunter: 'signpost', range: 'fuel', idle: 'bot', crew: 'users', engine: 'gauge', grip: 'disc-3', drift: 'flame', top: 'rocket', ghost: 'ghost', haggle: 'percent', tips: 'hand-coins', eco: 'leaf', rush: 'timer', gigs: 'briefcase', garage: 'warehouse' };
 let skillPick = '';
 // every skill with its branch, rank and the skill it needs first (null = none)
 function skillRows() {
   const out = [];
   for (const bk in SKILLS) SKILLS[bk].list.forEach((s, i, l) => {
-    const req = s.root || (!i && !s.after) ? null : s.after ? l.find((q) => q.id === s.after) : l[i - 1];
+    const req = s.root || (!i && !s.after) ? null : s.after ? Object.values(SKILLS).flatMap((b) => b.list).find((q) => q.id === s.after) : l[i - 1];
     out.push({ s, bk, br: SKILLS[bk], req, r: skR(s.id), locked: !!req && skR(req.id) < 1 });
   });
   return out;
@@ -18385,7 +18440,7 @@ function renderSkills() {
     const got = mine.reduce((a, q) => a + skPts(q.s), 0), max = mine.reduce((a, q) => a + skPtsMax(q.s), 0);
     h += '<section class="sk-road" style="--c:' + br.col + '"><h3>' + br.label + '<small>' + got + ' of ' + max + '</small></h3><div class="sk-stops">';
     line.forEach((q, i) => {
-      const s = q.s, span = q.req ? i - line.findIndex((w) => w.s === q.req) : 0, pts = skPts(s), ptsMax = skPtsMax(s), can = !q.locked && career.sp > 0 && (s.id === 'crew' ? q.r < s.max || CREW_UP.some((u, k) => k < q.r && skR(u.id) < u.max) : q.r < s.max);
+      const s = q.s, at = line.findIndex((w) => w.s === q.req), span = at < 0 ? 0 : i - at, /* no road to a skill of another branch */ pts = skPts(s), ptsMax = skPtsMax(s), can = !q.locked && career.sp > 0 && (s.id === 'crew' ? q.r < s.max || CREW_UP.some((u, k) => k < q.r && skR(u.id) < u.max) : q.r < s.max);
       h += '<button type="button" class="sk' + (q.locked ? ' locked' : '') + (q.r ? ' got' : '') + (can ? ' can' : '') + (span > 1 ? ' loop' : span ? ' next' : '') + '" data-sk="' + s.id + '" aria-pressed="' + (s.id === skillPick) + '" style="--span:' + span + ';--p:' + pts / ptsMax + (s.root ? ';grid-column:-2' : '') + '"' +
         ' aria-label="' + s.name + ', level ' + pts + ' of ' + ptsMax + (q.locked ? ', locked' : '') + '"><span class="sk-sign">' + ico(SKILL_ICO[s.id] || 'route') + (q.locked ? '<i>' + ico('lock') + '</i>' : pts >= ptsMax ? '<i>' + ico('check') + '</i>' : '') + '</span><b>' + s.name + '</b><small>' + pts + '/' + ptsMax + '</small></button>';
     });
@@ -18455,7 +18510,7 @@ function renderCareer() {
       '<div class="pf-card"><span>Car</span><b>' + spec.label + '</b></div>' +
       '<div class="pf-card"><span>Parts fitted</span><b>' + parts + ' / ' + partsMax + '</b></div>' +
       '<div class="pf-card"><span>Skill points</span><b><i class="sp">' + spIco(career.sp) + '</i> free, ' + spent + ' spent</b></div>' + pf + '</div>' + distProfileHtml() + '<div class="cr-h">Career stats</div>';
-    const rows = [['Distance driven', st.km.toFixed(1) + ' km'], ['Map uncovered', fogAreaKm2(null).toFixed(2) + ' km²'], ['Districts discovered', (st.districts || 0)], ['Landmarks found', lmCount()], ['Streets discovered', st.streets], ['Streets by your idle explorer', (st.idleStreets || 0) + ' · ' + (st.idleKm || 0).toFixed(1) + ' km'], ['Blocks uncovered', st.blocks],
+    const rows = [['Distance driven', st.km.toFixed(1) + ' km'], ['Map uncovered', fogAreaKm2(null).toFixed(2) + ' km²'], ['Districts discovered', (st.districts || 0)], ['Landmarks found', lmCount()], ['Streets discovered', st.streets], ['Streets by your idle explorer', (st.idleStreets || 0) + ' · ' + (st.idleKm || 0).toFixed(1) + ' km'], ['Jobs by your explorers', st.idleJobs || 0], ['Blocks uncovered', st.blocks],
       ['Deliveries', st.jobs - st.taxi], ['Taxi rides', st.taxi], ['Longest clean job run', st.bestRun || 0], ['Time trials finished', st.trials || 0], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
       ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', st.nearMiss || 0], ['Careful stops', st.carefulStops || 0], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Crashes', st.crashes || 0], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
     $('cr-stats').innerHTML = head + '<div class="pf">' + rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
@@ -18527,6 +18582,7 @@ $('career').addEventListener('click', (e) => {
     if (up >= 0 && up < skR('crew')) def = CREW_UP[up];
     if (!def || career.sp < 1 || skR(id) >= def.max) return;
     if (id === 'crew') idleHired(skR('crew') + 2);
+    if (id === 'gigs') idleHired('jobs');
     career.skills[id] = skR(id) + 1; career.sp--; cs.dirty = true;
     applyCarSpec(); careerSave(true); renderCareer();
     if (id === 'garage') gmGarageUnlocked();
