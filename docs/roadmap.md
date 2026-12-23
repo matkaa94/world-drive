@@ -57,6 +57,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Paint and style — new colours, finishes, a second colour, stripes, rims, window tint and your own number plate at any mechanic; other players see your car the way you built it (Dec 2026)
 - [x] First new car set — all 16 concept cars built; the old starter hatch and supercar are gone (Dec 2026)
 - [x] Picture-to-3D test — the free tool InstantMesh tried on the muscle car: fine for a first shape, too rough for a car you drive, so our cars are modelled in Blender (Dec 2026)
+- [x] Tank button — tap the fuel display for the way to the nearest gas station by road, tap again to clear it; a running delivery gets its route back (December 2026)
+- [x] Full screen button — on the main screen and while driving, on phone and PC; the same button goes back to normal size (December 2026)
 
 ### Racing
 - [x] Time trials — a lap on real streets near you, against a ghost of your best time

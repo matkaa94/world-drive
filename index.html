@@ -281,6 +281,16 @@
       display: flex; gap: 8px; pointer-events: auto; z-index: 7;
     }
     #touch-bar button[hidden] { display: none !important; }
+    /* full screen on / off: main screen, PC HUD (under the clock), phone bar (next to Map) */
+    .fs-btn { display: inline-grid; place-items: center; width: 44px; min-width: 0; height: 44px; padding: 0; font-size: 16px; pointer-events: auto; touch-action: manipulation; }
+    .fs-btn[hidden] { display: none; }
+    .mm-top .fs-btn { margin-left: auto; }
+    #top-right .fs-btn { margin-top: 8px; width: 36px; height: 36px; }
+    body.phone #top-right .fs-btn { display: none; }
+    body.phone #touch-bar { gap: 6px; } /* leaves room for the job offer beside it */
+    body.phone #touch-bar .fs-btn { width: 42px; height: 40px; padding: 0; font-size: 15px; }
+    #fs-toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; width: max-content; max-width: min(460px, 90vw); padding: 11px 16px; border-radius: 12px; border: 1px solid var(--gold); background: rgba(8,10,16,.94); font-size: 14px; line-height: 1.4; text-align: center; pointer-events: none; }
+    #fs-toast[hidden] { display: none; }
     #touch-bar button { min-width: 72px; min-height: 48px; padding: 10px 12px; font-size: 12px; letter-spacing: .06em; }
     #touch-dpad {
       position: absolute; left: max(12px, env(safe-area-inset-left));
@@ -410,7 +420,7 @@
       body.phone.ctl-split.steer-right #ghost-btn { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 122px); }
     }
     /* phone HUD v2: see-through controls, handbrake stacked above brake, no overlapping badges */
-    body.phone #touch-bar button { min-width: 0; min-height: 40px; padding: 8px 12px; font-size: 11px; background: rgba(8,10,16,.32); border-color: rgba(231,197,106,.28); backdrop-filter: none; }
+    body.phone #touch-bar button { min-width: 0; min-height: 40px; padding: 8px 9px; font-size: 11px; background: rgba(8,10,16,.32); border-color: rgba(231,197,106,.28); backdrop-filter: none; }
     body.ctl-split #touch-steer { background: rgba(8,10,16,.2); border-color: rgba(231,197,106,.22); }
     body.ctl-split #touch-steer .arm { opacity: .45; }
     body.ctl-split #touch-steer-knob { background: rgba(231,197,106,.5); box-shadow: 0 0 0 2px rgba(231,197,106,.35); }
@@ -466,6 +476,12 @@
     #car-status { position: absolute; right: 22px; bottom: 164px; width: 140px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
     #car-status #dmg-hud { position: static; width: auto; }
     #fuel-hud { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .06em; text-shadow: 0 1px 4px #000; }
+    /* the tank is a button: route to the nearest gas station / clear that route (#hud is pointer-events:none) */
+    #fuel-hud { position: relative; pointer-events: auto; cursor: pointer; touch-action: manipulation; margin: 0 -6px; padding: 4px 6px; border-radius: 10px; border: 1px solid var(--line); background: rgba(8,10,16,.3); transition: background .15s, border-color .15s; }
+    #fuel-hud::before { content: ''; position: absolute; inset: -9px -6px; }
+    #fuel-hud:hover, #fuel-hud.press { background: rgba(8,10,16,.55); border-color: rgba(231,197,106,.45); }
+    #fuel-hud.routing { background: rgba(8,10,16,.6); border-color: var(--gold); }
+    body.phone #fuel-hud { padding: 1px 6px; }
     #fuel-ico { font-size: 12px; line-height: 1; }
     #fuel-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(8,10,16,.7); border: 1px solid var(--line); overflow: hidden; }
     #fuel-fill { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #4fb36f, #a8e07a); transition: width .3s; }
@@ -638,14 +654,14 @@
     #jo-timer { margin: 6px -8px 0 -10px; height: 3px; border-radius: 0; }
     body.has-offer #loc { visibility: hidden; }
     /* phone landscape: sits between Pause/Map (left) and the level/money chip (right) */
-    body.phone #job-offer { top: max(6px, env(safe-area-inset-top)); bottom: auto !important; width: min(500px, calc(100vw - 2 * max(170px, env(safe-area-inset-left) + 150px))); padding: 5px 6px 0 8px; }
+    body.phone #job-offer { top: max(6px, env(safe-area-inset-top)); bottom: auto !important; --jl: max(186px, env(safe-area-inset-left) + 178px); --jr: max(166px, env(safe-area-inset-right) + 150px); left: calc(50% + (var(--jl) - var(--jr)) / 2); width: min(500px, calc(100vw - var(--jl) - var(--jr))); padding: 5px 6px 0 8px; }
     body.phone #jo-ico { font-size: 17px; }
     body.phone #jo-kind { font-size: 12px; } body.phone #jo-route { font-size: 11px; } body.phone #jo-meta { font-size: 9px; }
     body.phone #jo-pay { font-size: 14px; }
     body.phone #job-offer .jo-btns button { min-height: 38px; padding: 4px 10px; font-size: 11px; }
     body.phone #jo-timer { margin: 5px -6px 0 -8px; }
     /* phone portrait: full-width strip just under the Pause/Map row */
-    @media (orientation: portrait) { body.phone #job-offer { top: calc(max(6px, env(safe-area-inset-top)) + 72px); width: calc(100vw - 16px); } }
+    @media (orientation: portrait) { body.phone #job-offer { top: calc(max(6px, env(safe-area-inset-top)) + 72px); left: 50%; width: calc(100vw - 16px); } }
     /* career screen */
     .cr-pane[hidden] { display: none !important; }
     .up-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
@@ -1018,11 +1034,13 @@
   <div id="vignette"></div>
   <div id="no-webgl" hidden><div class="card"><h1>WORLD DRIVE</h1><p class="muted" style="margin-top:16px;text-align:center">Please use Chrome or Firefox.</p></div></div>
   <!-- Icons: Lucide (ISC licence, see assets/CREDITS.txt) -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /> <rect width="20" height="14" x="2" y="6" rx="2" /></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol><symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol><symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /> <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" /> <rect x="3" y="7" width="18" height="4" rx="1" /></symbol><symbol id="i-backpack" viewBox="0 0 24 24"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /> <path d="M8 10h8" /> <path d="M8 18h8" /> <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" /> <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol><symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol><symbol id="i-disc-3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M6 12c0-1.7.7-3.2 1.8-4.2" /> <circle cx="12" cy="12" r="2" /> <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M15 10v1" /> <path d="M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z" /> <path d="M9 10v1" /></symbol><symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19" /> <circle cx="6.5" cy="6.5" r="2.5" /> <circle cx="17.5" cy="17.5" r="2.5" /></symbol><symbol id="i-hand-coins" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /> <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /> <path d="m2 16 6 6" /> <circle cx="16" cy="9" r="2.9" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20" /> <path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13" /></symbol><symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol><symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11" /> <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z" /> <path d="M6 13h12" /> <path d="M6 17h12" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-signpost" viewBox="0 0 24 24"><path d="M12 13v8" /> <path d="M12 3v3" /> <path d="M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z" /></symbol><symbol id="i-circle-user-round" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001" /> <circle cx="12" cy="11" r="4" /> <circle cx="12" cy="12" r="10" /></symbol></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /> <path d="M21 8V5a2 2 0 0 0-2-2h-3" /> <path d="M3 16v3a2 2 0 0 0 2 2h3" /> <path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol><symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3" /> <path d="M21 8h-3a2 2 0 0 1-2-2V3" /> <path d="M3 16h3a2 2 0 0 1 2 2v3" /> <path d="M16 21v-3a2 2 0 0 1 2-2h3" /></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /> <rect width="20" height="14" x="2" y="6" rx="2" /></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol><symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol><symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /> <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" /> <rect x="3" y="7" width="18" height="4" rx="1" /></symbol><symbol id="i-backpack" viewBox="0 0 24 24"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /> <path d="M8 10h8" /> <path d="M8 18h8" /> <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" /> <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol><symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol><symbol id="i-disc-3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M6 12c0-1.7.7-3.2 1.8-4.2" /> <circle cx="12" cy="12" r="2" /> <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M15 10v1" /> <path d="M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z" /> <path d="M9 10v1" /></symbol><symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19" /> <circle cx="6.5" cy="6.5" r="2.5" /> <circle cx="17.5" cy="17.5" r="2.5" /></symbol><symbol id="i-hand-coins" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /> <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /> <path d="m2 16 6 6" /> <circle cx="16" cy="9" r="2.9" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20" /> <path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13" /></symbol><symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol><symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11" /> <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z" /> <path d="M6 13h12" /> <path d="M6 17h12" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-signpost" viewBox="0 0 24 24"><path d="M12 13v8" /> <path d="M12 3v3" /> <path d="M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z" /></symbol><symbol id="i-circle-user-round" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001" /> <circle cx="12" cy="11" r="4" /> <circle cx="12" cy="12" r="10" /></symbol></svg>
+  <div id="fs-toast" role="status" hidden></div>
   <div id="overlay">
     <div id="menu" class="screen"><div class="card">
       <header class="mm-top">
         <h1 class="logo"><img src="assets/logo/world-drive-logo-512w.png" srcset="assets/logo/world-drive-logo-512w.png 512w, assets/logo/world-drive-logo-1024w.png 1024w" sizes="(max-width: 600px) 60vw, 360px" width="512" height="187" alt="World Drive" /></h1>
+        <button type="button" class="fs-btn" aria-label="Full screen" title="Full screen"><svg class="ic" aria-hidden="true"><use href="#i-maximize"/></svg></button>
         <div id="wd-account-slot"></div>
       </header>
       <section class="car-pick" aria-label="Your car">
@@ -1179,12 +1197,12 @@
         <div id="gps-sign" aria-hidden="true"></div>
         <div id="gps-dist"></div>
       </div>
-      <div id="top-right"><div id="or-chip" role="button" tabindex="-1" title="Open Road travel tickets"><b>OPEN ROAD</b><span id="or-tok">🎟 3/3</span></div><div id="career-chip" role="button" tabindex="-1" title="Skill tree · jobs · upgrades · profile (K)"><i id="cc-sp" hidden></i><i id="cc-pack" hidden>🎁</i><span id="cc-lvl">1</span><span id="cc-bar"><i id="cc-fill"></i></span><span id="cc-money">€200</span></div><div id="boost-chip" hidden></div><div id="tod">14:00</div><div id="fps">0 FPS</div><div id="perf-hud" hidden></div></div>
+      <div id="top-right"><div id="or-chip" role="button" tabindex="-1" title="Open Road travel tickets"><b>OPEN ROAD</b><span id="or-tok">🎟 3/3</span></div><div id="career-chip" role="button" tabindex="-1" title="Skill tree · jobs · upgrades · profile (K)"><i id="cc-sp" hidden></i><i id="cc-pack" hidden>🎁</i><span id="cc-lvl">1</span><span id="cc-bar"><i id="cc-fill"></i></span><span id="cc-money">€200</span></div><div id="boost-chip" hidden></div><div id="tod">14:00</div><div id="fps">0 FPS</div><button type="button" class="fs-btn" tabindex="-1" aria-label="Full screen" title="Full screen"><svg class="ic" aria-hidden="true"><use href="#i-maximize"/></svg></button><div id="perf-hud" hidden></div></div>
       <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span><button type="button" class="mf-btn" id="big-filter" aria-expanded="false" aria-controls="map-filter">Filter</button></div>
       <button type="button" id="ghost-btn" class="g-off" hidden aria-label="Ghost run"><span id="ghost-ico">👻</span><span id="ghost-sec">Q</span></button>
       <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small>KM/H</small></div>
       <div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div>
-      <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud"><span id="fuel-ico">⛽</span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">20 / 20 L</span></div></div>
+      <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud" role="button" tabindex="-1" aria-pressed="false"><span id="fuel-ico">⛽</span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">20 / 20 L</span></div></div>
       <div id="pop-layer" aria-live="polite"></div>
       <div id="cruise-hud" hidden><span id="cr-hud-ico">🛡</span><i id="cr-hud-label">Steady driving</i><em id="cr-hud-xp">+0 XP</em></div><div id="drift-hud" hidden><b id="dh-mult">x1</b><span><i id="dh-label">Drift</i><em id="dh-xp">+0 XP</em></span><u><s id="dh-bar"></s></u></div>
       <div id="lm-banner" hidden><div class="lb-top" id="lmb-top"></div><div class="db-name" id="lmb-name"></div><div class="lb-sub" id="lmb-sub"></div></div>
@@ -1207,6 +1225,7 @@
         <div id="touch-bar">
           <button type="button" id="touch-pause">Pause</button>
           <button type="button" id="touch-map">Map</button>
+          <button type="button" class="fs-btn" aria-label="Full screen" title="Full screen"><svg class="ic" aria-hidden="true"><use href="#i-maximize"/></svg></button>
           <button type="button" id="touch-traffic" hidden>Traffic</button><!-- removed from phone HUD (Matej 2026-12-15): traffic lives in Settings -->
         </div>
         <div id="touch-dpad" aria-label="Drive pad">
@@ -1234,7 +1253,7 @@
         <button id="btn-pause-settings">Settings</button>
         <button id="btn-menu">Return to Main Menu</button>
       </div>
-      <p class="help">W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · drag to look around · ESC pause</p>
+      <p class="help">W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · click the tank for the nearest gas station · drag to look around · ESC pause</p>
     </div></div>
     <div id="career" class="screen" hidden><div class="card wide">
       <div class="cr-head">
@@ -1287,8 +1306,8 @@
         <label class="setting phone-only">Fullscreen
           <select id="set-autofs"><option value="on" selected>Automatic when you start driving</option><option value="off">Off</option></select>
         </label>
-        <div class="setting phone-only fs-row"><button type="button" id="set-fs">Go fullscreen now</button><button type="button" id="set-install" hidden>Install as app (full screen)</button></div>
-        <p class="muted phone-only" id="fs-note" hidden></p>
+        <div class="setting fs-row"><button type="button" id="set-fs">Go fullscreen now</button><button type="button" id="set-install" hidden>Install as app (full screen)</button></div>
+        <p class="muted" id="fs-note" hidden></p>
         <label class="setting">Road works &amp; traffic reports
           <select id="set-incidents"><option value="on" selected>On (live road works, closures, accidents)</option><option value="off">Off</option></select>
         </label>
@@ -1707,8 +1726,8 @@ let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 
 const keys = Object.create(null);
 const touchCtl = { steer: 0, fwd: false, back: false, hb: false };
-const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · drag to look around · ESC pause<br>K career &amp; skills · Q ghost run · J ask for a job · Y / X accept / skip offer · at a station: F fuel · E repair · U upgrades · H roadside help';
-const PAUSE_HELP_PHONE = 'Slide on the steering strip, hold GAS / BRAKE (brake also reverses). Roll your thumb from GAS onto the handbrake in a bend to drift. Tap job offers to accept; stop at a ⛽ / 🔧 to refuel, repair and upgrade. Settings: swap sides, circular pad, fullscreen.';
+const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · click the tank for the nearest gas station · drag to look around · ESC pause<br>K career &amp; skills · Q ghost run · J ask for a job · Y / X accept / skip offer · at a station: F fuel · E repair · U upgrades · H roadside help';
+const PAUSE_HELP_PHONE = 'Slide on the steering strip, hold GAS / BRAKE (brake also reverses). Roll your thumb from GAS onto the handbrake in a bend to drift. Tap job offers to accept; tap the tank for the way to the nearest gas station; stop at a ⛽ / 🔧 to refuel, repair and upgrade. Settings: swap sides, circular pad, fullscreen.';
 
 function detectPhone() {
   if (/(?:^|[?&])phone=1(?:&|$)/.test(location.search)) return true;
@@ -4611,6 +4630,8 @@ function renderGpsHud() {
   const dist = $('gps-dist');
   const old = $('gps-line');
   if (old) { old.hidden = true; old.textContent = ''; }
+  const tank = $('fuel-hud'), toFuel = fuelRouted();
+  if (tank && tank.classList.contains('routing') !== toFuel) { tank.classList.toggle('routing', toFuel); tank.setAttribute('aria-pressed', String(toFuel)); careerHud(true); }
   if (!hud) return;
   if (!gps.dest) { hud.hidden = true; return; }
   hud.hidden = false;
@@ -14288,7 +14309,8 @@ function careerHud(force) {
   if ($('fuel-fill')) {
     $('fuel-fill').style.width = (f / t * 100).toFixed(1) + '%';
     $('fuel-l').textContent = (f < 9.95 ? f.toFixed(1) : Math.round(f)) + ' / ' + Math.round(t) + ' L';
-    $('fuel-hud').title = 'Fuel: ' + f.toFixed(1) + ' L left of a ' + Math.round(t) + ' L tank';
+    const tip = 'Fuel: ' + f.toFixed(1) + ' L left of a ' + Math.round(t) + ' L tank. ' + (fuelRouted() ? 'Click to clear the route' : 'Click for the way to the nearest gas station');
+    $('fuel-hud').title = tip; $('fuel-hud').setAttribute('aria-label', tip);
     $('fuel-hud').classList.toggle('low', f / t < 0.15);
   }
   noFuelHud();
@@ -15456,6 +15478,46 @@ function nearestDealer(x, z) {
   const d = nearestServiceCap(x, z, 'dealer');
   return d && d.d < 2500 ? d : nearestServiceCap(x, z, 'repair') || d;
 }
+// ---- tap on the tank: route to the nearest gas station, tap again: clear it (a running job gets its route back) ----
+function fuelRouted() { return !!(gps.dest && gps.dest.fuel); }
+function fuelRouteEnd() { if (cs.job) jobGps(cs.job); else clearGps(); }
+// Nearest by road, not as the crow flies (rivers, railways, one-way streets). A road is never shorter than the
+// straight line, so stations further away than the best route so far need no route of their own.
+function nearestFuelByRoad() {
+  const list = collectServices().filter((s) => s.kind === 'fuel' || s.kind === 'garage')
+    .map((s) => Object.assign({ d: Math.hypot(s.x - drive.x, s.z - drive.z) }, s)).sort((a, b) => a.d - b.d);
+  let best = null, len = Infinity;
+  for (const s of list.slice(0, 6)) {
+    if (s.d >= len) break;
+    const p = routeGps(drive.x, drive.z, s.x, s.z);
+    if (!p) continue;
+    let m = 0;
+    for (let i = 1; i < p.length; i++) m += Math.hypot(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z);
+    if (m < len) { len = m; best = s; }
+  }
+  return best || list[0] || null; // no road known yet: the route service finds the way
+}
+function fuelRouteToggle() {
+  if (mode !== 'play' || paused || mapOpen) return;
+  if (fuelRouted()) { fuelRouteEnd(); careerPop(cs.job ? 'Back to the job route' : 'Route cleared'); return; }
+  if (TT.run) { careerPop('Finish the race first', '', 'minus'); return; }
+  if (cs.svc && cs.svc.fuel) { careerPop('⛽ You are at a gas station', cs.svc.name); return; }
+  const s = nearestFuelByRoad();
+  if (!s) { careerPop('No gas station found yet', 'the map is still loading, tap again in a moment', 'minus'); return; }
+  const ll = worldToLatLon(s.x, s.z);
+  setGpsDest(ll.lat, ll.lon, 'Fuel · ' + s.name, true);
+  careerPop('⛽ ' + s.name, fmtGpsM(gps.remain) + ' · tap the tank again to clear');
+}
+{
+  // pointerdown, so it also works while the other thumb holds gas or steers
+  const tank = $('fuel-hud');
+  let last = 0;
+  const fire = (e) => { e.preventDefault(); e.stopPropagation(); const t = performance.now(); if (t - last < 400) return; last = t; fuelRouteToggle(); };
+  tank.addEventListener('pointerdown', (e) => { if (e.button > 0) return; tank.classList.add('press'); fire(e); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) tank.addEventListener(ev, () => tank.classList.remove('press'));
+  tank.addEventListener('click', fire);
+  tank.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 function svcPrices() {
   const fuelL = Math.max(0, tankL() - fuelNow());
   const fuelCost = Math.ceil(fuelL * FUEL_PRICE * priceMul());
@@ -15475,6 +15537,7 @@ function updateService(dt) {
   if (!s) { if (cs.fuelling > 0) cs.fuelling = 0; cs.svc = null; if (!panel.hidden) panel.hidden = true; return; }
   const fuel = s.kind === 'fuel' || s.kind === 'garage', mech = s.kind === 'repair' || s.kind === 'garage';
   cs.svc = { name: s.name, kind: s.kind, fuel, mech, dealer: sells };
+  if (fuel && fuelRouted()) fuelRouteEnd(); // there: the route has done its job
   if (!fuel) cs.fuelling = 0;
   if (cs.fuelling > 0) {
     const step = Math.min(cs.fuelling, 9 * dt);
@@ -15972,13 +16035,18 @@ function offerJob(force) {
   $('job-offer').hidden = false; document.body.classList.add('has-offer');
 }
 function fmtClock(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+// route to where the running job goes next
+function jobGps(j) {
+  const at = j.phase === 'pickup' ? j.from : j.to, ll = worldToLatLon(at.x, at.z);
+  setGpsDest(ll.lat, ll.lon, (j.phase === 'pickup' ? 'Pick up · ' : j.kind === 'food' ? 'Deliver · ' : 'Drop off · ') + at.label);
+}
 function acceptOffer() {
   const j = cs.offer;
   if (!j) return;
   cs.offer = null; $('job-offer').hidden = true; document.body.classList.remove('has-offer');
   cs.job = j;
   jobMarker(j, j.from, true);
-  const ll = worldToLatLon(j.from.x, j.from.z); setGpsDest(ll.lat, ll.lon, 'Pick up · ' + j.from.label);
+  jobGps(j);
   document.body.classList.add('has-job');
   careerPop(JOB_KIND[j.kind].ico + ' Job accepted', j.kind === 'food' ? 'pick up at ' + j.from.label : 'pick up the passenger');
 }
@@ -15995,7 +16063,7 @@ $('job-offer').addEventListener('pointerdown', (e) => e.stopPropagation());
 function declineOffer() { if (!cs.offer) return; cs.offer = null; $('job-offer').hidden = true; document.body.classList.remove('has-offer'); cs.nextOfferAt = performance.now() + 25000; }
 function cancelJob() {
   const j = cs.job; if (!j) return;
-  removeJobMarker(j); cs.job = null; clearGps();
+  removeJobMarker(j); cs.job = null; if (!fuelRouted()) clearGps();
   document.body.classList.remove('has-job'); $('job-line').hidden = true;
   careerPop('Job cancelled', '', 'minus'); runEnd('job cancelled'); cs.nextOfferAt = performance.now() + 20000;
 }
@@ -16086,7 +16154,7 @@ function updateJobs(dt) {
       careerPop(j.kind === 'food' ? 'Order picked up' : 'Passenger on board', 'go to ' + j.to.label);
       coinBurst(5, JOB_KIND[j.kind].col);
       jobMarker(j, j.to, false);
-      const ll = worldToLatLon(j.to.x, j.to.z); setGpsDest(ll.lat, ll.lon, (j.kind === 'food' ? 'Deliver · ' : 'Drop off · ') + j.to.label);
+      if (!fuelRouted()) jobGps(j); // on the way to a gas station: the job route comes back after that
       if (map3d.on) map3dSyncIcons();
     } else { finishJob(j); return; }
   }
@@ -16123,7 +16191,7 @@ function finishJob(j) {
   const stars = Math.max(1, 5 - j.hits - (left < 0 ? 1 : 0));
   const pay = Math.round(j.pay * mul * careMul);
   removeJobMarker(j);
-  cs.job = null; clearGps();
+  cs.job = null; if (!fuelRouted()) clearGps();
   document.body.classList.remove('has-job'); $('job-line').hidden = true;
   career.stats.jobs++; if (j.kind === 'taxi') career.stats.taxi++;
   addMoney(pay, (j.kind === 'food' ? 'Delivered' : 'Ride done') + ' · ' + '★'.repeat(stars) + (note === 'fast' ? ' · speed bonus' : note === 'late' ? ' · late' : ''));
@@ -21378,11 +21446,11 @@ function updateGpsNav(forceReroute) {
   renderGpsHud();
 }
 
-function setGpsDest(lat, lon, label) {
+function setGpsDest(lat, lon, label, fuel) {
   if (TT.run) ttEnd(false); // a new destination ends the time trial
   TT.go = null;
   const w = latLonToWorld(lat, lon);
-  gps.dest = { lat, lon, x: w.x, z: w.z, label: label || placeLabel(lat, lon, 'Pin') };
+  gps.dest = { lat, lon, x: w.x, z: w.z, label: label || placeLabel(lat, lon, 'Pin'), fuel: !!fuel };
   gps.arrived = false;
   gps.osrm = null;
   gps.at = null;
@@ -23422,7 +23490,13 @@ function fsHint(force) {
   else if (fsEnv.webview) msg = 'This in-app browser cannot go full screen. Open the link in Chrome (⋮ → Open in Chrome), then tap Go fullscreen or Install as app.';
   else if (force) msg = 'Full screen was refused by the browser. Try Install as app, or Chrome ⋮ → Add to Home screen.';
   if (note) { note.textContent = msg; note.hidden = !msg; }
-  if (msg && mode === 'play') { const t = $('inc-txt'), hud = $('inc-hud'); if (t && hud) { t.textContent = msg; hud.classList.remove('acc'); hud.hidden = false; incidents.hudT = 7; } }
+  if (force && msg) fsToast(msg);
+}
+let fsToastT = 0;
+function fsToast(msg) {
+  const el = $('fs-toast');
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(fsToastT); fsToastT = setTimeout(() => { el.hidden = true; }, 7000);
 }
 function enterFullscreen(fromAuto) {
   if (isFullscreen()) return;
@@ -23435,22 +23509,37 @@ function enterFullscreen(fromAuto) {
     if (p && p.then) p.then(lock, () => { if (!fromAuto) fsHint(true); }); else lock();
   } catch { if (!fromAuto) fsHint(true); }
 }
+const fsApp = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches; // opened as an installed app
+let fsLeft = false; // the player chose the normal size: no automatic full screen until they switch it on again
 function toggleFullscreen() {
   const d = document;
-  if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+  if (d.fullscreenElement || d.webkitFullscreenElement) { fsLeft = true; (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+  if (isFullscreen()) { fsToast('Press F11 to leave full screen.'); return; } // the browser's own full screen, a page cannot end it
+  fsLeft = false;
   enterFullscreen(false);
 }
 function syncFsButtons() {
-  if ($('set-fs')) $('set-fs').textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? 'Exit fullscreen' : 'Go fullscreen now';
+  const on = !!(document.fullscreenElement || document.webkitFullscreenElement), label = on ? 'Normal size' : 'Full screen';
+  for (const b of document.querySelectorAll('.fs-btn')) {
+    b.hidden = fsApp; b.title = label; b.setAttribute('aria-label', label);
+    b.querySelector('use').setAttribute('href', on ? '#i-minimize' : '#i-maximize');
+  }
+  if ($('set-fs')) $('set-fs').textContent = on ? 'Exit fullscreen' : 'Go fullscreen now';
   if ($('set-autofs')) $('set-autofs').value = settings.autoFs;
 }
 $('set-fs').onclick = toggleFullscreen;
+for (const b of document.querySelectorAll('.fs-btn')) {
+  b.addEventListener('mousedown', (e) => e.preventDefault()); // no focus, else Space (handbrake) would press it again
+  // a second finger never makes a click, touchend also works while the other thumb holds gas (pointerdown may not ask for full screen)
+  b.addEventListener('touchend', (e) => { e.preventDefault(); toggleFullscreen(); });
+  b.addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(); });
+}
 $('set-autofs').onchange = (e) => { settings.autoFs = e.target.value === 'off' ? 'off' : 'on'; try { localStorage.setItem('wd-autofs', settings.autoFs); } catch { /* private */ } };
 document.addEventListener('fullscreenchange', syncFsButtons);
 document.addEventListener('webkitfullscreenchange', syncFsButtons);
 // Automatic: the tap that starts driving (or any big menu button) also asks for fullscreen on phones.
 document.addEventListener('click', (e) => {
-  if (!phoneUi || settings.autoFs === 'off' || isFullscreen()) return;
+  if (!phoneUi || settings.autoFs === 'off' || fsLeft || isFullscreen()) return;
   const t = e.target && e.target.closest && e.target.closest('#btn-play, #btn-stream-drive, #btn-resume, button.primary');
   if (t) enterFullscreen(true);
 }, true);
