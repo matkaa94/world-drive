@@ -76,7 +76,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Fuel tank upgrades — every car starts with a 20 L tank; the Explorer skill "Long range" and the garage part "Bigger tank" add 5 L per level (December 2026)
 - [x] Fuel gauge shows litres left and tank size; every skill card says what it gives now and at the next level (December 2026)
 - [x] Ghost Run — a Racer skill that lets you slip through traffic for a few seconds
-- [x] Landmark hunt — about 129,000 real sights worldwide are hidden as a purple "?" on your maps and in the streets; drive up to one to find out what it is, earn XP and money (more for world-famous ones) and add it to your collection (December 2026)
+- [x] Landmark hunt — about 129,000 real sights worldwide are hidden as a "?" on your maps and in the streets, colored by how famous they are; drive up to one to find out what it is, earn XP and money (more for world-famous ones) and add it to your collection (December 2026)
+- [x] Map filter — choose what your maps show: sights by fame, found sights, fuel, repair, dealers, garages and road works; "Best sights" leaves only the famous ones (December 2026)
 - [x] Home garage — your first Main game start becomes your home garage, marked on the minimap, maps and in the world (December 2026)
 - [x] Garages and fast travel — the Tycoon skill "New garage" adds a garage where you stand; start at any garage (pick it from a dropdown on the main screen) or fast travel between them (December 2026)
 - [x] Roadside fuel — when the tank runs dry, call roadside fuel (10 L at 3× the pump price) or get free help when broke; fill up at stations to save money (December 2026)

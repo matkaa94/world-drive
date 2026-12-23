@@ -524,10 +524,27 @@
     #lm-banner .lb-top { color: var(--c); text-transform: uppercase; }
     #lm-banner .db-name { font-size: 38px; font-weight: 900; line-height: 1.12; color: #fff; text-shadow: 0 3px 0 #2c1450, 0 0 22px var(--c); overflow-wrap: anywhere; }
     body.phone #lm-banner { padding: 8px 26px 10px; top: 39%; } body.phone #lm-banner .db-name { font-size: 24px; }
-    .wd-lm { --c: #c58bff; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; background: #7a3fd0; border: 2px solid var(--c); color: #fff; font: 900 15px/1 system-ui, sans-serif; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.5); cursor: pointer; }
+    .wd-lm { --c: #c58bff; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 2px solid var(--c); color: #12151c; font: 900 17px/1 system-ui, sans-serif; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1.5px rgba(10,13,18,.85), 0 2px 6px rgba(0,0,0,.5); cursor: pointer; }
     .wd-lm.got { background: #3a3320; color: #ffc94d; font-size: 13px; }
     .lm-pf { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } .lm-pf small { display: block; font-size: 10px; color: var(--muted); margin-top: 3px; }
-    .lm-q { display: inline-block; width: 16px; height: 16px; line-height: 16px; border-radius: 50%; background: #7a3fd0; color: #fff; text-align: center; font-size: 11px; }
+    .lm-q { display: inline-block; width: 16px; height: 16px; line-height: 16px; border-radius: 50%; background: var(--c, #c58bff); color: #12151c; text-align: center; font-size: 11px; font-weight: 900; }
+    /* map filter: one panel for the M, 2D and 3D map (MF) */
+    .mf-btn.on { background: var(--gold); color: #1a1408; border-color: var(--gold); }
+    .map-head .mf-btn { min-height: 32px; padding: 4px 12px; font-size: 12px; margin-left: auto; white-space: nowrap; }
+    #big-filter { display: none; position: absolute; left: 10px; top: 10px; min-height: 36px; padding: 4px 12px; font-size: 12px; background: rgba(8,10,16,.82); pointer-events: auto; }
+    #big-filter.on { background: var(--gold); }
+    #minimap-wrap.big #big-filter { display: block; }
+    #map-filter { position: fixed; z-index: 12; width: min(330px, calc(100vw - 16px)); box-sizing: border-box; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px 14px; border-radius: 14px; border: 1px solid var(--line); background: #10141d; box-shadow: 0 12px 40px rgba(0,0,0,.6); pointer-events: auto; }
+    #map-filter h2 { margin: 12px 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    #map-filter .mf-top { display: flex; gap: 6px; } #map-filter .mf-top button { flex: 1; } #map-filter .mf-top button.x { flex: 0 0 40px; padding: 0; }
+    #map-filter button { min-height: 40px; padding: 4px 10px; font-size: 13px; }
+    #map-filter .mf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    #map-filter .mf-i { text-transform: none; letter-spacing: 0; display: flex; align-items: center; gap: 8px; text-align: left; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.28); }
+    #map-filter .mf-i[aria-pressed=false] { background: none; border-color: rgba(255,255,255,.12); color: #8d93a0; text-decoration: line-through; } #map-filter .mf-i[aria-pressed=false] i { filter: grayscale(1); opacity: .45; }
+    #map-filter .mf-i i { flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--c); color: var(--k, #fff); display: grid; place-items: center; font: 900 13px/1 system-ui, sans-serif; }
+    #map-filter .mf-i small { margin-left: auto; color: var(--muted); font-size: 11px; }
+    #map-filter button:focus-visible, .mf-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+    @media (orientation: landscape) and (max-height: 500px) { #map-filter { width: min(520px, calc(100vw - 16px)); padding: 8px 10px 10px; } #map-filter .mf-grid { grid-template-columns: repeat(4, 1fr); } #map-filter h2 { margin: 8px 0 4px; } #map-filter .mf-i { padding: 4px 6px; gap: 5px; font-size: 11px; } #map-filter .mf-i small { display: none; } }
     .lm-row { border-color: rgba(255,255,255,.14); background: rgba(122,63,208,.12); } .lm-row .gi { width: 26px; text-align: center; font-weight: 900; color: var(--c); } .lm-row.got { background: rgba(255,201,77,.06); }
     @media (orientation: portrait) { body.phone .lm-pf { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
     .dist-pf { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
@@ -934,6 +951,7 @@
     #map3d-ctl #map3d-center { font-size: 11px; }
     body.phone #drive-map.map3d .card { padding: 6px 10px; } body.phone #drive-map.map3d #drive-pin { display: none; } body.phone #drive-map.map3d .card .stack button, body.phone .map-modes button { min-height: 34px; padding: 4px 10px; font-size: 11px; } body.phone #drive-map.map3d .map-head h1 { font-size: 14px !important; }
     body.phone #drive-map.map3d .card { display: flex; align-items: center; gap: 10px; } body.phone #drive-map.map3d .card .stack { margin-top: 0 !important; }
+    @media (orientation: portrait) { body.phone #drive-map.map3d .card { flex-wrap: wrap; justify-content: center; } }
     body.phone #map3d-ctl button { min-height: 38px; min-width: 42px; }
     #map3d-tip { position: fixed; }
     #map3d-pop { position: fixed; z-index: 3; transform: translate(-50%, calc(-100% - 12px)); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; background: rgba(12,14,20,.94); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.45); }
@@ -1125,8 +1143,9 @@
         <button id="place-cancel">Cancel</button>
       </div>
     </div></div>
+    <div id="map-filter" role="dialog" aria-label="Map filter" hidden></div>
     <div id="drive-map" class="screen" hidden><div class="card">
-      <div class="map-head"><h1 style="font-size:20px;letter-spacing:.12em">MAP</h1><div class="map-modes"><button type="button" data-mm="2d" class="on">2D</button><button type="button" data-mm="3d">3D</button></div></div>
+      <div class="map-head"><h1 style="font-size:20px;letter-spacing:.12em">MAP</h1><button type="button" class="mf-btn" id="map-filter-btn" aria-expanded="false" aria-controls="map-filter">Filter</button><div class="map-modes"><button type="button" data-mm="2d" class="on">2D</button><button type="button" data-mm="3d">3D</button></div></div>
       <p class="muted" style="margin:8px 0 10px">Tap the map to set a destination. The car faces the route heading. Game paused. M or Close resumes.</p>
       <div id="drive-map-el"></div>
       <p id="drive-pin">Click the map to set a destination.</p>
@@ -1161,7 +1180,7 @@
         <div id="gps-dist"></div>
       </div>
       <div id="top-right"><div id="or-chip" role="button" tabindex="-1" title="Open Road travel tickets"><b>OPEN ROAD</b><span id="or-tok">🎟 3/3</span></div><div id="career-chip" role="button" tabindex="-1" title="Skill tree · jobs · upgrades · profile (K)"><i id="cc-sp" hidden></i><i id="cc-pack" hidden>🎁</i><span id="cc-lvl">1</span><span id="cc-bar"><i id="cc-fill"></i></span><span id="cc-money">€200</span></div><div id="boost-chip" hidden></div><div id="tod">14:00</div><div id="fps">0 FPS</div><div id="perf-hud" hidden></div></div>
-      <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span></div>
+      <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span><button type="button" class="mf-btn" id="big-filter" aria-expanded="false" aria-controls="map-filter">Filter</button></div>
       <button type="button" id="ghost-btn" class="g-off" hidden aria-label="Ghost run"><span id="ghost-ico">👻</span><span id="ghost-sec">Q</span></button>
       <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small>KM/H</small></div>
       <div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div>
@@ -1723,6 +1742,7 @@ function syncPhoneUi() {
   const bar = $('touch-ui');
   if (bar) bar.hidden = !driveOn;
   if (!driveOn) clearTouchCtl();
+  if (mode !== 'play' || (paused && !mapOpen)) mfOpen(null); // pause menu, Career, main menu
   const help = document.querySelector('#pause .help');
   if (help) {
     if (phoneUi) help.textContent = PAUSE_HELP_PHONE;
@@ -11508,7 +11528,7 @@ function closureShapes(d) {
 const CLOSURE_FILL = 'rgba(226,38,30,0.42)', CLOSURE_ROAD = 'rgba(226,38,30,0.6)', CLOSURE_EDGE = 'rgba(255,92,70,0.85)';
 // ctx already in world units × sc (minimap / M map); P maps a world point for the 2D map
 function drawClosures(ctx, list, sc, P) {
-  if (settings.incidents === 'off' || !list.length) return;
+  if (settings.incidents === 'off' || !mfOn('works') || !list.length) return;
   const pt = P || ((x, z) => [x * sc, z * sc]);
   ctx.save();
   ctx.lineJoin = 'round';
@@ -11526,7 +11546,7 @@ function drawClosures(ctx, list, sc, P) {
   ctx.restore();
 }
 function drawMinimapIncidents(ctx, R, sc, hdg, bigMap) {
-  if (settings.incidents === 'off') return;
+  if (settings.incidents === 'off' || !mfOn('works')) return;
   const c = Math.cos(-hdg), s2 = Math.sin(-hdg);
   const lim = bigMap ? R * 0.96 : R - 8;
   for (const e of allIncidents()) {
@@ -13813,6 +13833,79 @@ window.__WD_SVC_LIST = () => { collectServices(); return services.list.map((q) =
 window.__WD_SERVICES = () => { collectServices(); const n = nearestService(drive.x, drive.z); return { count: services.list.length, fuel: services.list.filter((s) => s.kind === 'fuel').length, repair: services.list.filter((s) => s.kind === 'repair').length, popups: services.popups.length, nearest: n && { kind: n.kind, name: n.name, d: Math.round(n.d), x: Math.round(n.x), z: Math.round(n.z) } }; };
 window.__WD_SERVICE_FORCE = () => { services.list = services.list.filter(() => false); services.at = performance.now() + 1e9; services.popAt = 0; ensureServiceNear(); services.at = 0; return window.__WD_SERVICES(); };
 
+// ---- Map filter (Matej 2026-12-23): one choice for the minimap, the M map and the 2D / 3D map.
+// Saved on the device as the list of hidden groups (wd-map-filter-v1), so a new group starts visible.
+// Always shown, whatever the filter: the car, route, destination, running job and other players.
+// The floating "?" in the street is not a map and stays too.
+const MF_KEY = 'wd-map-filter-v1';
+const MF_GROUPS = [
+  { h: 'Sights to find', career: true, items: [['t3', 'World-famous', '?'], ['t2', 'Famous', '?'], ['t1', 'Notable', '?'], ['t0', 'Local', '?']] },
+  { h: 'Places', items: [['found', 'Found sights', '★', '#3a3320', '#ffc94d'], ['home', 'My garages', 'H', '#1d6fb0'], ['fuel', 'Fuel', 'F', SVC_COL.fuel], ['repair', 'Repair', 'R', SVC_COL.repair], ['dealer', 'Car dealers', 'C', SVC_COL.dealer], ['works', 'Road works', '!', '#f08a1c', '#1b1308']] }
+];
+const MF_CAREER = ['t0', 't1', 't2', 't3', 'found', 'home'], MF_BEST = ['t2', 't3'];
+const MF_ALL = MF_GROUPS.flatMap((g) => g.items.map((i) => i[0]));
+const MF = new Set((() => { try { const a = JSON.parse(localStorage.getItem(MF_KEY) || '[]'); return Array.isArray(a) ? a.filter((k) => MF_ALL.includes(k)) : []; } catch { return []; } })());
+function mfOn(k) { return !MF.has(k); }
+function mfSvc(kind) { return kind === 'garage' ? mfOn('fuel') || mfOn('repair') : mfOn(kind); } // 'garage' = fuel + repair in one place
+function mfLm(q) { return mfOn(q.found ? 'found' : 't' + q.tier); }
+const mfUsable = () => MF_ALL.filter((k) => gameMode === 'career' || !MF_CAREER.includes(k));
+function mfSet(hidden) {
+  const works = mfOn('works');
+  MF.clear(); for (const k of hidden) MF.add(k);
+  try { localStorage.setItem(MF_KEY, JSON.stringify([...MF])); } catch { /* private mode */ }
+  miniLayer.at = -1e9; // the road works are part of the stored minimap picture
+  driveMapServicesDirty = true;
+  if (mapOpen) {
+    syncDriveMapServices();
+    if (map3d.on) map3dSyncIcons();
+    if (works !== mfOn('works')) { if (mapVecLayer) mapVecLayer.redraw(); if (map3d.on) map3dCity(true); }
+  }
+  mfRender();
+}
+function mfRender() {
+  const use = mfUsable(), off = use.filter((k) => MF.has(k)).length, open = !$('map-filter').hidden;
+  for (const b of document.querySelectorAll('.mf-btn')) { b.textContent = off ? 'Filter · ' + (use.length - off) + '/' + use.length : 'Filter'; b.classList.toggle('on', off > 0); b.setAttribute('aria-expanded', open); }
+  if (!open) return;
+  const n = [0, 0, 0, 0]; for (const q of lm.near) if (!q.found) n[q.tier]++;
+  let h = '<div class="mf-top"><button type="button" data-mfall>Show all</button>' + (gameMode === 'career' ? '<button type="button" data-mfbest>Best sights</button>' : '') + '<button type="button" class="x" data-mfx aria-label="Close filter">✕</button></div>';
+  for (const g of MF_GROUPS) {
+    const items = g.items.filter((i) => use.includes(i[0])); if (!items.length) continue;
+    h += '<h2>' + g.h + (g.career ? ' (within 25 km)' : '') + '</h2><div class="mf-grid">' + items.map(([k, name, ico, col, ink]) => {
+      const t = g.career ? +k[1] : -1;
+      return '<button type="button" class="mf-i" data-mf="' + k + '" aria-pressed="' + mfOn(k) + '" style="--c:' + (t >= 0 ? LM_TIER[t].col + ';--k:' + LM_INK : col + (ink ? ';--k:' + ink : '')) + '"><i aria-hidden="true">' + ico + '</i>' + name + (t >= 0 ? '<small>' + n[t] + '</small>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  $('map-filter').innerHTML = h;
+}
+function mfOpen(btn) {
+  const el = $('map-filter');
+  el.hidden = !btn; mfRender();
+  if (!btn) return;
+  // beside the M map when there is room, else under the button; always inside the window
+  const b = btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  const big = btn.id === 'big-filter' && $('minimap-wrap').getBoundingClientRect(), beside = big && big.right + 12 + w <= innerWidth - 8;
+  const x = beside ? big.right + 12 : big ? b.left : b.right - w, y = beside ? big.top : b.bottom + 6;
+  el.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + 'px';
+  el.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + 'px';
+}
+for (const id of ['map-filter-btn', 'big-filter']) $(id).addEventListener('click', (e) => {
+  e.stopPropagation(); // on phones a tap on the M map closes it
+  mfOpen($('map-filter').hidden ? e.currentTarget : null);
+  if (!mapOpen) e.currentTarget.blur(); // the M map is used while driving: Space must stay the handbrake
+});
+$('map-filter').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const k = b.dataset.mf, use = mfUsable(), keep = [...MF].filter((q) => !use.includes(q)); // groups of the other game mode stay as they are
+  if ('mfx' in b.dataset) return mfOpen(null);
+  if ('mfall' in b.dataset) mfSet(keep);
+  else if ('mfbest' in b.dataset) mfSet(use.filter((q) => !MF_BEST.includes(q)));
+  else if (k) mfSet(MF.has(k) ? [...MF].filter((q) => q !== k) : [...MF, k]);
+  const again = mapOpen && [...$('map-filter').querySelectorAll('button')].find((q) => k ? q.dataset.mf === k : q.className === b.className && Object.keys(q.dataset)[0] === Object.keys(b.dataset)[0]);
+  if (again) again.focus({ preventScroll: true });
+});
+window.addEventListener('resize', () => { if (!$('map-filter').hidden) mfOpen($(mapOpen ? 'map-filter-btn' : 'big-filter')); });
+window.__WD_MF = (hidden) => { if (hidden) mfSet(hidden); return { hidden: [...MF], shown: mfUsable().filter(mfOn) }; };
+
 let driveMapServicesDirty = true, driveServiceLayer = null;
 function syncDriveMapServices() {
   if (!driveLeaflet || typeof L === 'undefined') return;
@@ -13820,6 +13913,7 @@ function syncDriveMapServices() {
   if (!driveServiceLayer) driveServiceLayer = L.layerGroup().addTo(driveLeaflet);
   driveServiceLayer.clearLayers();
   for (const s of services.list) {
+    if (!mfSvc(s.kind)) continue;
     const ll = worldToLatLon(s.x, s.z);
     const glyph = SVC_ICO[s.kind];
     const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-svc ' + s.kind + '">' + glyph + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] });
@@ -13845,6 +13939,7 @@ function drawMinimapServices(ctx, R, sc, hdg, bigMap) {
   const c = Math.cos(-hdg), s2 = Math.sin(-hdg);
   const lim = bigMap ? R * 0.96 : R - 8;
   for (const s of services.list) {
+    if (!mfSvc(s.kind)) continue;
     const dx = (s.x - drive.x) * sc, dz = (s.z - drive.z) * sc;
     let x = dx * c - dz * s2, y = dx * s2 + dz * c;
     const d = Math.hypot(x, y);
@@ -16042,7 +16137,7 @@ window.__WD_GOAL = (cmd) => { if (cmd === 'skip') goalNext(false); if (cmd === '
 // ---- main per-frame update ----
 // ===================== Landmark hunt (Matej 2026-12-23) =====================
 // Real famous sights, worldwide, from assets/landmarks (built by tools/landmarks/build.py out of Wikidata,
-// popularity = Wikipedia page views). An unfound sight is a purple "?" (kind only, no name) on the maps and a
+// popularity = Wikipedia page views). An unfound sight is a "?" in the colour of its tier (kind only, no name) on the maps and a
 // floating "?" in the street; driving up to it reveals the name and pays once. Main game only.
 // "Up to it" = the closest you can get by road: many sights sit in a park or behind a block, so the reach
 // is the distance from the sight to its nearest street plus a margin (lmReach), never a fixed circle.
@@ -16054,7 +16149,7 @@ const LM_TIER = [
   { name: 'Famous', col: '#c58bff', xp: 200, money: 100 },
   { name: 'World-famous', col: '#ffc94d', xp: 500, money: 250 }
 ];
-const LM_NEAR = 25000, LM_HINT = 700;
+const LM_NEAR = 25000, LM_HINT = 700, LM_INK = '#12151c', LM_EDGE = 'rgba(10,13,18,0.85)';
 const LM = (() => {
   const d = { v: 1, f: {} };
   try { const j = JSON.parse(localStorage.getItem(LM_KEY) || 'null'); if (j && j.v === 1 && j.f) return j; } catch { /* corrupt → fresh */ }
@@ -16163,26 +16258,26 @@ function lmTick(dt, force) {
   lmMarksUpdate();
 }
 // ---- floating "?" over the three nearest unfound sights (screen-sized sprites, seen over the roofs) ----
-function lmSprite() {
+function lmSprite(col) {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128;
   const x = cv.getContext('2d');
-  x.beginPath(); x.moveTo(64, 124); x.lineTo(44, 88); x.lineTo(84, 88); x.closePath(); x.fillStyle = '#fff'; x.fill();
-  x.beginPath(); x.arc(64, 52, 46, 0, Math.PI * 2); x.fillStyle = '#7a3fd0'; x.fill(); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke();
-  x.fillStyle = '#fff'; x.font = '900 66px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 56);
+  x.beginPath(); x.moveTo(64, 124); x.lineTo(44, 88); x.lineTo(84, 88); x.closePath(); x.fillStyle = col; x.fill();
+  x.beginPath(); x.arc(64, 52, 46, 0, Math.PI * 2); x.fill(); x.lineWidth = 5; x.strokeStyle = LM_EDGE; x.stroke();
+  x.fillStyle = LM_INK; x.font = '900 72px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('?', 64, 56);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   return new THREE.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, transparent: true, fog: false, sizeAttenuation: false });
 }
 function lmMarksUpdate() {
   if (!lm.marks) {
     lm.marks = new THREE.Group(); lm.marks.name = 'landmark-marks'; lm.marks.userData.skipDrape = true;
-    const mat = lmSprite();
-    for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(mat); s.center.set(0.5, 0); s.scale.set(0.055, 0.055, 1); s.renderOrder = 9; s.visible = false; s.userData.noWx = true; lm.marks.add(s); }
+    lm.mats = LM_TIER.map((T) => lmSprite(T.col));
+    for (let i = 0; i < 3; i++) { const s = new THREE.Sprite(lm.mats[0]); s.center.set(0.5, 0); s.scale.set(0.055, 0.055, 1); s.renderOrder = 9; s.visible = false; s.userData.noWx = true; lm.marks.add(s); }
   }
   if (lm.marks.parent !== scene) scene.add(lm.marks);
   const show = mode === 'play' && gameMode === 'career' ? lm.near.filter((q) => !q.found && q.d < LM_HINT).slice(0, 3) : [];
   lm.marks.children.forEach((s, i) => {
     const q = show[i]; s.visible = !!q;
-    if (q) { s.position.set(q.x, groundY(q.x, q.z) + 22, q.z); s.updateMatrix(); s.updateMatrixWorld(true); }
+    if (q) { s.material = lm.mats[q.tier]; s.position.set(q.x, groundY(q.x, q.z) + 22, q.z); s.updateMatrix(); s.updateMatrixWorld(true); }
   });
 }
 // minimap + M map: "?" for unfound (the nearest one sticks to the edge), star for found
@@ -16192,6 +16287,7 @@ function drawMinimapLandmarks(ctx, R, sc, hdg, bigMap) {
   let pinned = false; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const q of lm.near) {
     if (q.d > reach + 1500) break; // list is sorted by the distance of the last tick
+    if (!mfLm(q)) continue;
     const dx = (q.x - drive.x) * sc, dz = (q.z - drive.z) * sc;
     let x = dx * c - dz * s2, y = dx * s2 + dz * c;
     const d = Math.hypot(x, y);
@@ -16199,9 +16295,9 @@ function drawMinimapLandmarks(ctx, R, sc, hdg, bigMap) {
     if (!q.found) pinned = true;
     const r = (bigMap ? 9 : 6.5) * (q.found ? 0.8 : 1);
     ctx.beginPath(); ctx.arc(R + x, R + y, r, 0, Math.PI * 2);
-    ctx.fillStyle = q.found ? '#3a3320' : '#7a3fd0'; ctx.fill();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = LM_TIER[q.tier].col; ctx.stroke();
-    ctx.fillStyle = q.found ? '#ffc94d' : '#fff'; ctx.font = 'bold ' + (bigMap ? 12 : 9) + 'px system-ui, sans-serif';
+    ctx.fillStyle = q.found ? '#3a3320' : LM_TIER[q.tier].col; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = q.found ? LM_TIER[q.tier].col : LM_EDGE; ctx.stroke();
+    ctx.fillStyle = q.found ? '#ffc94d' : LM_INK; ctx.font = '900 ' + (bigMap ? 14 : 10) + 'px system-ui, sans-serif';
     ctx.fillText(q.found ? '★' : '?', R + x, R + y + 0.5);
   }
 }
@@ -16209,7 +16305,7 @@ function drawMinimapLandmarks(ctx, R, sc, hdg, bigMap) {
 function syncDriveMapLandmarks(layer) {
   if (gameMode !== 'career' || !layer) return;
   lmDist();
-  for (const q of lm.near.slice(0, 80)) {
+  for (const q of lm.near.filter(mfLm).slice(0, 80)) {
     const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-lm' + (q.found ? ' got' : '') + '" style="--c:' + LM_TIER[q.tier].col + '">' + (q.found ? '★' : '?') + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] });
     const m = L.marker([q.lat, q.lon], { icon, zIndexOffset: q.found ? 100 : 400 + q.tier * 50, title: lmLabel(q) });
     const div = document.createElement('div'); div.className = 'wd-gar-pop';
@@ -16228,12 +16324,12 @@ function renderLandmarks() {
   if (lm.near.length) lmDist();
   const got = Object.values(LM.f), dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   let h = '<div class="pf lm-pf">' + LM_TIER.slice().reverse().map((T, i) => '<div class="pf-card" style="--c:' + T.col + '"><span>' + T.name + '</span><b style="color:' + T.col + '">' + got.filter((g) => g[2] === 3 - i).length + '</b><small>+' + T.xp + ' XP · €' + T.money + ' each</small></div>').join('') + '</div>' +
-    '<p class="cr-note">Real sights are hidden as a purple <b class="lm-q">?</b> on your maps and in the streets. Drive up to one to find out what it is. ' + (lm.idx ? got.length.toLocaleString('en') + ' of ' + lm.idx.n.toLocaleString('en') + ' found worldwide.' : '') + '</p><div class="cr-h">Nearest to find</div><div class="gr-list">';
+    '<p class="cr-note">Real sights are hidden as a <b class="lm-q">?</b> on your maps and in the streets; the color shows how famous they are, as above. Drive up to one to find out what it is. ' + (lm.idx ? got.length.toLocaleString('en') + ' of ' + lm.idx.n.toLocaleString('en') + ' found worldwide.' : '') + '</p><div class="cr-h">Nearest to find</div><div class="gr-list">';
   const open = lm.near.filter((q) => !q.found).slice(0, 8);
   if (!open.length) h += '<p class="cr-note">' + (lm.err ? 'The landmark list could not be loaded (offline?). It tries again by itself.' : !lm.idx || [...lm.tiles.values()].some((t) => !t.length) ? 'Loading…' : 'No unfound landmarks within 25 km.') + '</p>';
   for (const q of open) {
     const dir = dirs[(Math.round(Math.atan2(q.x - drive.x, -(q.z - drive.z)) / (Math.PI / 4)) + 8) % 8];
-    h += '<div class="gr-row lm-row" style="--c:' + LM_TIER[q.tier].col + '"><span class="gi">?</span><div class="gt"><b>' + escHtml(lmLabel(q)) + '</b><p>' + (q.d < 1000 ? Math.round(q.d / 10) * 10 + ' m ' : (q.d / 1000).toFixed(1) + ' km ') + dir + ' · +' + LM_TIER[q.tier].xp + ' XP, +€' + LM_TIER[q.tier].money + '</p></div><button type="button" data-lmroute="' + q.id + '">Route</button></div>';
+    h += '<div class="gr-row lm-row" style="--c:' + LM_TIER[q.tier].col + '"><span class="gi"><b class="lm-q">?</b></span><div class="gt"><b>' + escHtml(lmLabel(q)) + '</b><p>' + (q.d < 1000 ? Math.round(q.d / 10) * 10 + ' m ' : (q.d / 1000).toFixed(1) + ' km ') + dir + ' · +' + LM_TIER[q.tier].xp + ' XP, +€' + LM_TIER[q.tier].money + '</p></div><button type="button" data-lmroute="' + q.id + '">Route</button></div>';
   }
   h += '</div><div class="cr-h">Your collection · ' + got.length + '</div><div class="gr-list">';
   if (!got.length) h += '<p class="cr-note">Nothing found yet.</p>';
@@ -18055,7 +18151,7 @@ function garageMarksUpdate() {
 }
 // minimap + M map (canvas): blue "H"/"G" squares, pinned to the edge when off screen
 function drawMinimapGarages(ctx, R, sc, hdg, bigMap) {
-  if (gameMode !== 'career') return;
+  if (gameMode !== 'career' || !mfOn('home')) return;
   const c = Math.cos(-hdg), s2 = Math.sin(-hdg), lim = bigMap ? R * 0.96 : R - 9;
   garagesGet().list.forEach((g) => {
     const p = latLonToWorld(g.lat, g.lon);
@@ -18182,7 +18278,7 @@ window.__WD_LIVE = () => ({ net: window.WDLive ? window.WDLive.state : null, car
 
 // G map (Leaflet): garage markers with "Fast travel" + "Route here"
 function syncDriveMapGarages(layer) {
-  if (gameMode !== 'career' || !layer) return;
+  if (gameMode !== 'career' || !layer || !mfOn('home')) return;
   garagesGet().list.forEach((g, i) => {
     const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-gar">🏠</div>', iconSize: [30, 30], iconAnchor: [15, 15] });
     const m = L.marker([g.lat, g.lon], { icon, zIndexOffset: 900, title: garageName(g, i) });
@@ -20641,6 +20737,7 @@ function updateTraffic(dt) {
 let bigMap = false;
 function setBigMap(on) {
   bigMap = !!on;
+  mfOpen(null);
   const wrap = $('minimap-wrap');
   if (wrap) wrap.classList.toggle('big', bigMap);
   // canvas backing size follows the CSS size (small: 168 px; big: up to 620 css px at device ratio)
@@ -21874,6 +21971,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape') {
+    if (!$('map-filter').hidden) { mfOpen(null); return; }
     if (mapOpen) { closeDriveMap(); return; }
     if (!$('career').hidden) { closeCareer(); return; }
     if (mode === 'picker') { mode = 'menu'; show(ui.menu); return; }
@@ -22325,6 +22423,7 @@ function syncDriveMapMarker() {
 }
 
 function openDriveMap() {
+  mfOpen(null);
   mapOpen = true;
   paused = true;
   ui.pause.hidden = true;
@@ -22353,6 +22452,7 @@ function openDriveMap() {
 function closeDriveMap() {
   if (!mapOpen) return;
   map3dExit();
+  mfOpen(null);
   mapOpen = false;
   paused = false;
   ui.driveMap.hidden = true;
@@ -22520,7 +22620,7 @@ function map3dBuildCity(cx, cz, R) {
   const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   // road works: see-through red bands / site areas just above the streets
   const CP = [];
-  if (settings.incidents !== 'off') {
+  if (settings.incidents !== 'off' && mfOn('works')) {
     for (const [key, d] of chunkIndex) {
       if (!d.xo) continue;
       const [i, j] = key.split(',').map(Number);
@@ -22592,11 +22692,11 @@ function map3dBuild() {
   map3d.objs = { grp, cloud, cv, tex, arrow, arrowRing, beam, route, icons: [] };
   return map3d.objs;
 }
-function map3dIcon(glyph, col) {
+function map3dIcon(glyph, col, edge, ink) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const x = c.getContext('2d');
-  x.beginPath(); x.arc(32, 32, 28, 0, Math.PI * 2); x.fillStyle = col; x.fill(); x.lineWidth = 4; x.strokeStyle = '#f4f1e8'; x.stroke();
-  x.font = '30px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(glyph, 32, 34);
+  x.beginPath(); x.arc(32, 32, 28, 0, Math.PI * 2); x.fillStyle = col; x.fill(); x.lineWidth = 4; x.strokeStyle = edge || '#f4f1e8'; x.stroke();
+  x.font = (ink ? '900 40px' : '30px') + ' system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ink || '#fff'; x.fillText(glyph, 32, 34);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, fog: false, toneMapped: false }));
   sp.renderOrder = 7;
@@ -22608,14 +22708,15 @@ function map3dSyncIcons() {
   o.icons = [];
   collectServices();
   for (const s of services.list) {
-    if (Math.hypot(s.x - drive.x, s.z - drive.z) > 1400) continue;
+    if (!mfSvc(s.kind) || Math.hypot(s.x - drive.x, s.z - drive.z) > 1400) continue;
     const sp = map3dIcon(SVC_ICO[s.kind], SVC_COL[s.kind]);
     sp.position.set(s.x, groundY(s.x, s.z) + 40, s.z); sp.userData.base = 1;
     o.grp.add(sp); o.icons.push(sp);
   }
   if (gameMode === 'career') for (const q of lm.near) {
     if (q.d > 1400 || o.icons.length > 60) break;
-    const sp = map3dIcon(q.found ? '★' : '?', q.found ? '#3a3320' : '#7a3fd0');
+    if (!mfLm(q)) continue;
+    const T = LM_TIER[q.tier], sp = q.found ? map3dIcon('★', '#3a3320', T.col, '#ffc94d') : map3dIcon('?', T.col, LM_EDGE, LM_INK);
     sp.position.set(q.x, groundY(q.x, q.z) + 44, q.z); sp.userData.base = 0.9;
     o.grp.add(sp); o.icons.push(sp);
   }
@@ -22674,6 +22775,7 @@ function map3dEnter() {
   map3d.savedFov = camera.fov; camera.fov = 45; camera.updateProjectionMatrix();
   o.grp.visible = true;
   map3dSyncIcons(); map3d.routeKey = ''; map3dRoute(); map3dCity(true);
+  mfOpen(null);
   $('drive-map').classList.add('map3d');
   $('map3d-layer').hidden = false;
   for (const b of document.querySelectorAll('.map-modes button')) b.classList.toggle('on', b.dataset.mm === '3d');
@@ -22683,6 +22785,7 @@ function map3dExit() {
   map3d.on = false;
   if (map3d.objs) map3d.objs.grp.visible = false;
   camera.fov = map3d.savedFov || 60; camera.updateProjectionMatrix();
+  mfOpen(null);
   $('drive-map').classList.remove('map3d');
   $('map3d-layer').hidden = true;
   $('map3d-pop').hidden = true; $('map3d-tip').hidden = true;
