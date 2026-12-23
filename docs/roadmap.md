@@ -88,6 +88,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Districts read 100% when finished — the % shows progress to finishing a district (December 2026)
 - [x] Finished districts are fully uncovered on every map, also the ones you finished earlier, and uncovered areas far from the car are easy to read (December 2026)
 - [x] Idle explorer — an Explorer skill: while you are away, a hired driver explores new streets around your home garage for up to 8 hours. He is slow, crashes a lot at first and you pay his fuel and repairs; upgrades make him faster, more careful and better at finding streets you missed. When you come back, a report shows his km, new streets and costs (December 2026)
+- [x] Explorer crew — a new Explorer skill: hire a second and a third idle explorer with skill points. All three drive at the same time without repeating each other's streets, each has his own five levels, and the report lists what every one of them found (December 2026)
 - [x] Daily card pack and inventory — one free pack of 5 cards every day, extra packs for in-game money. Every pack has a fuel refill (common 10 L up to legendary 40 L), plus money, free repairs (1×–5×), 2× XP or 2× money boosts, skill points, Open Road tickets and the legendary golden ticket (24 h free Open Road travel). Items wait in your inventory until you use them; a fuel card can also be used right from the "Out of fuel" box (December 2026)
 - [x] Fair boxes — the daily pack stays free and separate from anything paid; an "i" button shows the exact chance of every reward and rarity; items can never be traded or sold for real money; extra packs cost in-game money only; no packs for real money without a legal check first (paid loot boxes count as gambling in some countries, e.g. Belgium, possibly Austria) (December 2026)
 
@@ -158,6 +159,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Car cards — rare new cars (and legendary builds of our cars) in the daily pack, once the new cars are in the game
 
 ### More
+- [ ] More explorers to buy — hire extra idle explorers beyond the three you get with skill points
 - [ ] More cars — a bigger garage of cars to buy and tune
 - [ ] Improve OSM from the game — a button that opens the map editor right where you are
 - [ ] Sounds — engines, crashes, rain and city ambience
