@@ -15643,7 +15643,7 @@ function nearestDealer(x, z) {
 }
 // ---- tap on the tank: route to the nearest gas station, tap again: clear it (a running job gets its route back) ----
 function fuelRouted() { return !!(gps.dest && gps.dest.fuel); }
-function fuelRouteEnd() { if (cs.job) jobGps(cs.job); else clearGps(); }
+function routeEnd() { if (cs.job) jobGps(cs.job); else clearGps(); }
 // Nearest by road, not as the crow flies (rivers, railways, one-way streets). A road is never shorter than the
 // straight line, so stations further away than the best route so far need no route of their own.
 function nearestFuelByRoad() {
@@ -15662,7 +15662,7 @@ function nearestFuelByRoad() {
 }
 function fuelRouteToggle() {
   if (mode !== 'play' || paused || mapOpen) return;
-  if (fuelRouted()) { fuelRouteEnd(); careerPop(cs.job ? 'Back to the job route' : 'Route cleared'); return; }
+  if (fuelRouted()) { routeEnd(); careerPop(cs.job ? 'Back to the job route' : 'Route cleared'); return; }
   if (TT.run) { careerPop('Finish the race first', '', 'minus'); return; }
   if (cs.svc && cs.svc.fuel) { careerPop('⛽ You are at a gas station', cs.svc.name); return; }
   const s = nearestFuelByRoad();
@@ -15700,7 +15700,7 @@ function updateService(dt) {
   if (!s) { if (cs.fuelling > 0) cs.fuelling = 0; cs.svc = null; if (!panel.hidden) panel.hidden = true; return; }
   const fuel = s.kind === 'fuel' || s.kind === 'garage', mech = s.kind === 'repair' || s.kind === 'garage';
   cs.svc = { name: s.name, kind: s.kind, fuel, mech, dealer: sells };
-  if (fuel && fuelRouted()) fuelRouteEnd(); // there: the route has done its job
+  if (fuel && fuelRouted()) routeEnd(); // there: the route has done its job
   if (!fuel) cs.fuelling = 0;
   if (cs.fuelling > 0) {
     const step = Math.min(cs.fuelling, 9 * dt);
@@ -21609,6 +21609,36 @@ function updateGpsNav(forceReroute) {
   renderGpsHud();
 }
 
+// Is the car where the road part of the route ends? Pins in a park or yard and big sites lie further from the street
+// than the 18 m of "arrived". Only counts when the map around the destination is loaded; before that the route
+// may just stop at the edge of the loaded streets.
+let gpsEndAt = 0;
+function gpsRoadEnd() {
+  const p = gps.path, d = gps.dest, e = p[p.length - 1], now = performance.now();
+  if (!e || !(gps.remain < 15) || Math.hypot(drive.x - e.x, drive.z - e.z) > 12) return false;
+  if (!chunkIndex.has(Math.floor(d.x / CHUNK) + ',' + Math.floor(d.z / CHUNK)) || now - gpsEndAt < 1000) return false;
+  gpsEndAt = now;
+  const fresh = routeGps(drive.x, drive.z, d.x, d.z); // streets loaded since then may lead closer
+  let m = 0; // no way on from here (one-way streets): this is as close as it gets
+  for (let i = 1; fresh && i < fresh.length; i++) m += Math.hypot(fresh[i].x - fresh[i - 1].x, fresh[i].z - fresh[i - 1].z);
+  if (m < 25) return Math.hypot(e.x - d.x, e.z - d.z) < 250;
+  gps.path = fresh; gps.at = null;
+  return false;
+}
+// Arrived: the route goes away (a running job gets its own back). Kept until they are done: the route of the job
+// itself (it ends at the door) and the way to a start line (the race begins there).
+function gpsArrive() {
+  const d = gps.dest;
+  if (!d || TT.run || TT.go) return;
+  if (cs.job) {
+    const j = cs.job, at = j.phase === 'pickup' ? j.from : j.to;
+    if (Math.hypot(d.x - at.x, d.z - at.z) < 2) return;
+  }
+  if (!gps.arrived && !gpsRoadEnd()) return;
+  routeEnd();
+  careerPop('🏁 You have arrived', d.label);
+}
+
 function setGpsDest(lat, lon, label, fuel) {
   if (TT.run) ttEnd(false); // a new destination ends the time trial
   TT.go = null;
@@ -21745,6 +21775,7 @@ function updateHUD(dt) {
     $('loc-coords').textContent = ll.lat.toFixed(5) + ', ' + ll.lon.toFixed(5) + ' · ' + Math.round(deg) + '°';
   }
   updateGpsNav(false);
+  gpsArrive();
   if ((trafficTick & 1) === 0) drawMinimap();
 }
 
@@ -24610,7 +24641,7 @@ window.__WD_GPS = function () {
     through: collectNavRoads().length
   };
 };
-window.__WD_GPS_TICK = () => { updateGpsNav(false); drawMinimap(); return window.__WD_GPS(); };
+window.__WD_GPS_TICK = () => { updateGpsNav(false); gpsArrive(); drawMinimap(); return window.__WD_GPS(); };
 window.__WD_BOOT = true;
 window.__WD_SET_HEADING = function (h) {
   drive.heading = finite(h);
