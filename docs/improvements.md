@@ -752,6 +752,13 @@ Skills added in `.claude/skills/`: `find-skills` (Vercel), `prop-artist`, `lowpo
 - [x] Idle explorer: download, parsing and the drive run in a worker (`idleWorkerSrc`). `idleBoot` starts it with the loading screen, `idleDeliver` pays and opens the report in `enterPlay`. Nothing is paid or uncovered before that, so closing the page while loading loses nothing. Streets are fetched ahead on the main screen. If they are late, the game starts anyway and the report follows; never during a race or time trial. A level-up is a line in the report instead of a banner behind it. Leaving the page open on the main screen for 10 minutes or more counts as being away too.
 - [x] Loading hints: `LOAD_HINTS` (computer / phone text, optional condition), 8 s each, "Next hint" button, the next start continues in the list (`wd-hint`). When a rule or key changes, change its hint.
 - New functions used by the worker must be in the list in `idleWorkerSrc` (they are copied with toString).
+
+## Tank button and full screen button (2026-12-23, Matej)
+- [x] Tap the tank: route to the nearest gas station, measured by road (`nearestFuelByRoad`; roadside garages count, they sell fuel). Tap again: route cleared. With a job running, the job's route comes back (`fuelRouteEnd`), also after stopping at a station. Not during a race.
+- `gps.dest.fuel` marks such a route; `renderGpsHud` lights the tank up. A pick-up, a job end or a cancelled job leaves a fuel route alone. New code that ends a job must keep that check.
+- [x] Full screen: until now only in Settings and only in the phone layout. Now `.fs-btn` on the main screen, next to Pause / Map on phones and under the clock on PC. The same button goes back. After leaving with the button, "automatic full screen" stays off until the page is opened again or the button is used.
+- `touchend` instead of `click` on phones: a second finger never makes a click, so the button also works while GAS is held. Where the browser cannot do it (iPhone, in-app browsers) a message says what to do.
+
 ## Map question marks and filter (2026-12-23, Matej: "completely in the border color ... include filter option on maps")
 - [x] Unfound sights are filled with their tier colour (`LM_TIER`, dark "?") on the minimap, M map, 2D and 3D map, in the street and in Career → Landmarks. Found ones keep the dark star with a tier ring.
 - [x] Filter button on the M, 2D and 3D map, one choice for all maps (`MF`, `mfOn(key)`), saved on the device as the hidden groups (`wd-map-filter-v1`). A new kind of map marker needs its line in `MF_GROUPS` and an `mfOn` check where it is drawn.
