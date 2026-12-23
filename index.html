@@ -512,7 +512,7 @@
     #map-filter .mf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     #map-filter .mf-i { display: flex; align-items: center; gap: 8px; text-align: left; background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.28); }
     #map-filter .mf-i[aria-pressed=false] { background: none; border-color: rgba(255,255,255,.12); color: #8d93a0; text-decoration: line-through; } #map-filter .mf-i[aria-pressed=false] i { filter: grayscale(1); opacity: .45; }
-    #map-filter .mf-i i { flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--c); color: var(--k, #fff); display: grid; place-items: center; font: 900 13px/1 system-ui, sans-serif; }
+    #map-filter .mf-i i { flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--c); color: var(--k, #fff); display: grid; place-items: center; font: 900 13px/1 InterVar, system-ui, sans-serif; } #map-filter .mf-i i .ic { width: 14px; height: 14px; stroke-width: 2.4; }
     #map-filter .mf-i small { margin-left: auto; color: var(--muted); font-size: 11px; }
     #map-filter button:focus-visible, .mf-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
     @media (orientation: landscape) and (max-height: 500px) { #map-filter { width: min(520px, calc(100vw - 16px)); padding: 8px 10px 10px; } #map-filter .mf-grid { grid-template-columns: repeat(4, 1fr); } #map-filter h2 { margin: 8px 0 4px; } #map-filter .mf-i { padding: 4px 6px; gap: 5px; font-size: 11px; } #map-filter .mf-i small { display: none; } }
@@ -1080,7 +1080,7 @@
   <div id="vignette"></div>
   <div id="no-webgl" hidden><div class="card win"><header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-triangle-alert"/></svg><h2>World Drive</h2></header><div class="win-b"><p>This browser cannot draw the 3D world. Please use Chrome or Firefox.</p></div></div></div>
   <!-- Icons: Lucide (ISC licence, see assets/CREDITS.txt), i-sp (skill point) and i-medal are our own -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol><symbol id="i-pizza" viewBox="0 0 24 24"><path d="m12 14-1 1" /> <path d="m13.75 18.25-1.25 1.42" /> <path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12" /> <path d="M18.8 9.3a1 1 0 0 0 2.1 7.7" /> <path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z" /></symbol><symbol id="i-car-taxi-front" viewBox="0 0 24 24"><path d="M10 2h4" /> <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" /> <path d="M7 14h.01" /> <path d="M17 14h.01" /> <rect width="18" height="8" x="3" y="10" rx="2" /> <path d="M5 18v2" /> <path d="M19 18v2" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /> <circle cx="12" cy="12" r="2" /> <path d="M6 12h.01M18 12h.01" /></symbol><symbol id="i-coins" viewBox="0 0 24 24"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol><symbol id="i-corner-up-right" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /> <path d="M4 20v-7a4 4 0 0 1 4-4h12" /></symbol><symbol id="i-medal" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" opacity=".6" d="M4 1h6l3 8H8zM20 1h-6l-3 8h5z"/><circle cx="12" cy="15.500" r="7.500" fill="currentColor" stroke="none"/></symbol><symbol id="i-hammer" viewBox="0 0 24 24"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9" /> <path d="m18 15 4-4" /> <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" /></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol><symbol id="i-traffic-cone" viewBox="0 0 24 24"><path d="M16.05 10.966a5 2.5 0 0 1-8.1 0" /> <path d="m16.923 14.049 4.48 2.04a1 1 0 0 1 .001 1.831l-8.574 3.9a2 2 0 0 1-1.66 0l-8.574-3.91a1 1 0 0 1 0-1.83l4.484-2.04" /> <path d="M16.949 14.14a5 2.5 0 1 1-9.9 0L10.063 3.5a2 2 0 0 1 3.874 0z" /> <path d="M9.194 6.57a5 2.5 0 0 0 5.61 0" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="M20 12h2" /> <path d="m19.07 4.93-1.41 1.41" /> <path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /> <path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6" /></symbol><symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol><symbol id="i-gamepad-2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11" /> <line x1="8" x2="8" y1="9" y2="13" /> <line x1="15" x2="15.01" y1="12" y2="12" /> <line x1="18" x2="18.01" y1="10" y2="10" /> <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5" /></symbol><symbol id="i-package-open" viewBox="0 0 24 24"><path d="M12 22v-9" /> <path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z" /> <path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" /> <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z" /></symbol><symbol id="i-circle-parking" viewBox="0 0 24 24"><path d="M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16" /> <circle cx="12" cy="12" r="10" /></symbol><symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol><symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-funnel" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" /></symbol><symbol id="i-sp" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10.6 1.4a2 2 0 0 1 2.8 0l9.2 9.2a2 2 0 0 1 0 2.8l-9.2 9.2a2 2 0 0 1-2.8 0l-9.2-9.2a2 2 0 0 1 0-2.8z"/><path fill="var(--sp-star, #1b1405)" stroke="none" d="m12 5.4 1.95 4.2 4.6.55-3.4 3.15.9 4.55L12 15.6l-4.05 2.25.9-4.55-3.4-3.15 4.6-.55z"/></symbol><symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /> <path d="M21 8V5a2 2 0 0 0-2-2h-3" /> <path d="M3 16v3a2 2 0 0 0 2 2h3" /> <path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol><symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3" /> <path d="M21 8h-3a2 2 0 0 1-2-2V3" /> <path d="M3 16h3a2 2 0 0 1 2 2v3" /> <path d="M16 21v-3a2 2 0 0 1 2-2h3" /></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /> <rect width="20" height="14" x="2" y="6" rx="2" /></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol><symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol><symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /> <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" /> <rect x="3" y="7" width="18" height="4" rx="1" /></symbol><symbol id="i-backpack" viewBox="0 0 24 24"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /> <path d="M8 10h8" /> <path d="M8 18h8" /> <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" /> <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol><symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol><symbol id="i-disc-3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M6 12c0-1.7.7-3.2 1.8-4.2" /> <circle cx="12" cy="12" r="2" /> <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M15 10v1" /> <path d="M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z" /> <path d="M9 10v1" /></symbol><symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19" /> <circle cx="6.5" cy="6.5" r="2.5" /> <circle cx="17.5" cy="17.5" r="2.5" /></symbol><symbol id="i-hand-coins" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /> <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /> <path d="m2 16 6 6" /> <circle cx="16" cy="9" r="2.9" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20" /> <path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13" /></symbol><symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol><symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11" /> <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z" /> <path d="M6 13h12" /> <path d="M6 17h12" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-signpost" viewBox="0 0 24 24"><path d="M12 13v8" /> <path d="M12 3v3" /> <path d="M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z" /></symbol><symbol id="i-circle-user-round" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001" /> <circle cx="12" cy="11" r="4" /> <circle cx="12" cy="12" r="10" /></symbol></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol><symbol id="i-pizza" viewBox="0 0 24 24"><path d="m12 14-1 1" /> <path d="m13.75 18.25-1.25 1.42" /> <path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12" /> <path d="M18.8 9.3a1 1 0 0 0 2.1 7.7" /> <path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z" /></symbol><symbol id="i-car-taxi-front" viewBox="0 0 24 24"><path d="M10 2h4" /> <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" /> <path d="M7 14h.01" /> <path d="M17 14h.01" /> <rect width="18" height="8" x="3" y="10" rx="2" /> <path d="M5 18v2" /> <path d="M19 18v2" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /> <circle cx="12" cy="12" r="2" /> <path d="M6 12h.01M18 12h.01" /></symbol><symbol id="i-coins" viewBox="0 0 24 24"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol><symbol id="i-corner-up-right" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /> <path d="M4 20v-7a4 4 0 0 1 4-4h12" /></symbol><symbol id="i-medal" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" opacity=".6" d="M4 1h6l3 8H8zM20 1h-6l-3 8h5z"/><circle cx="12" cy="15.500" r="7.500" fill="currentColor" stroke="none"/></symbol><symbol id="i-hammer" viewBox="0 0 24 24"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9" /> <path d="m18 15 4-4" /> <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" /></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol><symbol id="i-traffic-cone" viewBox="0 0 24 24"><path d="M16.05 10.966a5 2.5 0 0 1-8.1 0" /> <path d="m16.923 14.049 4.48 2.04a1 1 0 0 1 .001 1.831l-8.574 3.9a2 2 0 0 1-1.66 0l-8.574-3.91a1 1 0 0 1 0-1.83l4.484-2.04" /> <path d="M16.949 14.14a5 2.5 0 1 1-9.9 0L10.063 3.5a2 2 0 0 1 3.874 0z" /> <path d="M9.194 6.57a5 2.5 0 0 0 5.61 0" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="M20 12h2" /> <path d="m19.07 4.93-1.41 1.41" /> <path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /> <path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6" /></symbol><symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol><symbol id="i-gamepad-2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11" /> <line x1="8" x2="8" y1="9" y2="13" /> <line x1="15" x2="15.01" y1="12" y2="12" /> <line x1="18" x2="18.01" y1="10" y2="10" /> <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5" /></symbol><symbol id="i-package-open" viewBox="0 0 24 24"><path d="M12 22v-9" /> <path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z" /> <path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" /> <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z" /></symbol><symbol id="i-circle-parking" viewBox="0 0 24 24"><path d="M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16" /> <circle cx="12" cy="12" r="10" /></symbol><symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol><symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-funnel" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" /></symbol><symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></symbol><symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-sp" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10.6 1.4a2 2 0 0 1 2.8 0l9.2 9.2a2 2 0 0 1 0 2.8l-9.2 9.2a2 2 0 0 1-2.8 0l-9.2-9.2a2 2 0 0 1 0-2.8z"/><path fill="var(--sp-star, #1b1405)" stroke="none" d="m12 5.4 1.95 4.2 4.6.55-3.4 3.15.9 4.55L12 15.6l-4.05 2.25.9-4.55-3.4-3.15 4.6-.55z"/></symbol><symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /> <path d="M21 8V5a2 2 0 0 0-2-2h-3" /> <path d="M3 16v3a2 2 0 0 0 2 2h3" /> <path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol><symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3" /> <path d="M21 8h-3a2 2 0 0 1-2-2V3" /> <path d="M3 16h3a2 2 0 0 1 2 2v3" /> <path d="M16 21v-3a2 2 0 0 1 2-2h3" /></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /> <rect width="20" height="14" x="2" y="6" rx="2" /></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol><symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol><symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /> <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" /> <rect x="3" y="7" width="18" height="4" rx="1" /></symbol><symbol id="i-backpack" viewBox="0 0 24 24"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /> <path d="M8 10h8" /> <path d="M8 18h8" /> <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" /> <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol><symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol><symbol id="i-disc-3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M6 12c0-1.7.7-3.2 1.8-4.2" /> <circle cx="12" cy="12" r="2" /> <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M15 10v1" /> <path d="M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z" /> <path d="M9 10v1" /></symbol><symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19" /> <circle cx="6.5" cy="6.5" r="2.5" /> <circle cx="17.5" cy="17.5" r="2.5" /></symbol><symbol id="i-hand-coins" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /> <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /> <path d="m2 16 6 6" /> <circle cx="16" cy="9" r="2.9" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20" /> <path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13" /></symbol><symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol><symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11" /> <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z" /> <path d="M6 13h12" /> <path d="M6 17h12" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-signpost" viewBox="0 0 24 24"><path d="M12 13v8" /> <path d="M12 3v3" /> <path d="M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z" /></symbol><symbol id="i-circle-user-round" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001" /> <circle cx="12" cy="11" r="4" /> <circle cx="12" cy="12" r="10" /></symbol></svg>
   <div id="fs-toast" role="status" hidden></div>
   <div id="overlay">
     <div id="menu" class="screen"><div class="card">
@@ -1210,7 +1210,7 @@
       <footer class="win-f"><div><p id="drive-pin">No destination set</p><p class="muted">Tap the map to set a destination.</p></div><button id="drive-map-clear" type="button">Clear destination</button></footer>
     </div>
     <div id="map3d-layer" hidden><canvas id="map3d-dist"></canvas><canvas id="map3d-labels"></canvas><div id="map3d-load" role="status" hidden><i aria-hidden="true"></i><span></span></div></div>
-    <div id="map3d-ctl"><button type="button" id="map3d-rot-l" title="Rotate">⟲</button><button type="button" id="map3d-rot-r" title="Rotate">⟳</button><button type="button" id="map3d-in">+</button><button type="button" id="map3d-out">−</button><button type="button" id="map3d-center">Car</button></div>
+    <div id="map3d-ctl"><button type="button" id="map3d-rot-l" title="Rotate" aria-label="Rotate left"><svg class="ic" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button><button type="button" id="map3d-rot-r" title="Rotate" aria-label="Rotate right"><svg class="ic" aria-hidden="true"><use href="#i-rotate-cw"/></svg></button><button type="button" id="map3d-in">+</button><button type="button" id="map3d-out">−</button><button type="button" id="map3d-center">Car</button></div>
     <div id="map3d-tip" class="wd-map-tip" hidden></div>
     <div id="map3d-pop" hidden></div>
     </div>
@@ -1699,6 +1699,45 @@ const UI_EMO = { '⛽': 'fuel', '🔧': 'wrench', '🛠': 'hammer', '🚗': 'car
 const UI_EMO_RE = new RegExp('(' + Object.keys(UI_EMO).join('|') + ')\\uFE0F?', 'gu');
 // html in, html out; for plain text use putUi()
 const uiEmo = (h) => h.replace(UI_EMO_RE, (m, e) => ico(...UI_EMO[e].split(' ')));
+// Map pins on a canvas (round map, M map, 3D map): the same badge and icons as the pins of the 2D map.
+// The icon is read once from its <symbol>, so there is no second copy of the drawing.
+const PIN_PATHS = new Map();
+function pinPath(name) {
+  let o = PIN_PATHS.get(name);
+  if (o) return o;
+  o = { line: new Path2D(), fill: false };
+  const num = (e, k) => +(e.getAttribute(k) || 0);
+  for (const e of $('i-' + name).children) {
+    const q = new Path2D(e.tagName === 'path' ? e.getAttribute('d') : undefined);
+    if (e.tagName === 'circle') q.arc(num(e, 'cx'), num(e, 'cy'), num(e, 'r'), 0, Math.PI * 2);
+    else if (e.tagName === 'rect') q.roundRect(num(e, 'x'), num(e, 'y'), num(e, 'width'), num(e, 'height'), num(e, 'rx'));
+    if (e.getAttribute('fill') === 'currentColor') o.fill = true;
+    o.line.addPath(q);
+  }
+  PIN_PATHS.set(name, o);
+  return o;
+}
+// icon: a symbol name or '?'; o: { col, edge, ink, square }
+function drawPin(ctx, x, y, r, icon, o) {
+  ctx.beginPath();
+  if (o.square) ctx.roundRect(x - r, y - r, r * 2, r * 2, r * 0.5); else ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = o.col; ctx.fill();
+  ctx.lineWidth = r * 0.16; ctx.strokeStyle = o.edge || '#fff'; ctx.stroke();
+  const ink = o.ink || '#fff';
+  if (icon === '?') {
+    ctx.fillStyle = ink; ctx.font = '900 ' + r * 1.55 + 'px InterVar, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('?', x, y + r * 0.08);
+    return;
+  }
+  const g = pinPath(icon), k = r * 1.3 / 24;
+  ctx.save(); ctx.translate(x - 12 * k, y - 12 * k); ctx.scale(k, k);
+  ctx.lineWidth = 2.5; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = ctx.fillStyle = ink;
+  if (g.fill) ctx.fill(g.line);
+  ctx.stroke(g.line); ctx.restore();
+}
+const PIN_GARAGE = { col: '#1d6fb0', square: true };
+const lmPin = (q) => q.found ? { col: '#3a3320', edge: LM_TIER[q.tier].col, ink: '#ffc94d' } : { col: LM_TIER[q.tier].col, edge: LM_EDGE, ink: LM_INK };
+const jobPin = (j) => j.phase === 'pickup' ? { icon: UI_EMO[JOB_KIND[j.kind].ico], col: '#ff9a3c' } : { icon: 'flag', col: '#2a8fbf' };
 const putUi = (el, t) => { el.innerHTML = uiEmo(escHtml(t)); };
 const TRAFFIC_OK = { Off: 1, Live: 1, Low: 1, Medium: 1, High: 1 };
 function loadTrafficSetting() {
@@ -11761,17 +11800,16 @@ function drawClosures(ctx, list, sc, P) {
 function drawMinimapIncidents(ctx, R, sc, hdg, bigMap) {
   if (settings.incidents === 'off' || !mfOn('works')) return;
   const c = Math.cos(-hdg), s2 = Math.sin(-hdg);
-  const lim = bigMap ? R * 0.96 : R - 8;
+  const lim = bigMap ? R * 0.96 : R - 2 - 8.5 * miniPin.k;
   for (const e of allIncidents()) {
     const dx = (e.x - drive.x) * sc, dz = (e.z - drive.z) * sc;
     const x = dx * c - dz * s2, y = dx * s2 + dz * c;
     if (Math.hypot(x, y) > lim) continue;
-    const r = bigMap ? 9 : 6;
-    ctx.beginPath(); ctx.moveTo(R + x, R + y - r); ctx.lineTo(R + x + r, R + y + r * 0.8); ctx.lineTo(R + x - r, R + y + r * 0.8); ctx.closePath();
+    const r = (bigMap ? 11 : 7.5) * miniPin.k;
+    ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(R + x, R + y - r); ctx.lineTo(R + x + r, R + y + r * 0.8); ctx.lineTo(R + x - r, R + y + r * 0.8); ctx.closePath();
     ctx.fillStyle = e.type === 'accident' ? '#e0402c' : '#f08a1c'; ctx.fill();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = '#1b1308'; ctx.stroke();
-    ctx.fillStyle = '#1b1308'; ctx.font = 'bold ' + (bigMap ? 11 : 8) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('!', R + x, R + y + 1);
+    ctx.lineWidth = r * 0.2; ctx.strokeStyle = '#1b1308'; ctx.stroke();
+    ctx.lineCap = 'round'; ctx.lineWidth = r * 0.24; ctx.beginPath(); ctx.moveTo(R + x, R + y - r * 0.3); ctx.lineTo(R + x, R + y + r * 0.12); ctx.moveTo(R + x, R + y + r * 0.47); ctx.lineTo(R + x, R + y + r * 0.48); ctx.stroke();
   }
 }
 window.__WD_TEST_XO = (rows) => { const k = Math.floor(drive.x / CHUNK) + ',' + Math.floor(drive.z / CHUNK); const g = chunks.get(k); if (!g) return null; meshStreetObjects(g, rows, null); return { key: k, incidents: (g.userData.incidents || []).length }; };
@@ -14088,7 +14126,7 @@ window.__WD_SERVICE_FORCE = () => { services.list = services.list.filter(() => f
 const MF_KEY = 'wd-map-filter-v1';
 const MF_GROUPS = [
   { h: 'Sights to find', career: true, items: [['t3', 'World-famous', '?'], ['t2', 'Famous', '?'], ['t1', 'Notable', '?'], ['t0', 'Local', '?']] },
-  { h: 'Places', items: [['found', 'Found sights', '★', '#3a3320', '#ffc94d'], ['home', 'My garages', 'H', '#1d6fb0'], ['fuel', 'Fuel', 'F', SVC_COL.fuel], ['repair', 'Repair', 'R', SVC_COL.repair], ['dealer', 'Car dealers', 'C', SVC_COL.dealer], ['works', 'Road works', '!', '#f08a1c', '#1b1308']] }
+  { h: 'Places', items: [['found', 'Found sights', 'star', '#3a3320', '#ffc94d'], ['home', 'My garages', 'house', '#1d6fb0'], ['fuel', 'Fuel', 'fuel', SVC_COL.fuel], ['repair', 'Repair', 'wrench', SVC_COL.repair], ['dealer', 'Car dealers', 'car', SVC_COL.dealer], ['works', 'Road works', 'triangle-alert', '#f08a1c', '#1b1308']] }
 ];
 const MF_CAREER = ['t0', 't1', 't2', 't3', 'found', 'home'], MF_BEST = ['t2', 't3'];
 const MF_ALL = MF_GROUPS.flatMap((g) => g.items.map((i) => i[0]));
@@ -14118,9 +14156,9 @@ function mfRender() {
   let h = '<div class="mf-top"><button type="button" data-mfall>Show all</button>' + (gameMode === 'career' ? '<button type="button" data-mfbest>Best sights</button>' : '') + '<button type="button" class="x" data-mfx aria-label="Close filter">' + ico('x') + '</button></div>';
   for (const g of MF_GROUPS) {
     const items = g.items.filter((i) => use.includes(i[0])); if (!items.length) continue;
-    h += '<h2>' + g.h + (g.career ? ' (within 25 km)' : '') + '</h2><div class="mf-grid">' + items.map(([k, name, ico, col, ink]) => {
+    h += '<h2>' + g.h + (g.career ? ' (within 25 km)' : '') + '</h2><div class="mf-grid">' + items.map(([k, name, icon, col, ink]) => {
       const t = g.career ? +k[1] : -1;
-      return '<button type="button" class="mf-i" data-mf="' + k + '" aria-pressed="' + mfOn(k) + '" style="--c:' + (t >= 0 ? LM_TIER[t].col + ';--k:' + LM_INK : col + (ink ? ';--k:' + ink : '')) + '"><i aria-hidden="true">' + ico + '</i>' + name + (t >= 0 ? '<small>' + n[t] + '</small>' : '') + '</button>';
+      return '<button type="button" class="mf-i" data-mf="' + k + '" aria-pressed="' + mfOn(k) + '" style="--c:' + (t >= 0 ? LM_TIER[t].col + ';--k:' + LM_INK : col + (ink ? ';--k:' + ink : '')) + '"><i aria-hidden="true">' + (icon === '?' ? icon : ico(icon)) + '</i>' + name + (t >= 0 ? '<small>' + n[t] + '</small>' : '') + '</button>';
     }).join('') + '</div>';
   }
   $('map-filter').innerHTML = h;
@@ -14173,8 +14211,7 @@ function syncDriveMapServices() {
   const j = cs.job;
   if (j) {
     const at = j.phase === 'pickup' ? j.from : j.to, ll = worldToLatLon(at.x, at.z);
-    const glyph = j.phase === 'pickup' ? JOB_KIND[j.kind].ico : '🏠';
-    const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-job-pin ' + (j.phase === 'pickup' ? 'pick' : 'drop') + '">' + uiEmo(glyph) + '</div>', iconSize: [40, 40], iconAnchor: [20, 20] });
+    const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-job-pin ' + (j.phase === 'pickup' ? 'pick' : 'drop') + '">' + ico(jobPin(j).icon) + '</div>', iconSize: [40, 40], iconAnchor: [20, 20] });
     const m = L.marker([ll.lat, ll.lon], { icon, zIndexOffset: 1000, interactive: false });
     m.bindTooltip((j.phase === 'pickup' ? 'Pick up · ' + j.from.label : 'Deliver · ' + j.to.label), { permanent: true, direction: 'top', offset: [0, -20], className: 'wd-job-tip' });
     driveServiceLayer.addLayer(m);
@@ -14185,7 +14222,7 @@ function syncDriveMapServices() {
 }
 function drawMinimapServices(ctx, R, sc, hdg, bigMap) {
   const c = Math.cos(-hdg), s2 = Math.sin(-hdg);
-  const lim = bigMap ? R * 0.96 : R - 8;
+  const lim = bigMap ? R * 0.96 : R - 2 - 8.5 * miniPin.k;
   for (const s of services.list) {
     if (!mfSvc(s.kind)) continue;
     const dx = (s.x - drive.x) * sc, dz = (s.z - drive.z) * sc;
@@ -14193,13 +14230,8 @@ function drawMinimapServices(ctx, R, sc, hdg, bigMap) {
     const d = Math.hypot(x, y);
     const edge = d > lim;
     if (edge) { if (bigMap) continue; x *= lim / d; y *= lim / d; }
-    const r = bigMap ? 9 : 6;
-    ctx.beginPath(); ctx.arc(R + x, R + y, r, 0, Math.PI * 2);
-    ctx.fillStyle = SVC_COL[s.kind];
-    ctx.globalAlpha = edge ? 0.75 : 1; ctx.fill();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = '#f4f1e8'; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold ' + (bigMap ? 11 : 8) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(s.kind === 'fuel' ? 'F' : s.kind === 'dealer' ? 'C' : 'R', R + x, R + y + 0.5);
+    ctx.globalAlpha = edge ? 0.75 : 1;
+    drawPin(ctx, R + x, R + y, (bigMap ? 11 : 7.5) * miniPin.k, UI_EMO[SVC_ICO[s.kind]], { col: SVC_COL[s.kind] });
     ctx.globalAlpha = 1;
   }
 }
@@ -16750,8 +16782,8 @@ function lmMarksUpdate() {
 // minimap + M map: "?" for unfound (the nearest one sticks to the edge), star for found
 function drawMinimapLandmarks(ctx, R, sc, hdg, bigMap) {
   if (gameMode !== 'career') return;
-  const c = Math.cos(-hdg), s2 = Math.sin(-hdg), lim = bigMap ? R * 0.96 : R - 9, reach = Math.max(LM_HINT, R / sc * 1.5);
-  let pinned = false; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const c = Math.cos(-hdg), s2 = Math.sin(-hdg), lim = bigMap ? R * 0.96 : R - 2 - 8.5 * miniPin.k, reach = Math.max(LM_HINT, R / sc * 1.5);
+  let pinned = false;
   for (const q of lm.near) {
     if (q.d > reach + 1500) break; // list is sorted by the distance of the last tick
     if (!mfLm(q)) continue;
@@ -16760,12 +16792,7 @@ function drawMinimapLandmarks(ctx, R, sc, hdg, bigMap) {
     const d = Math.hypot(x, y);
     if (d > lim) { if (q.found || pinned || bigMap || d / sc > LM_HINT) continue; x *= lim / d; y *= lim / d; }
     if (!q.found) pinned = true;
-    const r = (bigMap ? 9 : 6.5) * (q.found ? 0.8 : 1);
-    ctx.beginPath(); ctx.arc(R + x, R + y, r, 0, Math.PI * 2);
-    ctx.fillStyle = q.found ? '#3a3320' : LM_TIER[q.tier].col; ctx.fill();
-    ctx.lineWidth = 1.5; ctx.strokeStyle = q.found ? LM_TIER[q.tier].col : LM_EDGE; ctx.stroke();
-    ctx.fillStyle = q.found ? '#ffc94d' : LM_INK; ctx.font = '900 ' + (bigMap ? 14 : 10) + 'px system-ui, sans-serif';
-    ctx.fillText(q.found ? '★' : '?', R + x, R + y + 0.5);
+    drawPin(ctx, R + x, R + y, (bigMap ? 11 : 7.5) * miniPin.k * (q.found ? 0.85 : 1), q.found ? 'star' : '?', lmPin(q));
   }
 }
 // G map (2D): the 80 nearest sights, tap for the hint / name and a route
@@ -16773,7 +16800,7 @@ function syncDriveMapLandmarks(layer) {
   if (gameMode !== 'career' || !layer) return;
   lmDist();
   for (const q of lm.near.filter(mfLm).slice(0, 80)) {
-    const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-lm' + (q.found ? ' got' : '') + '" style="--c:' + LM_TIER[q.tier].col + '">' + (q.found ? '★' : '?') + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] });
+    const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-lm' + (q.found ? ' got' : '') + '" style="--c:' + LM_TIER[q.tier].col + '">' + (q.found ? ico('star') : '?') + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] });
     const m = L.marker([q.lat, q.lon], { icon, zIndexOffset: q.found ? 100 : 400 + q.tier * 50, title: lmLabel(q) });
     const div = document.createElement('div'); div.className = 'wd-gar-pop';
     div.innerHTML = '<b>' + escHtml(lmLabel(q)) + '</b><br><small>' + (q.found ? LM_TIER[q.tier].name + ' ' + lmKind(q.kind).toLowerCase() + ' · found' : 'Not found yet · +' + LM_TIER[q.tier].xp + ' XP, +€' + LM_TIER[q.tier].money) + '</small>';
@@ -18348,14 +18375,10 @@ function drawMinimapJob(ctx, R, sc, hdg, bigMap) {
   const c = Math.cos(-hdg), s2 = Math.sin(-hdg);
   const dx = (at.x - drive.x) * sc, dz = (at.z - drive.z) * sc;
   let x = dx * c - dz * s2, y = dx * s2 + dz * c;
-  const lim = bigMap ? R * 0.96 : R - 9, d = Math.hypot(x, y);
+  const lim = bigMap ? R * 0.96 : R - 2 - 10 * miniPin.k, d = Math.hypot(x, y);
   if (d > lim) { x *= lim / d; y *= lim / d; }
-  const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.18, r = (bigMap ? 11 : 7) * pulse;
-  ctx.beginPath(); ctx.arc(R + x, R + y, r, 0, Math.PI * 2);
-  ctx.fillStyle = j.phase === 'pickup' ? (j.kind === 'food' ? '#ff9a3c' : '#ffd23c') : '#5ad0ff';
-  ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
-  ctx.fillStyle = '#1a1408'; ctx.font = 'bold ' + (bigMap ? 12 : 9) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(j.phase === 'pickup' ? (j.kind === 'food' ? 'P' : 'T') : 'D', R + x, R + y + 0.5);
+  const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.18, r = (bigMap ? 14 : 8.5) * miniPin.k * pulse, pin = jobPin(j);
+  drawPin(ctx, R + x, R + y, r, pin.icon, pin);
 }
 
 
@@ -18633,21 +18656,17 @@ function garageMarksUpdate() {
     grp.children[0].material.opacity = 0.45 + 0.2 * Math.sin(gm.t * 3);
   }
 }
-// minimap + M map (canvas): blue "H"/"G" squares, pinned to the edge when off screen
+// minimap + M map (canvas): blue squares (house = home garage, hall = the others), pinned to the edge when off screen
 function drawMinimapGarages(ctx, R, sc, hdg, bigMap) {
   if (gameMode !== 'career' || !mfOn('home')) return;
-  const c = Math.cos(-hdg), s2 = Math.sin(-hdg), lim = bigMap ? R * 0.96 : R - 9;
+  const c = Math.cos(-hdg), s2 = Math.sin(-hdg), lim = bigMap ? R * 0.96 : R - 2 - 8.5 * miniPin.k;
   garagesGet().list.forEach((g) => {
     const p = latLonToWorld(g.lat, g.lon);
     const dx = (p.x - drive.x) * sc, dz = (p.z - drive.z) * sc;
     let x = dx * c - dz * s2, y = dx * s2 + dz * c;
     const d = Math.hypot(x, y);
     if (d > lim) { if (!bigMap && d > lim * 6) return; x *= lim / d; y *= lim / d; }
-    const r = bigMap ? 10 : 7;
-    ctx.fillStyle = '#1d6fb0'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(R + x - r, R + y - r, r * 2, r * 2, 3); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold ' + (bigMap ? 12 : 9) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(g.home ? 'H' : 'G', R + x, R + y + 0.5);
+    drawPin(ctx, R + x, R + y, (bigMap ? 11 : 7.5) * miniPin.k, g.home ? 'house' : 'warehouse', PIN_GARAGE);
   });
 }
 // ---- live multiplayer (Matej 2026-12-21): other players near you drive on your streets as ghost cars
@@ -18764,7 +18783,7 @@ window.__WD_LIVE = () => ({ net: window.WDLive ? window.WDLive.state : null, car
 function syncDriveMapGarages(layer) {
   if (gameMode !== 'career' || !layer || !mfOn('home')) return;
   garagesGet().list.forEach((g, i) => {
-    const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-gar">' + ico('house') + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] });
+    const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-gar">' + ico(g.home ? 'house' : 'warehouse') + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] });
     const m = L.marker([g.lat, g.lon], { icon, zIndexOffset: 900, title: garageName(g, i) });
     const div = document.createElement('div'); div.className = 'wd-gar-pop';
     div.innerHTML = '<b>' + garageName(g, i) + '</b><br><small>' + gmEsc(g.label) + '</small>';
@@ -21229,7 +21248,8 @@ function setBigMap(on) {
   // canvas backing size follows the CSS size (small: 168 px; big: up to 620 css px at device ratio)
   requestAnimationFrame(() => {
     const css = bigMap ? (wrap.clientWidth || 480) : 168;
-    const px = Math.round(css * (bigMap ? Math.min(2, devicePixelRatio || 1) : 1));
+    const px = Math.round(css * Math.min(2, Math.max(1, devicePixelRatio || 1)));
+    miniPin.css = wrap.clientWidth || css;
     if (ui.minimap.width !== px) { ui.minimap.width = px; ui.minimap.height = px; }
     drawMinimap();
   });
@@ -21349,13 +21369,22 @@ function minimapLayer(viewR, sc) {
   }
   return L;
 }
+// k: pin size on the map canvas, so pins stay readable when a phone shows the round map small
+const miniPin = { k: 1, css: 0 };
 function drawMinimap() {
   const wrap = $('minimap-wrap') || ui.minimap;
   if (!showMinimap && !bigMap) { wrap.style.display = 'none'; return; }
   wrap.style.display = 'block';
   ui.minimap.style.display = 'block';
   const ctx = ui.minimap.getContext('2d');
-  const W = ui.minimap.width, R = W / 2;
+  const cv = ui.minimap;
+  if (!bigMap) { // the round map is laid out in 168 units and painted at screen sharpness
+    const px = Math.round(168 * Math.min(2, Math.max(1, devicePixelRatio || 1)));
+    if (cv.width !== px) { cv.width = px; cv.height = px; }
+  }
+  const W = bigMap ? cv.width : 168, R = W / 2;
+  miniPin.k = bigMap ? W / (miniPin.css || W) : Math.min(1.5, Math.max(1, 168 / (miniPin.css || 168)));
+  ctx.setTransform(bigMap ? 1 : cv.width / 168, 0, 0, bigMap ? 1 : cv.width / 168, 0, 0);
   const viewR = bigMap ? 480 : 153; // metres from the car to the edge
   const sc = R / viewR;
   const hdg = finite(drive.heading);
@@ -21413,6 +21442,7 @@ function drawMinimap() {
   const nEl = $('minimap-n');
   if (nEl && wrap) {
     const size = wrap.clientWidth || W;
+    miniPin.css = size;
     const RR = size / 2;
     const nSize = nEl.offsetWidth || 22;
     const rim = Math.max(6, RR - nSize * 0.22);
@@ -23458,11 +23488,9 @@ function map3dBuild() {
   map3d.objs = { grp, cloud, cv, tex, arrow, arrowRing, beam, route, icons: [] };
   return map3d.objs;
 }
-function map3dIcon(glyph, col, edge, ink) {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const x = c.getContext('2d');
-  x.beginPath(); x.arc(32, 32, 28, 0, Math.PI * 2); x.fillStyle = col; x.fill(); x.lineWidth = 4; x.strokeStyle = edge || '#f4f1e8'; x.stroke();
-  x.font = (ink ? '900 40px' : '30px') + ' system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = ink || '#fff'; x.fillText(glyph, 32, 34);
+function map3dIcon(icon, o) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  drawPin(c.getContext('2d'), 64, 64, 57, icon, o);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, fog: false, toneMapped: false }));
   sp.renderOrder = 7;
@@ -23475,21 +23503,21 @@ function map3dSyncIcons() {
   collectServices();
   for (const s of services.list) {
     if (!mfSvc(s.kind) || Math.hypot(s.x - drive.x, s.z - drive.z) > 1400) continue;
-    const sp = map3dIcon(SVC_ICO[s.kind], SVC_COL[s.kind]);
+    const sp = map3dIcon(UI_EMO[SVC_ICO[s.kind]], { col: SVC_COL[s.kind] });
     sp.position.set(s.x, mapY(s.x, s.z) + 40, s.z); sp.userData.base = 1;
     o.grp.add(sp); o.icons.push(sp);
   }
   if (gameMode === 'career') for (const q of lm.near) {
     if (q.d > 1400 || o.icons.length > 60) break;
     if (!mfLm(q)) continue;
-    const T = LM_TIER[q.tier], sp = q.found ? map3dIcon('★', '#3a3320', T.col, '#ffc94d') : map3dIcon('?', T.col, LM_EDGE, LM_INK);
+    const sp = map3dIcon(q.found ? 'star' : '?', lmPin(q));
     sp.position.set(q.x, mapY(q.x, q.z) + 44, q.z); sp.userData.base = 0.9;
     o.grp.add(sp); o.icons.push(sp);
   }
   const j = cs.job;
   if (j) {
     const at = j.phase === 'pickup' ? j.from : j.to;
-    const sp = j.phase === 'pickup' ? map3dIcon(JOB_KIND[j.kind].ico, '#ff9a3c') : map3dIcon('🏠', '#2a8fbf');
+    const pin = jobPin(j), sp = map3dIcon(pin.icon, pin);
     sp.position.set(at.x, mapY(at.x, at.z) + 46, at.z); sp.userData.base = 1.3;
     o.grp.add(sp); o.icons.push(sp);
   }
