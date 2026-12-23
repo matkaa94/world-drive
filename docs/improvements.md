@@ -202,7 +202,22 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - `idleDriver.jobStep`: he really drives to a pick-up and a drop-off (`idleRoute`), uncovers streets on the way and loses exploring time. His pay goes into the shared purse at once, so it can buy fuel. When no new street is left he waits for the next job instead of going home. They do not count as the player's own deliveries.
   - Measured, 8 h, dense city centre, one run each, without / with jobs: levels 5/3/1 12,489 / 11,403 XP and €1,280 / €1,502; levels 5/5/5 17,172 / 17,073 XP and €1,678 / €2,380 (before fuel and repairs). So jobs bring money, not faster levels. Third day in the same area: about 2,600-2,800 XP.
   - "District discovered" waits until the report is closed; it used to cover it.
+  - Outdated since the same evening: jobs are now an order instead of being mixed into exploring, so the pauses and numbers above changed. See "Travel tickets and explorer orders".
 - [ ] **More explorers to buy** (Matej 2026-12-23, later): a fourth and further explorers for money. Not built. They would need more ground, for example starting from the other garages.
+
+## Travel tickets and explorer orders (Matej 2026-12-23)
+Matej: jobs or exploration choosable per explorer, exploration by default; around the homes by default, or sent to a chosen place for 1 of the 3 tickets; Open Road removed and its tickets moved into the main game; tickets also from cards; with 3 or more they only stash and no new one comes.
+- [x] Open Road mode removed (`gameMode` is `'open'` only in memory during a race visit).
+- [x] Tickets: one stash. +1 every 8 h only while below 3, the clock stands still at 3 or more. Card tickets are added on top without a limit. Old card tickets move over once (`orMigrate`).
+- [x] "Travel anywhere" (main menu, garage list, inventory): 1 ticket, any real street in the world, everything counts there. Nothing is spent until a real street is found; the sea is refused.
+- [x] Golden ticket: 24 h of free travel and free sending of explorers.
+- [x] Career → Drive → Explorers: per explorer Explore / Jobs and the place: home garage or another garage (free), or anywhere (1 ticket). He stays there until he gets a new order. Orders apply from the next break.
+- [x] Explorers in different places run in one simulation (`idleGroups`), and the report shows place and jobs of each one.
+- [x] Job order: he only does jobs and waits parked between them, 25/20/16/13/10 min by level, 50-90 % of the player's pay, about 9-17 jobs per 8 h.
+- Measured, one run, 8 h, level 5 on jobs, level 3 sent to another city, level 1 at a second garage: 148 km, 577 streets, 12,626 XP, €1,915 income, €447 costs, 14 jobs.
+- Saves: orders in `career.idle.orders`; tickets in `wd-openroad-v1` `{v:1, uses:[ms], adds:[ms]}`, merge = union of both, so two devices cannot farm tickets.
+- Hooks: `__WD_GM('tickets', n)`, `__WD_GM('use')`, `__WD_PICK_PIN(lat, lon)`, `__WD_IDLE('crew', [5,3,1])`.
+- [ ] Open: a ticket puts explorers on fresh ground every time, so their XP no longer drops off after some days. Balance to be decided by Matej.
 
 ## Legal / IP readiness (Matej 2026-12-16, planning only, no code yet)
 Why: ODbL lets us use OSM data, and wrong OSM facts are not our liability, but trademarks are different. A brand owner sends a cease & desist to the game, not to the OSM volunteer; "fix it on OSM" does not stop that, and an OSM edit can take days. Industry practice (MSFS, truck sims, Pokémon GO): fictionalise commercial POIs, license prominent brands, and remove on complaint.
@@ -467,6 +482,7 @@ Added 2026-12-11. Update this file whenever Matej adds an idea. GitHub is a mirr
 - Seasons section `#seasons` (Matej 2026-12-16): Vienna Rathaus + Ring in spring/summer/autumn/winter, tabs auto-cycle on desktop, stacked on phone. Shots made headless: `window.__WD_SEASON` set before boot, `__WD_WEATHER('clear')` or `'real'` + `__WD_WX_SET({...})` (set `vis` too, else today's real fog leaks in), `__WD_SUN('manual',h)`, `__WD_SHOTCAM` from spawn 48.2104,16.3604 at y 40, offset +60/+120, looking at -170/-20. Full PNGs in project files `world-drive-shots/seasons/`.
 
 ## Drive modes: Main game + Open Road, garages (2026-12-16)
+**Open Road was removed on 2026-12-23, see "Travel tickets and explorer orders" below.** The garage points still apply.
 Matej 2026-12-16: two drive modes; Open Road with 3 tokens (+1 per 8 h below 3) to place yourself anywhere; main start spot = fast-travel garage on the map; 1 skill point = another garage; at start pick only among your garages.
 - [x] Start screen: "Main game / Open Road" switch (device setting `wd-gamemode`).
 - [x] Main game: first start (Start in Vienna city centre or "Choose your home garage") creates the **home garage** where the car stands. With garages, the menu offers "Start at Home garage / Garage N" (+ Continue where you stopped); free start-pin choice is gone.
@@ -477,7 +493,7 @@ Matej 2026-12-16: two drive modes; Open Road with 3 tokens (+1 per 8 h below 3) 
 - Saves for cloud sync (agreed with the cloud-saves thread): `wd-garages-v1` `{v:1, list:[{id, lat, lon, h, label, t, home?}]}` merge = union by id, larger `t` wins; `wd-openroad-v1` `{v:1, uses:[ms], spot}` = ticket **use log** (tickets recomputed from it, so two devices can't farm tickets), merge = union of uses (newest 20), later `spot`. Device only: `wd-gamemode`, `wd-open-last-v1`. Menu refresh hook after a cloud pull: `__WD_GM_REFRESH()`.
 - Ticket clock is the device clock for now; a server time check comes with the backend.
 - Hooks: `__WD_GM()` state, `__WD_GM('mode','open'|'career')`, `__WD_GM('build')`, `__WD_GM('travel', id|index)`.
-- [ ] Later: extra Open Road tickets (unlock/buy), real garage building model next to the street, free repairs at your garages.
+- [ ] Later: real garage building model next to the street, free repairs at your garages.
 
 ## Districts (2026-12-16)
 - **What a district is**: the OSM admin boundary at the car: `admin_level=9` where a city has districts (Vienna Bezirke, Munich Stadtbezirke, Berlin Bezirke, Graz…), else the municipality (`admin_level=8`, village / small town as a whole), else the next bigger level. Works worldwide.
@@ -558,12 +574,12 @@ Fix: `fetchTextT` (one limit for headers + body) for every map download, 80 s ha
 Test (headless, network faults injected with Playwright routes): cache 503 + OSM API hanging for 60 s after a jump to a new area — 1.14 still at "Loading map…" 160 s after the network came back, 1.15 filled all 9 squares around the car 10–20 s after. Start with 3 hung OSM API calls + 1 broken cache square: 1.14 never finished, 1.15 ready in 96 s. Normal starts in Munich, a Lower Austria village and central Vienna unchanged.
 
 ### Card packs + inventory (Matej 2026-12-21)
-- [x] Daily card pack: 1 free pack per local calendar day, 5 cards. Card 1 is always a fuel refill (common 10 L, rare 20 L, epic 30 L, legendary 40 L). Cards 2–5 are rolled one by one: rarity common 60 % / rare 27 % / epic 10 % / legendary 3 %, then a reward type for that rarity (`CARD_TYPES` weights): money (€40/120/350/1200 straight to the wallet), free repairs (1×/2×/3×/5×), 2× XP or 2× money boost (10/20/30/60 min of driving time), Open Road tickets (rare 1, epic 2), skill points (epic 1, legendary 2), golden ticket (legendary only).
+- [x] Daily card pack: 1 free pack per local calendar day, 5 cards. Card 1 is always a fuel refill (common 10 L, rare 20 L, epic 30 L, legendary 40 L). Cards 2–5 are rolled one by one: rarity common 60 % / rare 27 % / epic 10 % / legendary 3 %, then a reward type for that rarity (`CARD_TYPES` weights): money (€40/120/350/1200 straight to the wallet), free repairs (1×/2×/3×/5×), 2× XP or 2× money boost (10/20/30/60 min of driving time), travel tickets (rare 1, epic 2), skill points (epic 1, legendary 2), golden ticket (legendary only).
 - [x] Extra packs: €400 in-game money each, same cards and chances. No real money (paid loot boxes need a legal check first: Belgium, possibly Austria). Average cash per pack ≈ €154, so buying packs never prints money.
 - [x] "i" button shows the exact chance of every card, computed from the same tables the roll uses (`packOdds`), plus the no-trading rule.
 - [x] Opening: cards fly in face down, tap to flip (3D), epic glows purple, legendary pulses gold + coin burst; "Reveal all". Rewards are granted and saved the moment the pack opens, so closing the screen loses nothing.
 - [x] Inventory tab: every item with Use (fuel adds up to the free tank space, repair needs the car standing still, boosts stack and count down only while driving in the Main game, HUD chip "⭐2× XP 9:59"). The "Out of fuel" box offers "Use fuel card" (biggest card that fits the tank).
-- [x] Golden ticket (Matej 2026-12-21, legendary): 24 h free Open Road travel from when it is used (inventory or main-menu button in Open Road). After it ends the usual 3 tickets apply; Open Road tickets from packs are used after the 3 regular ones.
+- [x] Golden ticket (Matej 2026-12-21, legendary): 24 h free travel from when it is used (inventory or main menu). After it ends the tickets in the stash apply.
 - [x] Gift badge on the level chip and a dot on the Packs tab while the free pack is waiting; tapping the chip opens the Packs tab then.
 - Saves: everything lives in `wd-career-v1` (`career.inv`, `career.boost`, `career.pack`, `career.orPass`, `stats.packs`), so it rides along with the cloud save (career record = the one with more XP; two devices opening the free pack on the same day before a sync could each get one).
 - Test hook: `__WD_PACK()` state, `('free')`, `('buy')`, `('reset')` (free pack ready again), `('use', key)`, `('odds')`, `('sim', n)`, `('fuel', L)`.

@@ -70,7 +70,7 @@
     } },
     // districts: union of ids, max progress, earliest finish
     'wd-districts-v1': { kind: 'merge', merge: mergeDistricts },
-    // garages (Open Road / garages thread): union by id, newer t wins for the same id
+    // garages: union by id, newer t wins for the same id
     'wd-garages-v1': { kind: 'merge', merge: (a, b) => {
       const m = new Map();
       for (const g of [...((b && b.list) || []), ...((a && a.list) || [])]) { if (g && g.id != null) m.set(g.id, byT(m.get(g.id), g)); }
@@ -107,10 +107,10 @@
       }
       return { v: 1, list: [...m.values()].sort((x, y) => x.t - y.t), rm, w };
     } },
-    // Open Road travel tokens: union of the use log (so two devices can't farm tokens), newest spot
+    // travel tickets: union of the use log and of the tickets from cards (so two devices can't farm tickets)
     'wd-openroad-v1': { kind: 'merge', merge: (a, b) => {
-      const uses = [...new Set([...((a && a.uses) || []), ...((b && b.uses) || [])])].filter(Number.isFinite).sort((x, y) => x - y).slice(-20);
-      return Object.assign({}, b || {}, a || {}, { v: 1, uses, spot: byT(b && b.spot, a && a.spot) || null });
+      const join = (k) => [...new Set([...((a && a[k]) || []), ...((b && b[k]) || [])])].filter(Number.isFinite).sort((x, y) => x - y).slice(-500);
+      return { v: 1, uses: join('uses'), adds: join('adds') };
     } }
   };
   function mergeDistricts(a, b) {
@@ -167,7 +167,7 @@
   // Not signed in = guest: progress is NOT saved. The game keeps reading and writing its saves as usual,
   // but for these keys the writes land in memory only (lost on reload). Progress already on the device
   // (from before accounts) is still read, kept untouched, and goes into the account on the first sign-in,
-  // together with what was driven in this guest session. Open Road ticket use stays saved for guests,
+  // together with what was driven in this guest session. Travel ticket use stays saved for guests,
   // or a reload would hand out new tickets.
   const GUEST_KEYS = ['wd-career-v1', 'wd-fog-v1', 'wd-streets-v1', 'wd-districts-v1', 'wd-garages-v1', 'wd-landmarks-v1', 'wd-trials-v1', 'wd-last-spot-v1'];
   const PROGRESS_KEYS = GUEST_KEYS.concat(['wd-openroad-v1']);

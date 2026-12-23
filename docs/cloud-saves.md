@@ -42,7 +42,7 @@ JavaScript origins must contain `https://matkaa94.github.io` (later also `https:
 - Menu shows **Sign in with Google**. After sign-in the progress of this device and the cloud copy are merged, the page restarts once, and from then on every device signed in to the same Google account shares one save.
 - Boot: the game module awaits `window.__WD_CLOUD_READY` (max ~4 s). Signed in → cloud copy is pulled and merged into localStorage before the game reads it. Slower than 4 s / offline → the game starts with the local save and the merge result is used on the next start.
 - While playing: every 90 s and when the tab is hidden, saves that changed are merged into the cloud. The running game is never overwritten; if another device has newer progress the menu offers **Reload**.
-- **Reset career** also deletes career, streets, districts and fog from the cloud and garages from the cloud (Open Road token use stays, so a reset gives no extra tokens).
+- **Reset career** also deletes career, streets, districts and fog from the cloud and garages from the cloud (the travel ticket log stays, so a reset gives no extra tickets).
 
 ### Synced keys and merge rules (`SAVE_KEYS` in `cloud.js`)
 | localStorage key | Merge when two devices both changed it |
@@ -54,10 +54,10 @@ JavaScript origins must contain `https://matkaa94.github.io` (later also `https:
 | `wd-garages-v1` | union by `id`, larger `t` wins, home first |
 | `wd-landmarks-v1` | found landmarks: union by id, earliest find |
 | `wd-trials-v1` | time trials: union of courses by id (removed stay removed), faster lap per car; `w`: famous courses, best medal + faster lap per car |
-| `wd-openroad-v1` | union of the `uses` log (newest 20) so tokens can't be farmed on two devices; spot with larger `t` |
+| `wd-openroad-v1` | travel tickets: union of the `uses` log and of the `adds` log (newest 500 each), so tickets can't be farmed on two devices |
 | `wd-last-spot-v1` | newest `t` (continue driving on another device) |
 
-Device-only (not synced): settings, `wd-car`, `wd-gamemode`, `wd-open-last-v1`, caches (`wd-district-geo-v1`, IndexedDB).
+Device-only (not synced): settings, `wd-car`, caches (`wd-district-geo-v1`, IndexedDB).
 
 **Adding a new save**: keep it in its own localStorage key as JSON with a `v` field, then add one line to
 `SAVE_KEYS` with `kind: 'record'` + `better(a, b)` or `kind: 'merge'` + `merge(local, cloud)` (must be

@@ -53,12 +53,8 @@
       max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
     }
     .stack { display: flex; flex-direction: column; gap: 12px; }
-    #or-chip { display: none; pointer-events: auto; cursor: pointer; justify-content: flex-end; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 12px; text-shadow: 0 1px 4px #000; }
-    #or-chip b { color: #3fb4ff; }
-    body.gm-open #or-chip { display: flex; }
-    body.phone #or-chip b { display: none; }
     body.gm-open #career-chip, body.gm-open #fuel-hud, body.gm-open #job-offer, body.gm-open #job-line, body.gm-open #btn-pause-career, body.gm-open #dist-line { display: none !important; }
-    .gr-list { display: grid; gap: 8px; margin: 0 0 14px; }
+    .gr-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 14px; }
     .gr-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid rgba(63,180,255,.35); border-radius: 10px; background: rgba(63,180,255,.07); }
     .cars { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
     .car-it { display: flex; flex-direction: column; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.03); }
@@ -73,6 +69,7 @@
     .gr-row .gt { flex: 1; min-width: 0; }
     .gr-row .gt b { display: block; font-size: 13px; }
     .gr-row .gt p { margin: 2px 0 0; font-size: 11px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #career .gr-row > button { flex: none; min-height: 44px; padding: 6px 12px; font-size: 14px; }
     .gr-row.empty { border-style: dashed; opacity: .85; }
     .wd-gar { width: 30px; height: 30px; border-radius: 8px; background: #1d6fb0; border: 2px solid #fff; color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
     .wd-gar-pop button { margin-top: 6px; width: 100%; }
@@ -548,6 +545,7 @@
     .ir-grid { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 8px 0 6px; }
     .ir-grid span { color: var(--muted); } .ir-grid .g { color: #9cf0a0; } .ir-grid .r { color: #ff9b8a; }
     #idle-report small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 8px; }
+    #idle-report .ir-crew small { margin: 0; line-height: 1.3; } .ir-crew td + td { white-space: nowrap; }
     .ir-crew { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-variant-numeric: tabular-nums; } .ir-crew th { font-size: 11px; font-weight: 500; color: var(--muted); } .ir-crew th, .ir-crew td { padding: 3px 0 3px 8px; text-align: right; border-top: 1px solid var(--line); } .ir-crew tr:first-child th { border-top: 0; } .ir-crew :first-child { padding-left: 0; text-align: left; } .ir-crew i { font-style: normal; color: var(--muted); } .ir-crew .all { font-weight: 700; }
     #ir-ok { width: 100%; min-height: 40px; font-weight: 700; }
     body.phone #idle-report { top: calc(max(8px, env(safe-area-inset-top)) + 64px); width: min(380px, 60vw); font-size: 12px; padding: 8px 12px 10px; }
@@ -636,6 +634,15 @@
     .up-msg button { min-height: 34px; padding: 4px 12px; font-size: 12px; }
     .cr-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
     #cr-stats { display: block; }
+    /* Explorers page: one card per explorer with his orders */
+    .xp-tk { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; } .xp-tk .ic { color: var(--gold); font-size: 20px; } .xp-tk span { color: var(--muted); font-size: 13px; }
+    .xp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .xp-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border-radius: 16px; background: #111b34; } .xp-card.off { opacity: .85; }
+    .xp-card header { display: flex; align-items: center; gap: 8px; } .xp-card header .ic { color: #7ec8a0; font-size: 22px; } .xp-card header b { font-size: 15px; } .xp-card header small { margin-left: auto; color: var(--muted); font-size: 12px; }
+    .xp-card p { font-size: 13px; line-height: 1.4; color: #d3deef; } .xp-card .seg { display: grid; grid-template-columns: 1fr 1fr; } #career .xp-card .seg button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 4px; }
+    .xp-card label { display: grid; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted); } #career .xp-card select { width: 100%; min-width: 0; min-height: 44px; }
+    #career .xp-card > button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: auto; padding: 6px 10px; font-size: 14px; } .xp-card > button small { color: var(--gold); font-size: 12px; }
+    #career .xp-link { min-height: 36px; padding: 2px 12px; font-size: 13px; } #career .sk-info .sk-goto { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 10px; font-size: 13px; }
     /* Jobs tab: duty switch, current job / offer, job counters */
     .jb-duty { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
     .jb-duty button { min-width: 0; min-height: 46px; padding: 6px 10px; font-size: 14px; }
@@ -726,14 +733,12 @@
     .car-bar label { flex: 0 1 270px; min-width: 200px; } #menu #car-sel { width: 100%; font: 700 15px Orbitron, sans-serif; }
     #car-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; font-size: 13px; color: #c9d6ec; text-shadow: 0 1px 6px #05070e, 0 0 2px #05070e; } #car-info b { font-size: 19px; font-weight: 800; color: #fff; } #car-info p { flex-basis: 100%; }
     .menu-go { grid-area: go; align-self: center; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: clamp(10px, 2.4vh, 22px); border: 1px solid var(--line); border-radius: 18px; background: var(--deep); }
-    .gm-pick { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 12px; background: rgba(0,0,0,.4); }
-    #menu .gm-opt { display: grid; align-content: center; gap: 1px; min-height: 46px; padding: 4px 6px; border: 0; border-radius: 9px; background: none; color: var(--muted); }
-    #menu .gm-opt.on { background: #1c5f9c; color: #fff; } .gm-opt b { font-size: 15px; } .gm-opt small { font-size: 12px; font-weight: 500; }
     #menu .stack { gap: 10px; } #menu .stack button { min-height: 48px; padding: 8px 14px; font-size: 15px; overflow-wrap: anywhere; }
     #menu .stack button.primary { min-height: 60px; font-size: 18px; box-shadow: 0 6px 26px rgba(242,193,78,.28); }
     #gm-garages { display: grid; gap: 10px; }
     #gm-garages.many { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; } #gm-garages select, #gm-garages:not(.many) button { width: 100%; }
     #gm-garages button small { display: block; font-size: 12px; font-weight: 500; }
+#menu #btn-travel small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
     #menu #btn-golden { border-color: var(--gold); color: #ffe08a; }
     /* until the game script has read the save, the page must not show start buttons that change a moment later */
     #menu-wait { display: none; text-align: center; padding: 14px 0; } .menu-wait #menu-wait { display: block; } .menu-wait #menu .stack, .menu-wait #gm-note { display: none; } .menu-wait .car-pick { visibility: hidden; }
@@ -751,12 +756,12 @@
     @media (max-height: 500px) and (orientation: landscape) {
       #menu .card { grid-template-columns: minmax(0, 1fr) min(410px, 50vw); }
       h1.logo img { height: 50px; } .car-pick { margin-top: -26px; } .menu-go { gap: 8px; } #menu .stack { gap: 8px; } #menu .stack button { min-height: 44px; font-size: 14px; } #menu .stack button.primary { min-height: 48px; font-size: 16px; }
-      #menu .mm-nav button { min-height: 54px; padding-top: 9px; gap: 4px; font-size: 12px; } .mm-ico { font-size: 16px; } #menu .gm-opt { min-height: 44px; } #menu #gm-note, #car-info p { display: none; } body.gm-open #menu #gm-note { display: block; }
+      #menu .mm-nav button { min-height: 54px; padding-top: 9px; gap: 4px; font-size: 12px; } .mm-ico { font-size: 16px; } #menu #gm-note, #car-info p { display: none; }
       #menu select { min-height: 44px; } .car-bar label { flex-basis: 250px; min-width: 180px; } #menu #car-sel { font-size: 13px; } #car-info b { font-size: 15px; } .mm-foot { flex-wrap: nowrap; } .mm-foot .mm-osm { display: none; } /* no room on a phone held sideways: About and every map carry it */ .mm-foot p { white-space: nowrap; } #live-online { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     }
     @media (max-height: 345px) and (orientation: landscape) {
       #menu .card { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 4px; } h1.logo img { height: 40px; } #menu .acc-chip { min-height: 40px; padding-block: 0; } .acc-chip small { display: none; }
-      .menu-go { gap: 6px; padding: 8px 10px; } .gm-opt small { display: none; } #menu .gm-opt { min-height: 34px; } #menu .stack { gap: 6px; } #menu .stack button.primary { min-height: 44px; } #menu .mm-nav button { min-height: 46px; padding: 6px 2px 3px; gap: 2px; }
+      .menu-go { gap: 6px; padding: 8px 10px; } #menu .stack { gap: 6px; } #menu .stack button.primary { min-height: 44px; } #menu .mm-nav button { min-height: 46px; padding: 6px 2px 3px; gap: 2px; }
     }
     @media (orientation: portrait), (max-width: 559px) {
       #menu .card { grid-template: "top" auto "car" minmax(150px, 1fr) "go" auto "foot" auto / minmax(0, 1fr); gap: 10px 0; }
@@ -829,7 +834,7 @@
       #career .card { grid-template: "head" auto "main" minmax(0, 1fr) "tabs" auto / minmax(0, 1fr); width: 100%; height: 100%; border: 0; border-radius: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
       .cr-head { gap: 12px; padding: 8px 12px; } .cr-lvl { display: grid; gap: 0; font-size: 12px; } .cr-lvl b { font-size: 22px; } #cr-close-txt { display: none; } .cr-money b { font-size: 15px; }
       .cr-tabs { flex-direction: row; gap: 2px; padding: 6px; border: 0; border-top: 1px solid var(--line); } #career .cr-tabs button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; font-size: 12px; } #cr-pack-dot, #cr-sp-dot { position: absolute; top: 5px; right: 22%; }
-      .cr-main { padding: 10px 12px; } #cr-skills { grid-template-columns: minmax(0, 1fr); align-content: space-between; } .sk-road { grid-template-columns: 1fr; } .sk-road h3 { display: flex; align-items: baseline; gap: 8px; } #career .sk { --d: 46px; } .sk b { font-size: 10.5px; } .sk-info { position: sticky; bottom: 0; top: auto; align-self: end; z-index: 2; padding: 12px 14px; gap: 8px; box-shadow: 0 -10px 24px #0a1122; } .sk-info .sk-txt { max-height: clamp(92px, 15.5dvh, 140px); overflow-y: auto; } .sk-info .sk-txt:has(.sk-crew) { max-height: 236px; }
+      #career .cr-sub button { padding: 6px 9px; font-size: 14px; } .cr-main { padding: 10px 12px; } #cr-skills { grid-template-columns: minmax(0, 1fr); align-content: space-between; } .sk-road { grid-template-columns: 1fr; } .sk-road h3 { display: flex; align-items: baseline; gap: 8px; } #career .sk { --d: 46px; } .sk b { font-size: 10.5px; } .sk-info { position: sticky; bottom: 0; top: auto; align-self: end; z-index: 2; padding: 12px 14px; gap: 8px; box-shadow: 0 -10px 24px #0a1122; } .sk-info .sk-txt { max-height: clamp(92px, 15.5dvh, 140px); overflow-y: auto; } .sk-info .sk-txt:has(.sk-crew) { max-height: 236px; }
     }
     @media (prefers-reduced-motion: reduce) { #menu *, #career * { animation: none !important; transition: none !important; } }
     /* paint & style: the car on a stage, choices beside it, price line below */
@@ -874,7 +879,7 @@
     /* famous courses: venue card, online field, results */
     .ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; margin-bottom: 14px; } .ev-grid .jb-card { margin: 0; }
     .ev-on { color: #7ff0a0 !important; font-weight: 700; }
-    body.ev #or-chip, body.ev #loc { display: none !important; }
+    body.ev #loc { display: none !important; }
     #ev-card { position: absolute; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); width: min(430px, 62vw); padding: 10px 14px 12px; z-index: 8; text-align: center; pointer-events: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; background: rgba(8,13,28,.88); border: 1px solid var(--line); border-radius: 14px; }
     #ev-card b { font-size: 18px; color: #fff; } #ev-card p { margin: 4px 0 8px; font-size: 13px; color: var(--muted); } #ev-card p strong { color: #fff; font-variant-numeric: tabular-nums; }
     #ev-card[hidden], #ev-rank[hidden] { display: none !important; }
@@ -929,7 +934,7 @@
     .sp { display: inline-flex; align-items: center; gap: .28em; font-style: normal; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; } .sp .ic { width: 1.35em; height: 1.35em; } button.primary .sp { color: inherit; vertical-align: -.2em; } #career .sk-crew button { white-space: nowrap; } @media (max-height: 500px) and (orientation: landscape) { .sk-crew li { padding: 6px 8px; } #career .sk-info .sk-crew button { padding: 4px 7px; font-size: 12px; } .sk-crew b { font-size: 13px; } .sk-crew li > span { white-space: nowrap; } .sk-crew small { font-size: 11px; } } #career .sk-crew .sp { display: inline-flex; font-size: inherit; color: var(--gold); vertical-align: -.2em; }
     button.primary, .mm-nav em { --sp-star: var(--gold); } button.primary .ic, .mm-nav em .ic { color: #1b1405; }
     .e1 { color: #ffd257; } .e2 { color: #cfd8e6; } .e3 { color: #e09a62; }
-    .cr-note .ic, .tt-best .ic, .jb-card p .ic, .pf-card b .ic, .inv-act .ic, .up-msg .ic, .wd-pop .ic, #boost-chip .ic, #job-line .ic, #goal-line .ic, #or-chip .ic, #svc-title .ic, #ir-title .ic, #jo-meta .ic, #nofuel .ic, #btn-golden .ic, #tt-r-head .ic { display: inline-block; vertical-align: -.24em; margin-right: .3em; }
+    .cr-note .ic, .tt-best .ic, .jb-card p .ic, .pf-card b .ic, .inv-act .ic, .up-msg .ic, .wd-pop .ic, #boost-chip .ic, #job-line .ic, #goal-line .ic, #svc-title .ic, #ir-title .ic, #jo-meta .ic, #nofuel .ic, #btn-golden .ic, #btn-travel .ic, #tt-r-head .ic { display: inline-block; vertical-align: -.24em; margin-right: .3em; }
 
     /* ===== One window for everything: title bar with the way out at the top right, page below, main action at the bottom ===== */
     .screen { background: rgba(4,7,15,.6); } #pause, #settings, #career { z-index: 11; } /* above every driving sign */
@@ -1097,10 +1102,6 @@
         </div>
       </section>
       <div class="menu-go">
-        <div class="gm-pick" role="radiogroup" aria-label="Game mode">
-          <button type="button" class="gm-opt on" role="radio" aria-checked="true" data-gm="career"><b>Main game</b><small>Career, XP, garages</small></button>
-          <button type="button" class="gm-opt" role="radio" aria-checked="false" data-gm="open"><b>Open Road</b><small id="gm-open-sub">Anywhere · 3/3 tickets</small></button>
-        </div>
         <p id="menu-wait" class="muted" role="status">Loading your game…</p>
         <div class="stack">
           <button class="primary" id="btn-continue" hidden>Continue driving</button>
@@ -1108,7 +1109,8 @@
           <button type="button" id="btn-near" hidden>Start near me</button>
           <button class="primary" id="btn-play">Start in Vienna city centre</button>
           <button id="btn-choose-place">Choose start location</button>
-          <button type="button" id="btn-golden" hidden><svg class="ic" aria-hidden="true"><use href="#i-ticket"/></svg> Use golden ticket · 24 h free travel</button>
+          <button type="button" id="btn-travel" hidden></button>
+          <button type="button" id="btn-golden" hidden><svg class="ic" aria-hidden="true"><use href="#i-ticket"/></svg> Use golden ticket, 24 h free travel</button>
         </div>
         <p id="gm-note" class="muted"></p>
         <nav class="mm-nav" aria-label="Menu">
@@ -1197,11 +1199,11 @@
       </div>
     </div></div>
     <div id="place-picker" class="screen" hidden><div class="card win map-win" role="dialog" aria-label="Start location">
-      <header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-map-pin"/></svg><h2>Start location</h2>
+      <header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-map-pin"/></svg><h2 id="place-title">Start location</h2>
         <div id="place-search"><input id="place-q" type="text" placeholder="Address or place" aria-label="Address or place" autocomplete="off" /><button id="place-find" type="button" aria-label="Search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button><ul id="place-results" hidden></ul></div>
         <button type="button" class="win-x" id="place-cancel"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>Cancel</span></button></header>
       <div class="win-b"><div id="place-map"></div></div>
-      <footer class="win-f"><div><p id="place-pin">Start: Vienna city centre</p><p class="muted">Tap a street to start there. Tap the car to turn it around.</p></div><button class="primary" id="place-go">Drive from here</button></footer>
+      <footer class="win-f"><div><p id="place-pin">Start: Vienna city centre</p><p class="muted" id="place-hint">Tap a street to start there. Tap the car to turn it around.</p></div><button class="primary" id="place-go">Drive from here</button></footer>
     </div></div>
     <div id="map-filter" role="dialog" aria-label="Map filter" hidden></div>
     <div id="drive-map" class="screen" hidden><div class="card win map-win" role="dialog" aria-label="Map">
@@ -1234,7 +1236,7 @@
         <div id="gps-sign" aria-hidden="true"></div>
         <div id="gps-dist"></div>
       </div>
-      <div id="top-right"><div id="or-chip" role="button" tabindex="-1" title="Open Road travel tickets"><b>Open Road</b><span id="or-tok"></span></div><div id="career-chip" role="button" tabindex="-1" title="Skill tree · jobs · upgrades · profile (K)"><i id="cc-sp" class="sp" hidden></i><i id="cc-pack" hidden><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg></i><span id="cc-lvl" class="lvl">1</span><span id="cc-bar"><i id="cc-fill"></i></span><span id="cc-money">€200</span></div><div id="boost-chip" hidden></div><div id="tod">14:00</div><div id="fps">0 FPS</div><button type="button" class="fs-btn" tabindex="-1" aria-label="Full screen" title="Full screen"><svg class="ic" aria-hidden="true"><use href="#i-maximize"/></svg></button><div id="perf-hud" hidden></div></div>
+      <div id="top-right"><div id="career-chip" role="button" tabindex="-1" title="Skill tree · jobs · upgrades · profile (K)"><i id="cc-sp" class="sp" hidden></i><i id="cc-pack" hidden><svg class="ic" aria-hidden="true"><use href="#i-gift"/></svg></i><span id="cc-lvl" class="lvl">1</span><span id="cc-bar"><i id="cc-fill"></i></span><span id="cc-money">€200</span></div><div id="boost-chip" hidden></div><div id="tod">14:00</div><div id="fps">0 FPS</div><button type="button" class="fs-btn" tabindex="-1" aria-label="Full screen" title="Full screen"><svg class="ic" aria-hidden="true"><use href="#i-maximize"/></svg></button><div id="perf-hud" hidden></div></div>
       <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span><button type="button" class="mf-btn" id="big-filter" aria-expanded="false" aria-controls="map-filter">Filter</button></div>
       <button type="button" id="ghost-btn" class="g-off" hidden aria-label="Ghost run"><span id="ghost-ico"><svg class="ic" aria-hidden="true"><use href="#i-ghost"/></svg></span><span id="ghost-sec">Q</span></button>
       <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small>km/h</small></div>
@@ -1306,10 +1308,11 @@
         <button type="button" data-group="driver"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Driver</span></button>
       </nav>
       <div class="cr-main">
-      <div class="cr-sub"><button type="button" data-tab="jobs">Jobs</button><button type="button" data-tab="races">Races</button><button type="button" data-tab="lm">Landmarks</button><button type="button" data-tab="cars">Cars</button><button type="button" data-tab="garage">Upgrades</button><button type="button" data-tab="look">Paint &amp; style</button><button type="button" data-tab="packs">Packs</button><button type="button" data-tab="inv">Inventory</button><button type="button" data-tab="stats">Profile</button><button type="button" data-tab="board">Ranking</button></div>
+      <div class="cr-sub"><button type="button" data-tab="jobs">Jobs</button><button type="button" data-tab="explorers">Explorers</button><button type="button" data-tab="races">Races</button><button type="button" data-tab="lm">Landmarks</button><button type="button" data-tab="cars">Cars</button><button type="button" data-tab="garage">Upgrades</button><button type="button" data-tab="look">Paint &amp; style</button><button type="button" data-tab="packs">Packs</button><button type="button" data-tab="inv">Inventory</button><button type="button" data-tab="stats">Profile</button><button type="button" data-tab="board">Ranking</button></div>
       <div id="cr-need-drive" class="cr-pane" hidden><b>Start driving first</b><p>This page depends on the streets around your car. Start from the main menu, then open Career again with your level badge.</p><button type="button" class="primary" id="btn-need-drive">Main menu</button></div>
       <div id="cr-skills" class="cr-pane"></div>
       <div id="cr-jobs" class="cr-pane" hidden></div>
+      <div id="cr-explorers" class="cr-pane" hidden></div>
       <div id="cr-cars" class="cr-pane" hidden></div>
       <div id="cr-races" class="cr-pane" hidden></div>
       <div id="cr-garage" class="cr-pane" hidden></div>
@@ -1384,8 +1387,8 @@ const DEFAULT_START = { lat: 48.202406, lon: 16.369456, h: -1.21, label: 'Ringst
 const BBOX = { s: DEFAULT_START.lat - 0.018, w: DEFAULT_START.lon - 0.024, n: DEFAULT_START.lat + 0.018, e: DEFAULT_START.lon + 0.024 };
 const ORIGIN = { lat: DEFAULT_START.lat, lon: DEFAULT_START.lon };
 let customStart = null;
-// Drive mode chosen in the menu: 'career' (Main game) or 'open' (Open Road). Device-only setting.
-let gameMode = (() => { try { return localStorage.getItem('wd-gamemode') === 'open' ? 'open' : 'career'; } catch { return 'career'; } })();
+// 'career' = the game. 'open' is set only while a visit to a famous course runs (EV): nothing there counts for the career.
+let gameMode = 'career';
 let buildingStyle = 'simple3d';
 const CHUNK = 200;
 const LOAD_R = 600;
@@ -9815,7 +9818,9 @@ const LOAD_HINTS = [
   ['Hire an idle explorer in the skill tree: he uncovers streets around your home garage while you are away.', null, () => gameMode !== 'open' && !skR('idle')],
   ['Your explorer works for up to 8 hours per break. Each level makes him faster and safer.', null, () => gameMode !== 'open' && skR('idle') > 0 && skR('idle') < 5],
   ['One explorer is not enough? The Explorer crew skill adds a second and a third one, each with his own level.', null, () => gameMode !== 'open' && skR('idle') > 0 && skR('crew') < 2],
-  ['Your explorers can earn money too: the Explorer jobs skill in the Tycoon branch sends them on deliveries and taxi rides.', null, () => gameMode !== 'open' && skR('idle') > 0 && !skR('gigs')],
+  ['A travel ticket puts you on any street in the world. You get a new one every 8 hours while you have fewer than 3.', null, () => gameMode !== 'open'],
+  ['Tell your explorers what to do under Career, Drive, Explorers. A ticket sends one of them anywhere in the world.', null, () => gameMode !== 'open' && skR('idle') > 0],
+  ['Your explorers can earn money too: learn Explorer jobs in the Tycoon branch and send them on deliveries and taxi rides.', null, () => gameMode !== 'open' && skR('idle') > 0 && !skR('gigs')],
   ['Press Q for a ghost run: for a few seconds you pass through traffic, but not through houses.', 'Tap the ghost button: for a few seconds you pass through traffic, but not through houses.', () => skR('ghost') > 0],
   ['Rain here is real rain. The road is slippery when it is wet, so brake earlier.'],
   ['Lakes and rivers are real too. Drive in and a tow truck pulls you out, for a fee.', null, () => gameMode !== 'open'],
@@ -14263,7 +14268,7 @@ const SKILLS = {
     { id: 'local', name: 'Local knowledge', d: '+12% time for delivery speed bonuses', max: 3 },
     { id: 'hunter', name: 'Street hunter', d: 'Each new street: +€3 and +10 XP extra', max: 3 },
     { id: 'range', name: 'Long range', d: '+5 L fuel tank per level (every car starts with 20 L)', max: 5, root: true },
-    { id: 'idle', name: 'Idle explorer', d: 'While you are away, a hired driver explores new streets around your home garage (at most 8 h per break). Slow and crashes a lot at first; you pay his fuel and repairs', max: 5, after: 'hunter' },
+    { id: 'idle', name: 'Idle explorer', d: 'While you are away, a hired driver explores new streets around your home garage or wherever you send him (at most 8 h per break). Slow and crashes a lot at first; you pay his fuel and repairs', max: 5, after: 'hunter' },
     { id: 'crew', name: 'Explorer crew', d: 'Hire a second and a third idle explorer. All of them drive at the same time, and each has his own level', max: 2, after: 'idle' }] },
   racer: { label: 'Racer', col: '#e0704a', list: [
     { id: 'engine', name: 'Tuned engine', d: '+5% acceleration', max: 3 },
@@ -14276,7 +14281,7 @@ const SKILLS = {
     { id: 'tips', name: 'Big tips', d: '+10% pay for every job', max: 3 },
     { id: 'eco', name: 'Eco driver', d: '−8% fuel use', max: 3 },
     { id: 'rush', name: 'Rush hour', d: 'Job offers 25% more often and +5% pay', max: 3 },
-    { id: 'gigs', name: 'Explorer jobs', d: 'Your idle explorers also do deliveries and taxi rides. Their normal levels bring more jobs and better pay, at no extra cost', max: 1, after: 'idle' },
+    { id: 'gigs', name: 'Explorer jobs', d: 'Lets you send each idle explorer on deliveries and taxi rides instead of exploring. Their normal levels bring more jobs and better pay, at no extra cost', max: 1, after: 'idle' },
     { id: 'garage', name: 'New garage', d: '+1 garage: build it where you stand (Upgrades tab), at least 300 m from your other garages. Start there or fast travel to it', max: 5, root: true }] }
 };
 // What a skill gives at rank r (shown on the skill card as "Now … · next …"); null = no line
@@ -14793,7 +14798,7 @@ function fogBlockCanvas(k) {
 }
 // draw fog in world space (ctx already translated/rotated to world * sc)
 function drawFog(ctx, sc, viewR) {
-  if (gameMode === 'open') return; // Open Road: fully open map
+  if (gameMode === 'open') return; // race visit: nothing to uncover
   fogDoneSync();
   const a = worldToLatLon(drive.x - viewR, drive.z - viewR), b = worldToLatLon(drive.x + viewR, drive.z + viewR);
   const c0 = Math.floor(Math.min(a.lon, b.lon) / FOG.dLon / 64), c1 = Math.floor(Math.max(a.lon, b.lon) / FOG.dLon / 64);
@@ -14877,22 +14882,47 @@ const idleKmh = (r) => 8 + 2 * (r - 1);                         // average speed
 const idleCrashKm = (r) => [0, 0.4, 0.3, 0.2, 0.12, 0.06][r] || 0.06; // crashes per km
 const idleSmart = (r) => 0.35 + 0.15 * (r - 1);                // how often he picks the unseen street at a junction
 const idleRadius = (r) => 1200 + 200 * (r - 1);                // m around the home garage
-// Jobs (Tycoon skill "Explorer jobs"): deliveries and taxi rides on the way, better with every normal explorer level.
-// He really drives to the pick-up and the drop-off, so a job costs exploring time. Pay = share of what the player gets
+// Jobs (Tycoon skill "Explorer jobs"): an explorer with job orders does deliveries and taxi rides instead of exploring,
+// better with every normal explorer level. He really drives to the pick-up and the drop-off and uncovers streets there. Pay = share of what the player gets
 // for the same job, XP = half of that share. A crash on a job halves both.
-const idleJobGap = (r) => ([0, 60, 50, 42, 35, 30][r] || 30) / (1 + 0.25 * skR('rush')); // minutes of exploring between two jobs
+const idleJobGap = (r) => ([0, 25, 20, 16, 13, 10][r] || 10) / (1 + 0.25 * skR('rush')); // minutes parked until the next customer calls
 const idleJobPay = (r) => 0.4 + 0.1 * r;                       // share of the player's pay
 const IDLE_JOB_STOP = 4;                                       // minutes at the pick-up and at the door
 const idleJobsMax = (r) => Math.floor(480 / (idleJobGap(r) + 2.4 / idleKmh(r) * 60 + 2 * IDLE_JOB_STOP)); // in 8 h without crashes, about 2.4 km each
 // The crew: explorer 1 is the "Idle explorer" skill itself; 2 and 3 are hired with "Explorer crew" at level 1 and
-// upgraded on their own (CREW_UP). They all start at the home garage, drive at the same time and share one map and one
+// upgraded on their own (CREW_UP). They drive at the same time, each with his own orders (idleOrder), and share one map and one
 // purse, so nobody drives the streets another one has just uncovered.
 const idleLevel = (n) => n < 2 ? skR('idle') : skR('idle') && skR('crew') >= n - 1 ? Math.min(5, 1 + skR(CREW_UP[n - 2].id)) : 0;
 const idleCrewList = () => [1, 2, 3].map((n) => ({ n, r: idleLevel(n) })).filter((w) => w.r > 0);
-const idleRadMax = () => Math.max(...idleCrewList().map((w) => idleRadius(w.r)));
 // hired on the main screen after a break: he did not work during that break
 function idleHired(n) { const st = idleState(); st.hired = Object.assign({}, st.hired, { [n]: Date.now() }); }
-const IDLE = { busy: false, tries: 0, nextTry: 0, captured: false, seenAt: 0, last: null, ready: null, job: null, ways: null, worker: null };
+// Orders: career.idle.orders[n] = { job: 1 (deliveries and taxi instead of exploring), at: {g: garage id} | {lat, lon, label} }.
+// Nothing saved = he explores around the home garage. A place away from the garages costs a travel ticket when it is set.
+function idleOrder(n) {
+  const o = (idleState().orders || {})[n] || {}, at = o.at, job = !!(o.job && skR('gigs'));
+  if (at && Number.isFinite(at.lat)) return { job, start: { lat: at.lat, lon: at.lon, label: at.label }, away: true };
+  const gl = garagesGet().list, i = at ? gl.findIndex((g) => g.id === at.g) : -1;
+  return { job, g: i < 0 ? '' : at.g, start: i < 0 || gl[i].home ? idleStart() : { lat: gl[i].lat, lon: gl[i].lon, label: garageName(gl[i], i) + ', ' + gl[i].label } };
+}
+function idleOrderSet(n, ch) {
+  const st = idleState();
+  st.orders = Object.assign({}, st.orders, { [n]: Object.assign({}, (st.orders || {})[n], ch) });
+  IDLE.asked = ''; IDLE.ready = null; // a drive worked out with the old orders but not paid yet is worked out again
+  cs.dirty = true; careerSave(true);
+}
+// explorers that start at the same spot share one street download: [{start, rad: widest range}]; sets w.g
+function idleGroups(team) {
+  const out = [];
+  for (const w of team) {
+    w.o = idleOrder(w.n);
+    if (!w.o.start) continue;
+    w.g = out.findIndex((g) => g.start.lat === w.o.start.lat && g.start.lon === w.o.start.lon);
+    if (w.g < 0) w.g = out.push({ start: w.o.start, rad: 0 }) - 1;
+    out[w.g].rad = Math.max(out[w.g].rad, idleRadius(w.r));
+  }
+  return out;
+}
+const IDLE = { busy: false, tries: 0, nextTry: 0, captured: false, seenAt: 0, last: null, ready: null, job: null, ways: new Map(), worker: null };
 function idleState() { if (!career.idle || typeof career.idle !== 'object') career.idle = {}; return career.idle; }
 function idleStart() {
   const h = garagesGet().list.find((g) => g.home) || garagesGet().list[0];
@@ -15009,11 +15039,13 @@ function idleWaysWithin(ways, start, rad) {
 }
 // Runs in the worker: marks cells in its own copy of the fog and only reports what was found.
 // o = { fuelEur per km, crashEur, money, streets: Set of known street keys, crew: [{ v km/h, pc crashes per km, smart, rad, mins }] }
-function idleSimulate(ways, start, o) {
-  const purse = { left: o.money }, graphs = new Map(), wide = Math.max(...o.crew.map((w) => w.rad));
+// places: [{start, rad, ways}], one per start; crew[].g = his place
+function idleSimulate(places, o) {
+  const purse = { left: o.money }, graphs = new Map();
   const cars = o.crew.map((w) => {
-    if (!graphs.has(w.rad)) graphs.set(w.rad, idleGraph(w.rad < wide ? idleWaysWithin(ways, start, w.rad) : ways));
-    return idleDriver(graphs.get(w.rad), start, { ...w, fuelEur: o.fuelEur, crashEur: o.crashEur, streets: o.streets, purse });
+    const { start, rad, ways } = places[w.g], k = w.g + ':' + w.rad;
+    if (!graphs.has(k)) graphs.set(k, idleGraph(w.rad < rad ? idleWaysWithin(ways, start, w.rad) : ways));
+    return idleDriver(graphs.get(k), start, { ...w, fuelEur: o.fuelEur, crashEur: o.crashEur, streets: o.streets, purse });
   });
   // the one whose clock is furthest behind drives next, so all of them are out at the same time
   for (;;) {
@@ -15052,7 +15084,7 @@ function idleDriver(G, start, o) {
   }
   if (cur < 0) { res.stop = 'noroads'; me.done = true; return me; }
   const { v, pc, smart, fuelEur, crashEur, mins, purse, streets: set } = o;
-  const { gig } = o; // null or { kinds: JOB_KIND entries, mul, gap, share, from: minute he may start }
+  const { gig } = o; // null or { kinds: JOB_KIND entries, mul, gap, share, from: minute he may start }: his orders are jobs
   let from = -1, plan = null, steps = 0, job = null, nextJob = gig ? gig.from + gig.gap * (0.3 + 0.7 * Math.random()) : Infinity;
   // at the start of a job, at the pick-up or at the door
   function jobStep() {
@@ -15075,10 +15107,13 @@ function idleDriver(G, start, o) {
       job = null; nextJob = res.mins + gig.gap * (0.7 + 0.6 * Math.random());
     }
   }
-  function end(why) { if (why) res.stop = why; me.done = true; res.mins = Math.min(res.mins, mins); }
+  function end(why) { if (why) res.stop = why; else if (gig && !res.jobs && res.km < 1) res.stop = 'nojobs'; me.done = true; res.mins = Math.min(res.mins, mins); }
   function step() {
     if (res.mins >= mins || ++steps > 400000) return end();
-    if (!(plan && plan.length) && (job || res.mins >= nextJob)) return jobStep();
+    if (!(plan && plan.length) && gig && (job || res.mins >= gig.from)) { // on job orders: parked until the next customer calls
+      if (job || res.mins >= nextJob) return jobStep();
+      res.mins = nextJob; return;
+    }
     let nx = -1, seg = -1;
     if (plan && plan.length) { nx = plan.shift(); const e = G.adj[cur].find((q) => q.to === nx) || G.und[cur].find((q) => q.to === nx); if (e) seg = e.s; else plan = null; }
     if (seg < 0) {
@@ -15093,7 +15128,7 @@ function idleDriver(G, start, o) {
         else {
           const p = idleNearest(G, cur, 25000) || idleNearest(G, cur, 25000, true);
           if (!p && !gig) return end('done');
-          if (!p) { res.mins = Math.max(res.mins, nextJob); return; } // everything found: he waits for the next job
+          if (!p) { res.mins = Math.max(res.mins, gig.from); return; } // everything found before his job orders began
           plan = p; return;
         }
       }
@@ -15137,7 +15172,7 @@ onmessage = async (ev) => {
   try {
     if (m.cmd === 'ways') { postMessage({ id: m.id, out: await idleFetchWays(m.lat, m.lon, m.rad) }); return; }
     FOG.blocks = m.fog; cells = [];
-    const crew = idleSimulate(m.ways, m.start, m.o), out = { crew, cells: Int32Array.from(cells) };
+    const crew = idleSimulate(m.places, m.o), out = { crew, cells: Int32Array.from(cells) };
     for (const res of crew) res.names = [...res.names].slice(0, 6);
     postMessage({ id: m.id, out }, [out.cells.buffer]);
   } catch (e) { postMessage({ id: m.id, err: String(e && e.message || e) }); }
@@ -15155,7 +15190,7 @@ function idleCall(msg) {
 // streets around the start: from this device (30 days), else downloaded; one request at a time, shared
 function idleWays(lat, lon, rad) {
   const key = 'idle:' + lat.toFixed(3) + ',' + lon.toFixed(3) + ':' + rad;
-  if (IDLE.ways && IDLE.ways.key === key) return IDLE.ways.p;
+  if (IDLE.ways.has(key)) return IDLE.ways.get(key);
   const p = (async () => {
     const hit = await distDbGet(key);
     if (hit && hit.ways && Date.now() - hit.t < 30 * 86400e3) return hit.ways;
@@ -15163,8 +15198,8 @@ function idleWays(lat, lon, rad) {
     if (ways.length) distDbPut(key, { ways, t: Date.now() });
     return ways;
   })();
-  IDLE.ways = { key, p };
-  p.catch(() => { if (IDLE.ways && IDLE.ways.p === p) IDLE.ways = null; });
+  IDLE.ways.set(key, p);
+  p.catch(() => IDLE.ways.delete(key));
   return p;
 }
 // ---- when and how it runs ----
@@ -15191,23 +15226,29 @@ function idleTick() {
 // Works out the drive without touching the career: nothing is paid or uncovered before idlePay, so closing the
 // page on the loading screen loses nothing.
 function idlePrepare(ways) {
-  const start = idleStart(), owed = Math.min(IDLE_MAX_MS, idleState().owed || 0), hired = idleState().hired || {}, now = Date.now();
-  const team = idleCrewList().map((w) => ({ ...w, mins: Math.min(owed, now - (hired[w.n] || 0)) / 60000 })).filter((w) => w.n < 2 || w.mins * 60000 >= IDLE_MIN_MS);
-  if (!team.length || !start) return Promise.resolve(null);
+  const owed = Math.min(IDLE_MAX_MS, idleState().owed || 0), hired = idleState().hired || {}, now = Date.now();
+  const team = idleCrewList().map((w) => ({ ...w, mins: Math.min(owed, now - (hired[w.n] || 0)) / 60000 })).filter((w) => w.n < 2 || w.mins * 60000 >= IDLE_MIN_MS), places = idleGroups(team);
+  if (!team.length || !places.length || team.some((w) => !w.o.start)) return Promise.resolve(null);
   IDLE.busy = true; IDLE.tries++;
+  const ask = IDLE.asked = JSON.stringify(idleState().orders || {});
   return IDLE.job = (async () => {
     try {
-      const rad = Math.max(...team.map((w) => idleRadius(w.r))), w = ways || await idleWays(start.lat, start.lon, rad);
-      // their fog: the blocks around the start (streets reach a little past the radius)
-      const fog = new Map(), m = rad + 3000, bLat = FOG.dLat * FOG.B, bLon = FOG.dLon * FOG.B;
-      const dLa = m / 111320, dLo = m / (111320 * Math.cos(start.lat * Math.PI / 180));
-      for (let br = Math.floor((-start.lat - dLa) / bLat); br <= Math.floor((-start.lat + dLa) / bLat); br++)
-        for (let bc = Math.floor((start.lon - dLo) / bLon); bc <= Math.floor((start.lon + dLo) / bLon); bc++) { const b = FOG.blocks.get(bc + ',' + br); if (b) fog.set(bc + ',' + br, b); }
+      const all = await Promise.all(places.map((q) => ways || idleWays(q.start.lat, q.start.lon, q.rad)));
+      places.forEach((q, i) => { q.ways = all[i]; });
+      // their fog: the blocks around every start (streets reach a little past the radius)
+      const fog = new Map(), bLat = FOG.dLat * FOG.B, bLon = FOG.dLon * FOG.B;
+      for (const { start, rad } of places) {
+        const m = rad + 3000, dLa = m / 111320, dLo = m / (111320 * Math.cos(start.lat * Math.PI / 180));
+        for (let br = Math.floor((-start.lat - dLa) / bLat); br <= Math.floor((-start.lat + dLa) / bLat); br++)
+          for (let bc = Math.floor((start.lon - dLo) / bLon); bc <= Math.floor((start.lon + dLo) / bLon); bc++) { const b = FOG.blocks.get(bc + ',' + br); if (b) fog.set(bc + ',' + br, b); }
+      }
       const kinds = [{ ...JOB_KIND.food }, ...(career.lvl >= 3 ? [{ ...JOB_KIND.taxi, taxi: 1 }] : [])];
-      const gigOf = (r) => skR('gigs') ? { kinds, mul: (1 + 0.1 * skR('tips')) * (1 + 0.05 * skR('rush')), gap: idleJobGap(r), share: idleJobPay(r), from: Math.max(0, owed - (now - (hired.jobs || 0))) / 60000 } : null;
-      const crew = team.map((q) => ({ gig: gigOf(q.r), v: idleKmh(q.r), pc: idleCrashKm(q.r), smart: idleSmart(q.r), rad: idleRadius(q.r), mins: q.mins }));
+      const gigOf = (w, r = w.r) => w.o.job ? { kinds, mul: (1 + 0.1 * skR('tips')) * (1 + 0.05 * skR('rush')), gap: idleJobGap(r), share: idleJobPay(r), from: Math.max(0, owed - (now - (hired.jobs || 0))) / 60000 } : null;
+      const crew = team.map((q) => ({ g: q.g, gig: gigOf(q), v: idleKmh(q.r), pc: idleCrashKm(q.r), smart: idleSmart(q.r), rad: idleRadius(q.r), mins: q.mins }));
       const o = { crew, fuelEur: IDLE_LPKM * FUEL_PRICE * priceMul() * (1 - 0.08 * skR('eco')), crashEur: IDLE_CRASH_EUR * priceMul(), money: career.money, streets: streetsSet() };
-      IDLE.ready = { res: await idleCall({ cmd: 'sim', ways: w, start, o, fog }), owed, start, team, rad };
+      const res = await idleCall({ cmd: 'sim', places, o, fog });
+      if (IDLE.asked !== ask) return; // new orders came in meanwhile: idleTick asks again
+      IDLE.ready = { res, owed, team, places: places.map((q) => ({ start: q.start, rad: q.rad })) };
     } catch (e) {
       console.warn('[idle explorer]', e);
       IDLE.nextTry = Date.now() + 120000;
@@ -15220,19 +15261,21 @@ function idleDeliver() {
   idleShowReport(idlePay());
 }
 function idlePay() {
-  const { res, owed, start, team, rad } = IDLE.ready, st = idleState(), set = streetsSet(), lvl0 = career.lvl;
+  const { res, owed, team, places } = IDLE.ready, st = idleState(), set = streetsSet(), lvl0 = career.lvl;
   IDLE.ready = null;
   let cells = 0, streets = 0;
   const sum = (k) => res.crew.reduce((a, w) => a + w[k], 0);
   for (let i = 0; i < res.cells.length; i += 2) if (fogSet(res.cells[i], res.cells[i + 1], 1)) cells++;
   // blocks they ringed clear now, not one by one as "Block uncovered" when the player drives past later
-  const cellM = Math.min(FOG.dLat, FOG.dLon * Math.cos(start.lat * Math.PI / 180)) * 111320;
-  fogFillEnclosed(latLonToWorld(start.lat, start.lon), Math.min(400, Math.ceil((rad + 200) / cellM)));
+  for (const { start, rad } of places) {
+    const cellM = Math.min(FOG.dLat, FOG.dLon * Math.cos(start.lat * Math.PI / 180)) * 111320;
+    fogFillEnclosed(latLonToWorld(start.lat, start.lon), Math.min(400, Math.ceil((rad + 200) / cellM)));
+  }
   const crew = res.crew.map((w, i) => {
     let n = 0;
     for (const k of w.keys) if (!set.has(k)) { set.add(k); n++; }
     streets += n;
-    return { n: team[i].n, r: team[i].r, km: +w.km.toFixed(1), mins: Math.round(w.mins), streets: n, crashes: w.crashes, jobs: w.jobs, stop: w.stop };
+    return { n: team[i].n, r: team[i].r, km: +w.km.toFixed(1), mins: Math.round(w.mins), streets: n, crashes: w.crashes, jobs: w.jobs, job: team[i].o.job, away: !!(team[i].o.away || team[i].o.g), at: team[i].o.start.label, stop: w.stop };
   });
   st.owed = 0;
   const fuel = Math.round(sum('fuel')), rep = Math.round(sum('repair')), km = sum('km'), names = [...new Set(res.crew.flatMap((w) => w.names))].slice(0, 6);
@@ -15247,8 +15290,8 @@ function idlePay() {
   if (jobs) career.stats.idleJobs = (career.stats.idleJobs || 0) + jobs;
   try { localStorage.setItem(STREETS_KEY, JSON.stringify([...set].slice(-6000))); } catch { /* quota */ }
   st.runs = (st.runs || 0) + 1;
-  const out = { at: Date.now(), away: owed, mins: Math.round(Math.max(...res.crew.map((w) => w.mins))), km: +km.toFixed(1), streets, cells, km2: +(cells * (FOG.dLat * 111320) * (FOG.dLon * 111320 * Math.cos(start.lat * Math.PI / 180)) / 1e6).toFixed(3), crashes: sum('crashes'), fuel, repair: rep, xp, eur, stop: res.crew[0].stop, from: start.label, names, crew };
-  if (skR('gigs')) Object.assign(out, { jobs, taxi: sum('taxi'), jobEur, jobXp: sum('jobXp') });
+  const out = { at: Date.now(), away: owed, mins: Math.round(Math.max(...res.crew.map((w) => w.mins))), km: +km.toFixed(1), streets, cells, km2: +(res.crew.reduce((a, w, i) => a + w.cells * Math.cos(team[i].o.start.lat * Math.PI / 180), 0) * (FOG.dLat * 111320) * (FOG.dLon * 111320) / 1e6).toFixed(3), crashes: sum('crashes'), fuel, repair: rep, xp, eur, stop: res.crew[0].stop, from: places.length > 1 ? '' : places[0].start.label, names, crew };
+  if (team.some((w) => w.o.job)) Object.assign(out, { jobs, taxi: sum('taxi'), jobEur, jobXp: sum('jobXp') });
   if (career.lvl > lvl0) out.lvl = career.lvl;
   st.last = out; IDLE.last = out;
   cs.dirty = true; careerSave(true); DS.cellsAt = -1;
@@ -15256,13 +15299,13 @@ function idlePay() {
 }
 // On the main screen: have the streets ready before the first tap on Start (nothing to do when they are saved here).
 setTimeout(() => {
-  const st = idleState(), start = skR('idle') && gameMode !== 'open' && idleStart();
-  if (start && (st.owed || 0) + (st.seen ? Date.now() - st.seen : 0) >= IDLE_MIN_MS) idleWays(start.lat, start.lon, idleRadMax()).catch(() => {});
+  const st = idleState();
+  if (skR('idle') && (st.owed || 0) + (st.seen ? Date.now() - st.seen : 0) >= IDLE_MIN_MS) for (const q of idleGroups(idleCrewList())) idleWays(q.start.lat, q.start.lon, q.rad).catch(() => {});
 }, 1500);
 function idleFmtMin(m) { m = Math.round(m); const h = Math.floor(m / 60); return h ? h + ' h ' + (m % 60) + ' min' : m + ' min'; }
 // why they stopped: one sentence when it was the same for all, else one per reason
 function crewStops(crew, full) {
-  const by = new Map(), say = { time: full ? 'drove their full 8 hours' : 'drove until you came back', money: 'stopped when your money for fuel and repairs ran out', done: 'found no more new streets near home', stuck: 'got stuck at a dead end', noroads: 'could not find a street to start on' };
+  const by = new Map(), say = { time: full ? 'drove their full 8 hours' : 'drove until you came back', money: 'stopped when your money for fuel and repairs ran out', done: 'found no more new streets in range', stuck: 'got stuck at a dead end', noroads: 'could not find a street to start on', nojobs: 'found no customers there' };
   for (const w of crew) by.set(w.stop, [...(by.get(w.stop) || []), w.n]);
   return [...by].map(([k, l]) => (l.length === crew.length ? 'They ' : 'Explorer ' + l.join(' and ') + ' ') + (l.length > 1 ? say[k] : say[k].replace('their', 'his')) + '.').join(' ');
 }
@@ -15270,14 +15313,14 @@ function idleShowReport(p) {
   const el = $('idle-report'); if (!el) return;
   const full = p.away >= IDLE_MAX_MS - 60000, crew = p.crew || [], many = crew.length > 1;
   const gig = p.jobs != null, col = (v) => gig ? '<td>' + (v || 0) + '</td>' : '';
-  const why = many ? crewStops(crew, full) : { time: full ? 'He stopped after his 8 hours.' : 'He drove until you came back.', money: 'He stopped when your money for fuel and repairs ran out.', done: 'He found no more new streets near home.', stuck: 'He got stuck at a dead end.', noroads: 'He could not find a street to start on.' }[p.stop] || '';
+  const why = many ? crewStops(crew, full) : { time: full ? 'He stopped after his 8 hours.' : 'He drove until you came back.', money: 'He stopped when your money for fuel and repairs ran out.', done: 'He found no more new streets in range.', stuck: 'He got stuck at a dead end.', noroads: 'He could not find a street to start on.', nojobs: 'He found no customers there.' }[p.stop] || '';
   el.classList.toggle('many', many);
   $('ir-title').textContent = many ? '🧭 Idle explorers report' : '🧭 Idle explorer report';
-  $('ir-body').innerHTML = 'While you were away (' + idleFmtMin(p.away / 60000) + '), your ' + (many ? crew.length + ' explorers set out' : 'explorer drove <b>' + p.km.toLocaleString('en') + ' km</b>') + ' from ' + escHtml(p.from) + (many ? '. ' : ' in ' + idleFmtMin(p.mins) + '. ') + why +
+  $('ir-body').innerHTML = 'While you were away (' + idleFmtMin(p.away / 60000) + '), your ' + (many ? crew.length + ' explorers set out' : 'explorer drove <b>' + p.km.toLocaleString('en') + ' km</b>') + (p.from ? ' from ' + escHtml(p.from) : '') + (many ? '. ' : ' in ' + idleFmtMin(p.mins) + '. ') + why +
     '<div class="ir-grid">' + (many ? '' : '<span>New streets</span><b>' + p.streets + '</b>') + '<span>Map uncovered</span><b>' + (p.km2 || 0).toFixed(2) + ' km²</b>' + (many ? '' : '<span>Crashes</span><b>' + p.crashes + '</b>') +
     (gig ? '<span>Jobs done</span><b>' + p.jobs + (p.jobs ? ', €' + p.jobEur.toLocaleString('en') : '') + '</b>' : '') +
     '<span>Reward</span><b class="g">+' + p.xp + ' XP' + (p.eur ? ' · +€' + p.eur : '') + '</b><span>Fuel + repairs</span><b class="r">−€' + (p.fuel + p.repair) + '</b>' + (p.lvl ? '<span>Level up</span><b class="g">You are now level ' + p.lvl + '</b>' : '') + '</div>' +
-    (many ? '<table class="ir-crew"><tr><th>Who</th><th>Driven</th><th>New streets</th>' + (gig ? '<th>Jobs</th>' : '') + '<th>Crashes</th></tr>' + crew.map((w) => '<tr><td>Explorer ' + w.n + ' <i>level ' + w.r + '</i></td><td>' + w.km.toLocaleString('en') + ' km</td><td>' + w.streets + '</td>' + col(w.jobs) + '<td>' + w.crashes + '</td></tr>').join('') + '<tr class="all"><td>Together</td><td>' + p.km.toLocaleString('en') + ' km</td><td>' + p.streets + '</td>' + col(p.jobs) + '<td>' + p.crashes + '</td></tr></table>' : '') +
+    (many ? '<table class="ir-crew"><tr><th>Who</th><th>Driven</th><th>New streets</th>' + (gig ? '<th>Jobs</th>' : '') + '<th>Crashes</th></tr>' + crew.map((w) => '<tr><td>Explorer ' + w.n + ' <i>level ' + w.r + '</i>' + (w.job || w.away ? '<small>' + [w.job ? 'Jobs' : '', w.away ? escHtml(w.at) : ''].filter(Boolean).join(', ') + '</small>' : '') + '</td><td>' + w.km.toLocaleString('en') + ' km</td><td>' + w.streets + '</td>' + col(w.jobs) + '<td>' + w.crashes + '</td></tr>').join('') + '<tr class="all"><td>Together</td><td>' + p.km.toLocaleString('en') + ' km</td><td>' + p.streets + '</td>' + col(p.jobs) + '<td>' + p.crashes + '</td></tr></table>' : '') +
     (p.names.length ? '<small>' + p.names.map(escHtml).join(' · ') + (p.streets > p.names.length ? ' …' : '') + '</small>' : '');
   if (p.lvl) $('lvl-banner').hidden = true; // it would open right behind this card
   el.hidden = false;
@@ -16029,12 +16072,12 @@ $('btn-roadside').onclick = roadsideHelp;
 // loot boxes need a legal check first, see docs/roadmap.md "Fair boxes"). A pack holds 5 cards; card 1 is
 // always a fuel refill (common 10 L … legendary 40 L). Rarity and reward chances are fixed tables below,
 // published 1:1 in the "i" panel (packOdds). Nothing can be traded or cashed out. Golden ticket (legendary,
-// Matej 2026-12-21) = 24 h free Open Road travel; Open Road tickets from packs are used after the 3 regular ones.
+// Matej 2026-12-21) = 24 h of free travel; travel tickets from packs go to the ticket stash (orAdd).
 // Saved inside wd-career-v1 (so it rides along with the cloud save):
-//   career.inv   {itemKey: count}   items waiting in the inventory ('fuel:10', 'repair', 'xp2:600', 'money2:600', 'orticket', 'orpass')
-//   career.boost {xp: s, money: s}  2× boost time left, counts down only while driving in the Main game
+//   career.inv   {itemKey: count}   items waiting in the inventory ('fuel:10', 'repair', 'xp2:600', 'money2:600', 'orpass')
+//   career.boost {xp: s, money: s}  2× boost time left, counts down only while driving
 //   career.pack  {day: 'YYYY-MM-DD', bought: n}  day of the last free pack, packs bought that day
-//   career.orPass  ms timestamp until which Open Road travel is unlimited
+//   career.orPass  ms timestamp until which travel needs no tickets
 const PACK = { cards: 5, price: 400 };
 const RAR = [
   { id: 'common', label: 'Common', w: 60, col: '#b9c2cc' },
@@ -16048,7 +16091,7 @@ const CARD_MONEY = [40, 120, 350, 1200];
 const CARD_REPAIR = [1, 2, 3, 5];
 const CARD_BOOST_MIN = [10, 20, 30, 60];
 const CARD_SP = [0, 0, 1, 2];
-const CARD_ORT = [0, 1, 2, 0]; // extra Open Road tickets
+const CARD_ORT = [0, 1, 2, 0]; // travel tickets, straight to the stash
 // reward type weights for cards 2–5, per rarity (0 = not in that rarity)
 const CARD_TYPES = [
   { id: 'money', w: [40, 32, 27, 25] },
@@ -16064,8 +16107,7 @@ const ITEM = {
   repair: { ico: '🔧', name: () => 'Free repair', d: 'Repairs all crash damage while you stand still' },
   xp2: { ico: '⭐', name: (v) => '2× XP · ' + Math.round(v / 60) + ' min', d: 'Doubles XP while you drive (time counts only while driving)' },
   money2: { ico: '💶', name: (v) => '2× money · ' + Math.round(v / 60) + ' min', d: 'Doubles money you earn while you drive' },
-  orticket: { ico: '🎫', name: () => 'Open Road ticket', d: 'One extra "Travel anywhere" in Open Road, used after your 3 regular tickets' },
-  orpass: { ico: '🎟', name: () => 'Golden ticket', d: 'Open Road: free travel anywhere for 24 h from when you use it (also from the main menu). After that the usual 3 tickets apply' }
+  orpass: { ico: '🎟', name: () => 'Golden ticket', d: 'Travel anywhere and send explorers anywhere without tickets for 24 h from when you use it' }
 };
 const dayKey = (t) => { const d = new Date(t || Date.now()); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 function packFreeReady() { return career.pack.day !== dayKey(); }
@@ -16081,8 +16123,8 @@ function makeCard(type, ri) {
   else if (type === 'repair') { c.v = CARD_REPAIR[ri]; c.item = 'repair'; c.n = c.v; c.ico = '🔧'; c.title = c.v + '× free repair'; c.sub = 'to inventory'; }
   else if (type === 'xp2' || type === 'money2') { c.v = CARD_BOOST_MIN[ri] * 60; c.item = type + ':' + c.v; c.ico = type === 'xp2' ? '⭐' : '💶'; c.title = '2× ' + (type === 'xp2' ? 'XP' : 'money'); c.sub = CARD_BOOST_MIN[ri] + ' min boost · to inventory'; }
   else if (type === 'sp') { c.v = CARD_SP[ri]; c.ico = '🧠'; c.title = '+' + c.v + ' skill point' + (c.v > 1 ? 's' : ''); c.sub = 'spend it in the skill tree'; }
-  else if (type === 'orticket') { c.v = CARD_ORT[ri]; c.item = 'orticket'; c.n = c.v; c.ico = '🎫'; c.title = c.v + ' Open Road ticket' + (c.v > 1 ? 's' : ''); c.sub = 'travel anywhere · to inventory'; }
-  else if (type === 'orpass') { c.item = 'orpass'; c.ico = '🎟'; c.title = 'Golden ticket'; c.sub = '24 h free Open Road travel · to inventory'; }
+  else if (type === 'orticket') { c.v = CARD_ORT[ri]; c.ico = '🎫'; c.title = c.v + ' travel ticket' + (c.v > 1 ? 's' : ''); c.sub = 'added to your tickets'; }
+  else if (type === 'orpass') { c.item = 'orpass'; c.ico = '🎟'; c.title = 'Golden ticket'; c.sub = '24 h free travel · to inventory'; }
   return c;
 }
 function rollPack() {
@@ -16094,6 +16136,7 @@ function invAdd(key, n) { career.inv[key] = (career.inv[key] | 0) + (n || 1); }
 function grantCard(c) {
   if (c.type === 'money') addMoney(c.v, 'Card', true, true);
   else if (c.type === 'sp') career.sp += c.v;
+  else if (c.type === 'orticket') orAdd(c.v);
   else invAdd(c.item, c.n || 1);
 }
 // free: true = the daily pack; false = bought with in-game money
@@ -16144,7 +16187,7 @@ function renderPacks() {
   if (pk.cards) {
     h += '<div class="pk-row">' + pk.cards.map((c, i) => cardHtml(c, i, i < pk.shown)).join('') + '</div>' +
       '<div class="pk-act">' + (pk.shown < pk.cards.length ? '<span>Tap a card to turn it</span><button type="button" id="pk-all">Reveal all</button>' : '<span>All cards are yours · items are in your Inventory</span><button type="button" id="pk-inv">Inventory</button>') + '</div>';
-  } else h += '<p class="cr-note pk-hint">Packs opened so far: ' + (career.stats.packs | 0) + '. Money and skill points are added at once; fuel, repairs, boosts and passes wait in your Inventory until you use them.</p>';
+  } else h += '<p class="cr-note pk-hint">Packs opened so far: ' + (career.stats.packs | 0) + '. Money, skill points and travel tickets are added at once; fuel, repairs, boosts and golden tickets wait in your Inventory until you use them.</p>';
   el.innerHTML = uiEmo(h);
 }
 function invList() {
@@ -16154,14 +16197,13 @@ function invList() {
     const [type, vs] = k.split(':'), v = +vs || 0, it = ITEM[type]; if (!it) continue;
     out.push({ k, type, v, n, it });
   }
-  const ord = ['fuel', 'repair', 'xp2', 'money2', 'orticket', 'orpass'];
+  const ord = ['fuel', 'repair', 'xp2', 'money2', 'orpass'];
   return out.sort((a, b) => ord.indexOf(a.type) - ord.indexOf(b.type) || a.v - b.v);
 }
 // why an item can't be used right now ('' = usable)
 function invBlock(x) {
-  if (x.type === 'orticket') return 'Used on travel';
   if (x.type === 'orpass') return orPassOn() ? 'Pass running' : '';
-  if (gameMode === 'open') return 'Main game only';
+  if (gameMode === 'open') return 'Not during a race';
   if (x.type === 'fuel') { const room = tankL() - fuelNow(); return room < 0.5 ? 'Tank full' : ''; }
   if (x.type === 'repair') return settings.damage === 'off' ? 'Crash damage is off' : dmg.v < 0.01 ? 'No damage' : (cs.repairLeft > 0 || dmg.repairing) ? 'Repairing…' : Math.abs(drive.speed) > 2 ? 'Stop first' : '';
   return '';
@@ -16172,7 +16214,7 @@ function invUse(k) {
   if (x.type === 'fuel') { const add = Math.min(x.v, tankL() - fuelNow()); setFuel(fuelNow() + add); careerPop('⛽ +' + (Math.round(add * 10) / 10) + ' L', 'fuel card'); coinBurst(6, 0x7fdc8a); }
   else if (x.type === 'repair') { cs.repairTo = 0; cs.repairLeft = 1; careerPop('🔧 Free repair', 'stand still while it runs'); coinBurst(8, 0x9ad0ff); }
   else if (x.type === 'xp2' || x.type === 'money2') { const b = x.type === 'xp2' ? 'xp' : 'money'; career.boost[b] = (career.boost[b] || 0) + x.v; careerPop(x.it.ico + ' ' + x.it.name(x.v), 'active now'); }
-  else if (x.type === 'orpass') { career.orPass = Math.max(Date.now(), career.orPass || 0) + 24 * 3600 * 1000; careerPop('🎟 Golden ticket', 'free Open Road travel until ' + passUntilText()); }
+  else if (x.type === 'orpass') { career.orPass = Math.max(Date.now(), career.orPass || 0) + 24 * 3600 * 1000; careerPop('🎟 Golden ticket', 'free travel until ' + passUntilText()); }
   career.inv[k] = (career.inv[k] | 0) - 1; if (career.inv[k] <= 0) delete career.inv[k];
   cs.dirty = true; careerSave(true); careerHud(true); boostHud(true);
   const p = $('svc-panel'); if (p) p._k = '';
@@ -16183,8 +16225,9 @@ function renderInv() {
   const act = [];
   if (career.boost.xp > 0) act.push('⭐ 2× XP · ' + fmtBoost(career.boost.xp) + ' left');
   if (career.boost.money > 0) act.push('💶 2× money · ' + fmtBoost(career.boost.money) + ' left');
-  if (orPassOn()) act.push('🎟 Golden ticket: free Open Road travel until ' + passUntilText());
+  if (orPassOn()) act.push('🎟 Golden ticket: free travel until ' + passUntilText());
   let h = act.length ? '<div class="inv-act">Active: ' + act.join(' · ') + '</div>' : '';
+  h += travelRow();
   if (!list.length) h += '<p class="cr-note">Your inventory is empty. Open your daily pack in the Packs tab.</p>';
   else h += '<div class="inv-grid">' + list.map((x) => {
     const why = invBlock(x);
@@ -17148,7 +17191,7 @@ function ttPlace(tr) {
 }
 function ttBlock() {
   if (EV || mode === 'menu') return ''; // a visit to a famous course can start from the main menu too
-  if (gameMode === 'open') return 'Time trials are part of the main game';
+  if (gameMode === 'open') return 'Not during a race visit';
   if (cs.job) return 'Finish or cancel your job first';
   if (careerNoFuel()) return 'Your tank is empty';
   if (drown.on) return 'Wait for the tow truck';
@@ -17371,7 +17414,7 @@ window.__WD_TT = (cmd, a) => {
 // ===================== Races around the world (Matej 2026-12-23) =====================
 // Eight fixed courses at famous places (streets from OpenStreetMap, © OSM contributors), each as a time trial and as an
 // online race. You travel there from Career → Races and come back to where you were: EV is the visit. While it lasts the
-// game runs in Open Road mode in memory only (no fuel, jobs, discovery, no tickets, nothing saved as your last spot).
+// game runs with gameMode "open", in memory only (no fuel, jobs, discovery, no tickets, nothing saved as your last spot).
 // Streets are closed during the whole visit. Courses never change under the same id: their best laps are saved.
 // Online race: live.js race rooms. Everyone runs the same rules on the same rows, there is no referee: with two or more
 // drivers in the lobby the one who waits longest sets a start time 20 s ahead, the others copy the earliest one; 6 s before
@@ -17596,7 +17639,7 @@ function updateCareer(dt) {
   gmTick(dt);
   noFuelHud();
   if (gameMode !== 'open') idleTick();
-  if (gameMode === 'open') { if (cs.cruise) { cs.cruise = null; cruiseHud(); } boostHud(); if (EV) { evTick(dt); ttTick(dt); } return; } // Open Road: no career progress, fuel, jobs or services
+  if (gameMode === 'open') { if (cs.cruise) { cs.cruise = null; cruiseHud(); } boostHud(); if (EV) { evTick(dt); ttTick(dt); } return; } // race visit: no career progress, fuel, jobs or services
   boostTick(dt);
   const sp = Math.hypot(drive.vx || 0, drive.vz || 0);
   const dist = sp * dt;
@@ -18158,8 +18201,8 @@ function lookWire(el) {
 }
 // test hook: read or set the look of the current car without paying ({ code, plate })
 window.__WD_CARLOOK = (o) => { if (o) { const l = CL.decode(o.code, o.plate); career.look = Object.assign({}, career.look, { [carChoice]: { c: CL.encode(l), n: l.n, t: Date.now() } }); applyCarChoice(); cs.dirty = true; careerSave(true); carMenuSync(); } const l = lookOf(carChoice); return { car: carChoice, code: CL.encode(l), plate: l.n, look: l }; };
-// Eleven pages in five groups; a group opens on the page you used last
-const CR_GROUPS = { skills: ['skills'], drive: ['jobs', 'races', 'lm'], garage: ['cars', 'garage', 'look'], cards: ['packs', 'inv'], driver: ['stats', 'board'] };
+// Twelve pages in five groups; a group opens on the page you used last
+const CR_GROUPS = { skills: ['skills'], drive: ['jobs', 'explorers', 'races', 'lm'], garage: ['cars', 'garage', 'look'], cards: ['packs', 'inv'], driver: ['stats', 'board'] };
 const CR_DRIVING = ['jobs', 'lm', 'garage']; // need the world around the car, so not from the main menu
 const crLast = {};
 let crShown = '';
@@ -18167,7 +18210,7 @@ const crGroup = (tab) => Object.keys(CR_GROUPS).find((g) => CR_GROUPS[g].include
 function openCareer(tab) {
   const fromMenu = mode === 'menu';
   if (mode !== 'play' && !fromMenu) return;
-  if (gameMode === 'open' && !fromMenu) { careerPop('Open Road', 'Career, skills and garages are in the Main game', 'minus'); return; }
+  if (gameMode === 'open' && !fromMenu) { careerPop('Race visit', 'Career opens again when you are back home', 'minus'); return; }
   if (tab) careerTab = tab;
   partMsg = null; carMsg = null; crShown = ''; LK.draft = null; LK.msg = null;
   if (fromMenu) ui.menu.hidden = true; else paused = true;
@@ -18207,6 +18250,37 @@ function crewHtml(q) {
   }
   return h + '</ul>';
 }
+// ---- Explorers page: what each explorer does while you are away, and where ----
+function renderExplorers() {
+  const crew = idleCrewList(), gl = garagesGet().list, tk = orTokens(), jobs = skR('gigs') > 0, can = tk.pass || tk.n > 0;
+  let h = '<p class="cr-note">They work while you are away, up to 8 hours per break. The report waits for you at the next start.</p>';
+  if (!crew.length) h += '<div class="xp-card off"><header>' + ico('bot') + '<b>No explorer yet</b></header><p>Learn "Idle explorer" and he uncovers streets while you are away.</p><button type="button" class="primary" data-goto="skills" data-pick="idle">Open the skill tree</button></div>';
+  for (let n = 1; crew.length && n <= 3; n++) {
+    const r = idleLevel(n);
+    if (!r) { h += '<div class="xp-card off"><header>' + ico('bot') + '<b>Explorer ' + n + '</b><small>Not hired</small></header><button type="button" data-goto="skills" data-pick="crew">Hire him in the skill tree</button></div>'; continue; }
+    const o = idleOrder(n), task = (job, icon, label) => '<button type="button" data-xt="' + n + ':' + job + '"' + (o.job === !!job ? ' class="on"' : '') + ' aria-pressed="' + (o.job === !!job) + '"' + (job && !jobs ? ' disabled' : '') + '>' + ico(icon) + label + '</button>';
+    h += '<div class="xp-card"><header>' + ico('bot') + '<b>Explorer ' + n + '</b><small>Level ' + r + ' of 5</small></header>' +
+      '<div class="seg" role="group" aria-label="Task of explorer ' + n + '">' + task(0, 'compass', 'Explore') + task(1, jobs ? 'briefcase' : 'lock', 'Jobs') + '</div>' +
+      '<p>' + (o.job ? 'Up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay.' : idleKmh(r) + ' km/h, up to ' + (idleRadius(r) / 1000).toFixed(1) + ' km from his start.') + '</p>' +
+      '<label><span>Where</span><select data-xw="' + n + '">' + (gl.length ? gl.map((g, i) => '<option value="' + gmEsc(g.id) + '"' + (!o.away && (o.g ? o.g === g.id : g.home) ? ' selected' : '') + '>' + garageName(g, i) + ', ' + gmEsc(g.label) + '</option>').join('') : '<option value="">Where you parked</option>') +
+      (o.away ? '<option value="away" selected>' + gmEsc(o.start.label) + '</option>' : '') + '</select></label>' +
+      '<button type="button" data-xs="' + n + '"' + (can ? '' : ' disabled') + '>' + ico('map-pin') + 'Send him anywhere<small>' + (tk.pass ? 'free' : '1 ticket') + '</small></button></div>';
+  }
+  if (crew.length) h = '<div class="xp-tk">' + ico('ticket') + '<b>' + (tk.pass ? 'Golden ticket' : orCount(tk.n)) + '</b><span>' + (tk.pass ? 'free until ' + passUntilText() : tk.next ? 'next in ' + fmtWait(tk.next - Date.now()) : 'New ones come only below 3') + '</span></div>' + h.replace('</p>', '</p><div class="xp-list">') + '</div>' +
+    (jobs ? '' : '<p class="cr-note">Jobs need the skill "Explorer jobs" (Tycoon). <button type="button" class="xp-link" data-goto="skills" data-pick="gigs">Show it</button></p>');
+  $('cr-explorers').innerHTML = h;
+}
+$('cr-explorers').addEventListener('click', (e) => {
+  const t = e.target.closest('button[data-xt]'), s = e.target.closest('button[data-xs]');
+  if (t) { const [n, job] = t.dataset.xt.split(':').map(Number); idleOrderSet(n, { job }); renderExplorers(); document.querySelector('[data-xt="' + n + ':' + job + '"]').focus({ preventScroll: true }); }
+  if (s) pickPlace(+s.dataset.xs);
+});
+$('cr-explorers').addEventListener('change', (e) => {
+  const n = +e.target.dataset.xw, g = garagesGet().list.find((q) => q.id === e.target.value);
+  if (!n || !g) return;
+  idleOrderSet(n, { at: g.home ? null : { g: g.id } }); // back to a garage is free
+  renderExplorers(); document.querySelector('[data-xw="' + n + '"]').focus({ preventScroll: true });
+});
 function renderSkills() {
   const rows = skillRows();
   if (!rows.some((q) => q.s.id === skillPick)) skillPick = (rows.find((q) => !q.locked && q.r < q.s.max) || rows[0]).s.id;
@@ -18225,6 +18299,7 @@ function renderSkills() {
   const q = rows.find((w) => w.s.id === skillPick), s = q.s, now = SKILL_NOW[s.id], pts0 = skPts(s) < skPtsMax(s);
   const crew = s.id === 'crew', why = q.r >= s.max ? (crew ? 'All explorers hired' : 'Fully learned') : q.locked ? 'Needs ' + q.req.name : career.sp < 1 ? 'No skill points' : '';
   h += '</div><aside class="sk-info" style="--c:' + q.br.col + '" aria-live="polite"><h3>' + ico(SKILL_ICO[s.id] || 'route') + '<span>' + s.name + '<small>' + q.br.label + (crew ? ', ' + (q.locked ? 0 : q.r + 1) + ' of 3 explorers' : ', level ' + q.r + ' of ' + s.max) + '</small></span></h3><div class="sk-txt"><p>' + (s.id === 'ghost' ? ghostSkillText(q.r, s.max) : s.id === 'range' ? s.d + '. Your tank now: ' + Math.round(tankL()) + ' L' : s.d) + '</p>';
+  if (['idle', 'crew', 'gigs'].includes(s.id) && skR('idle')) h += '<button type="button" class="sk-goto" data-goto="explorers">' + ico('bot') + 'Give them orders</button>';
   if (crew) h += crewHtml(q);
   else if (now) h += '<dl><dt>Now</dt><dd>' + (q.r ? now(q.r) : 'Not learned') + '</dd>' + (q.r < s.max ? '<dt>Next</dt><dd class="nx">' + now(q.r + 1) + '</dd>' : '') + '</dl>';
   h += '</div><button type="button" data-skill="' + s.id + '"' + (why ? ' disabled' : ' class="primary"') + '>' + (why || (crew ? 'Hire explorer ' + (q.r + 2) + ' ' : 'Learn for ') + '<b class="sp">' + spIco(1) + '</b>') + '</button>' + (career.sp < 1 && pts0 && !q.locked ? '<p class="sk-hint">Each new level gives you a skill point.</p>' : '') + '</aside>';
@@ -18251,6 +18326,7 @@ function renderCareer() {
   if (careerTab === 'packs') { renderPacks(); return; }
   if (careerTab === 'inv') { renderInv(); return; }
   if (careerTab === 'jobs') { renderJobs(); return; }
+  if (careerTab === 'explorers') { renderExplorers(); return; }
   if (careerTab === 'cars') { renderCars(); return; }
   if (careerTab === 'look') { renderLook(); return; }
   if (careerTab === 'races') { renderRaces(); return; }
@@ -18348,6 +18424,8 @@ $('cr-board').addEventListener('keydown', (e) => e.stopPropagation()); // typing
 $('career').addEventListener('click', (e) => {
   const tb = e.target.closest('.cr-tabs button, .cr-sub button');
   if (tb) { careerTab = tb.dataset.tab || crLast[tb.dataset.group] || CR_GROUPS[tb.dataset.group][0]; partMsg = null; carMsg = null; renderCareer(); return; }
+  const gt = e.target.closest('button[data-goto]');
+  if (gt) { careerTab = gt.dataset.goto; if (gt.dataset.pick) skillPick = gt.dataset.pick; renderCareer(); return; }
   const st = e.target.closest('.sk[data-sk]');
   if (st) { skillPick = st.dataset.sk; renderSkills(); document.querySelector('.sk[data-sk="' + skillPick + '"]').focus({ preventScroll: true }); return; }
   const sb = e.target.closest('button[data-skill]');
@@ -18438,19 +18516,20 @@ function drawMinimapJob(ctx, R, sc, hdg, bigMap) {
 }
 
 
-// ===================== Drive modes: Main game (career + garages) and Open Road =====================
-// Main game: the first start spot becomes the home garage (fast-travel point, shown on minimap, M map
-// and in the world). Tycoon skill "New garage" (1 point each) adds a slot; the player builds it where
-// they stand. At game start the player picks one of their garages (or continues where they left).
-// Open Road: fully open map, no career progress (no XP, money, fog, streets, districts, fuel, jobs).
-// Travel tickets: 3 max, each use places you anywhere, +1 every 8 h while below 3.
+// ===================== Garages, fast travel and travel tickets =====================
+// The first start spot becomes the home garage (fast-travel point, shown on minimap, M map and in the world).
+// Tycoon skill "New garage" (1 point each) adds a slot; the player builds it where they stand. At game start the
+// player picks one of their garages (or continues where they left).
+// Travel tickets (Matej 2026-12-23, the separate Open Road mode is gone): one ticket puts the car, or an idle explorer,
+// anywhere in the world; everything there counts as usual. A new one every 8 h, but only while there are fewer than 3.
+// Tickets from cards come on top; with 3 or more in the stash the clock stands still.
 // Saves use their own keys so the cloud sync can merge two devices:
 //   wd-garages-v1  {v:1, list:[{id, lat, lon, h, label, t, home?}]}  merge = union by id, larger t wins
-//   wd-openroad-v1 {v:1, uses:[ms], spot:{lat, lon, h, label, t}}  merge = union of uses (newest 20), later spot
-//                  tickets are recomputed from the use log, so two devices can never farm tickets
-//   wd-gamemode, wd-open-last-v1 (Open Road continue spot), wd-garage-pick-v1 (garage chosen in the menu): this device only.
-const GARAGE_KEY = 'wd-garages-v1', OPENROAD_KEY = 'wd-openroad-v1', OPEN_LAST_KEY = 'wd-open-last-v1', GARAGE_PICK_KEY = 'wd-garage-pick-v1';
-const OR_MAX = 3, OR_REFILL = 8 * 3600 * 1000, GARAGE_MAX_SKILL = 5;
+//   wd-openroad-v1 {v:1, uses:[ms], adds:[ms]}  merge = union of both logs; the number of tickets is worked out from
+//                  them, so two devices can never farm tickets
+//   wd-garage-pick-v1 (garage chosen in the menu): this device only.
+const GARAGE_KEY = 'wd-garages-v1', OPENROAD_KEY = 'wd-openroad-v1', GARAGE_PICK_KEY = 'wd-garage-pick-v1';
+const OR_MAX = 3, OR_REFILL = 8 * 3600 * 1000, GARAGE_MAX_SKILL = 5, OR_JOIN = Date.UTC(2026, 11, 23, 22);
 function gmRead(k) { try { const j = JSON.parse(localStorage.getItem(k) || 'null'); return j && j.v === 1 ? j : null; } catch { return null; } }
 function gmWrite(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* quota / private */ } }
 function garagesGet() { const g = gmRead(GARAGE_KEY); return g && Array.isArray(g.list) ? g : { v: 1, list: [] }; }
@@ -18471,49 +18550,52 @@ function garageAdd(lat, lon, h, label, home) {
   gm.marksKey = ''; driveMapServicesDirty = true;
   return it;
 }
-function orState() { const o = gmRead(OPENROAD_KEY) || { v: 1, uses: [] }; if (!Array.isArray(o.uses)) o.uses = []; return o; }
-// tickets from the use log: start full, −1 per use, +1 per 8 h while below full
-// all tickets the player can use: the 3 regular ones + Open Road tickets from card packs (inventory);
-// a golden ticket (day pass) makes travel free for 24 h
+function orState() { const o = gmRead(OPENROAD_KEY) || { v: 1, uses: [] }; for (const k of ['uses', 'adds']) if (!Array.isArray(o[k])) o[k] = []; return o; }
+// {n: tickets, next: ms when the clock gives the next one (0 = it stands still), pass: golden ticket until}
 function orTokens(now) {
-  const r = orTokensReg(now), extra = career.inv.orticket | 0;
-  return { n: r.n + extra, reg: r.n, extra, next: r.next, pass: orPassOn(now) ? career.orPass : 0 };
-}
-function orTokensReg(now) {
   now = now || Date.now();
-  const uses = orState().uses.filter(Number.isFinite).sort((a, b) => a - b);
+  const o = orState(), log = [...o.adds.map((t) => [t, 1]), ...o.uses.map((t) => [t, -1])].filter((e) => Number.isFinite(e[0])).sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   let n = OR_MAX, at = 0;
   const regen = (t) => { if (n < OR_MAX) { const k = Math.floor((t - at) / OR_REFILL); if (k > 0) { n = Math.min(OR_MAX, n + k); at += k * OR_REFILL; } } };
-  for (const u of uses) { regen(u); if (n === OR_MAX) at = u; n = Math.max(0, n - 1); }
+  for (const [t, d] of log) { regen(t); if (d < 0 && n === OR_MAX) at = t; n = Math.max(0, n + d); }
   regen(now);
-  return { n, next: n < OR_MAX ? at + OR_REFILL : 0 };
+  return { n, next: n < OR_MAX ? at + OR_REFILL : 0, pass: orPassOn(now) ? career.orPass : 0 };
 }
-function orUse(spot) {
-  if (orTokens().n < 1) return false;
+function orLog(k, list) {
   const o = orState();
-  // golden ticket: travel is free · else a regular ticket first · else a pack ticket from the inventory
-  if (orPassOn()) { /* free */ }
-  else if (orTokensReg().n >= 1) o.uses = o.uses.concat(Date.now()).sort((a, b) => a - b).slice(-20);
-  else { career.inv.orticket = (career.inv.orticket | 0) - 1; if (career.inv.orticket <= 0) delete career.inv.orticket; cs.dirty = true; careerSave(true); }
-  if (spot) o.spot = { lat: +spot.lat.toFixed(6), lon: +spot.lon.toFixed(6), h: +(spot.h || 0).toFixed(3), label: String(spot.label || 'Open Road').slice(0, 80), t: Date.now() };
+  o[k] = [...new Set([...o[k], ...list])].sort((a, b) => a - b).slice(-500);
+  delete o.spot; // continue point of the old Open Road mode
   gmWrite(OPENROAD_KEY, o);
-  try { localStorage.removeItem(OPEN_LAST_KEY); } catch { /* */ }
+}
+function orAdd(n) { const t = Date.now(); orLog('adds', Array.from({ length: n }, (_, i) => t + i)); }
+// one trip: free with a golden ticket, else one ticket
+function orUse() {
+  if (orPassOn()) return true;
+  if (orTokens().n < 1) return false;
+  orLog('uses', [Date.now()]);
   return true;
+}
+// Card tickets used to wait in the inventory. They join the stash with fixed times, so two devices that both move the
+// same tickets write the same entries.
+function orMigrate() {
+  const n = career.inv.orticket | 0;
+  if (n > 0) orLog('adds', Array.from({ length: n }, (_, i) => OR_JOIN + i));
+  if ('orticket' in career.inv) { delete career.inv.orticket; cs.dirty = true; careerSave(true); }
+}
+const orCount = (n) => n + (n === 1 ? ' ticket' : ' tickets');
+function orStatus(tk) {
+  return tk.pass ? 'Golden ticket: free until ' + passUntilText() : (tk.n ? orCount(tk.n) : 'No tickets') + (tk.next ? ', next in ' + fmtWait(tk.next - Date.now()) : '');
 }
 function fmtWait(ms) {
   const m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60);
   return h ? h + ' h ' + (m % 60) + ' min' : m + ' min';
 }
 function gmEsc(t) { return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-const gm = { t: 0, t0: 0, homeTried: false, marks: null, marksKey: '', markAt: 0, chipAt: 0, pickFor: 'free' };
+const gm = { t: 0, t0: 0, homeTried: false, marks: null, marksKey: '', markAt: 0, pickFor: 'home', pickBack: null };
+orMigrate();
+try { localStorage.removeItem('wd-gamemode'); localStorage.removeItem('wd-open-last-v1'); } catch { /* */ }
 
 // ---- menu ----
-function gmSetMode(m) {
-  evClear();
-  gameMode = m === 'open' ? 'open' : 'career';
-  try { localStorage.setItem('wd-gamemode', gameMode); } catch { /* */ }
-  gmMenuSync();
-}
 // "Start near me" (Matej 2026-12-23): the location is asked for on tap only. The car starts on a street 300-600 m away in a
 // random direction, because nearby players see exact car positions and this spot becomes the home garage (cloud save).
 // The real position stays in this function: never store, log or send it, and never fall back to it.
@@ -18543,36 +18625,22 @@ async function startNearMe() {
 }
 $('btn-near').onclick = startNearMe;
 function gmMenuSync() {
-  document.body.classList.toggle('gm-open', gameMode === 'open');
-  for (const b of document.querySelectorAll('.gm-opt')) { const on = b.dataset.gm === gameMode; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }
   const tk = orTokens();
-  if ($('gm-open-sub')) $('gm-open-sub').textContent = 'Anywhere · ' + (tk.pass ? 'golden ticket' : tk.reg + '/' + OR_MAX + (tk.extra ? ' +' + tk.extra : '') + ' tickets');
   menuNavSync();
-  const cont = $('btn-continue'), play = $('btn-play'), choose = $('btn-choose-place'), box = $('gm-garages'), note = $('gm-note');
+  const trav = $('btn-travel'), cont = $('btn-continue'), play = $('btn-play'), choose = $('btn-choose-place'), box = $('gm-garages'), note = $('gm-note');
   if (!cont || !play || !choose || !box) return;
   document.body.classList.remove('menu-wait');
   const near = $('btn-near');
   for (const b of [cont, play, choose, near]) b.classList.remove('primary');
-  choose.disabled = false;
   const last = readLastSpot();
   const stName = (j) => { const st = /locating|off-road/i.test(j.street || '') ? '' : j.street; return [st, j.area].filter(Boolean).join(' · ') || j.label || 'last spot'; };
   const gold = $('btn-golden');
-  if (gold) gold.hidden = !(gameMode === 'open' && (career.inv.orpass | 0) > 0 && !tk.pass);
-  if (gameMode === 'open') {
-    const spot = orState().spot;
-    note.classList.remove('must');
-    box.hidden = true; box.innerHTML = ''; play.hidden = near.hidden = true;
-    cont.hidden = !(last || spot);
-    if (last) cont.textContent = 'Continue Open Road: ' + stName(last);
-    else if (spot) cont.textContent = 'Continue Open Road: ' + spot.label;
-    choose.hidden = false;
-    choose.disabled = tk.n < 1;
-    choose.textContent = tk.pass ? 'Travel anywhere (golden ticket)' : tk.n ? 'Travel anywhere (' + tk.n + (tk.n === 1 ? ' ticket' : ' tickets') + ' left)' : 'No tickets left · next in ' + fmtWait(tk.next - Date.now());
-    const extraTxt = tk.extra ? tk.extra + ' extra ticket' + (tk.extra > 1 ? 's' : '') + ' from card packs (used after the regular ones). ' : '';
-    note.textContent = 'Fully open map. Nothing here counts for your career. ' + (tk.pass ? 'Golden ticket: free travel anywhere until ' + passUntilText() + '.' : extraTxt + (tk.reg < OR_MAX ? '+1 ticket in ' + fmtWait(tk.next - Date.now()) + '.' : 'Tickets refill +1 every 8 h.'));
-    (cont.hidden ? choose : cont).classList.add('primary');
-  } else {
+  {
     const gl = garagesGet().list;
+    if (gold) gold.hidden = !(gl.length && (career.inv.orpass | 0) > 0 && !tk.pass);
+    trav.hidden = !gl.length;
+    trav.disabled = !tk.pass && tk.n < 1;
+    trav.innerHTML = ico('ticket') + 'Travel anywhere<small>' + orStatus(tk) + '</small>';
     cont.hidden = !last;
     if (last) cont.textContent = 'Continue: ' + stName(last);
     play.hidden = choose.hidden = gl.length > 0;
@@ -18627,7 +18695,6 @@ function fastTravel(g) {
   returnToMenu();
   startAtGarage(g);
 }
-for (const b of document.querySelectorAll('.gm-opt')) b.onclick = () => { gmSetMode(b.dataset.gm); if (typeof audioUi === 'function') audioUi(); };
 $('gm-garages').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-gar]');
   if (!b) return;
@@ -18642,11 +18709,11 @@ $('gm-garages').addEventListener('change', (e) => {
 });
 window.__WD_GM_REFRESH = () => { if (mode === 'menu') gmMenuSync(); };
 
-// ---- per frame (from updateCareer, both modes) ----
+// ---- per frame (from updateCareer) ----
 function gmTick(dt) {
   gm.t += dt;
   document.body.classList.toggle('gm-open', gameMode === 'open');
-  // Main game without a garage: the spot where this start put the car becomes the home garage
+  // no garage yet: the spot where this start put the car becomes the home garage
   // (wall time: the first second after spawn lets the car settle on the street)
   if (!gm.t0) gm.t0 = performance.now();
   if (gameMode === 'career' && !gm.homeTried && performance.now() - gm.t0 > 1500) {
@@ -18661,13 +18728,6 @@ function gmTick(dt) {
     }
   }
   if (gm.t - gm.markAt > 0.5) { gm.markAt = gm.t; garageMarksUpdate(); }
-  if (gameMode === 'open' && gm.t - gm.chipAt > 1) {
-    gm.chipAt = gm.t;
-    const tk = orTokens(), el = $('or-tok');
-    const ph = document.body.classList.contains('phone');
-    if (el && tk.pass) el.innerHTML = ico('ticket') + 'Golden ticket';
-    else if (el) el.innerHTML = ico('ticket') + tk.reg + '/' + OR_MAX + (tk.extra ? ' +' + tk.extra : '') + (tk.reg < OR_MAX ? (ph ? ' · +1 ' : ' · +1 in ') + fmtWait(tk.next - Date.now()).replace(' min', ph ? 'm' : ' min').replace(' h ', ph ? 'h ' : ' h ') : '');
-  }
 }
 // world markers: blue ring on the street + floating sign, only for garages within 1.5 km
 function garageSign(text) {
@@ -18883,7 +18943,13 @@ function garagesHtml() {
       (atHome ? 'Your home garage is here' : ok ? 'Move it here' + (st ? ': ' + gmEsc(st) : '') : near ? 'Too close to ' + near + ': drive at least 300 m away' : onRoad ? 'Stop the car to move it here' : 'Park on a street to move it here') + '</p></div>' +
       '<button type="button" data-ghome="1"' + (ok ? '' : ' disabled') + '>Move here</button></div>';
   }
-  return h + '</div><div class="cr-h">Parts</div>';
+  return h + '</div>' + travelRow() + '<div class="cr-h">Parts</div>';
+}
+// the ticket stash with its button: in the garage list and in the inventory
+function travelRow() {
+  const tk = orTokens(), ok = tk.pass || tk.n > 0;
+  return '<div class="gr-list"><div class="gr-row"><span class="gi">🎫</span><div class="gt"><b>Travel tickets</b><p>' + orStatus(tk) + '</p></div>' +
+    '<button type="button" data-travel="1"' + (ok && garagesGet().list.length ? '' : ' disabled') + '>Travel anywhere</button></div></div>';
 }
 function garageTooClose(skipHome) {
   let hit = '';
@@ -18922,16 +18988,13 @@ function gmGarageUnlocked() {
 $('career').addEventListener('click', (e) => {
   const t = e.target.closest('button[data-gtravel]');
   if (t) { const g = garagesGet().list.find((q) => q.id === t.dataset.gtravel); if (g) fastTravel(g); return; }
+  if (e.target.closest('button[data-travel]')) { pickPlace('travel'); return; }
   if (e.target.closest('button[data-gbuild]')) garageBuildHere();
   if (e.target.closest('button[data-ghome]')) garageMoveHomeHere();
 });
-$('or-chip').addEventListener('click', () => {
-  const tk = orTokens();
-  if (tk.pass) { careerPop('🎟 Golden ticket', 'free travel until ' + passUntilText()); return; }
-  careerPop('🎟 ' + tk.reg + ' / ' + OR_MAX + ' travel tickets' + (tk.extra ? ' + ' + tk.extra + ' from packs' : ''), tk.reg < OR_MAX ? '+1 in ' + fmtWait(tk.next - Date.now()) : 'Use one in the menu: Travel anywhere');
-});
 window.__WD_GM = (cmd, arg) => {
-  if (cmd === 'mode') gmSetMode(arg);
+  if (cmd === 'tickets') orAdd(arg | 0);
+  if (cmd === 'use') orUse();
   if (cmd === 'travel') fastTravel(garagesGet().list.find((g) => g.id === arg) || garagesGet().list[+arg]);
   if (cmd === 'build') garageBuildHere();
   if (cmd === 'home') garageMoveHomeHere();
@@ -22591,7 +22654,7 @@ window.addEventListener('keydown', (e) => {
     if (!$('map-filter').hidden) { mfOpen(null); return; }
     if (mapOpen) { closeDriveMap(); return; }
     if (!$('career').hidden) { closeCareer(); return; }
-    if (mode === 'picker') { mode = 'menu'; show(ui.menu); return; }
+    if (!ui.picker.hidden) { pickLeave(); return; }
     if (mode === 'play' && !paused) { paused = true; ui.pause.hidden = false; syncPhoneUi(); }
     else if (mode === 'play' && paused && !ui.settings.hidden) { ui.settings.hidden = true; ui.pause.hidden = false; syncPhoneUi(); }
     else if (mode === 'play' && paused) { paused = false; ui.pause.hidden = true; syncPhoneUi(); }
@@ -22681,13 +22744,16 @@ async function snapToStreet(lat, lon) {
 }
 function setPlacePin(lat, lon, name) {
   placePin = { lat, lon, label: placeLabel(lat, lon, name) };
+  const paid = gm.pickFor !== 'home', go = $('place-go');
+  go.disabled = paid; // a ticket is only spent on a real street
   $('place-pin').textContent = 'Start: ' + placePin.label + ' · finding the street…';
   if (placeMap) placeMap.panTo([lat, lon]);
   if (placeMarker) setMarkerCar(placeMarker, lat, lon, placeHeading);
   const seq = ++placeSnapSeq;
   snapToStreet(lat, lon).then((sn) => {
     if (seq !== placeSnapSeq) return;
-    if (!sn) { $('place-pin').textContent = 'Start: ' + placePin.label + ' · no street found nearby'; return; }
+    if (!sn) { $('place-pin').textContent = 'Start: ' + placePin.label + ' · no street found nearby' + (paid ? ', tap another spot' : ''); return; }
+    go.disabled = false;
     // keep the current direction if the new street allows it and it is roughly the same way
     let h = sn.heading;
     if (!sn.oneway && Math.cos(placeHeading - h) < -0.2 && name === 'Dropped pin') h += Math.PI;
@@ -22696,6 +22762,11 @@ function setPlacePin(lat, lon, name) {
     placePin = { lat: sn.lat, lon: sn.lon, label: placeLabel(sn.lat, sn.lon, label) };
     $('place-pin').textContent = 'Start: ' + placePin.label + (sn.oneway ? ' · one-way' : ' · tap the car to turn around');
     if (placeMarker) setMarkerCar(placeMarker, sn.lat, sn.lon, h);
+    if (paid) mapAddress(sn.lat, sn.lon, sn.name, (a, done) => { // far away a street name alone says little
+      if (!done || seq !== placeSnapSeq || !a.town) return;
+      placePin.label = placeLabel(sn.lat, sn.lon, (a.street ? a.street + ', ' : '') + a.town);
+      $('place-pin').textContent = 'Start: ' + placePin.label.split(' · ')[0] + (sn.oneway ? ' · one-way' : '');
+    });
   });
 }
 window.__WD_PICK_PIN = (lat, lon) => setPlacePin(lat, lon, 'Dropped pin');
@@ -22731,13 +22802,13 @@ async function searchPlace(q) {
   if (query.length < 2) { box.hidden = true; return; }
   let hits = [];
   try {
-    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&countrycodes=at&accept-language=de,en&viewbox=16.18,48.32,16.58,48.12&bounded=0&q=' + encodeURIComponent(query);
+    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&accept-language=en&q=' + encodeURIComponent(query);
     const res = await fetch(url, { headers: { Accept: 'application/json' } });
     if (res.ok) hits = await res.json();
   } catch { /* try photon */ }
   if (!hits.length) {
     try {
-      const res = await fetch('https://photon.komoot.io/api/?limit=8&lat=48.208&lon=16.373&q=' + encodeURIComponent(query));
+      const res = await fetch('https://photon.komoot.io/api/?limit=8&q=' + encodeURIComponent(query));
       if (res.ok) {
         const j = await res.json();
         hits = (j.features || []).map((f) => ({
@@ -22767,12 +22838,12 @@ async function searchPlace(q) {
   });
 }
 
-function openPlacePicker() {
-  mode = 'picker';
+function openPlacePicker(inGame, zoom = 16) {
+  if (!inGame) mode = 'picker'; // while driving the game stays paused behind it
   show(ui.picker);
   requestAnimationFrame(() => {
     ensurePlaceMap();
-    if (placeMap) { placeMap.invalidateSize(); placeMap.setView([placePin.lat, placePin.lon], 16); }
+    if (placeMap) { placeMap.invalidateSize(); placeMap.setView([placePin.lat, placePin.lon], zoom); }
     setPlacePin(placePin.lat, placePin.lon, placePin.label.split(' · ')[0] || 'Start');
   });
 }
@@ -22913,7 +22984,7 @@ function mapAddress(lat, lon, local, cb) {
       .then((r) => r.ok ? r.json() : null)
       .then((j) => {
         const ad = (j && j.address) || {};
-        const res = { street: local || ad.road || ad.pedestrian || ad.square || ad.footway || (j && j.name) || '', num: ad.house_number || '', area: ad.city_district || ad.suburb || ad.city || ad.town || ad.village || '' };
+        const res = { street: local || ad.road || ad.pedestrian || ad.square || ad.footway || (j && j.name) || '', num: ad.house_number || '', area: ad.city_district || ad.suburb || ad.city || ad.town || ad.village || '', town: ad.city || ad.town || ad.village || ad.municipality || '' };
         // Nominatim may answer with a house on a neighbouring street; keep the number only if it is on the tapped one
         if (local && ad.road && ad.road !== local) res.num = '';
         _addrCache.set(k, res);
@@ -23912,13 +23983,32 @@ window.__WD_MAP3D_STREET = (cx, cy) => { const r = map3dStreet(cx, cy); return r
 $('drive-map-close').onclick = () => closeDriveMap();
 $('drive-map-clear').onclick = () => clearGps();
 $('btn-golden').onclick = () => { if (invUse('orpass')) gmMenuSync(); };
-$('btn-choose-place').onclick = () => {
-  if (gameMode === 'open' && orTokens().n < 1) { gmMenuSync(); return; }
-  gm.pickFor = gameMode === 'open' ? 'open' : 'home';
-  openPlacePicker();
-  $('place-go').textContent = gm.pickFor === 'open' ? 'Use 1 ticket and drive from here' : 'Build home garage here';
-};
-$('place-cancel').onclick = () => { mode = 'menu'; show(ui.menu); gmMenuSync(); };
+// The map picker serves three jobs: the first home garage, a trip with a ticket, and a new area for an explorer.
+// what: 'home' | 'travel' | explorer number. Opened from the main screen or from Career (also while driving, paused).
+function pickPlace(what) {
+  if (what !== 'home' && !orPassOn() && orTokens().n < 1) { gmMenuSync(); return; }
+  gm.pickFor = what;
+  gm.pickBack = { career: !$('career').hidden, play: mode === 'play', pin: placePin, h: placeHeading };
+  $('career').hidden = true; document.body.classList.remove('career-open');
+  const cost = orPassOn() ? '' : ' · 1 ticket', man = typeof what === 'number';
+  $('place-title').textContent = man ? 'Send explorer ' + what : what === 'travel' ? 'Travel anywhere' : 'Start location';
+  $('place-hint').textContent = man ? 'Tap a street. He drives up to ' + (idleRadius(idleLevel(what)) / 1000).toFixed(1) + ' km around it until you move him.' : 'Tap a street to start there. Tap the car to turn it around.';
+  $('place-go').textContent = man ? 'Send him here' + cost : what === 'travel' ? 'Travel here' + cost : 'Build home garage here';
+  if (man) { const s = idleOrder(what).start; if (s) placePin = { lat: s.lat, lon: s.lon, label: s.label }; }
+  else if (what === 'travel' && readLastSpot()) { const l = readLastSpot(); placePin = { lat: l.lat, lon: l.lon, label: l.street || 'Last spot' }; }
+  openPlacePicker(gm.pickBack.play, what === 'home' ? 16 : 13);
+}
+// back to where the picker was opened
+function pickLeave() {
+  const b = gm.pickBack || {};
+  if (gm.pickFor !== 'home') { placePin = b.pin || placePin; placeHeading = b.h || 0; }
+  placeSnapSeq++; // a street search still running must not move the pin any more
+  if (b.play) { show(null); paused = true; } else { mode = 'menu'; show(ui.menu); gmMenuSync(); }
+  if (b.career) openCareer();
+}
+$('btn-choose-place').onclick = () => pickPlace('home');
+$('btn-travel').onclick = () => pickPlace('travel');
+$('place-cancel').onclick = pickLeave;
 $('place-find').onclick = () => searchPlace($('place-q').value);
 $('place-q').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); searchPlace($('place-q').value); }
@@ -23927,10 +24017,19 @@ $('place-q').addEventListener('keydown', (e) => {
 $('place-q').addEventListener('keyup', (e) => e.stopPropagation());
 $('place-go').onclick = () => {
   const label = placePin.label.split(' · ')[0] || placePin.label;
-  if (gm.pickFor === 'open') {
-    // Open Road: one ticket per relocation; the spot becomes the Open Road continue point
-    if (!orUse({ lat: placePin.lat, lon: placePin.lon, h: placeHeading, label })) { mode = 'menu'; show(ui.menu); gmMenuSync(); return; }
-  } else if (gameMode === 'career') {
+  if (typeof gm.pickFor === 'number') {
+    const n = gm.pickFor, at = { lat: +placePin.lat.toFixed(6), lon: +placePin.lon.toFixed(6), label: String(label).slice(0, 60) };
+    if (orUse()) idleOrderSet(n, { at });
+    pickLeave();
+    return;
+  }
+  if (gm.pickFor === 'travel') {
+    if (!orUse()) { pickLeave(); return; }
+    const to = placePin, h = placeHeading;
+    if (gm.pickBack.play) { careerSave(true); paused = false; resetDrive(true); returnToMenu(); placePin = to; placeHeading = h; }
+    // the new continue point at once: closing the page while the place loads must not cost the ticket
+    try { localStorage.setItem(LAST_SPOT_KEY, JSON.stringify({ o: { lat: to.lat, lon: to.lon }, x: 0, z: 0, h, lat: to.lat, lon: to.lon, street: label, area: '', t: Date.now() })); } catch { /* */ }
+  } else {
     // first career start: forget an old free-drive spot so the new home garage is where the car starts
     try { localStorage.removeItem(LAST_SPOT_KEY); } catch { /* */ }
   }
@@ -23951,7 +24050,7 @@ function saveLastSpot() {
   lastSpotAt = performance.now();
   try {
     const ll = worldToLatLon(drive.x, drive.z);
-    localStorage.setItem(gameMode === 'open' ? OPEN_LAST_KEY : LAST_SPOT_KEY, JSON.stringify({
+    localStorage.setItem(LAST_SPOT_KEY, JSON.stringify({
       o: { lat: ORIGIN.lat, lon: ORIGIN.lon }, x: +drive.x.toFixed(1), z: +drive.z.toFixed(1), h: +drive.heading.toFixed(3),
       lat: +ll.lat.toFixed(6), lon: +ll.lon.toFixed(6),
       street: ($('street-name') && $('street-name').textContent) || '', area: ($('loc-area') && $('loc-area').textContent) || '', t: Date.now()
@@ -23959,7 +24058,7 @@ function saveLastSpot() {
   } catch (e) { /* storage off */ }
 }
 function readLastSpot() {
-  try { const j = JSON.parse(localStorage.getItem(gameMode === 'open' ? OPEN_LAST_KEY : LAST_SPOT_KEY) || 'null'); return j && j.o && Number.isFinite(j.x) ? j : null; } catch (e) { return null; }
+  try { const j = JSON.parse(localStorage.getItem(LAST_SPOT_KEY) || 'null'); return j && j.o && Number.isFinite(j.x) ? j : null; } catch (e) { return null; }
 }
 function syncResumeButton() {
   gmMenuSync();
@@ -23967,7 +24066,6 @@ function syncResumeButton() {
 syncResumeButton();
 $('btn-continue').onclick = () => {
   const j = readLastSpot();
-  if (!j && gameMode === 'open' && orState().spot) { const sp = orState().spot; placePin = { lat: sp.lat, lon: sp.lon, label: sp.label }; gmBoot({ lat: sp.lat, lon: sp.lon, label: sp.label }, sp.h); return; }
   if (!j) return;
   customStart = { lat: j.o.lat, lon: j.o.lon, label: j.street || j.area || 'last spot', resume: { x: j.x, z: j.z, heading: j.h } };
   bootPlay(() => {

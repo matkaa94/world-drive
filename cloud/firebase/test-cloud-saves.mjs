@@ -26,13 +26,13 @@ const J = (o) => JSON.stringify(o);
 const blk = (bytes) => Buffer.from(Uint8Array.from({ length: 512 }, (_, i) => bytes[i] || 0)).toString('base64');
 const career = (lvl, xp, money) => J({ v: 1, money, xp, lvl, sp: 0, skills: {}, up: { starter: {}, super: {} }, fuel: {}, stats: { km: lvl * 10 } });
 
-// ---- device A (PC): level 4 career, fog block 1, a district, a garage, one Open Road use
+// ---- device A (PC): level 4 career, fog block 1, a district, a garage, one ticket used, one from a card
 const A = await device('A', {
   'wd-career-v1': career(4, 50, 900), 'wd-fog-v1': J({ v: 1, b: { '100,-200': blk({ 0: 1 }) } }),
   'wd-streets-v1': J(['Gamma Str|1|2', 'Alpha Str|1|2']),
   'wd-districts-v1': J({ v: 1, start: 'r1', d: { r1: { n: 'Mitte', seen: 300, tot: 1000, km: 5, done: 0, nb: null, at: 10 } }, a: {} }),
   'wd-garages-v1': J({ v: 1, list: [{ id: 'g-home', lat: 48.2, lon: 16.37, h: 0, label: 'Home', t: 100, home: true }] }),
-  'wd-openroad-v1': J({ v: 1, uses: [1000], spot: { lat: 1, lon: 2, t: 5 } })
+  'wd-openroad-v1': J({ v: 1, uses: [1000], adds: [1500] })
 });
 let t0 = Date.now();
 await A.page.evaluate(() => window.WDCloud._testSignIn('matej-test', 'Matej Test'));
@@ -63,7 +63,7 @@ assert.equal(bd.d.r1.seen, 500); assert.equal(bd.d.r1.at, 10); assert.deepEqual(
 const bg = JSON.parse(await ls(B.page, 'wd-garages-v1'));
 assert.deepEqual(bg.list.map((g) => g.id), ['g-home', 'g-2'], 'garages union, home first');
 const bo = JSON.parse(await ls(B.page, 'wd-openroad-v1'));
-assert.deepEqual(bo.uses, [1000, 2000], 'token uses union'); assert.equal(bo.spot.t, 9);
+assert.deepEqual(bo.uses, [1000, 2000], 'ticket uses union'); assert.deepEqual(bo.adds, [1500], 'card tickets union');
 console.log('B merged OK (career lvl 4, fog OR, streets/districts/garages/token-uses union)');
 
 // ---- A restarts: gets B's fog + streets + garage, keeps its career

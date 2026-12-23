@@ -89,13 +89,14 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Finished districts are fully uncovered on every map, also the ones you finished earlier, and uncovered areas far from the car are easy to read (December 2026)
 - [x] Idle explorer — an Explorer skill: while you are away, a hired driver explores new streets around your home garage for up to 8 hours. He is slow, crashes a lot at first and you pay his fuel and repairs; upgrades make him faster, more careful and better at finding streets you missed. When you come back, a report shows his km, new streets and costs (December 2026)
 - [x] Explorer crew — a new Explorer skill: hire a second and a third idle explorer with skill points. All three drive at the same time without repeating each other's streets, each has his own five levels, and the report lists what every one of them found (December 2026)
-- [x] Explorer jobs — a new Tycoon skill: your idle explorers also deliver food and drive taxi customers while they are out. Better explorers do more jobs for better pay, without extra skill points, and the report shows what they earned (December 2026)
-- [x] Daily card pack and inventory — one free pack of 5 cards every day, extra packs for in-game money. Every pack has a fuel refill (common 10 L up to legendary 40 L), plus money, free repairs (1×–5×), 2× XP or 2× money boosts, skill points, Open Road tickets and the legendary golden ticket (24 h free Open Road travel). Items wait in your inventory until you use them; a fuel card can also be used right from the "Out of fuel" box (December 2026)
+- [x] Explorer jobs — a new Tycoon skill: your idle explorers can also deliver food and drive taxi customers while you are away. Better explorers do more jobs for better pay, without extra skill points, and the report shows what they earned (December 2026)
+- [x] Explorer orders — a new Explorers page in Career: choose for each explorer whether he explores (the default) or does jobs, and whether he works around your home garage, around another of your garages (free) or anywhere on the world map (1 travel ticket) (December 2026)
+- [x] Daily card pack and inventory — one free pack of 5 cards every day, extra packs for in-game money. Every pack has a fuel refill (common 10 L up to legendary 40 L), plus money, free repairs (1×–5×), 2× XP or 2× money boosts, skill points, travel tickets and the legendary golden ticket (24 h free travel). Items wait in your inventory until you use them; a fuel card can also be used right from the "Out of fuel" box (December 2026)
 - [x] Fair boxes — the daily pack stays free and separate from anything paid; an "i" button shows the exact chance of every reward and rarity; items can never be traded or sold for real money; extra packs cost in-game money only; no packs for real money without a legal check first (paid loot boxes count as gambling in some countries, e.g. Belgium, possibly Austria) (December 2026)
 
 ### Modes
-- [x] Two drive modes — Main game (career) and Open Road, picked on the start screen (December 2026)
-- [x] Open Road — fully open map, no fog; 3 travel tickets to place yourself anywhere on Earth, +1 ticket every 8 hours; does not count for your career (December 2026)
+- [x] One game — the separate Open Road mode is gone; everything it offered is now part of the main game (December 2026)
+- [x] Travel tickets — travel to any street on Earth and keep playing there: streets, money and XP all count. One new ticket every 8 hours while you have fewer than 3; tickets from card packs are added on top and stay in your stash (December 2026)
 
 ### Maps and controls
 - [x] Maps — minimap, big map with north, 2D map and a tilted 3D city map with street names; both show your districts
@@ -125,7 +126,6 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### World and modes
 - [ ] Growing career world — start with a small area around home and unlock a bigger world as you level up
-- [ ] More Open Road travels — extra travel tickets to unlock or buy
 
 ### Racing
 - [ ] Hometown races — races against others on your own streets
