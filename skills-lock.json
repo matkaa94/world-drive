@@ -1,0 +1,229 @@
+{
+  "skills": {
+    "blender-game-optimization": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "computedHash": "c116756d44fb67726383b29af0bb0a48a019eba3e5c22e43e365e9849d37b158",
+      "installMode": "copy",
+      "skillPath": "skills/blender-game-optimization/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-hardsurface-modeling": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "computedHash": "9d9a6e23e4e3076572187caae574a6db9ce21d4093c766460c9e414c159c5287",
+      "installMode": "copy",
+      "skillPath": "skills/blender-hardsurface-modeling/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-image-to-3d": {
+      "commit": "f5a1a73aad4a75911185df76dcafd60b1a506c6d",
+      "computedHash": "94d6669dc51759e540a5d7a0a2924a0a9b2f5dd893d0876bd9c38389f32f9a22",
+      "installMode": "copy",
+      "skillPath": "skills/blender-image-to-3d/SKILL.md",
+      "source": "majidmanzarpour/blender-game-skills",
+      "sourceType": "github"
+    },
+    "create-game-assets": {
+      "commit": "2edd54a2af7234030770e862b155057df79988be",
+      "computedHash": "5cd1533c1c73bc90f133de95316046542e20ff29291cacb6e6641d00ad9cd933",
+      "installMode": "copy",
+      "skillPath": "skills/disciplines/create-game-assets/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "environment-artist": {
+      "commit": "7b6c2b12b00c9774d4e504f785db32ce9761f250",
+      "computedHash": "98fe3c3e72ba29f5f7169f738331f1cddc746f863bd0e715fcfdd2bab2d5853b",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/environment-artist/SKILL.md",
+      "source": "arjun988/blender-skills",
+      "sourceType": "github"
+    },
+    "experience-engine": {
+      "commit": "9bf1a6a90fc91aa44d1be35c13c038010c860675",
+      "computedHash": "4f08ad6825b941d2b272b11ed7d490d02be85381232d5fb14b59dd0be37fa061",
+      "installMode": "copy",
+      "skillPath": "skills/experience-engine/SKILL.md",
+      "source": "Justin-sky/experience-engine-skill",
+      "sourceType": "github"
+    },
+    "find-skills": {
+      "commit": "cf40f6eb937e8ec9212250622e95d59b276f6802",
+      "computedHash": "049631f8f56e3cab50f24a50e0f05aaa2ba8f0181e68e15b4566dad0e5c03883",
+      "installMode": "copy",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "downloadedFrom": "https://skills.sh/api/download/anthropics/skills/frontend-design",
+      "downloadedAt": "2026-12-23",
+      "registryHash": "7e9c2af00fd5b3144f49ce6fb1b16037b392ab9c2f049423b0b6114d99381ba2",
+      "installMode": "copy",
+      "source": "anthropics/skills",
+      "sourceType": "skills.sh"
+    },
+    "game-ui-ux": {
+      "downloadedFrom": "https://skills.sh/api/download/gamedev-skills/awesome-gamedev-agent-skills/game-ui-ux",
+      "downloadedAt": "2026-12-23",
+      "registryHash": "038060117418ba342da34317fa3fbdcbebb5a8778ccd8441aac8d11ed35f37c9",
+      "installMode": "copy",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "skills.sh"
+    },
+    "gamedev-craft-audit": {
+      "commit": "f9ac20eee7e2af6b4f23a5b81975e50df0077030",
+      "computedHash": "523a1210c5b87754c643e9cd23c09b66f4a5f3739296ab0d14306053b57450d4",
+      "installMode": "copy",
+      "skillPath": "skills/gamedev-craft-audit/SKILL.md",
+      "source": "ndragun92/gamedev-craft",
+      "sourceType": "github"
+    },
+    "gamedev-craft-loot": {
+      "commit": "f9ac20eee7e2af6b4f23a5b81975e50df0077030",
+      "computedHash": "4614fafde5aac2161f98a58d8b1d649f0144c3f570f96c96e074eb672fe1f6fb",
+      "installMode": "copy",
+      "skillPath": "skills/gamedev-craft-loot/SKILL.md",
+      "source": "ndragun92/gamedev-craft",
+      "sourceType": "github"
+    },
+    "lowpoly-style": {
+      "commit": "7b6c2b12b00c9774d4e504f785db32ce9761f250",
+      "computedHash": "7fc2335bd79496dfbd32de8f74d7500814895c0f80a3e7ceba8447b10a816255",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/lowpoly-style/SKILL.md",
+      "source": "arjun988/blender-skills",
+      "sourceType": "github"
+    },
+    "open-world-design": {
+      "commit": "0419358df31455e63820bdd89f3c5b446665f604",
+      "computedHash": "ff4ec541754c227e28fc577afe5a79978c8bde4ea01d315a82d0922606801b42",
+      "installMode": "copy",
+      "skillPath": "plugins/gamestack/skills/open-world-design/SKILL.md",
+      "source": "rondorkerin/gamestack",
+      "sourceType": "github"
+    },
+    "performance": {
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "computedHash": "06902ebc4a8b91bfb8d1a99a03f186f0535b03d1a776ef751206104ef9b86c4c",
+      "installMode": "copy",
+      "skillPath": "skills/performance/SKILL.md",
+      "source": "addyosmani/web-quality-skills",
+      "sourceType": "github"
+    },
+    "prop-artist": {
+      "commit": "7b6c2b12b00c9774d4e504f785db32ce9761f250",
+      "computedHash": "57caef56216cf1341622dfafcd66abdc4834adc4dab5c9ffa8898ecf73dd1ca0",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/prop-artist/SKILL.md",
+      "source": "arjun988/blender-skills",
+      "sourceType": "github"
+    },
+    "racing-design": {
+      "commit": "cdd133e8fd71b45fb519c49cd3532b1bed3ec83c",
+      "computedHash": "9bd71aa436b3648e4c9dd9d38b3dfdd83f7281a3167982c3b513d84e36306ae7",
+      "installMode": "copy",
+      "skillPath": "skills/disciplines/racing-design/SKILL.md",
+      "source": "jammyfu/open-game-skills",
+      "sourceType": "github"
+    },
+    "racing-feel": {
+      "commit": "cdd133e8fd71b45fb519c49cd3532b1bed3ec83c",
+      "computedHash": "f308944a44e8438d65aed06130b73bbcc6d03fb8b5565e140da6351f0608af3f",
+      "installMode": "copy",
+      "skillPath": "skills/disciplines/racing-feel/SKILL.md",
+      "source": "jammyfu/open-game-skills",
+      "sourceType": "github"
+    },
+    "rpg-systems": {
+      "commit": "0419358df31455e63820bdd89f3c5b446665f604",
+      "computedHash": "4bd72ce3a5bd01b0cd0c8e55e18bd8985af21f1696e64e79c4b67811805041bb",
+      "installMode": "copy",
+      "skillPath": "plugins/gamestack/skills/rpg-systems/SKILL.md",
+      "source": "rondorkerin/gamestack",
+      "sourceType": "github"
+    },
+    "threejs-asset-pipeline": {
+      "commit": "bf10113d5eacc3cbf3332c3e9f0dd55ffe70b146",
+      "computedHash": "c018f6898dc67bcdc914ae1b67e640e65d15f4f6c07d9aff2cf00e08d8370d60",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-asset-pipeline/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-debug-profiler": {
+      "commit": "def2d5b2525bde4cfc1a4f4be33049f7a09c60c9",
+      "computedHash": "d863b17a70b0fe25a314b123439c854d4c6a0e8fdb2bfeb9a8e85dd4175f255a",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-debug-profiler/SKILL.md",
+      "source": "majidmanzarpour/threejs-game-skills",
+      "sourceType": "github"
+    },
+    "threejs-game-ui-designer": {
+      "commit": "def2d5b2525bde4cfc1a4f4be33049f7a09c60c9",
+      "computedHash": "23a738e4a17426f9010de7922b926403e3de3c85dbecd21068d6637e5c08548a",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-game-ui-designer/SKILL.md",
+      "source": "majidmanzarpour/threejs-game-skills",
+      "sourceType": "github"
+    },
+    "threejs-geometry": {
+      "commit": "bf10113d5eacc3cbf3332c3e9f0dd55ffe70b146",
+      "computedHash": "9696cfca4dde395e55f519606a2b781dad28ae924012b2ee8d08381aa867f93a",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-geometry/SKILL.md",
+      "source": "cloudai-x/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-materials": {
+      "commit": "bf10113d5eacc3cbf3332c3e9f0dd55ffe70b146",
+      "computedHash": "c21d2a99cd445c82f427ec8eb2ffae0478bbe79c596039c1a623c7683c92e53b",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-materials/SKILL.md",
+      "source": "cloudai-x/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-performance": {
+      "commit": "bf10113d5eacc3cbf3332c3e9f0dd55ffe70b146",
+      "computedHash": "15a18a4d2751dff8420bfcf6c008ee844da1a9a3a80915ed27dbde17825c01e2",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-performance/SKILL.md",
+      "source": "CloudAI-X/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-procedural-geometry": {
+      "commit": "9384ecd3073733427b21748eb07d10b288142392",
+      "computedHash": "fa29c9eb3f2319c9ce4f205f35ecbb28a210651e40dd59271c4f9b5ebbbbc450",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-procedural-geometry/SKILL.md",
+      "source": "scottstts/threejs-awesome-graphics-agent-skills",
+      "sourceType": "github"
+    },
+    "vegetation-artist": {
+      "commit": "7b6c2b12b00c9774d4e504f785db32ce9761f250",
+      "computedHash": "a8e13014ecf5b64639ace2f2df0cb0ee4b77e6f7844f359838cbe22e7a725111",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/vegetation-artist/SKILL.md",
+      "source": "arjun988/blender-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "downloadedFrom": "https://skills.sh/api/download/vercel-labs/agent-skills/web-design-guidelines",
+      "downloadedAt": "2026-12-23",
+      "registryHash": "c0a42a031832ef356aa550855ab608eb36f919d0e6460bbca6958f516b022424",
+      "installMode": "copy",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "skills.sh"
+    },
+    "web-game-playtest": {
+      "commit": "2edd54a2af7234030770e862b155057df79988be",
+      "computedHash": "5538c61501a1f7c37665d9290601d1ba98bdb4c40efe7b4392e586624a9f0e60",
+      "installMode": "copy",
+      "skillPath": "skills/web-engines/web-game-playtest/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

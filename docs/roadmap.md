@@ -1,0 +1,164 @@
+# World Drive roadmap
+
+<!--
+Public progress list. The website (/about/progress.html) reads this file as it is, so write for players:
+plain language, no code names. Keep it in sync with docs/improvements.md:
+when a tracker item ships, tick it here too ("- [x]"), move it to "Done" and add the month.
+Format: "## Section" > "### Group" > "- [x] Title — one-line description".
+Sections: Done, In progress, Planned. Anything else is ignored by the page.
+Pinned copy: every change to this file must also refresh /mnt/project-files/world-drive-todo.md
+(Matej pins that file in the project; same content without this comment, plus the date line).
+-->
+
+## Done
+
+### Real world map
+- [x] Drive anywhere on Earth — choose any start location on the world map; the car snaps to the nearest street and faces along it
+- [x] Start near you — new players can begin a few streets from where they are; the exact location stays private (Dec 2026)
+- [x] Live OpenStreetMap — streets, buildings, parks, water and street objects stream in around the car, cached on your device
+- [x] Buildings at real size — real footprints and heights, courtyards, landmarks like the Stephansdom from OSM building parts
+- [x] New building style — every house gets real-looking windows, doors, roofs, balconies and shopfronts in the style of its country, from New York brick to Mediterranean shutters; you can switch back to the old look in Settings (December 2026)
+- [x] Buildings in the air — station halls and skyways over streets start at their real height, you drive underneath
+- [x] Real terrain — hills and valleys from elevation data; the ground loads before anything is placed, nothing floats
+- [x] Bridges and viaducts — drivable bridge decks with piers, railway viaducts
+- [x] Lakes and rivers — real outlines with islands; drive in and you sink, then get towed out for a fee
+- [x] Parks, forests and trees — green areas from OSM, real mapped trees with our own seasonal low-poly tree set
+- [x] Pavements — raised sidewalks with kerbs in towns, country roads without city pavements and lamps
+- [x] Shops and cafés — four shopfront styles picked from the shop type, real chain colours, café terraces with guests
+- [x] Street objects — our own benches, bins, planters, street lamps that light up at dusk, traffic lights, road signs, recycling containers, playgrounds and construction fences (new models in December 2026)
+- [x] Benches, litter bins and bus stops at their real places from the map
+- [x] Road works — roads under construction in OSM are closed with barriers, cones and workers
+- [x] Road numbers — unnamed roads show their real number (B1, A23) instead of nothing
+
+### Sky and weather
+- [x] Real sun — sun position, day and night from your real time and place, stars and clouds
+- [x] Live weather — wet, slippery roads in rain, snow as deep as it really lies, real cloud cover
+- [x] Four seasons — trees follow the real date and latitude: fresh leaves in spring, full green in summer, orange in autumn, bare in winter (website shows one spot in all four)
+- [x] Night — street lamps, lit windows and shop glass, headlight shadows
+- [x] Realistic water — waves from the real wind, rivers flowing downstream, sky and sun reflections, shoreline foam, rain rings, lakes that freeze after a real cold week
+
+### Life in the city
+- [x] Traffic — 25 vehicle types of our own, in many colours, with brake lights, on real lanes, stopping at real traffic lights, STOP and give-way signs
+- [x] Busy city, quiet countryside — traffic and pedestrians follow how built-up an area really is
+- [x] Trams — moving trams on real tram lines
+- [x] Pedestrians — people on pavements who jump out of the way, café guests, umbrellas in the rain
+- [x] Birds — flocks overhead, pigeons taking off near the car
+
+### Driving
+- [x] Arcade handling — handbrake drifts, speed camera effects, skid marks and tyre smoke
+- [x] 16 cars — our own Orvan range, from the small Hop 36 (160 km/h) to the Overdrive 48S (342 km/h) (Dec 2026)
+- [x] Car dealer — start with the slowest car and buy better ones with career money at real car dealers on the map (Dec 2026)
+- [x] Crashes — dents, sparks, debris, engine smoke; lamp posts and traffic signs snap, hit cars spin off (damage can be switched off)
+- [x] Drift chains — link drifts for a growing multiplier up to x4; hitting a car (or a 3rd light post) loses the drift and the chain, benches, bushes and other props don't (December 2026)
+- [x] Driving bonuses — XP for near misses with traffic, for stopping at red lights and STOP signs, and a steady-driving streak for keeping within 10 km/h below the limit (December 2026)
+- [x] First own car: Orvan Quartermile 48V8 — V8 muscle car with its own look, spinning and steering wheels, brake lights and dents; pick your car from a dropdown on the main screen (Dec 2026)
+- [x] Car stats — top speed, 0–100 km/h, grip and body strength shown for every car in Career → Cars (Dec 2026)
+- [x] Paint and style — new colours, finishes, a second colour, stripes, rims, window tint and your own number plate at any mechanic; other players see your car the way you built it (Dec 2026)
+- [x] First new car set — all 16 concept cars built; the old starter hatch and supercar are gone (Dec 2026)
+- [x] Picture-to-3D test — the free tool InstantMesh tried on the muscle car: fine for a first shape, too rough for a car you drive, so our cars are modelled in Blender (Dec 2026)
+
+### Racing
+- [x] Time trials — a lap on real streets near you, against a ghost of your best time
+- [x] Races around the world — New York, London, Tokyo, Paris, Rome, San Francisco, Berlin and the Vienna Ring, as a time trial or online against other players
+
+### Career
+- [x] Uncover the world — the map starts under fog and every street you drive is revealed and counted
+- [x] Districts — real city districts and villages from OSM, each with its own % uncovered and a bonus when you finish it; world, state and town % on your profile
+- [x] Food delivery — pick up at real cafés and restaurants, deliver to real addresses
+- [x] Taxi — passengers from level 3
+- [x] Jobs tab — see your current job, ask for one, or go off duty so no job offers pop up while you just want to drive (December 2026)
+- [x] Clean job runs — every job on time with 4 stars or more adds 10% pay and XP to the next one, up to +50%; being late, crashing a lot or cancelling ends the run. Jobs also pay more money and XP than before (December 2026)
+- [x] Goals — one small next step with a reward, first the basics, then new short goals; skip them or turn them off in the Jobs tab (December 2026)
+- [x] Money, fuel and repairs — wallet, fuel tank, fill up at real petrol stations, repair at real garages
+- [x] Skill tree — Explorer, Racer and Tycoon branches
+- [x] New main menu and skill map — your car on a planet of real streets, skills as stops along a road
+- [x] Car upgrades — engine, tyres, brakes, armour and a bigger fuel tank
+- [x] Fuel tank upgrades — every car starts with a 20 L tank; the Explorer skill "Long range" and the garage part "Bigger tank" add 5 L per level (December 2026)
+- [x] Fuel gauge shows litres left and tank size; every skill card says what it gives now and at the next level (December 2026)
+- [x] Ghost Run — a Racer skill that lets you slip through traffic for a few seconds
+- [x] Landmark hunt — about 129,000 real sights worldwide are hidden as a purple "?" on your maps and in the streets; drive up to one to find out what it is, earn XP and money (more for world-famous ones) and add it to your collection (December 2026)
+- [x] Home garage — your first Main game start becomes your home garage, marked on the minimap, maps and in the world (December 2026)
+- [x] Garages and fast travel — the Tycoon skill "New garage" adds a garage where you stand; start at any garage (pick it from a dropdown on the main screen) or fast travel between them (December 2026)
+- [x] Roadside fuel — when the tank runs dry, call roadside fuel (10 L at 3× the pump price) or get free help when broke; fill up at stations to save money (December 2026)
+- [x] Districts read 100% when finished — the % shows progress to finishing a district (December 2026)
+- [x] Finished districts are fully uncovered on every map, also the ones you finished earlier, and uncovered areas far from the car are easy to read (December 2026)
+- [x] Idle explorer — an Explorer skill: while you are away, a hired driver explores new streets around your home garage for up to 8 hours. He is slow, crashes a lot at first and you pay his fuel and repairs; upgrades make him faster, more careful and better at finding streets you missed. When you come back, a report shows his km, new streets and costs (December 2026)
+- [x] Daily card pack and inventory — one free pack of 5 cards every day, extra packs for in-game money. Every pack has a fuel refill (common 10 L up to legendary 40 L), plus money, free repairs (1×–5×), 2× XP or 2× money boosts, skill points, Open Road tickets and the legendary golden ticket (24 h free Open Road travel). Items wait in your inventory until you use them; a fuel card can also be used right from the "Out of fuel" box (December 2026)
+- [x] Fair boxes — the daily pack stays free and separate from anything paid; an "i" button shows the exact chance of every reward and rarity; items can never be traded or sold for real money; extra packs cost in-game money only; no packs for real money without a legal check first (paid loot boxes count as gambling in some countries, e.g. Belgium, possibly Austria) (December 2026)
+
+### Modes
+- [x] Two drive modes — Main game (career) and Open Road, picked on the start screen (December 2026)
+- [x] Open Road — fully open map, no fog; 3 travel tickets to place yourself anywhere on Earth, +1 ticket every 8 hours; does not count for your career (December 2026)
+
+### Maps and controls
+- [x] Maps — minimap, big map with north, 2D map and a tilted 3D city map with street names; both show your districts
+- [x] Streets under the fog — every known street shows through the fog on all maps, so you can see where there is still something to discover (December 2026)
+- [x] Addresses — tap or hover a street on the map for its name and house number
+- [x] GPS — set a destination and follow the route
+- [x] Phone — see-through touch controls, fullscreen, install as an app
+- [x] Continue driving — pick up where you stopped last time
+- [x] Website — this page
+- [x] Player accounts — sign in with Google and keep the same career, map, garages and travel tickets on all your devices; without an account your progress stays on that one device (December 2026)
+- [x] Shared map cache — every map area is downloaded from OpenStreetMap only once and then shared with all players, so areas others already visited load faster and the public map servers are spared (December 2026)
+- [x] Cleaner streets — roadside billboards removed (December 2026)
+- [x] Leaderboards — most km driven, most districts, longest drift, most earnings and most streets discovered; signed-in players under a nickname they choose (December 2026)
+
+## In progress
+
+### Multiplayer
+- [ ] Multiplayer — see other players who are online and driving near you, live on the street and on the map. It is switched on; we are still testing it with more players
+
+### Looks and speed
+- [ ] Every OSM object in the game — more shops, amenities and points of interest get their own look
+- [ ] Smooth 60 FPS — more speed-ups, checked on real phones and PCs
+- [ ] Game balance — prices, pay and XP tuned from play tests
+- [ ] Water reflections of buildings and trees (mirror image of the shore, high graphics only)
+
+## Planned
+
+### World and modes
+- [ ] Growing career world — start with a small area around home and unlock a bigger world as you level up
+- [ ] More Open Road travels — extra travel tickets to unlock or buy
+
+### Racing
+- [ ] Hometown races — races against others on your own streets
+- [ ] Race tracks — races on real-world race tracks mapped in OSM
+- [ ] Equal-car mode — same car for everyone, pure skill
+
+### New jobs and challenges
+- [ ] Parcel rounds — several drops in one run, plan your own route
+- [ ] Bus driver — real bus routes and stops from OSM, on time
+- [ ] Tow truck — recover broken-down and crashed cars
+- [ ] Snow plough and gritter — only when it really snows where you play
+- [ ] Ambulance and fire runs — emergency calls against the clock
+- [ ] Commute challenge — your real route to work as a time trial
+- [ ] Daily spot — the same city for everyone each day, with a leaderboard
+- [ ] Photo mode — free camera and postcards to share
+- [ ] Fix the map quests — rewards for improving OpenStreetMap
+
+### Play and compete
+- [ ] Hidden walker — once proper pedestrians are in, one rare, one-of-a-kind character can turn up anywhere in the world while you drive; touch him for a huge bonus (more details later)
+- [ ] More leaderboards — races, best drift chains and the longest road driven
+
+### Legal / IP readiness
+- [ ] Brand-neutral shops — commercial brand names and logos from the map are swapped for generic storefronts ("Coffee", "Burger", "Market") or fictional names; parks, public buildings and generic places stay as they are
+- [ ] Name replacement list — any name that is flagged can be replaced or hidden at once
+- [ ] Contact and takedown — a contact address in the game and on this website, with fast removal through the replacement list, without waiting for a map edit
+- [ ] Fictional cars only — original vehicle designs and names, no real brands
+
+### New cars
+- [ ] Car design rules — every car is an original design with a made-up name; real grilles, lights and badges are removed before modelling
+- [ ] One standard for all cars — real size, spinning and steering wheels, working headlights, brake lights and indicators, parts that can be damaged
+- [ ] Body parts and lights — spoilers, front lips, side skirts, roof racks, ride height, headlight colours and horns
+- [ ] Car cards — rare new cars (and legendary builds of our cars) in the daily pack, once the new cars are in the game
+
+### More
+- [ ] More cars — a bigger garage of cars to buy and tune
+- [ ] Improve OSM from the game — a button that opens the map editor right where you are
+- [ ] Sounds — engines, crashes, rain and city ambience
+- [ ] Live traffic reports — real accidents and closures from open traffic feeds
+- [ ] Railway details — tracks, retaining walls and station halls with glass
+
+### Behind the scenes
+- [ ] Faster map loading — test bigger map pieces (one 1×1 km download instead of many 200 m pieces) and keep whichever loads the world around you fastest
+- [ ] Multi-AI workspace — one shared place where several AI assistants work on the game together; LibreChat is the main candidate, Open WebUI and AnythingLLM are the alternatives

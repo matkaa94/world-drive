@@ -1,0 +1,41 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "online": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['n', 'p', 'm', 't'])",
+        "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },
+        "p": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "m": { ".validate": "newData.val() === 'career' || newData.val() === 'open' || newData.val() === 'menu'" },
+        "c": { ".validate": "newData.isString() && newData.val().length <= 12" },
+        "la": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+        "lo": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+        "t": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+        "$other": { ".validate": false }
+      }
+    },
+    "cells": {
+      "$cell": {
+        ".read": "auth != null && $cell.matches(/^-?[0-9]{1,5}_-?[0-9]{1,5}$/)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && $cell.matches(/^-?[0-9]{1,5}_-?[0-9]{1,5}$/)",
+          ".validate": "newData.hasChildren(['x', 'y', 'h', 't'])",
+          "x": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+          "y": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+          "h": { ".validate": "newData.isNumber()" },
+          "v": { ".validate": "newData.isNumber() && newData.val() >= -200 && newData.val() <= 200" },
+          "a": { ".validate": "newData.isNumber() && newData.val() >= -1000 && newData.val() <= 10000" },
+          "p": { ".validate": "newData.isNumber()" },
+          "r": { ".validate": "newData.isNumber()" },
+          "c": { ".validate": "newData.isString() && newData.val().length <= 12" },
+          "n": { ".validate": "newData.isString() && newData.val().length <= 24" },
+          "t": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

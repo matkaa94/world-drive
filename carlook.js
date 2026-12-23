@@ -1,0 +1,299 @@
+// World Drive car looks: paint, finish, second colour, stripes, wheels, window tint and number plate of one car
+// (Career → Garage → Paint & style; fitted at a mechanic, drawn on the player's car and on other players' cars).
+//
+// How it stays light on phones:
+// - paint, second colour and stripes are worked out inside the car's own two paint materials (a few lines of shader,
+//   the same program for every look), so stripes cost no extra triangles or draw calls and follow dents by themselves;
+// - rims are small meshes built here, shared by all cars with the same wheel size, and replace the rims of the model;
+// - only a number plate adds a draw call (one, both plates together).
+//
+// A look is a short code, one base-36 digit per field (FIELDS below, first digit = format version), so it fits the save
+// and one database field. 0 = as the car left the factory. New choices go at the END of a list: the numbers are saved.
+import * as THREE from 'three';
+
+export const COLOURS = [null,
+  ['White', 0xf2f3f0], ['Silver', 0xb4bac1], ['Steel grey', 0x6d757e], ['Graphite', 0x33383f], ['Black', 0x0d0e11],
+  ['Red', 0xc8101c], ['Burgundy', 0x5f0d1b], ['Coral', 0xf0624d], ['Orange', 0xf0700c], ['Amber', 0xf5a80d],
+  ['Yellow', 0xf7d417], ['Lime', 0x9ccb1c], ['Green', 0x1f8a3c], ['Racing green', 0x0d3b26], ['Olive', 0x5f6a35],
+  ['Mint', 0x93d6b8], ['Teal', 0x0b7f86], ['Turquoise', 0x1cc0c9], ['Sky blue', 0x67b3ec], ['Blue', 0x1257d6],
+  ['Navy', 0x11214f], ['Violet', 0x6a2fc4], ['Plum', 0x43123f], ['Magenta', 0xcc1f86], ['Pink', 0xf5a3c0],
+  ['Sand', 0xcdb68b], ['Bronze', 0x7d5732], ['Brown', 0x3e2517], ['Cream', 0xefe3c2]];
+// metalness, roughness, pearl (0–1: how much the edges shift towards another tone)
+export const FINISHES = [null, ['Metallic', 0.55, 0.27, 0], ['Pearl', 0.35, 0.22, 1], ['Satin', 0.25, 0.52, 0], ['Matte', 0, 0.86, 0], ['Chrome', 1, 0.07, 0]];
+export const AREAS = [null, 'Mirrors', 'Roof', 'Bonnet', 'Roof and bonnet', 'Lower body'];
+export const STRIPES = [null, 'No stripes', 'Twin racing', 'Centre band', 'Offset', 'Side line', 'Door slashes', 'Checkers', 'Fade'];
+export const RIMS = [null, 'Five spoke', 'Twin spoke', 'Ten spoke', 'Blade', 'Mesh', 'Steel', 'Disc'];
+export const RIM_COLOURS = [null, ['Silver', 0xc4c9cf, 0.85, 0.28], ['Graphite', 0x3c4148, 0.7, 0.36], ['Black', 0x0f1013, 0.3, 0.4], ['White', 0xf0f1ee, 0.1, 0.4], ['Gold', 0xc79a3c, 0.85, 0.3],
+  ['Bronze', 0x8a5a33, 0.8, 0.35], ['Red', 0xc21420, 0.3, 0.35], ['Blue', 0x1a5ad0, 0.4, 0.35], ['Lime', 0x9ccb1c, 0.2, 0.4], ['Chrome', 0xf4f6f8, 1, 0.08]];
+export const TINTS = [null, ['Light', 0x5d7688, 0.25, 0.16], ['Smoke', 0x23282d, 0.25, 0.16], ['Black', 0x050607, 0.2, 0.2], ['Bronze', 0x4a2f16, 0.45, 0.14], ['Green', 0x123c2b, 0.4, 0.14],
+  ['Blue mirror', 0x1c62c8, 0.85, 0.12], ['Gold mirror', 0xc98f2a, 0.9, 0.12], ['Violet mirror', 0x6c35c0, 0.85, 0.12]];
+// background, letters, wide (520 × 112 mm) or tall (310 × 155 mm), blue band
+export const PLATES = [['White', '#f4f4ef', '#15181c', 1, 1], ['Yellow', '#f3c61c', '#15181c', 1, 0], ['Black', '#121316', '#e9e9e4', 1, 0], ['Tall white', '#f4f4ef', '#1d3f8f', 0, 0], ['Tall blue', '#173a86', '#f6d44c', 0, 0]];
+export const PLATE_MAX = 8;
+
+// field → [list, first digit position]; c paint, f finish, a second colour where, s its colour, t stripe, u its colour,
+// w rims, r rim colour, g glass, p plate style
+const FIELDS = { c: COLOURS, f: FINISHES, a: AREAS, s: COLOURS, t: STRIPES, u: COLOURS, w: RIMS, r: RIM_COLOURS, g: TINTS, p: PLATES };
+const KEYS = Object.keys(FIELDS), VERSION = '1';
+export const stock = () => ({ c: 0, f: 0, a: 0, s: 0, t: 0, u: 0, w: 0, r: 0, g: 0, p: 0, n: '' });
+export function encode(l) { return VERSION + KEYS.map((k) => (l[k] | 0).toString(36)).join(''); }
+// Reads anything (a save, another player's row) into a valid look; unknown values become factory
+export function decode(code, plate) {
+  const l = stock(), s = String(code || '');
+  if (s[0] === VERSION) KEYS.forEach((k, i) => { const v = parseInt(s[i + 1], 36); if (v > 0 && v < FIELDS[k].length) l[k] = v; });
+  l.n = plateText(plate).ok;
+  return l;
+}
+export const isStock = (l) => !l || (!l.n && KEYS.every((k) => k === 'p' || !l[k]));
+
+// ---- number plate text: other players see it, so it is short, plain capitals and digits, and filtered on both ends
+// (typed text here, received text in decode) ----
+const BAD = ['FUCK', 'FUK', 'FCK', 'SHIT', 'CUNT', 'BITCH', 'NIGG', 'NIGA', 'NGGR', 'FAGG', 'FAGOT', 'RETARD', 'WHORE', 'SLUT', 'PUSSY', 'PENIS', 'VAGINA', 'DILDO', 'PORN', 'RAPIST', 'NAZI', 'HITLER', 'SIEGH',
+  'KKK', 'ISIS', 'JIHAD', 'PEDO', 'PAEDO', 'KILLJEW', 'HOLOCAUST', 'COCKS', 'BASTARD', 'ASSHOLE', 'FICK', 'FOTZE', 'SCHEISS', 'WICHS', 'SCHLAMPE', 'MISSGEB', 'KANAK', 'NEGER', 'TSCHUSCH', 'SCHWUCH',
+  'KURVA', 'KURAC', 'PICKA', 'JEBEM', 'JEBI', 'SIPTAR', 'USTASA', 'CETNIK', 'PUTAIN', 'MERDE', 'CAZZO', 'MIERDA', 'COJONE', 'ENCULE', 'SALOPE', 'STRONZ', 'PUTTANA'];
+const BAD_WHOLE = ['ASS', 'SEX', 'CUM', 'TIT', 'TITS', 'COCK', 'DICK', 'FAG', 'GAY', 'JEW', 'SS', 'SA', 'NS', 'HH', 'AH', '88', '18', '14', '1488', '8814', '1888', '444', 'HJ', 'KZ', 'NSDAP', 'WAFFENSS', 'GAS', 'IS', 'NIG', 'KYS', 'SUCK', 'SPIC', 'PAKI', 'KIKE', 'COON', 'RAPE', 'HEIL', 'HURE', 'PUTA', 'TWAT', 'WANK', 'WANKER', 'TROIA', 'ARSCH', 'GOOK', 'TRANNY', 'DYKE'];
+const plain = (s) => s.replace(/[ -]/g, '').replace(/0/g, 'O').replace(/1/g, 'I').replace(/3/g, 'E').replace(/4/g, 'A').replace(/5/g, 'S').replace(/7/g, 'T').replace(/8/g, 'B').replace(/9/g, 'G').replace(/2/g, 'Z').replace(/6/g, 'G');
+// → { clean: what the field may show, ok: the text if it is allowed (else ''), bad: refused by the filter }
+export function plateText(s) {
+  const clean = String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'SS').toUpperCase().replace(/[^A-Z0-9 -]/g, '').replace(/ {2,}/g, ' ').replace(/^[ -]+/, '').slice(0, PLATE_MAX);
+  const text = clean.replace(/[ -]+$/, ''), raw = text.replace(/[ -]/g, ''), p = plain(text), p2 = plain(text.replace(/1/g, 'L')), one = p.replace(/(.)\1+/g, '$1');
+  const bad = BAD_WHOLE.some((w) => raw === w || (!/^\d+$/.test(raw) && p === w)) || BAD.some((w) => raw.includes(w) || p.includes(w) || p2.includes(w) || (!/(.)\1/.test(w) && one.includes(w)))
+    || /(^|\D)(1?4?88|8814)($|\D)/.test(raw);
+  return { clean, ok: bad || !raw ? '' : text, bad };
+}
+
+// ---- what a model looks like: where its glass, nose and mirrors are. Worked out once per model and kept on its scene ----
+function measure(root) {
+  if (root.userData.lookBox) return root.userData.lookBox;
+  root.updateMatrixWorld(true);
+  const box = (test) => { const b = new THREE.Box3(); root.traverse((o) => { if (o.isMesh && test(o)) { o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox); } }); return b; };
+  const g = box((o) => o.material.name === 'glass'), all = box((o) => o.material.name === 'paint');
+  root.traverse((o) => { if (o.isMesh && /^paint(_2)?$/.test(o.material.name)) markMirrors(o.geometry, all.max.x); });
+  return (root.userData.lookBox = { glass: g, body: all });
+}
+// Door mirrors are loose pieces outside the body: find them once and mark their corners (attribute lkMirror)
+function markMirrors(geo, halfW) {
+  if (geo.attributes.lkMirror) return;
+  const pos = geo.attributes.position, ix = geo.index, n = pos.count, up = new Int32Array(n), first = new Map(), a = new Float32Array(n);
+  const root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let i = 0; i < n; i++) { const k = Math.round(pos.getX(i) * 2e3) + ',' + Math.round(pos.getY(i) * 2e3) + ',' + Math.round(pos.getZ(i) * 2e3); up[i] = first.has(k) ? first.get(k) : (first.set(k, i), i); }
+  for (let i = 0; i < ix.count; i += 3) { const p = root(ix.getX(i)); up[root(ix.getX(i + 1))] = p; up[root(ix.getX(i + 2))] = p; }
+  const box = new Map(), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { const r = root(i); let b = box.get(r); if (!b) box.set(r, b = new THREE.Box3()); b.expandByPoint(v.fromBufferAttribute(pos, i)); }
+  for (let i = 0; i < n; i++) {
+    const b = box.get(root(i)), s = b.getSize(v), out = Math.max(Math.abs(b.min.x), Math.abs(b.max.x)), inn = Math.min(Math.abs(b.min.x), Math.abs(b.max.x));
+    if (b.min.x * b.max.x > 0 && s.x > 0.08 && s.x < 0.4 && s.y > 0.06 && s.y < 0.3 && s.z < 0.35 && out > halfW * 0.93 && inn > halfW * 0.6 && b.min.y > 0.6) a[i] = 1;
+  }
+  geo.setAttribute('lkMirror', new THREE.BufferAttribute(a, 1));
+}
+
+// ---- paint shader ----
+const VERT_HEAD = 'attribute float lkMirror;\nvarying vec3 vLkP;\nvarying vec3 vLkN;\nvarying float vLkM;\nvoid main() {\n  vLkP = position; vLkN = normal; vLkM = lkMirror;';
+const FRAG_HEAD = `
+varying vec3 vLkP; varying vec3 vLkN; varying float vLkM;
+uniform vec3 lkBody, lkC2, lkSC, lkPearl; uniform vec4 lkGlass; uniform vec4 lkSize; uniform vec4 lkFin; uniform float lkArea, lkStripe, lkTrim;
+float lkIn(float v, float a, float b) { float w = fwidth(v) * .7 + 1e-5; return smoothstep(a - w, a + w, v) * (1. - smoothstep(b - w, b + w, v)); }
+void main() {`;
+// lkGlass = lowest y, highest y, front z, rear z of the windows; lkSize = nose z, tail z, half width, sill y
+// lkFin = metalness, roughness, pearl, trim follows the body (1 on the cars with factory stripes)
+const FRAG_PAINT = `#include <color_fragment>
+float lkOwn = 1. - lkTrim, lkMark = 0.;
+{
+  vec3 n = normalize(vLkN); float ax = abs(vLkP.x), y = vLkP.y, z = vLkP.z, L = lkSize.y - lkSize.x;
+  float up = step(.3, n.y), side = step(.55, abs(n.x)), shell = 1. - vLkM;
+  if (lkTrim > .5 && lkFin.w > .5 && up > .5 && shell > .5 && ax < .5 && y > .7) { diffuseColor.rgb = lkBody; lkOwn = 1.; }
+  float g = 0.;
+  if (lkArea > 0.) {
+    g = vLkM;
+    float roof = shell * lkIn(y, mix(lkGlass.x, lkGlass.y, .8), 9.) * lkIn(z, lkGlass.z, lkGlass.w + .25);
+    float hood = shell * step(.45, n.y) * (1. - smoothstep(lkGlass.z - .06, lkGlass.z - .05, z)) * lkIn(ax, -1., lkSize.z * .8);
+    if (lkArea > 1.5 && lkArea < 2.5) g = max(g, roof);
+    else if (lkArea > 2.5 && lkArea < 3.5) g = max(g, hood);
+    else if (lkArea > 3.5 && lkArea < 4.5) g = max(g, max(roof, hood));
+    else if (lkArea > 4.5) g = max(g, shell * (1. - smoothstep(-.004, .004, y - mix(lkSize.w, lkGlass.x, .52))));
+    g *= max(1. - lkTrim, max(vLkM, lkOwn));
+    diffuseColor.rgb = mix(diffuseColor.rgb, lkC2, g);
+  }
+  float s = 0.;
+  if (lkStripe > 7.5) s = smoothstep(lkSize.x + L * .38, lkSize.y - L * .12, z + (y - .7) * .5) * shell;
+  else if (lkStripe > 6.5) { float back = step(.7, abs(n.z)); vec2 q = floor(vec2(back > .5 ? vLkP.x : z, side + back > .5 ? y : vLkP.x) / .115); s = mod(q.x + q.y, 2.) * shell * step(lkSize.y - L * .27, floor(z / .115) * .115) ; }
+  else if (lkStripe > 5.5) { float t = z + y * .55; s = side * shell * lkIn(y, lkSize.w + .06, lkGlass.x - .05) * (lkIn(t, .02, .16) + lkIn(t, .24, .34) + lkIn(t, .42, .48)); }
+  else if (lkStripe > 4.5) { float m = mix(lkSize.w, lkGlass.x, .30); s = side * shell * max(lkIn(y, m, m + .10), lkIn(y, m + .125, m + .145)); }
+  else if (lkStripe > 3.5) s = shell * max(lkIn(vLkP.x, -.58, -.24), lkIn(vLkP.x, -.20, -.165));
+  else if (lkStripe > 2.5) s = shell * max(lkIn(ax, -1., .20), lkIn(ax, .245, .275));
+  else if (lkStripe > 1.5) s = shell * lkIn(ax, .07, .27);
+  s *= lkOwn;
+  diffuseColor.rgb = mix(diffuseColor.rgb, lkSC, s);
+  lkMark = max(g, s); lkOwn = max(lkOwn, g);
+}`;
+const FRAG_FINISH = `#include <metalnessmap_fragment>
+if (lkFin.x >= 0.) { metalnessFactor = mix(metalnessFactor, lkFin.x, lkOwn); roughnessFactor = mix(roughnessFactor, lkFin.y, lkOwn); }
+else if (lkTrim > .5) { metalnessFactor = mix(metalnessFactor, .15, lkOwn); roughnessFactor = mix(roughnessFactor, .34, lkOwn); }`;
+const FRAG_PEARL = `#include <normal_fragment_maps>
+if (lkFin.z > 0.) { float f = 1. - abs(dot(normalize(vNormal), normalize(vViewPosition))); diffuseColor.rgb = mix(diffuseColor.rgb, lkPearl, lkOwn * (1. - lkMark) * lkFin.z * smoothstep(.3, 1., f) * .7); }`;
+function paintMaterial(base, uni, trim) {
+  const m = base.clone();
+  m.userData.look = true;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uni, { lkTrim: { value: trim } });
+    sh.vertexShader = sh.vertexShader.replace('void main() {', VERT_HEAD);
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', FRAG_HEAD).replace('#include <color_fragment>', FRAG_PAINT)
+      .replace('#include <metalnessmap_fragment>', FRAG_FINISH).replace('#include <normal_fragment_maps>', FRAG_PEARL);
+  };
+  m.customProgramCacheKey = () => 'carlook1';
+  return m;
+}
+
+// ---- rims, built like the ones in tools/cars/kit (hub in the middle, spins around x, o = +1 right side, -1 left side) ----
+class Tris {
+  constructor() { this.p = []; this.n = []; }
+  tri(a, b, c, na, nb, nc) { for (const [v, m] of [[a, na], [b, nb], [c, nc]]) { this.p.push(...v); this.n.push(...m); } }
+  quad(a, b, c, d) { // flat, a-b-c-d around the edge
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; n[0] /= l; n[1] /= l; n[2] /= l;
+    this.tri(a, b, c, n, n, n); this.tri(a, c, d, n, n, n);
+  }
+  // profile [(x, r)...] turned around x; smooth around, sharp between the steps. inner: the visible side faces the axle
+  spin(prof, seg, o) {
+    for (let i = 0; i + 1 < prof.length; i++) {
+      const [x0, r0] = prof[i], [x1, r1] = prof[i + 1], l = Math.hypot(x1 - x0, r1 - r0) || 1, nx = (r1 - r0) / l * o, nr = (x0 - x1) / l * o;
+      for (let k = 0; k < seg; k++) {
+        const a = k / seg * Math.PI * 2, b = (k + 1) / seg * Math.PI * 2, P = (x, r, t) => [x, r * Math.cos(t), r * Math.sin(t)], N = (t) => [nx, nr * Math.cos(t), nr * Math.sin(t)];
+        const A = P(x0, r0, a), B = P(x0, r0, b), C = P(x1, r1, b), D = P(x1, r1, a);
+        if (o > 0) { this.tri(A, C, B, N(a), N(b), N(b)); this.tri(A, D, C, N(a), N(a), N(b)); } else { this.tri(A, B, C, N(a), N(b), N(b)); this.tri(A, C, D, N(a), N(b), N(a)); }
+      }
+    }
+  }
+  spoke(a0, r0, w0, a1, r1, w1, x0, x1, depth, o) {
+    const c0 = [Math.cos(a0) * r0, Math.sin(a0) * r0], c1 = [Math.cos(a1) * r1, Math.sin(a1) * r1], d = [c1[0] - c0[0], c1[1] - c0[1]], l = Math.hypot(...d), t = [-d[1] / l, d[0] / l];
+    const V = (c, x, w) => [x, c[0] + t[0] * w, c[1] + t[1] * w], q = (a, b, c, e) => (o > 0 ? this.quad(a, b, c, e) : this.quad(e, c, b, a));
+    const A = V(c0, x0, -w0), B = V(c0, x0, w0), C = V(c1, x1, w1), D = V(c1, x1, -w1), k = 1.25, b0 = x0 - o * depth, b1 = x1 - o * depth;
+    const a = V(c0, b0, -w0 * k), b = V(c0, b0, w0 * k), c = V(c1, b1, w1 * k), e = V(c1, b1, -w1 * k);
+    q(A, D, C, B); q(B, C, c, b); q(D, A, a, e);
+  }
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    return g;
+  }
+}
+const rimCache = new Map();
+// q = rim radius, h = half the width of the wheel, o = side
+export function rimGeometry(style, q, h, o) {
+  const key = [style, q.toFixed(3), h.toFixed(3), o].join();
+  if (rimCache.has(key)) return rimCache.get(key);
+  const T = new Tris(), face = o * h * 0.62, S = q / 0.262, end = q - 0.016;
+  T.spin([[-o * h * 0.9, q], [-o * h * 0.6, q - 0.037], [o * h * 0.7, q - 0.024], [o * h * 0.86, q - 0.006], [o * h * 0.8, q + 0.004]], 28, o);
+  const ring = (n, f) => { for (let k = 0; k < n; k++) f(k / n * Math.PI * 2); }, x1 = face + o * 0.012;
+  if (style === 1) ring(5, (a) => T.spoke(a, 0.05, 0.044, a, end, 0.030 * S, face, x1, 0.034, o));
+  else if (style === 2) ring(5, (a) => { for (const d of [-1, 1]) T.spoke(a + d * 0.30, 0.055, 0.016, a + d * 0.17, end, 0.015 * S, face, x1, 0.034, o); });
+  else if (style === 3) ring(10, (a) => T.spoke(a, 0.05, 0.014, a, end, 0.013 * S, face, x1, 0.034, o));
+  else if (style === 4) ring(7, (a) => T.spoke(a, 0.05, 0.020, a + 0.34, end, 0.036 * S, face, x1, 0.03, o));
+  else if (style === 5) ring(9, (a) => { for (const d of [-1, 1]) T.spoke(a, 0.055, 0.009, a + d * 0.52, end, 0.008 * S, face + o * (d > 0 ? 0.004 : 0), x1, 0.026, o); });
+  else if (style === 6) { ring(8, (a) => T.spoke(a, 0.06, 0.030, a, q - 0.05, 0.040 * S, face, face, 0.02, o)); T.spin([[face, q - 0.055], [face + o * 0.012, q - 0.045], [face + o * 0.012, end]], 28, o); }
+  else { T.spin([[face + o * 0.03, 0.03], [face + o * 0.022, q * 0.55], [face, end]], 28, o); ring(12, (a) => T.spoke(a, q * 0.62, 0.004, a, q * 0.86, 0.008, face + o * 0.024, face + o * 0.014, 0.012, o)); }
+  const cap = style === 6 ? 0.07 : 0.042;
+  T.spin([[face + o * 0.034, 0.0001], [face + o * 0.034, cap], [face + o * 0.01, cap + 0.018], [face - o * 0.03, cap + 0.022]], 16, o);
+  const g = T.geometry(); rimCache.set(key, g);
+  return g;
+}
+
+// ---- number plates: a thin box front and rear, one mesh, one small picture ----
+// front y, z, slope, rear y, z, slope (car space, nose = -z; slope = lean of the body behind the plate). Measured on the
+// models once (search for the flattest spot at x = 0); a car that is missing here gets its plates from the body box.
+export const PLATE_AT = {
+  hop36: [0.46, -1.844, -0.06, 0.68, 1.697, 0.12], wander39: [0.44, -1.859, -0.08, 0.6, 2.024, 0.06], route43: [0.3, -2.075, 0.01, 0.54, 2.152, 0.08], trail44t: [0.34, -2.138, -0.05, 0.74, 2.175, 0.07], way47: [0.52, -2.206, 0.01, 0.58, 2.541, -0.01], outpost47t: [0.36, -2.352, -0.02, 0.52, 2.33, 0], getaway48: [0.44, -2.223, 0.02, 0.54, 2.54, 0.05], base51t: [0.58, -2.39, 0.03, 0.58, 2.706, -0.02],
+  mile49: [0.42, -2.253, -0.13, 0.6, 2.68, 0.04], land51: [0.52, -2.361, -0.08, 0.52, 2.684, -0.3], turn52v8: [0.32, -2.299, 0.01, 0.58, 2.839, -0.05], inter50v8: [0.46, -2.313, 0, 0.68, 2.576, 0.09], q48v8: [0.36, -2.288, 0.02, 0.64, 2.397, -0.12], surge44s: [0.38, -2.18, 0.09, 0.6, 2.141, -0.01], velo46s: [0.34, -2.267, -0.05, 0.58, 2.362, 0.01],
+  over48s: [0.28, -2.407, 0.19, 0.66, 2.36, -0.16]
+};
+const plateTex = new Map(); // text|style -> { tex, used }
+function plateTexture(text, style) {
+  const key = text + '|' + style, have = plateTex.get(key);
+  if (have) { have.used++; return have; }
+  const [, bg, ink, wide, band] = PLATES[style] || PLATES[0], cv = document.createElement('canvas'); cv.width = 256; cv.height = wide ? 56 : 128;
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height, x0 = band ? 26 : 8;
+  c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  if (band) { c.fillStyle = '#1d4fb0'; c.fillRect(0, 0, 22, H); c.fillStyle = '#fff'; c.font = '700 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('WD', 11, H - 8); }
+  c.strokeStyle = ink; c.globalAlpha = 0.55; c.lineWidth = 3; c.strokeRect(1.5, 1.5, W - 3, H - 3); c.globalAlpha = 1;
+  c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle';
+  let y = H / 2 + 2, size = 46;
+  if (!wide) { c.font = '700 17px system-ui, sans-serif'; c.fillText('WORLD DRIVE', W / 2, 20); y = 76; size = 72; }
+  c.font = '700 ' + size + 'px "Arial Narrow", system-ui, sans-serif';
+  const room = W - x0 - 12, w = c.measureText(text).width, k = Math.min(1.15, room / w);
+  c.save(); c.translate(x0 + (W - x0 - 6) / 2, y); c.scale(k, 1); c.fillText(text, 0, 0); c.restore();
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const e = { key, tex, used: 1 }; plateTex.set(key, e);
+  return e;
+}
+function plateMesh(kind, look, body) {
+  const wide = (PLATES[look.p] || PLATES[0])[3], w = wide ? 0.52 : 0.31, h = wide ? 0.112 : 0.155, d = 0.014;
+  const at = PLATE_AT[kind] || [0.42, body.min.z, 0, 0.62, body.max.z, 0], p = [], uv = [], ix = [];
+  const face = (y, z, lean, dir) => { // dir -1 nose, +1 tail; the plate leans with the body
+    const c = Math.cos(lean), s = Math.sin(lean), put = (x, v, out, tu, tv) => { p.push(x * dir, y + v * c + out * s, z + dir * (out * c - v * s)); uv.push(tu, tv); };
+    const b = p.length / 3, X = w / 2, Y = h / 2;
+    put(-X, -Y, d, 0, 0); put(X, -Y, d, 1, 0); put(X, Y, d, 1, 1); put(-X, Y, d, 0, 1); ix.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    const E = [[-X, -Y], [X, -Y], [X, Y], [-X, Y]];
+    for (let i = 0; i < 4; i++) { const [ax, ay] = E[i], [bx, by] = E[(i + 1) % 4], q = p.length / 3; put(ax, ay, d, 0.004, 0.5); put(ax, ay, -0.05, 0.004, 0.5); put(bx, by, -0.05, 0.004, 0.5); put(bx, by, d, 0.004, 0.5); ix.push(q, q + 1, q + 2, q, q + 2, q + 3); }
+  };
+  face(at[0], at[1], at[2], -1); face(at[3], at[4], at[5], 1);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+  const t = plateTexture(look.n, look.p), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t.tex, roughness: 0.45, metalness: 0 }));
+  m.name = 'plate'; m.userData.tex = t; m.castShadow = false;
+  return m;
+}
+
+// ---- put a look on one car (a clone of a car model). Can be called again with another look; stock puts everything back ----
+const _c = new THREE.Color();
+const FACTORY_STRIPES = { q48v8: 1 };
+export const hasFactoryStripes = (kind) => !!FACTORY_STRIPES[kind];
+const linear = (hex) => _c.setHex(hex).clone();
+export function applyLook(group, kind, look) {
+  const st = group.userData.look || (group.userData.look = { code: '', own: [], parts: null });
+  const code = isStock(look) ? '' : encode(look) + '|' + look.n;
+  if (st.code === code) return;
+  if (!st.parts) { // remember the model's own materials and rims
+    st.parts = []; st.box = measure(group);
+    group.traverse((o) => { if (o.isMesh && /^(paint|paint_2|glass|rim)$/.test(o.material.name) && !/^light_/.test(o.name)) st.parts.push({ o, mat: o.material, geo: o.geometry, what: o.material.name }); });
+  }
+  const { glass, body } = st.box, old = st.own;
+  st.code = code; st.own = [];
+  if (st.plate) { group.remove(st.plate); st.plate.geometry.dispose(); st.plate.material.dispose(); dropPlate(st.plate); st.plate = null; }
+  const l = look || stock(), own = (m) => { st.own.push(m); return m; }, made = new Map();
+  const base = st.parts.find((q) => q.what === 'paint').mat, col = l.c ? linear(COLOURS[l.c][1]) : base.color.clone(), fin = FINISHES[l.f];
+  const custom = l.c || l.f || l.a || l.t;
+  const c2 = linear((COLOURS[l.s] || COLOURS[5])[1]), sc = linear((COLOURS[l.u] || COLOURS[1])[1]);
+  const pearl = col.clone(); { const h = {}; pearl.getHSL(h); pearl.setHSL((h.h + 0.09) % 1, Math.min(1, h.s * 0.9 + 0.15), Math.min(0.85, h.l * 0.6 + 0.35)); }
+  const uni = custom && { lkBody: { value: col }, lkC2: { value: c2 }, lkSC: { value: sc }, lkPearl: { value: pearl }, lkGlass: { value: new THREE.Vector4(glass.min.y, glass.max.y, glass.min.z, glass.max.z) },
+    lkSize: { value: new THREE.Vector4(body.min.z, body.max.z, body.max.x, body.min.y) }, lkFin: { value: new THREE.Vector4(fin ? fin[1] : -1, fin ? fin[2] : 0, fin ? fin[3] : 0, FACTORY_STRIPES[kind] && l.t ? 1 : 0) },
+    lkArea: { value: l.a }, lkStripe: { value: l.t } };
+  for (const q of st.parts) {
+    let m = q.mat;
+    if (made.has(q.mat)) m = made.get(q.mat);
+    else {
+      if (q.what === 'paint' && custom) { m = own(paintMaterial(q.mat, uni, 0)); m.color.copy(col); }
+      else if (q.what === 'paint_2' && custom) m = own(paintMaterial(q.mat, uni, 1));
+      else if (q.what === 'glass' && l.g) { const t = TINTS[l.g]; m = own(q.mat.clone()); m.color.setHex(t[1]); m.metalness = t[2]; m.roughness = t[3]; }
+      else if (q.what === 'rim' && l.r) { const t = RIM_COLOURS[l.r]; m = own(q.mat.clone()); m.color.setHex(t[1]); m.metalness = t[2]; m.roughness = t[3]; }
+      made.set(q.mat, m);
+    }
+    q.o.material = m;
+    let wheel = q.o; while (wheel && !/^wheel_/.test(wheel.name)) wheel = wheel.parent;
+    if (q.what === 'rim' && wheel) {
+      const side = /r$/.test(wheel.name.replace(/_\d+$/, '')) ? 1 : -1;
+      if (l.w) {
+        q.geo.computeBoundingBox(); const b = q.geo.boundingBox;
+        q.o.geometry = rimGeometry(l.w, b.max.y, Math.max(Math.abs(b.min.x), Math.abs(b.max.x)) / 0.9, side);
+      } else q.o.geometry = q.geo;
+    }
+  }
+  if (l.n) { st.plate = plateMesh(kind, l, body); group.add(st.plate); }
+  for (const m of old) m.dispose();
+}
+function dropPlate(mesh) { const t = mesh.userData.tex; if (--t.used <= 0) { t.tex.dispose(); plateTex.delete(t.key); } }
+// A car that leaves the scene for good gives its own materials back
+export function disposeLook(group) {
+  const st = group.userData.look; if (!st) return;
+  for (const m of st.own) m.dispose();
+  if (st.plate) { st.plate.geometry.dispose(); st.plate.material.dispose(); dropPlate(st.plate); }
+  delete group.userData.look;
+}

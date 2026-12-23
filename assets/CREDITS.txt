@@ -1,0 +1,44 @@
+World Drive kit assets (all CC0 / public domain)
+
+Kenney.nl (Kenney Vervacke) — https://kenney.nl
+  City Kit Commercial 2.1 — buildings + 5 skyscrapers
+  City Kit Suburban, City Kit Industrial 2.0 — houses, 20 industrial halls, shipping containers
+  Car Kit — crash debris, cone, box
+  City Kit Roads — no longer used (own street objects since 2026-12-23, props.js)
+  Train Kit — modern + classic tram (moving trams, recoloured red)
+  Modular Buildings 2.1 — 3 sample houses, 4 sample towers + 2 paint variants (assets/kenney/modular/)
+  Road Block Kit (nature) — tall tree, tall pine (assets/kenney/nature/)
+  License: CC0 1.0
+
+Quaternius — https://quaternius.com
+  Ultimate Nature Pack — BirchTree_1, CommonTree_3, PineTree_1
+  License: CC0 1.0
+
+KayKit (Kay Lousberg) — https://kaylousberg.itch.io/city-builder-bits
+  City Builder Bits 1.0 — 8 buildings, North American hydrant (assets/kaykit/)
+  Atlas downscaled to 256 px. License: CC0 1.0
+
+Surface textures (assets/textures/, 512 px, re-balanced to a neutral mean and used as world-space detail maps)
+  ambientCG (https://ambientcg.com): Road012A (road asphalt), PavingStones070, Concrete034, Grass005, PaintedPlaster017 — License: CC0 1.0
+  Poly Haven (https://polyhaven.com) via the zuujis-cc0 GitHub mirror: asphalt_04 (parking, footways) — License: CC0 1.0
+
+All kit GLBs are meshopt-compressed with gltfpack (-cc -noq -tr -kn -km -ke); geometry unchanged.
+
+OpenStreetMap contributors — street layout, not the 3D kits.
+
+Landmarks (assets/landmarks/, built by tools/landmarks/build.py)
+  Wikidata names, types and positions and QRank popularity (CC0 1.0), from the Wikimedia dataset
+  huggingface.co/datasets/wikimedia/linked-openstreetmap-wikidata-wikipedia-wikivoyage
+  "Has an OpenStreetMap object" is checked with its link table; © OpenStreetMap contributors (ODbL).
+
+Main and Career screens
+  Fonts (assets/fonts/): Orbitron and Inter — SIL Open Font License 1.1 (files from @fontsource-variable)
+  Icons (inline in index.html): Lucide (https://lucide.dev) — ISC licence, Copyright (c) 2026 Lucide Icons and Contributors
+  Planet picture (assets/logo/menu-planet.webp, built by tools/menu/): streets © OpenStreetMap contributors (ODbL)
+  Big car pictures (assets/cars/*-hero.webp): rendered by tools/menu/ from our own Orvan models
+
+Buildings (buildings.js): windows, doors and roofs are painted by our own code; country styles from Natural Earth (public domain)
+
+Live data (full wording in the game under About)
+  Map: OpenStreetMap contributors (ODbL). Weather: Open-Meteo.com (CC BY 4.0).
+  Heights: Terrain Tiles by Mapzen and others on AWS, https://github.com/tilezen/joerd/blob/master/docs/attribution.md

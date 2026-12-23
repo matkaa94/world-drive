@@ -1,0 +1,21 @@
+# World Drive shared OSM tile cache. Setup steps: see README.md in this folder.
+name = "world-drive-tiles"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+REFRESH_DAYS = "21"        # serve stored squares, refetch them in the background after this many days
+MAX_DB_MB = "380"          # free D1 database = 500 MB; above this the least-used squares are dropped
+ALLOW_ORIGIN = "*"         # or "https://matkaa94.github.io" to allow only the game
+CONTACT_URL = "https://matkaa94.github.io/world-drive/about/"  # sent to Overpass in the User-Agent (their usage policy)
+# OVERPASS = (set = ask Overpass first; unset = OSM API first, much faster from Cloudflare) "https://overpass-api.de/api/interpreter,https://overpass.private.coffee/api/interpreter"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "world-drive-tiles"
+database_id = "c1f43878-6935-48e2-90f2-6c35de530d14"   # world-drive-tiles, region EEUR (created 2026-12-16)
+
+# Optional, later (needs R2 enabled on the account): keep tile bodies in R2 instead of D1.
+# [[r2_buckets]]
+# binding = "TILES_R2"
+# bucket_name = "world-drive-tiles"

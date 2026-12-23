@@ -1,0 +1,40 @@
+rules_version = '2';
+// World Drive cloud saves: every player can only read and write their own documents.
+//   players/{uid}                 name, last seen
+//   players/{uid}/saves/{key}     {rev, at, data}  one localStorage save (JSON text)
+//   players/{uid}/fog/{shard}     {b, at}          fog-of-war blocks of a 16x16 block area
+//   leaderboard/{uid}             {name, km, districts, drift, earned, streets, at}  public leaderboard row
+// Paste into Firebase console → Firestore Database → Rules → Publish (or deploy with the Firebase CLI).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Leaderboards: one public row per player (nickname + 5 numbers), every signed-in player can read,
+    // only the owner can write their row.
+    match /leaderboard/{uid} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'km', 'districts', 'drift', 'earned', 'streets', 'at'])
+        && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 20
+        && request.resource.data.km is number && request.resource.data.km >= 0 && request.resource.data.km <= 10000000
+        && request.resource.data.districts is int && request.resource.data.districts >= 0 && request.resource.data.districts <= 1000000
+        && request.resource.data.drift is number && request.resource.data.drift >= 0 && request.resource.data.drift <= 3600
+        && request.resource.data.earned is int && request.resource.data.earned >= 0
+        && request.resource.data.streets is int && request.resource.data.streets >= 0
+        && request.resource.data.at is int;
+    }
+    match /players/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+      match /saves/{key} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && key.matches('wd-[a-z0-9-]+') && request.resource.data.data is string
+          && request.resource.data.data.size() < 900000 && request.resource.data.rev is int;
+      }
+      match /fog/{shard} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && shard.matches('-?[0-9]+_-?[0-9]+') && request.resource.data.b is map;
+      }
+    }
+  }
+}

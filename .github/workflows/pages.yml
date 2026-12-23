@@ -1,0 +1,95 @@
+name: Deploy test build to GitHub Pages
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  workflow_dispatch:
+    inputs:
+      allow_rollback:
+        description: 'Publish even if this removes work that is live now (going back to an older version on purpose)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  deployments: read # the guard asks which commit is live
+
+# One deploy at a time. A deploy that has started is never cancelled half-way; a queued
+# run that is overtaken by a newer push is skipped (that one shows as "cancelled", which is fine).
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the guard needs the history
+      # Parallel branches overwrote each other's deploys (2026-12-23). A commit may only go live if it contains the
+      # commit that is live now. Runs are serialised by the concurrency group, so "live now" cannot change meanwhile.
+      # On purpose anyway: Actions > this workflow > Run workflow > tick allow_rollback.
+      - name: Refuse to remove work that is live now
+        if: ${{ !inputs.allow_rollback }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/deploy-guard.sh
+      - name: Collect static files
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp config.js cloud.js live.js props.js buildings.js carlook.js _site/
+          # every local script the page loads must be published (live.js was missing until 1.26, so multiplayer never ran)
+          for f in $(grep -oE '<script src="[^":]+"' index.html | cut -d'"' -f2); do test -f "_site/$f" || { echo "::error::$f is not copied to _site"; exit 1; }; done
+          for f in $(grep -oE "from '\./[^']+'" index.html | cut -d"'" -f2); do test -f "_site/$f" || { echo "::error::$f is not copied to _site"; exit 1; }; done
+          # tile cache worker must use the same Overpass query as the game (else the game skips the cache)
+          node cloud/tile-cache/sync-query.mjs --check || echo "::warning::overpassQ changed: run node cloud/tile-cache/sync-query.mjs and redeploy the tile cache worker"
+          BUILT=$(TZ=Europe/Vienna date '+%Y-%m-%d %H:%M')
+          RUN=$((${{ github.run_number }} + 151))   # this repository's runs start at 1, the versions go on after 1.51
+          VER="$((RUN / 100)).$(printf '%02d' $((RUN % 100)))"   # run 105 -> 1.05 (the 0.89 ... 1.04 series)
+          LABEL="Version ${VER} · ${GITHUB_SHA::7} · updated ${BUILT} Vienna"
+          sed -i "s|__WD_BUILD__|${LABEL}|" _site/index.html
+          grep -q "Version ${VER}" _site/index.html
+          echo "${GITHUB_SHA::7}" > _site/version.txt   # the page compares this with its own label and reloads when it is old
+          cp -r assets _site/
+          cp -r site _site/about
+          cp docs/roadmap.md _site/about/roadmap.md
+          # Frozen 1.26 at /v1.26/ (Matej 2026-12-23): to compare with, and to fall back on. All its files are in
+          # backup/v1.26/. It shares the player's saves, so do not change the save format in a way 1.26 cannot read
+          # while this copy is online.
+          cp -r backup/v1.26 _site/v1.26
+          sed -i 's|__WD_BUILD__|Version 1.26 backup · <a href="../" style="color:#3fb4ff">newest version</a>|; s|href="./about/"|href="../about/"|' _site/v1.26/index.html
+          grep -q 'Version 1.26 backup' _site/v1.26/index.html
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  # Separate job: the artifact is fully registered before deploy-pages looks it up (same-job
+  # lookups failed with "Fetching artifact metadata failed"). Retries twice on GitHub hiccups,
+  # and "Re-run failed jobs" now only re-runs this job instead of uploading a second artifact.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.try3.outputs.page_url || steps.try2.outputs.page_url || steps.try1.outputs.page_url }}
+    steps:
+      - id: try1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.try1.outcome == 'failure'
+        run: sleep 30
+      - id: try2
+        if: steps.try1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.try1.outcome == 'failure' && steps.try2.outcome == 'failure'
+        run: sleep 60
+      - id: try3
+        if: steps.try1.outcome == 'failure' && steps.try2.outcome == 'failure'
+        uses: actions/deploy-pages@v4

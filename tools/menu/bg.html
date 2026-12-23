@@ -1,0 +1,19 @@
+<canvas id=c></canvas><script>
+window.go=async()=>{const W=1920,H=1080,c=document.getElementById('c');c.width=W;c.height=H;const x=c.getContext('2d');const R=await(await fetch('roads.json')).json();
+const HY=410; // horizon at centre
+let g=x.createLinearGradient(0,0,0,HY+60);g.addColorStop(0,'#05070f');g.addColorStop(.55,'#071230');g.addColorStop(1,'#0d3b7c');x.fillStyle=g;x.fillRect(0,0,W,H);
+let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<260;i++){const y=Math.pow(rnd(),1.5)*HY*.85;x.fillStyle=`rgba(200,225,255,${.15+rnd()*.5})`;const q=rnd()<.08?2:1.2;x.fillRect(rnd()*W,y,q,q)}
+// planet: big circle
+const PR=3600,cx=W/2,cy=HY+PR;
+g=x.createRadialGradient(cx,cy,PR-20,cx,cy,PR+230);g.addColorStop(0,'rgba(90,190,255,.95)');g.addColorStop(.09,'rgba(63,180,255,.6)');g.addColorStop(.35,'rgba(40,120,230,.24)');g.addColorStop(1,'rgba(30,90,200,0)');x.fillStyle=g;x.beginPath();x.arc(cx,cy,PR+230,0,7);x.fill();
+x.save();x.beginPath();x.arc(cx,cy,PR,0,7);x.clip();g=x.createLinearGradient(0,HY,0,H);g.addColorStop(0,'#0d3f86');g.addColorStop(.1,'#0a2250');g.addColorStop(.4,'#070f24');g.addColorStop(1,'#05070e');x.fillStyle=g;x.fillRect(0,HY-10,W,H);
+const cam=620,f=1050,rot=.42,near=560; // m, px
+const P=(mx,mz)=>{const X=mx*Math.cos(rot)-mz*Math.sin(rot),Z=mx*Math.sin(rot)+mz*Math.cos(rot)+2500;if(Z<near)return null;const sx=cx+X/Z*f,k=sx-cx;return[sx,HY+22+cam/Z*f*.9+(PR-Math.sqrt(PR*PR-k*k)),Z]};
+const draw=(ox,oz)=>{for(const r of R){const big=r[0]>=5.5||r[2]>=3,pts=[];let z=0;for(let i=5;i<r.length;i+=2){const p=P(r[i]+ox,r[i+1]+oz);if(p){pts.push(p);z+=p[2]}}
+if(pts.length<2)continue;z/=pts.length;const a=Math.min(1,1700/z)*Math.min(1,(16000-z)/9000);if(a<=0||(z>6500&&!big))continue;
+x.lineWidth=Math.max(.6,(big?14:6.5)*f/z*.55);x.strokeStyle=big?`rgba(120,205,255,${Math.min(.62,.75*a)})`:`rgba(63,150,235,${.42*a})`;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke()}};
+x.lineCap='butt';x.lineJoin='round';for(let j=0;j<4;j++)for(let i=-3;i<=3;i++){const u=i*3700,v=j*4100;draw(u*Math.cos(-rot)-v*Math.sin(-rot),u*Math.sin(-rot)+v*Math.cos(-rot))}
+// glow copy
+const t=document.createElement('canvas');t.width=W/4;t.height=H/4;t.getContext('2d').drawImage(c,0,0,W/4,H/4);x.globalCompositeOperation='lighter';x.globalAlpha=.4;x.filter='blur(14px)';x.drawImage(t,0,0,W,H);x.filter='none';x.globalAlpha=1;x.globalCompositeOperation='source-over';x.restore();
+g=x.createLinearGradient(0,H*.62,0,H);g.addColorStop(0,'rgba(5,7,14,0)');g.addColorStop(1,'rgba(5,7,14,.8)');x.fillStyle=g;x.fillRect(0,0,W,H);
+return c.toDataURL('image/webp',.8)}</script>

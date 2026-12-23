@@ -1,0 +1,310 @@
+// World Drive street objects: benches, bins, lamps, recycling containers, road signs, traffic-light masts,
+// site fences, playground. Own low-poly models (CC0), built in code, so there is nothing to download.
+//
+// Rules (docs/design-style.md "Props and street furniture"):
+// - real size in metres, origin on the ground in the middle of the foot;
+// - readable shape first: 60-250 triangles for things that stand in every street;
+// - every part of every model uses ONE vertex-coloured material (the one the trees use), so a tile draws all of
+//   them in one go. Only lamp lenses have a second material, because it lights up at dusk;
+// - slightly darker near the ground (paint()), a cheap contact shadow that costs nothing.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const C = {
+  iron: 0x4b5259, steel: 0x868d94, zinc: 0xa9afb4, black: 0x1b1d20, white: 0xeceae4, wood: 0xa06f45, wood2: 0x8d5f3a,
+  concrete: 0xa7a39a, soil: 0x4a3a2c, red: 0xb8242c, signRed: 0xc4122e, blue: 0x1f5fae, yellow: 0xe3b32c, orange: 0xe0701c, green: 0x2f7a4a, brown: 0x6b4a30
+};
+const _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
+
+function paint(g, hex, ao) {
+  if (g.index) { const n = g.toNonIndexed(); g.dispose(); g = n; }
+  g.deleteAttribute('uv');
+  _c.setHex(hex);
+  const p = g.attributes.position, a = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const k = ao === false ? 1 : 0.74 + 0.26 * Math.min(1, Math.max(0, p.getY(i) / 0.45));
+    a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return g;
+}
+
+// Collects the parts of one model. All sizes in metres, positions are part centres unless noted.
+class Kit {
+  constructor() { this.parts = []; this.names = []; }
+  add(g, hex, name, ao) { this.parts.push(paint(g, hex, ao)); this.names.push(name || 'part' + this.parts.length); return this; }
+  box(w, h, d, x, y, z, hex, o = {}) {
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (o.taper) { // top face scaled: [sx, sz]
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) * o.taper[0]); p.setZ(i, p.getZ(i) * o.taper[1]); }
+      g.computeVertexNormals();
+    }
+    if (o.rx) g.rotateX(o.rx); if (o.rz) g.rotateZ(o.rz); if (o.ry) g.rotateY(o.ry);
+    g.translate(x, y, z);
+    return this.add(g, hex, o.name, o.ao);
+  }
+  // round post standing on y; smooth sides, so 6-8 of them already look round
+  cyl(rBot, rTop, h, x, y, z, hex, o = {}) {
+    const g = new THREE.CylinderGeometry(rTop, rBot, h, o.sides || 7, 1, !!o.open);
+    if (o.ry) g.rotateY(o.ry); if (o.rx) g.rotateX(o.rx); if (o.rz) g.rotateZ(o.rz);
+    g.translate(x, y + (o.rx || o.rz ? 0 : h / 2), z);
+    return this.add(g, hex, o.name, o.ao);
+  }
+  // round bar between two points
+  bar(a, b, r, hex, o = {}) {
+    const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length();
+    const g = new THREE.CylinderGeometry(o.r1 || r, r, L, o.sides || 5, 1, !o.caps);
+    g.translate(0, L / 2, 0); g.applyQuaternion(_q.setFromUnitVectors(_up, d.normalize())); g.translate(a[0], a[1], a[2]);
+    return this.add(g, hex, o.name, o.ao);
+  }
+  // block with cut-off corner edges and top edge (what makes a concrete or cast part look made, not like a crate)
+  block(w, h, d, x, y, z, hex, b = 0.03, o = {}) {
+    const s = new THREE.Shape(), a = w / 2, c = d / 2;
+    s.moveTo(-a + b, -c); s.lineTo(a - b, -c); s.lineTo(a, -c + b); s.lineTo(a, c - b); s.lineTo(a - b, c); s.lineTo(-a + b, c); s.lineTo(-a, c - b); s.lineTo(-a, -c + b); s.closePath();
+    const pts = s.getPoints(), pos = [], n = pts.length - (pts[0].equals(pts[pts.length - 1]) ? 1 : 0);
+    const ring = (y0, k) => pts.slice(0, n).map((p) => [p.x * k[0], y0, p.y * k[1]]);
+    const t = o.top || [1, 1], R = [ring(0, [1, 1]), ring(h - b, t), ring(h, [t[0] * (1 - 2 * b / w), t[1] * (1 - 2 * b / d)])];
+    for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; pos.push(...R[r][i], ...R[r + 1][i], ...R[r + 1][j], ...R[r][i], ...R[r + 1][j], ...R[r][j]); }
+    for (let i = 1; i + 1 < n; i++) pos.push(...R[2][0], ...R[2][i + 1], ...R[2][i]);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+    g.computeVertexNormals();
+    if (o.ry) g.rotateY(o.ry);
+    g.translate(x, y, z);
+    return this.add(g, hex, o.name, o.ao);
+  }
+  // flat polygon facing +z (sign faces); pts = [x, y, ...]
+  flat(pts, z, hex, o = {}) {
+    const s = new THREE.Shape(); s.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) s.lineTo(pts[i], pts[i + 1]); s.closePath();
+    const g = new THREE.ShapeGeometry(s);
+    if (o.back) g.rotateY(Math.PI);
+    g.translate(o.x || 0, o.y || 0, z);
+    return this.add(g, hex, o.name, false);
+  }
+  geo() { const g = mergeGeometries(this.parts, false); this.parts.forEach((p) => p.dispose()); g.computeBoundingBox(); return g; }
+}
+const ngon = (n, r, rot = 0, sy = 1) => { const o = []; for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2; o.push(Math.cos(a) * r, Math.sin(a) * r * sy); } return o; };
+
+export const PROP_BUILDERS = {
+  // Park / street bench with a back, 1.8 m. Long side along x, you look toward -z when sitting.
+  bench(k) {
+    for (const x of [-0.68, 0.68]) {
+      k.box(0.06, 0.43, 0.06, x, 0.215, -0.2, C.iron, { name: 'legF' });
+      k.box(0.06, 0.88, 0.06, x, 0.43, 0.22, C.iron, { rx: 0.16, name: 'legB' });
+      k.box(0.05, 0.05, 0.42, x, 0.405, 0.01, C.iron, { name: 'rail' });
+      k.box(0.07, 0.04, 0.42, x, 0.64, 0.02, C.wood2, { name: 'arm' });
+      k.box(0.05, 0.22, 0.05, x, 0.53, -0.16, C.iron, { name: 'armPost' });
+    }
+    for (let i = 0; i < 3; i++) k.box(1.8, 0.04, 0.125, 0, 0.45, -0.17 + i * 0.15, i & 1 ? C.wood2 : C.wood, { name: 'slat' });
+    for (let i = 0; i < 2; i++) k.box(1.8, 0.13, 0.035, 0, 0.62 + i * 0.17, 0.205 + i * 0.028, i & 1 ? C.wood2 : C.wood, { rx: 0.16, name: 'back' });
+  },
+  // Bench without a back: concrete feet, wooden seat
+  benchFlat(k) {
+    for (const x of [-0.6, 0.6]) k.block(0.14, 0.41, 0.4, x, 0, 0, C.concrete, 0.03);
+    for (let i = 0; i < 3; i++) k.box(1.8, 0.05, 0.14, 0, 0.44, -0.16 + i * 0.16, i & 1 ? C.wood2 : C.wood, { name: 'slat' });
+  },
+  // Bus / tram stop post: blue sign with a bus on both sides, timetable case below. Sign faces +z and -z.
+  busStop(k) {
+    k.cyl(0.04, 0.04, 2.85, 0, 0, 0, C.zinc, { sides: 7 });
+    k.box(0.56, 0.56, 0.03, 0.3, 2.52, 0, C.blue, { ao: false, name: 'sign' });
+    k.box(0.36, 0.5, 0.05, 0.2, 1.4, 0, C.iron, { ao: false, name: 'case' });
+    for (const s of [1, -1]) {
+      const f = (x0, y0, x1, y1, lift, col) => { const g = [x0, y0, x1, y0, x1, y1, x0, y1]; k.flat(g, s * lift, col, { back: s < 0, x: 0.3, y: 2.52 }); };
+      f(-0.19, -0.13, 0.19, 0.16, 0.021, C.white);                                              // body
+      f(-0.16, 0, -0.045, 0.11, 0.027, C.blue); f(-0.025, 0, 0.09, 0.11, 0.027, C.blue); f(0.11, -0.08, 0.165, 0.11, 0.027, C.blue); // windows, door
+      for (const x of [-0.11, 0.07]) k.flat(ngon(8, 0.05), s * 0.027, C.black, { back: s < 0, x: 0.3 + x, y: 2.52 - 0.14 }); // wheels
+      k.flat([-0.14, -0.2, 0.14, -0.2, 0.14, 0.2, -0.14, 0.2], s * 0.031, C.white, { back: s < 0, x: 0.2, y: 1.4 });
+    }
+  },
+  // Stop shelter, 3.4 m along x, open toward -z (the street): steel frame, pale glass, roof, bench
+  busShelter(k) {
+    const glass = 0x9db8c2;
+    for (const x of [-1.62, 1.62]) { k.box(0.07, 2.3, 0.07, x, 1.15, 0.62, C.iron, { name: 'post' }); k.box(0.07, 2.36, 0.07, x, 1.18, -0.42, C.iron, { name: 'postF' }); k.box(0.03, 1.75, 0.9, x, 1.2, 0.1, glass, { ao: false, name: 'side' }); }
+    for (let i = 0; i < 3; i++) k.box(1.0, 1.75, 0.03, -1.05 + i * 1.05, 1.2, 0.62, glass, { ao: false, name: 'pane' });
+    for (const x of [-0.525, 0.525]) k.box(0.05, 2.25, 0.05, x, 1.125, 0.62, C.iron, { name: 'mull' });
+    k.box(3.6, 0.1, 1.6, 0, 2.41, 0.02, C.iron, { rx: 0.03, ao: false, name: 'roof' });
+    for (const x of [-1.05, 0.25]) k.box(0.06, 0.42, 0.32, x, 0.21, 0.34, C.iron, { name: 'foot' });
+    k.box(1.7, 0.05, 0.38, -0.4, 0.45, 0.34, C.wood, { name: 'seat' });
+  },
+  // Litter bin on a post
+  binPost(k) {
+    k.cyl(0.035, 0.035, 1.12, 0, 0, 0.17, C.iron, { sides: 6 });
+    k.cyl(0.15, 0.19, 0.58, 0, 0.42, -0.04, C.green, { sides: 9 });
+    k.cyl(0.2, 0.2, 0.05, 0, 0.98, -0.04, C.iron, { sides: 9 });
+    k.cyl(0.155, 0.155, 0.012, 0, 1.026, -0.04, C.black, { sides: 9, ao: false });
+    k.box(0.17, 0.1, 0.012, 0, 0.8, -0.222, C.white, { name: 'label' });
+  },
+  // Free-standing bin with a roof and side openings
+  binBox(k) {
+    k.block(0.46, 0.86, 0.46, 0, 0, 0, C.iron, 0.04);
+    k.box(0.34, 0.5, 0.02, 0, 0.42, -0.236, C.steel, { name: 'door' });
+    for (const x of [-0.19, 0.19]) k.box(0.035, 0.24, 0.36, x, 0.96, 0, C.iron, { name: 'side' });
+    k.box(0.33, 0.02, 0.33, 0, 0.87, 0, C.black, { ao: false, name: 'hole' });
+    k.block(0.52, 0.07, 0.52, 0, 1.07, 0, C.steel, 0.03);
+  },
+  // Concrete trough; the caller adds the shrub on top
+  planter(k) {
+    k.block(1.15, 0.5, 0.62, 0, 0.05, 0, C.concrete, 0.05, { top: [1.05, 1.08] });
+    k.box(0.95, 0.06, 0.44, 0, 0.03, 0, 0x5c5a55, { name: 'foot' });
+    k.box(1.04, 0.02, 0.5, 0, 0.553, 0, C.soil, { ao: false, name: 'soil' });
+  },
+  // Pillar hydrant (most of the world); North America keeps the short red one
+  hydrant(k) {
+    k.cyl(0.13, 0.11, 0.07, 0, 0, 0, C.iron, { sides: 8 });
+    k.cyl(0.075, 0.075, 0.78, 0, 0.07, 0, C.red, { sides: 8 });
+    k.cyl(0.1, 0.1, 0.1, 0, 0.66, 0, C.red, { sides: 8 });
+    k.cyl(0.095, 0.03, 0.1, 0, 0.85, 0, C.steel, { sides: 8 });
+    for (const s of [-1, 1]) k.bar([s * 0.05, 0.71, 0], [s * 0.19, 0.71, 0], 0.045, C.steel, { sides: 7, caps: true });
+    k.bar([0, 0.5, -0.04], [0, 0.5, -0.16], 0.055, C.steel, { sides: 7, caps: true });
+  },
+  // 1,100 litre wheeled containers, long side along z. The lid colour says what goes in.
+  recyPaper(k) { container(k, 0xb23a34, 'slot'); },
+  recyPlastic(k) { container(k, 0xe0b22e, 'round'); },
+  recyGlass(k) { container(k, 0x3f7d57, 'round'); },
+  recyMetal(k) { container(k, 0x2f62a0, 'slot'); },
+  // Street lamps, 5.8 m, arm toward -z (the street). Lens = second mesh (see LENS).
+  lampLed(k) {
+    k.cyl(0.13, 0.1, 0.5, 0, 0, 0, C.iron, { sides: 8 });
+    k.cyl(0.075, 0.05, 5.3, 0, 0.45, 0, C.iron, { sides: 7 });
+    k.bar([0, 5.66, 0.03], [0, 5.74, -1.05], 0.035, C.iron, { sides: 5 });
+    k.box(0.27, 0.075, 0.68, 0, 5.77, -1.3, C.iron, { rx: 0.05, taper: [0.72, 0.9], ao: false, name: 'head' });
+  },
+  lampCurve(k) {
+    k.cyl(0.13, 0.11, 0.75, 0, 0, 0, C.steel, { sides: 8 });
+    k.cyl(0.075, 0.055, 4.4, 0, 0.7, 0, C.zinc, { sides: 7 });
+    let a = [0, 5.05, 0];
+    for (let i = 1; i <= 4; i++) { const t = i / 4 * Math.PI / 2, b = [0, 5.05 + Math.sin(t) * 0.75, -(1 - Math.cos(t)) * 1.05]; k.bar(a, b, 0.05, C.zinc, { sides: 6, r1: 0.046 }); a = b; }
+    k.bar(a, [0, 5.8, -1.3], 0.045, C.zinc, { sides: 6 });
+    k.box(0.25, 0.13, 0.62, 0, 5.8, -1.5, C.steel, { taper: [0.55, 0.75], ao: false, name: 'head' });
+  },
+  // Lantern on a post, for old towns and parks
+  lampLantern(k) {
+    k.cyl(0.16, 0.12, 0.35, 0, 0, 0, C.iron, { sides: 8 });
+    k.cyl(0.09, 0.075, 0.6, 0, 0.35, 0, C.iron, { sides: 8 });
+    k.cyl(0.055, 0.042, 3.35, 0, 0.95, 0, C.iron, { sides: 7 });
+    k.cyl(0.05, 0.15, 0.14, 0, 4.28, 0, C.iron, { sides: 6, ao: false });
+    k.cyl(0.26, 0.05, 0.2, 0, 4.88, 0, C.iron, { sides: 6, ao: false });
+    k.cyl(0.03, 0.01, 0.12, 0, 5.07, 0, C.iron, { sides: 5, ao: false });
+    for (let i = 0; i < 6; i++) { const t = i / 6 * Math.PI * 2; k.bar([Math.sin(t) * 0.145, 4.41, Math.cos(t) * 0.145], [Math.sin(t) * 0.225, 4.89, Math.cos(t) * 0.225], 0.012, C.iron, { sides: 3, ao: false }); }
+  },
+  // Building-site fence panel, 2.55 m along z, 2 m high, on two feet
+  siteFence(k) {
+    for (const z of [-1.27, 1.27]) { k.bar([0, 0.06, z], [0, 2.0, z], 0.024, C.zinc, { sides: 4 }); k.block(0.62, 0.13, 0.22, 0, 0, z, C.concrete, 0.03); }
+    for (const y of [0.22, 1.98]) k.bar([0, y, -1.27], [0, y, 1.27], 0.02, C.zinc, { sides: 4 });
+    for (let i = 1; i < 12; i++) { const z = -1.27 + i * 0.2117; k.bar([0, 0.22, z], [0, 1.98, z], 0.007, C.zinc, { sides: 3, ao: false }); }
+    for (const y of [0.8, 1.4]) k.bar([0.006, y, -1.27], [0.006, y, 1.27], 0.007, C.zinc, { sides: 3, ao: false });
+    k.box(0.014, 0.42, 0.62, 0.03, 1.32, 0, C.yellow, { ao: false, name: 'board' });
+    k.box(0.014, 0.1, 0.46, 0.036, 1.32, 0, C.black, { ao: false, name: 'boardText' });
+  },
+  // Red and white barrier board on two feet, 1.7 m along z
+  siteBarrier(k) {
+    for (const z of [-0.68, 0.68]) { k.block(0.62, 0.11, 0.2, 0, 0, z, C.iron, 0.03); k.box(0.05, 0.95, 0.06, 0, 0.55, z, C.steel, { name: 'post' }); }
+    for (const [y, h] of [[0.88, 0.25], [0.36, 0.13]]) for (let i = 0; i < 6; i++) k.box(0.035, h, 1.7 / 6, 0, y, -0.85 + (i + 0.5) * 1.7 / 6, i & 1 ? C.white : C.signRed, { ao: false, name: 'stripe' });
+  },
+  // Striped beacon with a yellow warning lamp
+  siteBeacon(k) {
+    k.block(0.4, 0.1, 0.4, 0, 0, 0, C.black, 0.03);
+    for (let i = 0; i < 5; i++) k.box(0.05, 0.19, 0.24, 0, 0.2 + i * 0.19, 0, i & 1 ? C.white : C.signRed, { ao: false, name: 'stripe' });
+    k.cyl(0.05, 0.05, 0.06, 0, 1.055, 0, C.black, { sides: 7, ao: false });
+    k.bar([-0.05, 1.2, 0], [0.05, 1.2, 0], 0.095, 0xf2b21a, { sides: 9, caps: true, ao: false });
+  },
+  // Swing + tower with slide, about 5 x 4 m
+  playground(k) {
+    const W = C.wood2;
+    for (const x of [-2.5, 0]) { k.bar([x, 0, -1.9], [x, 2.35, -1.2], 0.06, W, { sides: 6 }); k.bar([x, 0, -0.5], [x, 2.35, -1.2], 0.06, W, { sides: 6 }); }
+    k.bar([-2.62, 2.36, -1.2], [0.12, 2.36, -1.2], 0.06, C.red, { sides: 6, caps: true });
+    for (const x of [-1.8, -0.7]) { for (const s of [-0.2, 0.2]) k.bar([x + s, 0.5, -1.2], [x + s, 2.34, -1.2], 0.012, C.steel, { sides: 3 }); k.box(0.46, 0.05, 0.2, x, 0.48, -1.2, C.black, { name: 'seat' }); }
+    for (const x of [1.1, 2.1]) for (const z of [-1.1, -0.1]) k.box(0.1, 2.5, 0.1, x, 1.25, z, W, { name: 'post' });
+    k.box(1.04, 0.08, 1.04, 1.6, 1.25, -0.6, C.wood, { name: 'deck' });
+    for (const x of [1.1, 2.1]) k.box(0.05, 0.4, 0.9, x, 1.55, -0.6, x > 2 ? 0x2f7fb5 : 0xe0b22e, { name: 'panel' });
+    k.cyl(0.98, 0.02, 0.75, 1.6, 2.45, -0.6, C.red, { sides: 4, ry: Math.PI / 4 });
+    k.box(0.62, 0.05, 2.35, 1.6, 0.72, 0.95, 0xe0b22e, { rx: 0.52, name: 'slide' });
+    for (const x of [1.27, 1.93]) k.box(0.05, 0.18, 2.35, x, 0.79, 0.95, 0xc99a20, { rx: 0.52, name: 'slideSide' });
+    for (const x of [1.35, 1.85]) k.bar([x, 0, -1.75], [x, 1.3, -1.15], 0.03, C.steel, { sides: 5 });
+    for (let i = 1; i < 5; i++) k.bar([1.35, i * 0.26, -1.75 + i * 0.12], [1.85, i * 0.26, -1.75 + i * 0.12], 0.022, C.steel, { sides: 4 });
+  },
+  // Road signs, face toward +z. The backs are grey metal (they used to be invisible from behind).
+  signStop(k) {
+    signPost(k, 2.55);
+    const y = 2.5, r = Math.PI / 8;
+    k.flat(ngon(8, 0.36, r), 0.05, C.white, { y }).flat(ngon(8, 0.33, r), 0.056, C.signRed, { y }).flat(ngon(8, 0.36, r), 0.046, C.steel, { y, back: true });
+    // S T O P from strokes on a 3 x 5 grid
+    const L = { S: [[0, 4, 3, 1], [0, 2, 3, 1], [0, 0, 3, 1], [0, 3, 1, 1], [2, 1, 1, 1]], T: [[0, 4, 3, 1], [1, 0, 1, 4]], O: [[0, 0, 1, 5], [2, 0, 1, 5], [1, 0, 1, 1], [1, 4, 1, 1]], P: [[0, 0, 1, 5], [1, 4, 1, 1], [1, 2, 1, 1], [2, 2, 1, 3]] };
+    const u = 0.036;
+    'STOP'.split('').forEach((c, i) => { for (const [x, yy, w, h] of L[c]) { const X = (i * 4 - 7.5 + x) * u, Y = (yy - 2.5) * u * 1.15; k.flat([X, Y, X + w * u, Y, X + w * u, Y + h * u * 1.15, X, Y + h * u * 1.15], 0.062, C.white, { y }); } });
+  },
+  signYield(k) { // point down
+    signPost(k, 2.5);
+    const y = 2.42, t = (s) => [0, -0.44 * s, 0.44 * s, 0.32 * s, -0.44 * s, 0.32 * s];
+    k.flat(t(1), 0.05, C.signRed, { y }).flat(t(0.7), 0.056, C.white, { y: y - 0.01 }).flat(t(1), 0.046, C.steel, { y, back: true });
+  },
+  signCrossing(k) { // blue square, white triangle, walking figure
+    signPost(k, 2.45);
+    const y = 2.4, q = (s) => [-s, -s, s, -s, s, s, -s, s];
+    k.flat(q(0.31), 0.05, C.white, { y }).flat(q(0.295), 0.056, C.blue, { y }).flat(q(0.31), 0.046, C.steel, { y, back: true });
+    k.flat([-0.25, -0.2, 0.25, -0.2, 0, 0.24], 0.062, C.white, { y });
+    const f = (p) => k.flat(p, 0.068, C.black, { y });
+    f(ngon(6, 0.028).map((v, i) => (i & 1 ? v + 0.115 : v))); // head
+    f([-0.03, -0.03, 0.03, -0.03, 0.025, 0.08, -0.025, 0.08]);
+    f([-0.03, -0.03, 0.0, -0.03, -0.055, -0.17, -0.085, -0.17]); f([0.0, -0.03, 0.03, -0.03, 0.085, -0.17, 0.055, -0.17]);
+  },
+  signRound(k) { // speed limit: post, rim and grey back; the number is a textured disc in front
+    signPost(k, 2.6);
+    k.flat(ngon(14, 0.335), 0.034, C.steel, { y: 2.45, back: true });
+  },
+  // Traffic-light mast with four slim heads. Lamp discs sit at SIGNAL_LAMPS, their colour is set by the game.
+  signalMast(k) {
+    k.cyl(0.2, 0.16, 0.35, 0, 0, 0, C.iron, { sides: 8 });
+    k.cyl(0.1, 0.075, 5.2, 0, 0.3, 0, C.iron, { sides: 8 });
+    k.cyl(0.085, 0.02, 0.1, 0, 5.5, 0, C.iron, { sides: 8, ao: false });
+    for (let f = 0; f < 4; f++) {
+      const a = f * Math.PI / 2, s = Math.sin(a), c = Math.cos(a), at = (lx, ly, lz) => [lx * c + lz * s, ly, -lx * s + lz * c];
+      const b = (w, h, d, lx, ly, lz, col, o = {}) => { const p = at(lx, ly, lz); k.box(w, h, d, p[0], p[1], p[2], col, { ...o, ry: a, ao: false }); };
+      b(0.5, 1.78, 0.24, 0, 4.45, 0.33, C.black, { name: 'head' });
+      b(0.7, 1.98, 0.02, 0, 4.45, 0.232, C.white, { name: 'boardRim' });
+      b(0.64, 1.92, 0.03, 0, 4.45, 0.25, C.black, { name: 'board' });
+      for (const y of [3.8, 5.1]) b(0.05, 0.05, 0.2, 0, y, 0.14, C.iron, { name: 'bracket' });
+      for (let i = 0; i < 3; i++) b(0.44, 0.03, 0.2, 0, 3.86 + 0.24 + i * 0.57, 0.54, C.black, { rx: 0.18, name: 'visor' });
+    }
+  }
+};
+function signPost(k, h) { k.cyl(0.032, 0.032, h, 0, 0, 0, C.zinc, { sides: 6 }); }
+function container(k, lid, hole) {
+  for (const x of [-0.42, 0.42]) for (const z of [-0.52, 0.52]) k.bar([x - 0.03, 0.09, z], [x + 0.03, 0.09, z], 0.09, C.black, { sides: 7, caps: true, name: 'wheel' });
+  k.box(1.14, 0.92, 1.42, 0, 0.62, 0, 0x6e757b, { taper: [1, 1], name: 'body' });
+  for (const z of [-0.36, 0.36]) for (const x of [-0.575, 0.575]) k.box(0.03, 0.8, 0.07, x, 0.62, z, 0x5d646a, { name: 'rib' });
+  k.box(1.2, 0.07, 1.48, 0, 1.115, 0, 0x565d63, { name: 'rim' });
+  k.box(1.18, 0.2, 1.46, 0, 1.25, 0, lid, { taper: [0.62, 0.95], ao: false, name: 'lid' });
+  for (const z of [-0.78, 0.78]) k.bar([-0.3, 1.02, z], [0.3, 1.02, z], 0.025, C.steel, { sides: 5, caps: true, name: 'grip' });
+  for (const x of [-0.578, 0.578]) k.box(0.012, 0.3, 0.42, x, 0.72, 0, lid, { ao: false, name: 'label' });
+  if (hole === 'slot') k.box(0.2, 0.012, 0.9, 0, 1.356, 0, C.black, { ao: false, name: 'slot' });
+  else for (const z of [-0.36, 0.36]) k.cyl(0.13, 0.13, 0.014, 0, 1.35, z, C.black, { sides: 9, ao: false, name: 'hole' });
+}
+// Lamp lens per lamp model: glows from dusk on
+const LENS = {
+  lampLed: () => { const g = new THREE.BoxGeometry(0.22, 0.03, 0.56); g.rotateX(0.05); g.translate(0, 5.722, -1.3); return g; },
+  lampCurve: () => { const g = new THREE.BoxGeometry(0.2, 0.05, 0.5); g.translate(0, 5.72, -1.5); return g; },
+  lampLantern: () => { const g = new THREE.CylinderGeometry(0.2, 0.125, 0.46, 6, 1, true); g.translate(0, 4.65, 0); return g; }
+};
+export const LAMP_HEAD = { lampLed: [5.72, 1.3], lampCurve: [5.7, 1.5], lampLantern: [4.6, 0] }; // height, reach toward the street
+
+// Lamp discs of the signal mast: [face 0-3, row 0 = green .. 2 = red] -> local position; face turns by 90°
+export const SIGNAL_LAMPS = { y: [3.88, 4.45, 5.02], z: 0.456, r: 0.2 };
+
+// mat: the shared vertex-colour material, glow: the shared lens material
+export function buildStreetProps(mat, glow) {
+  const out = {};
+  for (const n in PROP_BUILDERS) {
+    const k = new Kit(); PROP_BUILDERS[n](k);
+    const geometry = k.geo(), size = geometry.boundingBox.getSize(new THREE.Vector3());
+    const meshes = [{ geometry, material: mat, name: n }];
+    if (LENS[n]) { const g = LENS[n]().toNonIndexed(); g.deleteAttribute('uv'); meshes.push({ geometry: g, material: glow, name: n + '-lens' }); }
+    for (const m of meshes) m.geometry.userData.keep = true; // shared by all tiles: never freed with one of them
+    out[n] = { meshes, size, src: 'own', name: n };
+  }
+  return out;
+}
+// Named separate parts of one model, for the checker of the skill threejs-procedural-geometry (auditGeometry:
+// `zfight` must stay empty, else two faces of a model flicker)
+export function propParts(n) { const k = new Kit(); PROP_BUILDERS[n](k); return k.parts.map((g, i) => ({ name: k.names[i] + ':' + i, geometry: g })); }
