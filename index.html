@@ -829,7 +829,7 @@
       #career .card { grid-template: "head" auto "main" minmax(0, 1fr) "tabs" auto / minmax(0, 1fr); width: 100%; height: 100%; border: 0; border-radius: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
       .cr-head { gap: 12px; padding: 8px 12px; } .cr-lvl { display: grid; gap: 0; font-size: 12px; } .cr-lvl b { font-size: 22px; } #cr-close-txt { display: none; } .cr-money b { font-size: 15px; }
       .cr-tabs { flex-direction: row; gap: 2px; padding: 6px; border: 0; border-top: 1px solid var(--line); } #career .cr-tabs button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; font-size: 12px; } #cr-pack-dot, #cr-sp-dot { position: absolute; top: 5px; right: 22%; }
-      .cr-main { padding: 10px 12px; } #cr-skills { grid-template-columns: minmax(0, 1fr); align-content: space-between; } .sk-road { grid-template-columns: 1fr; } .sk-road h3 { display: flex; align-items: baseline; gap: 8px; } #career .sk { --d: 46px; } .sk b { font-size: 10.5px; } .sk-info { position: sticky; bottom: 0; top: auto; align-self: end; z-index: 2; padding: 12px 14px; gap: 8px; box-shadow: 0 -10px 24px #0a1122; } .sk-info .sk-txt { max-height: clamp(92px, 20dvh, 170px); overflow-y: auto; } .sk-info .sk-txt:has(.sk-crew) { max-height: 236px; }
+      .cr-main { padding: 10px 12px; } #cr-skills { grid-template-columns: minmax(0, 1fr); align-content: space-between; } .sk-road { grid-template-columns: 1fr; } .sk-road h3 { display: flex; align-items: baseline; gap: 8px; } #career .sk { --d: 46px; } .sk b { font-size: 10.5px; } .sk-info { position: sticky; bottom: 0; top: auto; align-self: end; z-index: 2; padding: 12px 14px; gap: 8px; box-shadow: 0 -10px 24px #0a1122; } .sk-info .sk-txt { max-height: clamp(92px, 15.5dvh, 140px); overflow-y: auto; } .sk-info .sk-txt:has(.sk-crew) { max-height: 236px; }
     }
     @media (prefers-reduced-motion: reduce) { #menu *, #career * { animation: none !important; transition: none !important; } }
     /* paint & style: the car on a stage, choices beside it, price line below */
@@ -14276,7 +14276,7 @@ const SKILLS = {
     { id: 'tips', name: 'Big tips', d: '+10% pay for every job', max: 3 },
     { id: 'eco', name: 'Eco driver', d: '−8% fuel use', max: 3 },
     { id: 'rush', name: 'Rush hour', d: 'Job offers 25% more often and +5% pay', max: 3 },
-    { id: 'gigs', name: 'Explorer jobs', d: 'Your idle explorers also deliver food and drive taxi customers while they are out. Every normal explorer level brings more jobs and better pay, at no extra cost', max: 1, after: 'idle' },
+    { id: 'gigs', name: 'Explorer jobs', d: 'Your idle explorers also do deliveries and taxi rides. Their normal levels bring more jobs and better pay, at no extra cost', max: 1, after: 'idle' },
     { id: 'garage', name: 'New garage', d: '+1 garage: build it where you stand (Upgrades tab), at least 300 m from your other garages. Start there or fast travel to it', max: 5, root: true }] }
 };
 // What a skill gives at rank r (shown on the skill card as "Now … · next …"); null = no line
@@ -14287,7 +14287,7 @@ const SKILL_NOW = {
   haggle: (r) => '−' + 7 * r + '% prices', tips: (r) => '+' + 10 * r + '% job pay', eco: (r) => '−' + 8 * r + '% fuel use', rush: (r) => '+' + 25 * r + '% offers, +' + 5 * r + '% pay',
   garage: (r) => r + ' extra garage' + (r === 1 ? '' : 's'),
   idle: (r) => idleKmh(r) + ' km/h, ' + Math.round(idleCrashKm(r) * 100) / 10 + ' crashes per 10 km, ' + (idleRadius(r) / 1000).toFixed(1) + ' km around home' + (skR('gigs') ? ', up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay' : ''),
-  gigs: () => 'Level 1 explorer: up to ' + idleJobsMax(1) + ' jobs in 8 h for ' + Math.round(idleJobPay(1) * 100) + '% of your pay. Level 5: up to ' + idleJobsMax(5) + ' jobs for ' + Math.round(idleJobPay(5) * 100) + '%'
+  gigs: () => 'Up to ' + idleJobsMax(1) + ' jobs in 8 h at level 1, ' + idleJobsMax(5) + ' at level 5'
 };
 // Extra levels of the hired explorers 2 and 3 (they start at level 1). They count as points of the crew stop, not as
 // stops of their own. career.skills.idle2 / idle3 = points spent on top of level 1.
