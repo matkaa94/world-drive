@@ -1998,7 +1998,7 @@ function makeWaterMat(shore) {
   return new THREE.ShaderMaterial({
     fog: true,
     side: THREE.DoubleSide,
-    polygonOffset: true, polygonOffsetFactor: shore ? -2 : -1, polygonOffsetUnits: shore ? -6 : -2,
+    polygonOffset: true, polygonOffsetFactor: shore ? -2.5 : -1.5, polygonOffsetUnits: shore ? -8 : -4,
     // phones: no fine third wave layer and no cloud detail in the reflection (cloud cover still greys it)
     defines: Object.assign(shore ? { SHORE: 1 } : {}, phoneUi ? { WATER_LQ: 1 } : {}),
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {}]),
@@ -2172,9 +2172,9 @@ const mats = {
   pave: new THREE.MeshStandardMaterial({ color: 0x9b9890, roughness: 0.82, metalness: 0.04, side: THREE.DoubleSide }),
   sidewalk: new THREE.MeshStandardMaterial({ color: 0xd2ccc0, map: makePavingTex(), roughness: 0.9, metalness: 0.0, side: THREE.DoubleSide }),
   kerb: new THREE.MeshStandardMaterial({ color: 0xe4e0d8, roughness: 0.75, metalness: 0.0, side: THREE.DoubleSide }),
-  foot: new THREE.MeshStandardMaterial({ color: 0xb4afa4, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide }),
-  cycle: new THREE.MeshStandardMaterial({ color: 0x4e8a52, roughness: 0.7, metalness: 0.04, side: THREE.DoubleSide }),
-  parking: new THREE.MeshStandardMaterial({ color: 0x4a4c50, roughness: 0.55, metalness: 0.08, side: THREE.DoubleSide }),
+  foot: new THREE.MeshStandardMaterial({ color: 0xb4afa4, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }),
+  cycle: new THREE.MeshStandardMaterial({ color: 0x4e8a52, roughness: 0.7, metalness: 0.04, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }),
+  parking: new THREE.MeshStandardMaterial({ color: 0x4a4c50, roughness: 0.55, metalness: 0.08, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }),
   grass: new THREE.MeshStandardMaterial({ color: 0x4a9a48, roughness: 1, side: THREE.DoubleSide }),
   flower: new THREE.MeshStandardMaterial({ color: 0x6a9a52, roughness: 1, side: THREE.DoubleSide }),
   pitch: new THREE.MeshStandardMaterial({ color: 0xc4b07a, roughness: 0.85, side: THREE.DoubleSide }),
@@ -2184,7 +2184,8 @@ const mats = {
   mark: new THREE.MeshBasicMaterial({ color: 0xf3f3f3, side: THREE.DoubleSide, depthWrite: true }),
   rail: new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.78, roughness: 0.28, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   groove: new THREE.MeshLambertMaterial({ color: 0x1c1e22, side: THREE.DoubleSide }),
-  park: new THREE.MeshStandardMaterial({ color: 0x5a9a3e, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+  // a park outline covers its lakes and paths too: grass stays under water, footpaths and cycleways at any distance
+  park: new THREE.MeshStandardMaterial({ color: 0x5a9a3e, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -0.5, polygonOffsetUnits: -2 }),
   water: null, // built below (makeWaterMat) once the sky uniforms exist
   treeTrunk: new THREE.MeshStandardMaterial({ color: 0x5a3a24, roughness: 1 }),
   treeLeaf: new THREE.MeshStandardMaterial({ color: 0x2f6a34, roughness: 0.9 }),
@@ -4324,7 +4325,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p11:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p12:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -4382,8 +4383,14 @@ async function osmCacheGet(chunkKey) {
 // Tiles the stream worker already has in memory (it keeps every downloaded block).
 const workerHasTile = new Set();
 // One IndexedDB transaction per downloaded block, so cache writes never queue up in front of reads.
+// Only complete squares may be saved: a saved square is trusted on every later visit. The quick first answer at a
+// start point and the emergency answer hold roads and buildings only, and once saved, such a place stayed without
+// parks, trees, benches and lamps for good.
+const OSM_STALE_MS = 30 * 86400000; // saved squares older than this are shown at once and refreshed in the background
 async function osmCacheSetMany(list) {
+  list = list.filter((e) => e[1] && !e[1]._part);
   if (!list.length) return;
+  for (const e of list) if (!e[1]._at) e[1]._at = Date.now();
   try {
     const db = await openOsmDb();
     await new Promise((resolve, reject) => {
@@ -4397,7 +4404,8 @@ async function osmCacheSetMany(list) {
 }
 
 async function osmCacheSet(chunkKey, data) {
-  if (!data || (!(data.b && data.b.length) && !(data.r && data.r.length))) return;
+  if (!data || data._part || (!(data.b && data.b.length) && !(data.r && data.r.length))) return;
+  if (!data._at) data._at = Date.now();
   try {
     const db = await openOsmDb();
     await new Promise((resolve, reject) => {
@@ -6563,6 +6571,7 @@ function workerSrc() {
   return `
 ${bldTags.toString()}
 ${mpRings.toString()}
+${streetObjRow.toString()}
 self.onmessage = function(ev){
   var msg = ev.data;
   try {
@@ -6963,7 +6972,7 @@ self.onmessage = function(ev){
       if (blockInflight[bk]) return;
       var p2=bk.split(','), bx=+p2[0], bz=+p2[1], any=false;
       for (var dx=0; dx<BLOCK && !any; dx++) for (var dz=0; dz<BLOCK; dz++) if (index[(bx*BLOCK+dx)+','+(bz*BLOCK+dz)]) { any=true; break; }
-      if (!any) { delete blockDone[bk]; delete snapUpgrade[bk]; delete blockFail[bk]; }
+      if (!any) { delete blockDone[bk]; delete snapUpgrade[bk]; delete blockFail[bk]; delete blockPart[bk]; }
     });
     return;
   }
@@ -6977,7 +6986,13 @@ self.onmessage = function(ev){
   if (msg.type === 'build') {
     if (msg.packed && (msg.packed.b || msg.packed.r)) {
       index[msg.key] = msg.packed;
-      try { postChunk(msg.key, msg.packed, 'cache'); }
+      var old = msg.packed._stale;
+      if (old) { delete msg.packed._stale; msg.packed._fetched=false; }
+      try {
+        postChunk(msg.key, msg.packed, old ? 'snapshot' : 'cache');
+        var obk=blockOf(msg.key);
+        if (old && !snapUpgrade[obk] && !blockDone[obk]) { snapUpgrade[obk]=1; fetchBlock(obk, false).catch(function(){}); }
+      }
       catch (e) { delete index[msg.key]; buildQ.push({type:'build', key:msg.key, bbox:msg.bbox}); pumpBuild(); }
       return;
     }
@@ -6999,6 +7014,7 @@ function pumpBuild(){
 }
 function emptySlice(){ return {bh:[],b:[],r:[],w:[],wf:[],p:[],t:[],tr:[],fw:[],sw:[],pk:[],lp:[],zb:[],sg:[],drv:[],plat:[],rs:[],fu:[],pf:[],xo:[],ov:[]}; }
 function indexCompact(d){
+  var full = index; // squares the early start download already completed stay
   index = {};
   try { poiMatch(d); } catch (e) {}
   function add(kind, row, off){
@@ -7061,12 +7077,13 @@ function indexCompact(d){
       index[k].tr.push([row[i-2],row[i-1],row[i],row[i+1]]);
     }
   });
+  for (var fk in full) if (full[fk]._fetched || full[fk]._part) index[fk]=full[fk];
 }
 function sliceHas(k){ var s=index[k]; return s && ((s.ov&&s.ov.length)||s.b.length||s.r.length||s.w.length||s.p.length||(s.t&&s.t.length)||(s.tr&&s.tr.length)||(s.fw&&s.fw.length)||(s.sw&&s.sw.length)||(s.fu&&s.fu.length)||(s.pf&&s.pf.length)); }
 // ---- Block fetching: one Overpass request per 3x3 tiles (600 m), split into 200 m tiles here.
 // Every tile of a fetched block is remembered (also empty ones), so an area is never requested twice.
 var BLOCK = 3;
-var blockDone = {}, blockInflight = {}, blockFail = {}, posted = {}, snapUpgrade = {};
+var blockPart = {}, blockDone = {}, blockInflight = {}, blockFail = {}, posted = {}, snapUpgrade = {};
 var netActive = 0, netQ = [], NET_MAX = 2, lastNetAt = 0, BLOCK_MS = 80000;
 function blockOf(key){ var p=key.split(','); return Math.floor(+p[0]/BLOCK)+','+Math.floor(+p[1]/BLOCK); }
 function blockBBox(bk){
@@ -7124,20 +7141,28 @@ function fetchBlock(bk, urgent){
     var t=0, dead=new Promise(function(_, rej){ t=setTimeout(function(){ rej(new Error('block timeout')); }, BLOCK_MS); });
     return Promise.race([fetchTile(blockBBox(bk)).then(completeWater), dead]).then(function(j){ clearTimeout(t); return j; }, function(e){ clearTimeout(t); throw e; });
   }, urgent, bk).then(function(json){
-    var tiles = splitIntoTiles(tileWoods(tileWater(fromOverpass(json), bk), bk), bk);
+    var part = !!json._part, open = part ? [] : openGreens(json);
+    var tiles = packTiles(json, bk);
     var p2=bk.split(','), bx=+p2[0], bz=+p2[1];
     var cache={};
     var upgraded=[];
     for (var dx=0; dx<BLOCK; dx++) for (var dz=0; dz<BLOCK; dz++){
-      var k=(bx*BLOCK+dx)+','+(bz*BLOCK+dz);
-      var snap = index[k] && !index[k]._fetched && sliceHas(k);
+      var k=(bx*BLOCK+dx)+','+(bz*BLOCK+dz), had=index[k];
+      if (part && had && (had._part || sliceHas(k))) continue; // nothing new: do not rebuild the square
       // live OSM replaces the built-in snapshot (snapshot = fast/offline start only)
-      if (!sliceHas(k) || snap) index[k]=tiles[k]||emptySlice();
+      if (!sliceHas(k) || !had._fetched) {
+        index[k]=tiles[k]||emptySlice();
+        if (had && posted[k] && !sameSlice(had, index[k])) upgraded.push(k);
+      }
+      if (part) { index[k]._part=1; continue; }
       index[k]._fetched=true;
+      if (open.length) index[k]._part=1; // saved once the cut-off park outlines are complete
       cache[k]=index[k];
-      if (snap && posted[k]) upgraded.push(k);
     }
-    blockDone[bk]=true; delete blockInflight[bk]; delete blockFail[bk];
+    delete blockInflight[bk]; delete blockFail[bk];
+    if (part) { retryPart(bk); return; }
+    blockDone[bk]=true; delete blockPart[bk];
+    if (open.length) completeGreens(json, open, bk);
     postMessage({type:'block', block:bk, tiles:cache});
     if (upgraded.length) postMessage({type:'upgrade', keys:upgraded});
   }, function(err){
@@ -7148,12 +7173,54 @@ function fetchBlock(bk, urgent){
   blockInflight[bk]=p;
   return p;
 }
+function packTiles(json, bk){ return splitIntoTiles(tileWoods(tileWater(fromOverpass(json), bk), bk), bk); }
+var SLICE_KINDS=['b','r','w','p','t','tr','fw','sw','lp','xo','pf','ov'];
+function sameSlice(a, b){ return SLICE_KINDS.every(function(q){ return ((a[q]&&a[q].length)||0)===((b[q]&&b[q].length)||0); }); }
+// The servers only gave the emergency answer (roads and buildings, or a square with a missing corner): show it,
+// and ask again until the full map with parks, trees and street objects is there.
+function retryPart(bk){
+  var n=blockPart[bk]=(blockPart[bk]||0)+1;
+  if (n>10) return;
+  setTimeout(function(){
+    if (!blockPart[bk] || blockDone[bk]) return;
+    fetchBlock(bk, false).catch(function(){ if (blockPart[bk]) retryPart(bk); });
+  }, Math.min(300000, 10000*Math.pow(2, n-1)));
+}
+// Parks and woods mapped as relations lose part of their outline at the edge of a downloaded area, and an open
+// outline cannot be filled: the whole park was missing (Parc de la Ciutadella in Barcelona). The rest of the
+// outline is fetched after the square is on screen, so driving never waits for it.
+function openGreens(json){
+  return (json.elements||[]).filter(function(el){ return el.type==='relation' && isGreen(el.tags||{}) && (el.members||[]).length && !ringsClose(el); });
+}
+function completeGreens(json, open, bk){
+  var failed=false;
+  Promise.all(open.map(function(el){ return fullRelation(el.id).then(function(rel){ if (rel && rel.members && rel.members.length) el.members=rel.members; else failed=true; }); })).then(function(){
+    if (!blockDone[bk]) return;
+    var tiles=packTiles(json, bk), cache={}, changed=[], p=bk.split(',');
+    for (var dx=0; dx<BLOCK; dx++) for (var dz=0; dz<BLOCK; dz++){
+      var k=(p[0]*BLOCK+dx)+','+(p[1]*BLOCK+dz), cur=index[k], nt=tiles[k]||emptySlice();
+      if (!cur) continue;
+      if (!failed) delete cur._part;
+      if (JSON.stringify(cur.p)!==JSON.stringify(nt.p) || (cur.xo||[]).length!==(nt.xo||[]).length) { cur.p=nt.p; cur.xo=nt.xo; if (posted[k]) changed.push(k); }
+      cache[k]=cur;
+    }
+    postMessage({type:'block', block:bk, tiles:cache});
+    if (changed.length) postMessage({type:'upgrade', keys:changed});
+  }).catch(function(e){ console.warn('park outlines', bk, e); });
+}
 function buildKey(key, bbox){
   var data = index[key];
-  if (sliceHas(key) || (data && data._fetched)) {
+  // Quick start data (roads and buildings only): give the full map a few seconds, so squares are not built twice.
+  if (data && !data._fetched && !data._part && sliceHas(key) && !snapUpgrade[blockOf(key)] && !blockDone[blockOf(key)]) {
+    var qbk=blockOf(key);
+    return Promise.race([fetchBlock(qbk, true).catch(function(){}), delay(8000)]).then(function(){
+      snapUpgrade[qbk]=1; // still loading after that: it replaces this square when it arrives
+      var d=index[key]||emptySlice();
+      postChunk(key, d, d._fetched ? 'live' : 'snapshot');
+    });
+  }
+  if (sliceHas(key) || (data && (data._fetched || data._part))) {
     postChunk(key, data, data && data._fetched ? 'live' : 'snapshot');
-    var sbk = blockOf(key);
-    if (data && !data._fetched && !snapUpgrade[sbk] && !blockDone[sbk]) { snapUpgrade[sbk]=1; fetchBlock(sbk, true).catch(function(){}); }
     return Promise.resolve();
   }
   return fetchBlock(blockOf(key), true).then(function(){
@@ -7168,7 +7235,7 @@ function overpassQ(bbox, core, more){
   var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
   var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["railway"~"^(rail|subway|light_rail|narrow_gauge|monorail|preserved|funicular)$"]["bridge"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];node["natural"="tree"];way["natural"="tree_row"];node["amenity"="recycling"];way["landuse"="construction"];way["highway"="construction"];relation["type"="restriction"];node["shop"];way["shop"="car_repair"];node["amenity"="vehicle_inspection"];node["craft"="car_repair"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
-  var moreBits = 'node["amenity"~"^(bench|waste_basket)$"];nw["amenity"="shelter"]["shelter_type"="public_transport"];node["highway"="bus_stop"];node["public_transport"="platform"];';
+  var moreBits = 'way["landuse"~"^(greenfield|greenery|flowerbed)$"];way["leisure"="golf_course"];relation["leisure"~"^(garden|common|recreation_ground|golf_course|pitch)$"];relation["landuse"~"^(village_green|recreation_ground|orchard|allotments|vineyard)$"];relation["natural"~"^(grassland|scrub|heath)$"];node["amenity"~"^(bench|waste_basket)$"];nw["amenity"="shelter"]["shelter_type"="public_transport"];node["highway"="bus_stop"];node["public_transport"="platform"];';
   var bits = core ? coreBits : (coreBits + extraBits + (more ? moreBits : ''));
   return '[out:json][timeout:'+(core?25:40)+'][maxsize:268435456][bbox:'+box+'];('+bits+');out geom;';
 }
@@ -7204,12 +7271,13 @@ function fetchOsmMap(bbox, depth){
     if (depth >= 2 || !(err && (err.status === 400 || err.status === 509))) throw err;
     var mx=(bbox.w+bbox.e)/2, my=(bbox.s+bbox.n)/2;
     var q=[{w:bbox.w,s:bbox.s,e:mx,n:my},{w:mx,s:bbox.s,e:bbox.e,n:my},{w:bbox.w,s:my,e:mx,n:bbox.n},{w:mx,s:my,e:bbox.e,n:bbox.n}];
-    var out=[], seen={};
+    var out=[], seen={}, part=false;
     return q.reduce(function(pr, bb){
-      return pr.then(function(){ return fetchOsmMap(bb, depth+1).catch(function(){ return {elements:[]}; }); }).then(function(j){
+      return pr.then(function(){ return fetchOsmMap(bb, depth+1).catch(function(){ return {elements:[], _part:true}; }); }).then(function(j){
+        if (j._part) part=true;
         j.elements.forEach(function(el){ var k=el.type+el.id; if (el.id && seen[k]) return; seen[k]=1; out.push(el); });
       });
-    }, Promise.resolve()).then(function(){ if(!out.length) throw err; return {elements:out}; });
+    }, Promise.resolve()).then(function(){ if(!out.length) throw err; return {elements:out, _part:part}; });
   });
 }
 // ---- Shared tile cache (cloud/tile-cache). The cache stores world-fixed zoom-16 squares (~400 m in
@@ -7285,6 +7353,8 @@ function tcMerge(list, b){
       // a geometry cut at a square's edge (null points) is completed from the neighbour square
       var g0=prev.geometry, g1=el.geometry;
       if (g0 && g1 && g0.length===g1.length) for (var i=0;i<g0.length;i++) if (!g0[i] && g1[i]) g0[i]=g1[i];
+      // each stored square only has the outline pieces that touch it: put them together
+      if (prev.members && el.members) { var ids={}; prev.members.forEach(function(m){ ids[m.type+m.ref+m.role]=1; }); el.members.forEach(function(m){ if (!ids[m.type+m.ref+m.role]) { prev.members.push(m); delete prev.bounds; } }); }
       return;
     }
     seen[key]=el; out.push(el);
@@ -7308,7 +7378,7 @@ function fetchTileDirect(bbox){
     if (i >= order.length) return fetchOsmMap(bbox);
     return fetchOnce(order[i], overpassQ(bbox, false, true), i ? 30000 : 42000).catch(function(){ return walk(i+1); });
   }
-  return walk(0).catch(function(){ return delay(1500).then(function(){ return fetchOnce(OVERPASS[0], overpassQ(bbox, true), 28000); }); });
+  return walk(0).catch(function(){ return delay(1500).then(function(){ return fetchOnce(OVERPASS[0], overpassQ(bbox, true), 28000); }).then(function(j){ j._part=true; return j; }); });
 }
 function project(lat, lon){
   var mLat=111320, mLon=111320*Math.cos(ORIGIN.lat*Math.PI/180);
@@ -7416,7 +7486,7 @@ function isFuel(tags){
   return tags.amenity==='fuel' || tags.building==='fuel' || tags.amenity==='fuel_station';
 }
 var GREEN_LEISURE={park:1,garden:1,playground:1,pitch:1,common:1,recreation_ground:1,dog_park:1,golf_course:1};
-var GREEN_LANDUSE={grass:1,meadow:1,village_green:1,recreation_ground:1,forest:1,cemetery:1,orchard:1,allotments:1,vineyard:1,greenfield:1};
+var GREEN_LANDUSE={grass:1,meadow:1,village_green:1,recreation_ground:1,forest:1,cemetery:1,orchard:1,allotments:1,vineyard:1,greenfield:1,greenery:1,flowerbed:1};
 var GREEN_NATURAL={grassland:1,wood:1,scrub:1,heath:1};
 function isGreen(tags){ return !tags.building && (GREEN_LEISURE[tags.leisure] || GREEN_LANDUSE[tags.landuse] || GREEN_NATURAL[tags.natural]); }
 var WATER_LINE_W={stream:2.5, canal:8, ditch:1.2, drain:1.5, brook:1.5};
@@ -7442,16 +7512,19 @@ function ringsClose(el){
   for (var k in ends) if (ends[k]%2) return false;
   return true;
 }
+function fullRelation(id){
+  if (!relFull[id]) relFull[id] = fetchTextT(OSM_MAP.replace('map?bbox=', 'relation/'+id+'/full'), {}, 25000).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text; }).then(function(t){
+    var j=osmXmlToJson(t), rel=null;
+    j.elements.forEach(function(e){ if (e.type==='relation' && e.id===id) rel=e; });
+    return rel;
+  }).catch(function(){ setTimeout(function(){ delete relFull[id]; }, 60000); return null; });
+  return relFull[id];
+}
 function completeWater(json){
   var els=(json&&json.elements)||[], jobs=[];
   els.forEach(function(el){
     if (el.type!=='relation' || !isWaterArea(el.tags||{}) || ringsClose(el)) return;
-    if (!relFull[el.id]) relFull[el.id] = fetchTextT(OSM_MAP.replace('map?bbox=', 'relation/'+el.id+'/full'), {}, 25000).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text; }).then(function(t){
-      var j=osmXmlToJson(t), rel=null;
-      j.elements.forEach(function(e){ if (e.type==='relation' && e.id===el.id) rel=e; });
-      return rel;
-    }).catch(function(){ var id=el.id; setTimeout(function(){ delete relFull[id]; }, 60000); return null; });
-    jobs.push(relFull[el.id].then(function(rel){ if (rel && rel.members && rel.members.length) el.members=rel.members; }));
+    jobs.push(fullRelation(el.id).then(function(rel){ if (rel && rel.members && rel.members.length) el.members=rel.members; }));
   });
   return Promise.all(jobs).then(function(){ return json; });
 }
@@ -9099,8 +9172,8 @@ function postChunk(key, data, source){
   addPart('groove', grv, gri);
   addPart('rail', railp, raili);
   var gp=[], gi=[], wp=[], wi=[];
-  (data.p||[]).forEach(function(row){ polyFill(row, 0.06, gp, gi); });
-  (data.w||[]).forEach(function(row){ polyFill(row, 0.03, wp, wi); });
+  (data.p||[]).forEach(function(row){ polyFill(row, 0.03, gp, gi); });
+  (data.w||[]).forEach(function(row){ polyFill(row, 0.06, wp, wi); });
   var cG=conformTris(gp, gi);
   addPart('park', cG.pos, cG.idx);
   // streams/rivers are long thin polygons: without this a single triangle ran 100+ m down a slope and
@@ -9230,6 +9303,7 @@ function requestStreamChunk(key, force) {
   Promise.race([osmCacheGet(key), sleepMs(300).then(() => null)]).then((packed) => {
     if (packed && ((packed.b && packed.b.length) || (packed.r && packed.r.length))) {
       osmCacheStats.hit++;
+      if (packed._at && Date.now() - packed._at > OSM_STALE_MS) { delete packed._at; packed._stale = 1; }
       ensureGeoWorker().postMessage({ type: 'build', key, packed, bbox });
       return;
     }
@@ -9297,7 +9371,7 @@ function injectStreamChunk(msg) {
     group.userData.osm = msg.data;
     chunkIndex.set(msg.key, msg.data);
     noteUrban(msg.key, msg.data);
-    osmCacheSet(msg.key, msg.data);
+    if (msg.source !== 'snapshot') osmCacheSet(msg.key, msg.data);
     if (msg.data.r) {
       noteBridgeRows(msg.data.r);
       for (const row of msg.data.r) if (row) delete row._inRoadIndex; // saved by versions up to 1.02
@@ -9802,7 +9876,10 @@ async function startStreamMode() {
   try {
     // Resume: the 1×1 km around the car comes from the on-device tile cache in the stream loop below.
     if (customStart.resume) compact = { b: [], r: [], w: [], p: [], t: [], tr: [], fu: [], stats: { buildings: 0, roadKm: 0 } };
-    else compact = await fetchPinOsm(preKeys);
+    else {
+      ensureGeoWorker().postMessage({ type: 'prefetch', keys: preKeys }); // the full map loads alongside the quick answer
+      compact = await fetchPinOsm(preKeys);
+    }
     fallbackUsed = 'live OSM (' + ((compact.b && compact.b.length) || 0) + ' buildings)';
   } catch (err) {
     console.warn('pin OSM', err);
@@ -9813,7 +9890,7 @@ async function startStreamMode() {
   setLoad(32, 'Laying tram rails…');
   compact.tr = await fetchTramRails(compact);
   indexChunks(compact);
-  for (const [k, data] of chunkIndex) osmCacheSet(k, data);
+  // not saved on the device: this quick answer has roads and buildings only (see osmCacheSetMany)
   if (customStart.resume) {
     const r = customStart.resume;
     spawnXZ = { x: r.x, z: r.z, x2: r.x + Math.sin(r.heading) * 8, z2: r.z - Math.cos(r.heading) * 8 };
@@ -12382,11 +12459,13 @@ function placeTreesAndBushes(group, data, streetCand) {
   const capT = hi ? 170 : lo ? 55 : 115, capB = hi ? 60 : lo ? 14 : 36;
   const drive = (data.r || []).filter(isDriveRow);
   const trees = [], bushes = [];
+  const wetOrPath = (x, z) => nearPath(data.fw, x, z, 1.7) || waterAt(x, z); // guessed trees keep off paths and lakes
   const osmT = (data.xo || []).filter((r) => r && r[2] === 8 && Number.isFinite(r[0]));
   const realT = osmT.filter((r) => r[4] !== 3).length; // mapped single trees (not forest fill)
   for (const t of osmT) {
     if (trees.length >= capT) break;
     let x = t[0], z = t[1];
+    if (t[4] === 3 && wetOrPath(x, z)) continue;
     const gap = carriageGap(x, z, drive);
     if (gap < 0.7) {
       if (t[4] === 3) continue; // forest fill point: just skip spots on/next to a road
@@ -12439,7 +12518,7 @@ function placeTreesAndBushes(group, data, streetCand) {
     let addT = have < wantT * 0.35 ? wantT - have : 0, addB = wantB, tries = (addT + addB) * 6;
     while ((addT > 0 || addB > 0) && tries-- > 0) {
       const x = minx + rnd() * (maxx - minx), z = minz + rnd() * (maxz - minz);
-      if (!bldInside(park, x, z)) continue;
+      if (!bldInside(park, x, z) || wetOrPath(x, z)) continue;
       const tree = addT > 0 && trees.length < capT && (addB <= 0 || rnd() < 0.55);
       if (tree) {
         if (treeBlocked(x, z, data) || inBld(x, z) || !farFrom(x, z, trees, 4.5)) continue;

@@ -795,6 +795,14 @@ Skills used: racing-feel, web-game-playtest. Measured with the real functions at
 - "Best sights" = Famous + World-famous only. The 2D map draws the 80 nearest sights after filtering, so it then reaches much further out (up to 25 km).
 - Always shown: car, route, destination, running job, other players, and the floating "?" in the street. Test hook `__WD_MF([hidden keys])`.
 
+## Missing parks (2026-12-23, Matej: "there is a park in front of the school and its missing here")
+- [x] Incomplete squares were saved on the device as finished. When the map servers fail, the loader falls back to an emergency answer with roads and buildings only; that was stored and never asked again, so the place stayed without parks, trees, benches, lamps and stops. Now such squares carry `_part`: shown, never saved, asked again after 10 s, 20 s, 40 s … (`retryPart`) and swapped in place. The same goes for a square with a failed quarter in `fetchOsmMap`.
+- [x] The quick start answer (`fetchPinOsm`) is roads and buildings only as well: it is no longer saved. It also crashed since street objects were added (`streetObjRow` missing in `workerSrc`), so it never helped; fixed. The full map now loads alongside it.
+- [x] Park and wood relations that cross the edge of a download lost part of their outline and were dropped (Parc de la Ciutadella, Retiro, Villa Borghese). `tcMerge` joins the pieces of neighbouring squares; what is still open is fetched after the square is on screen (`completeGreens`).
+- [x] Such a park outline covers its lakes and paths, so grass now lies under water, footpaths and cycleways (height + polygon offset), and guessed trees keep off lakes and paths.
+- Device cache key is now `p12` (everything saved before is fetched once more). Saved squares older than 30 days are shown at once and refreshed in the background (`_at`, `OSM_STALE_MS`). New green tags: `greenery`, `flowerbed`.
+- Replay (headless, Barcelona, map servers blocked, then back): before 68 incomplete squares saved and still empty; after none saved, 72 green areas and 585 objects filled in within a minute. Madrid Retiro, same view: 138 → 116 draw calls, 133k → 139k triangles. Real phone FPS not measured.
+
 ## Route goes away on arrival (2026-12-23, Matej)
 - [x] Every route is removed when the car gets there (`gpsArrive`): map pin, sight, dealer, mechanic, gas station. With a job running, the job's route comes back.
 - Also when the destination is off the street (park, yard, big site): the end of the road part counts (`gpsRoadEnd`), but only once the map there is loaded.
