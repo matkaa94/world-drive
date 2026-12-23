@@ -1696,6 +1696,31 @@ if (!(() => { try { const c = document.createElement('canvas'); return !!(c.getC
 
 const TRAFFIC_STORE = 'wd-traffic';
 // ---- one icon set: texts and item lists may keep a short emoji, the screen shows the matching drawn icon (never the phone's own emoji) ----
+// Tap latch: driving buttons act when the finger goes down, and the browser sends the click of that same tap when
+// it lifts, to whatever is there by then (the X of the window that just opened). So a click only counts in a
+// window or panel that was already open when its finger went down.
+{
+  const LAYER = '.screen, #hud > *, #map-filter, #map3d-pop, [role=dialog]', open = new Map();
+  let seen = null; // what was open when the finger that lifted last went down
+  addEventListener('pointerdown', (e) => { open.set(e.pointerId, new Set([...document.querySelectorAll(LAYER)].filter((q) => !q.closest('[hidden]')))); }, true);
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => { seen = open.get(e.pointerId) || null; open.delete(e.pointerId); }, true);
+  addEventListener('click', (e) => {
+    if (!e.isTrusted || !e.detail || !seen) return; // keyboard and scripts
+    const l = e.target.closest && e.target.closest(LAYER);
+    if (l && !seen.has(l)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+}
+// For a button that acts on pointerdown and also listens for click (keyboard, assistive tools): one press acts
+// once, however long it is held. fn may return false when the press was not for it.
+function pressOnce(fn) {
+  let done = false;
+  return (e) => {
+    if (e.type === 'click' && done && e.detail) { done = false; e.preventDefault(); e.stopPropagation(); return; }
+    done = false;
+    if (fn(e) === false) return;
+    done = e.type === 'pointerdown'; e.preventDefault(); e.stopPropagation();
+  };
+}
 const ico = (n, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const spIco = (n) => ico('sp') + (n == null ? '' : n); // skill points: gold road-sign diamond
 const UI_EMO = { '⛽': 'fuel', '🔧': 'wrench', '🛠': 'hammer', '🚗': 'car', '🏠': 'house', '👻': 'ghost', '⭐': 'sparkles', '💶': 'coins', '💰': 'banknote', '🎫': 'ticket', '🎟': 'ticket', '🧠': 'sp', '🎁': 'gift', '🃏': 'layers', '🟢': 'search', '🌙': 'moon',
@@ -16267,8 +16292,7 @@ function fuelRouteToggle() {
 {
   // pointerdown, so it also works while the other thumb holds gas or steers
   const tank = $('fuel-hud');
-  let last = 0;
-  const fire = (e) => { e.preventDefault(); e.stopPropagation(); const t = performance.now(); if (t - last < 400) return; last = t; fuelRouteToggle(); };
+  const fire = pressOnce(() => fuelRouteToggle());
   tank.addEventListener('pointerdown', (e) => { if (e.button > 0) return; tank.classList.add('press'); fire(e); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) tank.addEventListener(ev, () => tank.classList.remove('press'));
   tank.addEventListener('click', fire);
@@ -16811,8 +16835,7 @@ function acceptOffer() {
 // (multi-touch), and never leaks to the camera drag / steering handlers under the HUD.
 for (const [id, fn] of [['jo-yes', () => acceptOffer()], ['jo-no', () => declineOffer()]]) {
   const b = $(id);
-  let last = 0;
-  const fire = (e) => { e.preventDefault(); e.stopPropagation(); const t = performance.now(); if (t - last < 400) return; last = t; fn(); };
+  const fire = pressOnce(() => fn());
   b.addEventListener('pointerdown', fire);
   b.addEventListener('click', fire);
 }
@@ -17643,8 +17666,7 @@ function ttFinish(t) {
   $('tt-res').hidden = false;
 }
 for (const [id, fn] of [['tt-again', () => { if (TT.run) ttStart(TT.run.tr); }], ['tt-quit', () => { const on = TT.run && TT.run.on; ttEnd(false); if (on) evResult('You left the race', EV.tr.name); }], ['tt-r-again', () => { if (EV && EV.on) evAgain(); else if (TT.last) ttStart(TT.last); }], ['tt-r-ok', () => { $('tt-res').hidden = true; if (EV && EV.on) evLeaveRoom(); }]]) {
-  const b = $(id); let last = 0;
-  const fire = (e) => { e.preventDefault(); e.stopPropagation(); const t = performance.now(); if (t - last < 400) return; last = t; fn(); };
+  const b = $(id), fire = pressOnce(() => fn());
   b.addEventListener('pointerdown', fire); b.addEventListener('click', fire);
 }
 
@@ -17820,14 +17842,11 @@ function evCard() {
   if (h !== EV.html) { EV.html = h; el.innerHTML = uiEmo(h); }
 }
 {
-  let last = 0;
-  const fire = (e) => {
-    const b = e.target.closest('button[data-ev]'); if (!b || !EV) return;
-    e.preventDefault(); e.stopPropagation();
-    const t = performance.now(); if (t - last < 400) return; last = t;
+  const fire = pressOnce((e) => {
+    const b = e.target.closest('button[data-ev]'); if (!b || !EV) return false;
     const k = b.dataset.ev; EV.msg = '';
     if (k === 'solo') { if (!EV.on) ttStart(EV.tr); } else if (k === 'online') evJoin(); else if (k === 'out') evLeaveRoom(); else if (k === 'home') evHome();
-  };
+  });
   $('ev-card').addEventListener('pointerdown', fire); $('ev-card').addEventListener('click', fire);
 }
 // ---- online race ----
@@ -18723,15 +18742,12 @@ $('btn-career-close').onclick = $('btn-need-drive').onclick = closeCareer;
 // and never leaks to camera drag / steering under the HUD. Opens on the Skill tree when points are free.
 {
   const chip = $('career-chip');
-  let last = 0;
-  const fire = (e) => {
-    e.preventDefault(); e.stopPropagation();
-    const t = performance.now(); if (t - last < 400) return; last = t;
+  const fire = pressOnce(() => {
     if (mode !== 'play') return;
     if (!$('career').hidden) { closeCareer(); return; }
     if (paused || mapOpen) return;
     openCareer(career.sp > 0 ? 'skills' : packFreeReady() ? 'packs' : undefined);
-  };
+  });
   chip.addEventListener('pointerdown', (e) => { chip.classList.add('press'); fire(e); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) chip.addEventListener(ev, () => chip.classList.remove('press'));
   chip.addEventListener('click', fire);
