@@ -697,6 +697,15 @@ Matej: the test district read 100 % but only the streets near the car looked unc
 - [x] **Blank rectangles on the 2D map**: tram lines, signs and trees are stored for more squares than the streets are; such squares painted the background blank. Only squares with streets or buildings cover it now.
 - Checked: the test district, Maxvorstadt, Westminster, Manhattan, Shibuya: uncovered area = real area (136.94 km²). Hook `__WD_MAP2D()`.
 
+## One design for all windows (2026-12-23, Matej: menu, loading, options and windows "dont look like they are fitting")
+Cause: 1.39 restyled only the main screen and Career; the other windows and the driving screen kept the first look (brown and gold, capitals). Rules now: docs/design-style.md "Game screens". Skills used: `game-ui-ux`, `frontend-design`, `threejs-game-ui-designer`; `better-ui` was read for details but not added (its download carries no licence).
+- [x] Loading, ready, start location, map, pause, settings, about and all driving-screen boxes share one set of colours, one font, one kind of button and one window frame.
+- [x] Loading screen: your car on the planet, progress as a road, start area as a small map, plain words instead of technical messages.
+- [x] Settings in five groups with switches; the map and the start picker get the whole window; pause has a key table on a PC.
+- [x] Level = highway shield, skill points = gold diamond, everywhere. Drawn icons instead of phone emoji.
+- [x] GPS sign no longer lies on top of the pause window.
+- [ ] Pins on the small round map and the 3D map still draw their own letters and emoji.
+
 ## Main screen and Career redesign (2026-12-23, Matej: "main menu and skill menu is not really organized nor nice to look")
 Skills added: `frontend-design`, `web-design-guidelines`, `game-ui-ux` (text only, read before installing). UI/UX Pro Max was read and left out (2 MB, mostly website templates).
 - [x] Main screen: the chosen car stands big on a planet of real Vienna streets (as in the logo), start controls in one panel on the right, one gold button. Career and Cards open from here, without driving first.
