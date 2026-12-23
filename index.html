@@ -978,6 +978,11 @@
     body.phone #drive-map.map3d .card { display: flex; align-items: center; gap: 10px; } body.phone #drive-map.map3d .card .stack { margin-top: 0 !important; }
     @media (orientation: portrait) { body.phone #drive-map.map3d .card { flex-wrap: wrap; justify-content: center; } }
     body.phone #map3d-ctl button { min-height: 38px; min-width: 42px; }
+    #map3d-load { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 9px; padding: 8px 14px; border-radius: 999px; background: rgba(12,14,20,.9); border: 1px solid rgba(231,197,106,.35); color: #f4f1e8; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+    #map3d-load[hidden], #map3d-load.bad i { display: none; }
+    #map3d-load i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(231,197,106,.3); border-top-color: #e7c56a; animation: m3spin .8s linear infinite; }
+    @keyframes m3spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #map3d-load i { animation: none; } }
     #map3d-tip { position: fixed; }
     #map3d-pop { position: fixed; z-index: 3; transform: translate(-50%, calc(-100% - 12px)); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; background: rgba(12,14,20,.94); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.45); }
     #map3d-pop b { color: #f3d78a; font-size: 14px; white-space: nowrap; } #map3d-pop button { min-height: 34px; padding: 4px 14px; font-size: 12px; }
@@ -1182,7 +1187,7 @@
         <button id="drive-map-clear" type="button">Clear destination</button>
       </div>
     </div>
-    <div id="map3d-layer" hidden><canvas id="map3d-dist"></canvas><canvas id="map3d-labels"></canvas></div>
+    <div id="map3d-layer" hidden><canvas id="map3d-dist"></canvas><canvas id="map3d-labels"></canvas><div id="map3d-load" role="status" hidden><i aria-hidden="true"></i><span></span></div></div>
     <div id="map3d-ctl"><button type="button" id="map3d-rot-l" title="Rotate">⟲</button><button type="button" id="map3d-rot-r" title="Rotate">⟳</button><button type="button" id="map3d-in">+</button><button type="button" id="map3d-out">−</button><button type="button" id="map3d-center">Car</button></div>
     <div id="map3d-tip" class="wd-map-tip" hidden></div>
     <div id="map3d-pop" hidden></div>
@@ -4352,6 +4357,17 @@ async function osmCacheGet(chunkKey) {
   }
 }
 
+async function osmCacheGetMany(keys) {
+  try {
+    const db = await openOsmDb(), out = {};
+    return await new Promise((resolve) => {
+      const tx = db.transaction('tiles', 'readonly'), st = tx.objectStore('tiles');
+      for (const k of keys) { const q = st.get(osmCacheKey(k)); q.onsuccess = () => { if (q.result) out[k] = q.result; }; }
+      tx.oncomplete = () => resolve(out); tx.onerror = tx.onabort = () => resolve(out);
+    });
+  } catch { return {}; }
+}
+
 // Tiles the stream worker already has in memory (it keeps every downloaded block).
 const workerHasTile = new Set();
 // One IndexedDB transaction per downloaded block, so cache writes never queue up in front of reads.
@@ -6945,6 +6961,15 @@ self.onmessage = function(ev){
     if (dropped.length) postMessage({type:'prefetch-drop', keys:dropped});
     return;
   }
+  if (msg.type === 'mapblock') {
+    // the 3D map asks for a whole block: from memory when all of it is here, else one download ('block' answers)
+    var mb=msg.block, mp=mb.split(','), mt={}, full=true;
+    for (var mi=0; mi<BLOCK; mi++) for (var mj=0; mj<BLOCK; mj++){ var mk=(+mp[0]*BLOCK+mi)+','+(+mp[1]*BLOCK+mj); if (index[mk]) mt[mk]=index[mk]; else full=false; }
+    if (blockDone[mb] && full) { postMessage({type:'mapblock', block:mb, tiles:mt}); return; }
+    delete blockDone[mb];
+    fetchBlock(mb, true, true).catch(function(){ postMessage({type:'mapblock', block:mb, tiles:null}); });
+    return;
+  }
   if (msg.type === 'build') {
     if (msg.packed && (msg.packed.b || msg.packed.r)) {
       index[msg.key] = msg.packed;
@@ -7047,11 +7072,12 @@ function blockBBox(bk){
   var lon0=ORIGIN.lon+x0/mLon, lon1=ORIGIN.lon+x1/mLon, lat0=ORIGIN.lat-z1/mLat, lat1=ORIGIN.lat-z0/mLat;
   return {s:Math.min(lat0,lat1), n:Math.max(lat0,lat1), w:Math.min(lon0,lon1), e:Math.max(lon0,lon1)};
 }
-function netSlot(fn, urgent, tag){
+function netSlot(fn, urgent, tag, quick){
   return new Promise(function(resolve, reject){
     var job=function(){
       netActive++;
-      var wait=Math.max(0, 900-(Date.now()-lastNetAt));
+      var gap=quick && TILE_CACHE && !(Date.now()<TC.off) ? 200 : 900; // the pause protects Overpass; the shared cache needs none
+      var wait=Math.max(0, gap-(Date.now()-lastNetAt));
       delay(wait).then(function(){ lastNetAt=Date.now(); return fn(); }).then(resolve, reject).then(function(){ netActive--; pumpNet(); });
     };
     job.tag=tag; job.urgent=!!urgent;
@@ -7086,7 +7112,7 @@ function splitIntoTiles(packed, bk){
   (packed.tr||[]).forEach(function(row){ for(var i=2;i<row.length;i+=2){ put('tr',[row[i-2],row[i-1],row[i],row[i+1]], pt((row[i-2]+row[i])/2,(row[i-1]+row[i+1])/2)); } });
   return tiles;
 }
-function fetchBlock(bk, urgent){
+function fetchBlock(bk, urgent, quick){
   if (blockDone[bk]) return Promise.resolve();
   if (blockInflight[bk]) { if (urgent) promoteNet(bk); return blockInflight[bk]; }
   // Hard limit per block: every step below has its own limit, but a chain of fallbacks could still take
@@ -7094,7 +7120,7 @@ function fetchBlock(bk, urgent){
   var p = netSlot(function(){
     var t=0, dead=new Promise(function(_, rej){ t=setTimeout(function(){ rej(new Error('block timeout')); }, BLOCK_MS); });
     return Promise.race([fetchTile(blockBBox(bk)).then(completeWater), dead]).then(function(j){ clearTimeout(t); return j; }, function(e){ clearTimeout(t); throw e; });
-  }, urgent, bk).then(function(json){
+  }, urgent, bk, quick).then(function(json){
     var tiles = splitIntoTiles(tileWoods(tileWater(fromOverpass(json), bk), bk), bk);
     var p2=bk.split(','), bx=+p2[0], bz=+p2[1];
     var cache={};
@@ -9144,10 +9170,12 @@ function onGeoMessage(ev) {
     for (const k of Object.keys(msg.tiles)) {
       workerHasTile.add(k);
       const t = msg.tiles[k];
-      if (t && ((t.b && t.b.length) || (t.r && t.r.length))) keep.push([k, t]);
+      if (t) keep.push([k, t]); // empty squares too: the 3D map then knows the block is complete (driving ignores them)
     }
     osmCacheSetMany(keep);
+    if (M3.wait.has(msg.block)) M3.wait.get(msg.block)(msg.tiles);
   }
+  if (msg.type === 'mapblock') { const f = M3.wait.get(msg.block); if (f) f(msg.tiles); return; }
   if (msg.type === 'chunk-fail') {
     inflightChunks.delete(msg.key);
     const cur = chunks.get(msg.key);
@@ -14005,7 +14033,7 @@ function mfSet(hidden) {
   if (mapOpen) {
     syncDriveMapServices();
     if (map3d.on) map3dSyncIcons();
-    if (works !== mfOn('works')) { if (mapVecLayer) mapVecLayer.redraw(); if (map3d.on) map3dCity(true); }
+    if (works !== mfOn('works')) { if (mapVecLayer) mapVecLayer.redraw(); }
   }
   mfRender();
 }
@@ -22863,120 +22891,350 @@ const map3d = { on: false, tx: 0, tz: 0, dist: 520, yaw: 0, pitch: 0.95, ptrs: n
 // Stylised 3D map city (same colours as the 2D map): extruded footprints, road ribbons, parks, water,
 // street labels; unexplored parts are dimmed exactly like the 2D fog.
 const mapScene = new THREE.Scene();
-mapScene.background = new THREE.Color(0x070a0d);
+mapScene.background = new THREE.Color(0x070a0d); mapScene.fog = new THREE.Fog(0x070a0d, 2000, 6000);
 mapScene.add(new THREE.HemisphereLight(0xdfe8f0, 0x1a1c20, 1.6));
 const _mapSun = new THREE.DirectionalLight(0xfff2dc, 1.9); _mapSun.position.set(-0.5, 1, 0.35); mapScene.add(_mapSun);
 const MAP3D_COL = { bg: 0x0c1210, road: 0xd6dee6, minor: 0xa0aab4, wall: 0x7a624e, roof: 0x9a806a, park: 0x468038, water: 0x346696 };
-function map3dSeen(x, z) { const c = fogCellXZ(x, z); return fogShown(c.c, c.r) ? 1 : 0.36; }
-function map3dBuildCity(cx, cz, R) {
-  const P = [], C = [], col = new THREE.Color();
-  const push = (x, y, z, hex, k) => { P.push(x, y, z); col.setHex(hex).multiplyScalar(k); C.push(col.r, col.g, col.b); };
-  const tri = (a, b, c, hex, k) => { push(a[0], a[1], a[2], hex, k); push(b[0], b[1], b[2], hex, k); push(c[0], c[1], c[2], hex, k); };
-  const flatPoly = (row, off, hex, lift) => {
-    const pts = []; for (let i = off; i + 1 < row.length; i += 2) pts.push(new THREE.Vector2(row[i], row[i + 1]));
-    if (pts.length < 3) return;
+function map3dSeen(x, z) { if (gameMode === 'open') return 1; const c = fogCellXZ(x, z); return fogShown(c.c, c.r) ? 1 : 0.36; }
+// The 3D map loads its own surroundings (Matej 2026-12-23: "when zoomed out it should load more tiles"). It used to
+// draw only the squares streamed for driving, so everything past ~1 km from the car was an empty plane. Three layers,
+// all picked from what the map camera sees and dropped again when the map closes:
+//   heights: coarse AWS height tiles (zoom 12, zoom 9 further out). mapY() is the ground of the whole 3D map; never call
+//            groundY() here, it would download the fine driving heights for every place looked at.
+//   base:    the OSM picture tiles of the 2D map in our colours, coarser with distance, so any view is filled quickly
+//            with 10-30 small pictures.
+//   blocks:  600 m blocks of streets, parks and buildings in 3D near the view centre. Memory first, then IndexedDB, then
+//            the stream worker (shared tile cache), which also keeps them for driving. Above M3_DETAIL houses are
+//            specks: blocks are neither drawn nor downloaded there, the base picture shows streets and houses.
+const M3_MAXD = 8000, M3_DETAIL = 2600, M3_PAN = 15000, M3_BLOCK = CHUNK * 3;
+const M3 = { hs: new Map(), hVer: 0, hAt: 0, ras: new Map(), rasLoading: 0, blocks: new Map(), wait: new Map(), job: null, net: 0, ver: 0, gen: 0, at: 0, viewKey: '', movedAt: 0, openAt: 0, pending: 0, bad: 0, frame: 0, mats: null };
+const _m3fr = new THREE.Frustum(), _m3sp = new THREE.Sphere(), _m3box = new THREE.Box3();
+function m3Height(z, tx, ty) {
+  const k = z + '/' + tx + '/' + ty, now = performance.now(); let t = M3.hs.get(k);
+  if (t && (t.h || t.busy || now < t.retry)) return t;
+  if (!t) M3.hs.set(k, t = { h: null, busy: false, retry: 0, tried: false });
+  t.busy = true;
+  (async () => {
+    const res = await fetch(TERRAIN_URL + '/' + k + '.png', { mode: 'cors', signal: AbortSignal.timeout(20000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const bmp = await createImageBitmap(await res.blob()), c = document.createElement('canvas'); c.width = c.height = 256;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0); bmp.close();
+    const d = x.getImageData(0, 0, 256, 256).data, h = new Float32Array(65536);
+    for (let i = 0, o = 0; i < 65536; i++, o += 4) h[i] = d[o] * 256 + d[o + 1] + d[o + 2] / 256 - 32768;
+    t.h = h; M3.hVer++;
+  })().catch(() => { t.retry = performance.now() + 20000; }).finally(() => { t.busy = false; t.tried = true; });
+  return t;
+}
+function m3Sample(z, xf, yf) {
+  const tx = Math.floor(xf), ty = Math.floor(yf), t = M3.hs.get(z + '/' + tx + '/' + ty);
+  if (!t || !t.h) return null;
+  const px = Math.min(254.999, Math.max(0, (xf - tx) * 256 - 0.5)), py = Math.min(254.999, Math.max(0, (yf - ty) * 256 - 0.5));
+  const x = px | 0, y = py | 0, fx = px - x, fy = py - y, h = t.h, i = y * 256 + x;
+  return (h[i] * (1 - fx) + h[i + 1] * fx) * (1 - fy) + (h[i + 256] * (1 - fx) + h[i + 257] * fx) * fy;
+}
+function mapY(x, z) {
+  const ll = worldToLatLon(x, z), t = lonLatToTile(ll.lon, ll.lat, 12);
+  let h = m3Sample(12, t.xf, t.yf);
+  if (h === null) h = m3Sample(9, t.xf / 8, t.yf / 8);
+  return h === null ? 0 : h - terrainBase;
+}
+function m3Heights() { // keep the heights around the view centre loaded; true while some are on their way
+  const now = performance.now(); if (now - M3.hAt < 300) return M3.hBusy; M3.hAt = now;
+  let busy = false;
+  const ask = (z, R) => {
+    const a = worldToLatLon(map3d.tx - R, map3d.tz - R), b = worldToLatLon(map3d.tx + R, map3d.tz + R);
+    const p = lonLatToTile(a.lon, a.lat, z), q = lonLatToTile(b.lon, b.lat, z);
+    for (let i = p.tx; i <= q.tx; i++) for (let j = p.ty; j <= q.ty; j++) if (m3Height(z, i, j).busy) busy = true;
+  };
+  ask(9, 12000); ask(12, Math.min(9000, 2200 + map3d.dist));
+  return M3.hBusy = busy;
+}
+// ---- base picture tiles
+function m3TileRect(z, x, y) {
+  const n = 2 ** z, lat = (v) => Math.atan(Math.sinh(Math.PI * (1 - 2 * v / n))) * 180 / Math.PI;
+  const la0 = lat(y), la1 = lat(y + 1), lo0 = x / n * 360 - 180, lo1 = (x + 1) / n * 360 - 180, a = latLonToWorld(la0, lo0), b = latLonToWorld(la1, lo1);
+  return { x0: a.x, z0: a.z, x1: b.x, z1: b.z, n: la0, s: la1, w: lo0, e: lo1 };
+}
+// the 3D blocks cover this whole tile (2), or will in a moment without a download (1): no picture needed
+function m3Covered(R) {
+  if (map3d.dist > M3_DETAIL) return 0;
+  let r = 2;
+  for (let i = Math.floor(R.x0 / CHUNK); i <= Math.floor(R.x1 / CHUNK); i++) for (let j = Math.floor(R.z0 / CHUNK); j <= Math.floor(R.z1 / CHUNK); j++) {
+    const b = M3.blocks.get(Math.floor(i / 3) + ',' + Math.floor(j / 3));
+    if (b && (b.state === 2 || (b.state === 1 && !b.dl))) { r = 1; continue; }
+    if (!b || !b.mesh || !b.has.has(i + ',' + j)) return 0;
+  }
+  return r;
+}
+function m3RasFog(x, t) { // same uncovered / covered look as the 3D blocks: undiscovered ground stays readable, but dim
+  if (gameMode === 'open') return;
+  const R = t.R, dn = FOG.dLat * 64, de = FOG.dLon * 64;
+  x.globalAlpha = 0.4;
+  if (t.z < 12) { x.fillStyle = 'rgb(14,18,26)'; x.fillRect(0, 0, 256, 256); x.globalAlpha = 1; return; }
+  fogDoneSync();
+  const kx = 256 / (R.e - R.w), ky = 256 / (R.n - R.s);
+  const X = (c) => Math.round((c * de - R.w) * kx), Y = (r) => Math.round((R.n + r * dn) * ky); // whole pixels: no seams, no double-dark edges
+  for (let r = Math.floor(-R.n / dn); r <= Math.floor(-R.s / dn); r++) for (let c = Math.floor(R.w / de); c <= Math.floor(R.e / de); c++) x.drawImage(fogBlockCanvas(c + ',' + r), X(c), Y(r), X(c + 1) - X(c), Y(r + 1) - Y(r));
+  x.globalAlpha = 1;
+}
+function m3RasLoad(t) {
+  t.state = 1; M3.rasLoading++;
+  const img = new Image(), gen = M3.gen;
+  let over = false;
+  const end = (ok) => {
+    if (over) return; over = true; clearTimeout(lim);
+    M3.rasLoading--;
+    if (gen !== M3.gen || M3.ras.get(t.k) !== t) return;
+    if (!ok) { t.state = 3; t.retry = performance.now() + 15000; return; }
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    const x = cv.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0, 256, 256);
+    const im = x.getImageData(0, 0, 256, 256), d = im.data, o = new Uint32Array(d.buffer);
+    for (let i = 0, n = 0; n < o.length; i += 4, n++) { const k = d[i] >> 2 << 12 | d[i + 1] >> 2 << 6 | d[i + 2] >> 2; o[n] = mapBaseLut[k] || mapBaseColour(k); }
+    x.putImageData(im, 0, 0);
+    m3RasFog(x, t);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const g = new THREE.PlaneGeometry(1, 1, 24, 24);
+    t.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide }));
+    t.mesh.visible = false; m3RasShape(t); mapScene.add(t.mesh); t.state = 2;
+  };
+  const lim = setTimeout(() => end(false), 20000);
+  img.crossOrigin = 'anonymous'; img.onload = () => end(true); img.onerror = () => end(false);
+  img.src = 'https://tile.openstreetmap.org/' + t.k + '.png';
+}
+function m3RasShape(t) { // drape the tile on the map heights; coarser tiles lie a bit lower, so finer ones and the 3D blocks win
+  const p = t.mesh.geometry.attributes.position, uv = t.mesh.geometry.attributes.uv, R = t.R, low = 2 + (R.x1 - R.x0) * 0.004;
+  const n = 2 ** t.z;
+  for (let i = 0; i < p.count; i++) {
+    const v = 1 - uv.getY(i), lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (t.y + v) / n))) * 180 / Math.PI, z = latLonToWorld(lat, R.w).z, x = R.x0 + (R.x1 - R.x0) * uv.getX(i);
+    p.setXYZ(i, x, mapY(x, z) - low, z);
+  }
+  p.needsUpdate = true; t.mesh.geometry.computeBoundingSphere(); t.hVer = M3.hVer;
+}
+function m3RasDrop(t) { M3.ras.delete(t.k); if (t.mesh) { mapScene.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh.material.map.dispose(); t.mesh.material.dispose(); } }
+function m3Raster(settled) {
+  const leaves = [], cam = camera.position, reach = map3d.dist * 3 + 800, H = Math.max(420, $('map3d-layer').clientHeight);
+  const visit = (z, x, y) => {
+    const R = m3TileRect(z, x, y), y0 = mapY(map3d.tx, map3d.tz);
+    const yc = mapY((R.x0 + R.x1) / 2, (R.z0 + R.z1) / 2), yh = z < 13 ? 500 : 120;
+    const dx = Math.max(R.x0 - cam.x, 0, cam.x - R.x1), dz = Math.max(R.z0 - cam.z, 0, cam.z - R.z1), D = Math.hypot(dx, cam.y - y0, dz);
+    if (D > reach) return;
+    _m3box.min.set(R.x0, yc - yh, R.z0); _m3box.max.set(R.x1, yc + yh, R.z1);
+    if (!_m3fr.intersectsBox(_m3box)) return;
+    if (z < 16 && (z < 10 || H * 0.95 / (0.83 * D) > 256 / (R.x1 - R.x0))) { for (let i = 0; i < 4; i++) visit(z + 1, x * 2 + (i & 1), y * 2 + (i >> 1)); return; }
+    leaves.push({ z, x, y, R, D });
+  };
+  const a = worldToLatLon(cam.x - reach * 1.4, cam.z - reach * 1.4), b = worldToLatLon(cam.x + reach * 1.4, cam.z + reach * 1.4), p = lonLatToTile(a.lon, a.lat, 9), q = lonLatToTile(b.lon, b.lat, 9);
+  for (let i = p.tx; i <= q.tx; i++) for (let j = p.ty; j <= q.ty; j++) visit(9, i, j);
+  leaves.sort((u, v) => u.D - v.D);
+  let pend = 0, bad = 0; const now = performance.now(), show = new Set();
+  for (const l of leaves) {
+    const cov = m3Covered(l.R); if (cov === 2) continue;
+    const k = l.z + '/' + l.x + '/' + l.y; let t = M3.ras.get(k);
+    if (!t && cov) continue;
+    if (!t) M3.ras.set(k, t = { k, z: l.z, x: l.x, y: l.y, R: l.R, state: 0, retry: 0, mesh: null });
+    t.used = M3.frame;
+    if (t.state === 2) { show.add(t); continue; }
+    if (t.state === 3) { bad++; if (now > t.retry) t.state = 0; } else pend++;
+    if (t.state === 0 && settled && M3.rasLoading < 6) m3RasLoad(t);
+    for (let z = l.z - 1, x = l.x >> 1, y = l.y >> 1; z >= 9; z--, x >>= 1, y >>= 1) { const o = M3.ras.get(z + '/' + x + '/' + y); if (o && o.state === 2) { o.used = M3.frame; show.add(o); break; } }
+    for (let i = 0; i < 4; i++) { const o = M3.ras.get((l.z + 1) + '/' + (l.x * 2 + (i & 1)) + '/' + (l.y * 2 + (i >> 1))); if (o && o.state === 2) { o.used = M3.frame; show.add(o); } }
+  }
+  for (const t of M3.ras.values()) if (t.mesh) { t.mesh.visible = show.has(t); if (t.mesh.visible && t.hVer !== M3.hVer) m3RasShape(t); }
+  const max = phoneUi ? 90 : 160;
+  if (M3.ras.size > max) for (const t of [...M3.ras.values()].filter((u) => u.used !== M3.frame && u.state !== 1).sort((u, v) => u.used - v.used).slice(0, M3.ras.size - max)) m3RasDrop(t);
+  return { pend, bad };
+}
+// ---- 3D blocks
+async function m3BlockTiles(bk) {
+  const [bx, bz] = bk.split(',').map(Number), out = {}, miss = [];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    const k = (bx * 3 + i) + ',' + (bz * 3 + j), d = chunkIndex.get(k);
+    if (d && ((d.r && d.r.length) || (d.b && d.b.length))) out[k] = d; else miss.push(k);
+  }
+  if (!miss.length) return out;
+  const got = await Promise.race([osmCacheGetMany(miss), sleepMs(1500).then(() => ({}))]);
+  let all = true;
+  for (const k of miss) if (got[k]) out[k] = got[k]; else all = false;
+  if (all) return out;
+  M3.net++; if (M3.blocks.get(bk)) M3.blocks.get(bk).dl = true;
+  try {
+    const tiles = await new Promise((res, rej) => {
+      const t = setTimeout(() => { M3.wait.delete(bk); rej(new Error('timeout')); }, 90000);
+      M3.wait.set(bk, (v) => { clearTimeout(t); M3.wait.delete(bk); if (v) res(v); else rej(new Error('block')); });
+      ensureGeoWorker().postMessage({ type: 'mapblock', block: bk });
+    });
+    for (const k in tiles) if (!out[k]) out[k] = tiles[k];
+    return out;
+  } finally { M3.net--; }
+}
+function m3BlockAsk(b) {
+  b.state = 1; const gen = M3.gen;
+  m3BlockTiles(b.k).then((tiles) => {
+    if (gen !== M3.gen || M3.blocks.get(b.k) !== b) return;
+    b.tiles = tiles; b.state = 2;
+  }).catch(() => { b.state = 3; b.retry = performance.now() + 12000; });
+}
+function* m3BlockBuild(b) {
+  const P = [[], []], C = [[], []], N = [[], []], col = new THREE.Color(), CP = [], rows = [], has = new Set();
+  const ox = (+b.k.split(',')[0] + 0.5) * M3_BLOCK, oz = (+b.k.split(',')[1] + 0.5) * M3_BLOCK;
+  const tri = (g, a, b2, c, hex, k, nx, ny, nz) => {
+    // corners in the order that faces the normal: a two-sided material flips the light on the back side
+    const ux = b2[0] - a[0], uy = b2[1] - a[1], uz = b2[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0) { const t = b2; b2 = c; c = t; }
+    col.setHex(hex).multiplyScalar(k); const r = Math.min(65535, col.r * 65535), gr = Math.min(65535, col.g * 65535), bl = Math.min(65535, col.b * 65535);
+    for (const q of [a, b2, c]) { P[g].push(q[0] - ox, q[1], q[2] - oz); C[g].push(r, gr, bl, 65535); N[g].push(nx * 127, ny * 127, nz * 127, 0); }
+  };
+  // flat areas are cut to ~60 m triangles so they follow the hills
+  const flat = (a, b2, c, hex, k, lift) => {
+    const ab = Math.hypot(a.x - b2.x, a.y - b2.y), bc = Math.hypot(b2.x - c.x, b2.y - c.y), ca = Math.hypot(c.x - a.x, c.y - a.y), m = Math.max(ab, bc, ca);
+    if (m > 60) {
+      const [p, q, r] = m === ab ? [a, b2, c] : m === bc ? [b2, c, a] : [c, a, b2], h = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+      flat(p, h, r, hex, k, lift); flat(h, q, r, hex, k, lift); return;
+    }
+    const v = (s) => [s.x, mapY(s.x, s.y) + lift, s.y];
+    tri(1, v(a), v(b2), v(c), hex, k, 0, 1, 0);
+  };
+  const ring = (row, off) => { const pts = []; for (let i = off; i + 1 < row.length; i += 2) pts.push(new THREE.Vector2(row[i], row[i + 1])); return pts; };
+  const cut = (pts) => { try { return THREE.ShapeUtils.triangulateShape(pts, []); } catch { return []; } };
+  const poly = (row, hex, lift) => {
+    const pts = ring(row, 0); if (pts.length < 3) return;
     let sx = 0, sz = 0; for (const p of pts) { sx += p.x; sz += p.y; }
     const k = map3dSeen(sx / pts.length, sz / pts.length);
-    let tris; try { tris = THREE.ShapeUtils.triangulateShape(pts, []); } catch { return; }
-    for (const t of tris) {
-      const v = t.map((i) => [pts[i].x, groundY(pts[i].x, pts[i].y) + lift, pts[i].y]);
-      tri(v[0], v[2], v[1], hex, k);
-    }
+    for (const t of cut(pts)) flat(pts[t[0]], pts[t[1]], pts[t[2]], hex, k, lift);
   };
-  let nB = 0, nR = 0;
-  for (const [key, d] of chunkIndex) {
-    const [i, j] = key.split(',').map(Number);
-    if (Math.hypot((i + 0.5) * CHUNK - cx, (j + 0.5) * CHUNK - cz) > R + CHUNK) continue;
-    for (const row of d.p || []) flatPoly(row, 0, MAP3D_COL.park, 0.25);
-    for (const row of d.w || []) flatPoly(row, 0, MAP3D_COL.water, 0.15);
+  let work = 0;
+  for (const key in b.tiles) {
+    const d = b.tiles[key], [ti, tj] = key.split(',').map(Number);
+    if (!((d.r && d.r.length) || (d.b && d.b.length) || (d.w && d.w.length) || (d.p && d.p.length))) continue; // nothing mapped: leave the base picture
+    has.add(key);
+    // ground under the square, over the base picture
+    const S = 8, st = CHUNK / S, ys = [];
+    for (let i = 0; i <= S; i++) for (let j = 0; j <= S; j++) { const x = ti * CHUNK + i * st, z = tj * CHUNK + j * st; ys.push([x, mapY(x, z) - 0.2, z]); }
+    for (let i = 0; i < S; i++) for (let j = 0; j < S; j++) { const a = ys[i * 9 + j], b2 = ys[i * 9 + j + 1], c = ys[i * 9 + 9 + j], e = ys[i * 9 + 10 + j]; tri(0, a, b2, c, MAP3D_COL.bg, 1, 0, 1, 0); tri(0, c, b2, e, MAP3D_COL.bg, 1, 0, 1, 0); }
+    for (const row of d.p || []) poly(row, MAP3D_COL.park, 0.25);
+    for (const row of d.w || []) poly(row, MAP3D_COL.water, 0.15);
+    yield;
     for (const row of d.r || []) {
       const w = (+row[0] > 1 ? +row[0] : 6) * 0.5, hex = w >= 4.5 ? MAP3D_COL.road : MAP3D_COL.minor;
+      if (row.length >= ROAD_PTS + 4 && roadName(row)) rows.push(row);
       for (let q = ROAD_PTS + 2; q + 1 < row.length; q += 2) {
-        const ax = row[q - 2], az = row[q - 1], bx = row[q], bz = row[q + 1];
-        const L = Math.hypot(bx - ax, bz - az); if (!(L > 0.1)) continue;
-        const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w;
-        const ya = groundY(ax, az) + 0.45, yb = groundY(bx, bz) + 0.45, k = map3dSeen((ax + bx) / 2, (az + bz) / 2);
-        const a1 = [ax + nx, ya, az + nz], a2 = [ax - nx, ya, az - nz], b1 = [bx + nx, yb, bz + nz], b2 = [bx - nx, yb, bz - nz];
-        tri(a1, a2, b1, hex, k); tri(b1, a2, b2, hex, k);
-        nR++;
-      }
-    }
-    for (const row of d.b || []) {
-      const n = (row.length - BLD_PTS) >> 1; if (n < 3) continue;
-      let sx = 0, sz = 0, base = 1e9;
-      for (let q = BLD_PTS; q + 1 < row.length; q += 2) { sx += row[q]; sz += row[q + 1]; base = Math.min(base, groundY(row[q], row[q + 1])); }
-      const h = Math.max(3, +row[0] || 8), k = map3dSeen(sx / n, sz / n), top = base + h;
-      for (let q = 0; q < n; q++) {
-        const a = BLD_PTS + q * 2, b = BLD_PTS + ((q + 1) % n) * 2;
-        const ax = row[a], az = row[a + 1], bx = row[b], bz = row[b + 1];
-        // simple side shading so the blocks read as 3D even with flat colours
-        const sh = 0.72 + 0.28 * Math.abs(Math.cos(Math.atan2(bz - az, bx - ax) - 0.6));
-        tri([ax, base, az], [bx, base, bz], [bx, top, bz], MAP3D_COL.wall, k * sh);
-        tri([ax, base, az], [bx, top, bz], [ax, top, az], MAP3D_COL.wall, k * sh);
-      }
-      const pts = []; for (let q = BLD_PTS; q + 1 < row.length; q += 2) pts.push(new THREE.Vector2(row[q], row[q + 1]));
-      let tris; try { tris = THREE.ShapeUtils.triangulateShape(pts, []); } catch { tris = []; }
-      for (const t of tris) tri([pts[t[0]].x, top, pts[t[0]].y], [pts[t[2]].x, top, pts[t[2]].y], [pts[t[1]].x, top, pts[t[1]].y], MAP3D_COL.roof, k);
-      nB++;
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  g.computeVertexNormals();
-  const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  // road works: see-through red bands / site areas just above the streets
-  const CP = [];
-  if (settings.incidents !== 'off' && mfOn('works')) {
-    for (const [key, d] of chunkIndex) {
-      if (!d.xo) continue;
-      const [i, j] = key.split(',').map(Number);
-      if (Math.hypot((i + 0.5) * CHUNK - cx, (j + 0.5) * CHUNK - cz) > R + CHUNK) continue;
-      for (const c of closureShapes(d)) {
-        if (c.k === 'site') {
-          const pts = []; for (let q = 0; q + 1 < c.pts.length; q += 2) pts.push(new THREE.Vector2(c.pts[q], c.pts[q + 1]));
-          let tris; try { tris = THREE.ShapeUtils.triangulateShape(pts, []); } catch { continue; }
-          for (const t of tris) for (const q of [t[0], t[2], t[1]]) CP.push(pts[q].x, groundY(pts[q].x, pts[q].y) + 0.7, pts[q].y);
-        } else {
-          const w = c.w * 0.6;
-          for (let q = 2; q + 1 < c.pts.length; q += 2) {
-            const ax = c.pts[q - 2], az = c.pts[q - 1], bx = c.pts[q], bz = c.pts[q + 1], L = Math.hypot(bx - ax, bz - az); if (!(L > 0.1)) continue;
-            const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w, ya = groundY(ax, az) + 0.75, yb = groundY(bx, bz) + 0.75;
-            CP.push(ax + nx, ya, az + nz, ax - nx, ya, az - nz, bx + nx, yb, bz + nz, bx + nx, yb, bz + nz, ax - nx, ya, az - nz, bx - nx, yb, bz - nz);
-          }
+        const x0 = row[q - 2], z0 = row[q - 1], dx = row[q] - x0, dz = row[q + 1] - z0, L = Math.hypot(dx, dz); if (!(L > 0.1)) continue;
+        const nx = -dz / L * w, nz = dx / L * w, n = Math.ceil(L / 30);
+        for (let i = 0; i < n; i++) {
+          const ax = x0 + dx * i / n, az = z0 + dz * i / n, bx = x0 + dx * (i + 1) / n, bz = z0 + dz * (i + 1) / n;
+          const ya = mapY(ax, az) + 0.45, yb = mapY(bx, bz) + 0.45, k = map3dSeen((ax + bx) / 2, (az + bz) / 2);
+          const a1 = [ax + nx, ya, az + nz], a2 = [ax - nx, ya, az - nz], b1 = [bx + nx, yb, bz + nz], b2 = [bx - nx, yb, bz - nz];
+          tri(1, a1, a2, b1, hex, k, 0, 1, 0); tri(1, b1, a2, b2, hex, k, 0, 1, 0);
         }
       }
+      if ((++work & 31) === 0) yield;
     }
+    for (const row of d.b || []) {
+      const pts = ring(row, BLD_PTS), n = pts.length; if (n < 3) continue;
+      let sx = 0, sz = 0, base = 1e9;
+      for (const p of pts) { sx += p.x; sz += p.y; base = Math.min(base, mapY(p.x, p.y)); }
+      const h = Math.max(3, +row[0] || 8), k = map3dSeen(sx / n, sz / n), top = base + h, cw = THREE.ShapeUtils.isClockWise(pts) ? 1 : -1;
+      for (let q = 0; q < n; q++) {
+        const a = pts[q], c = pts[(q + 1) % n], ex = c.x - a.x, ez = c.y - a.y, L = Math.hypot(ex, ez); if (!(L > 0.05)) continue;
+        // simple side shading so the blocks read as 3D even with flat colours
+        const sh = 0.72 + 0.28 * Math.abs(Math.cos(Math.atan2(ez, ex) - 0.6)), nx = -ez / L * cw, nz = ex / L * cw;
+        tri(0, [a.x, base, a.y], [c.x, base, c.y], [c.x, top, c.y], MAP3D_COL.wall, k * sh, nx, 0, nz);
+        tri(0, [a.x, base, a.y], [c.x, top, c.y], [a.x, top, a.y], MAP3D_COL.wall, k * sh, nx, 0, nz);
+      }
+      for (const t of cut(pts)) tri(0, [pts[t[0]].x, top, pts[t[0]].y], [pts[t[2]].x, top, pts[t[2]].y], [pts[t[1]].x, top, pts[t[1]].y], MAP3D_COL.roof, k, 0, 1, 0);
+      if ((++work & 15) === 0) yield;
+    }
+    // road works: see-through red bands / site areas just above the streets
+    if (d.xo) for (const c of closureShapes(d)) {
+      const at = (x, z) => CP.push(x, mapY(x, z) + 0.75, z);
+      if (c.k === 'site') { const pts = ring(c.pts, 0); for (const t of cut(pts)) for (const q of t) at(pts[q].x, pts[q].y); continue; }
+      const w = c.w * 0.6;
+      for (let q = 2; q + 1 < c.pts.length; q += 2) {
+        const ax = c.pts[q - 2], az = c.pts[q - 1], bx = c.pts[q], bz = c.pts[q + 1], L = Math.hypot(bx - ax, bz - az); if (!(L > 0.1)) continue;
+        const nx = -(bz - az) / L * w, nz = (bx - ax) / L * w;
+        at(ax + nx, az + nz); at(ax - nx, az - nz); at(bx + nx, bz + nz); at(bx + nx, bz + nz); at(ax - nx, az - nz); at(bx - nx, bz - nz);
+      }
+    }
+    yield;
   }
-  let clos = null;
+  if (!M3.mats) M3.mats = [
+    new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+    new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2000 }),
+    new THREE.MeshBasicMaterial({ color: 0xe0261e, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3000 })];
+  const n0 = P[0].length / 3, n1 = P[1].length / 3;
+  const join = (T, A, s) => { const o = new T((n0 + n1) * s); o.set(A[0]); o.set(A[1], n0 * s); return o; };
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(join(Float32Array, P, 3), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(join(Uint16Array, C, 4), 4, true));
+  g.setAttribute('normal', new THREE.BufferAttribute(join(Int8Array, N, 4), 4, true));
+  g.addGroup(0, n0, 0); g.addGroup(n0, n1, 1);
+  b.mesh = new THREE.Mesh(g, M3.mats); b.mesh.position.set(ox, 0, oz); mapScene.add(b.mesh);
   if (CP.length) {
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(CP, 3));
-    clos = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0xe0261e, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }));
-    clos.renderOrder = 2;
+    b.clos = new THREE.Mesh(cg, M3.mats[2]); b.clos.renderOrder = 2; mapScene.add(b.clos);
   }
-  // ground
-  const gg = new THREE.PlaneGeometry(R * 2.6, R * 2.6, 48, 48).rotateX(-Math.PI / 2);
-  const gp = gg.attributes.position;
-  for (let q = 0; q < gp.count; q++) { const x = gp.getX(q) + cx, z = gp.getZ(q) + cz; gp.setXYZ(q, x, groundY(x, z) - 0.2, z); }
-  gg.computeVertexNormals();
-  const ground = new THREE.Mesh(gg, new THREE.MeshLambertMaterial({ color: MAP3D_COL.bg }));
-  // street names: drawn per frame in screen space by drawStreetLabels (fit-to-street, no overlaps)
-  const rows = mapLabelRows(cx, cz, R);
-  return { mesh, ground, clos, rows, nB, nR, cx, cz };
+  b.rows = rows; b.has = has; b.tiles = null; b.verts = n0 + n1; M3.ver++;
 }
-function map3dCity(force) {
-  const o = map3d.objs;
-  if (!force && o.city && Math.hypot(o.city.cx - map3d.tx, o.city.cz - map3d.tz) < 450 && performance.now() - o.city.at < 20000) return;
-  if (o.city) {
-    for (const m of [o.city.mesh, o.city.ground, o.city.clos]) { if (!m) continue; mapScene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+function m3WorksOn() { return settings.incidents !== 'off' && mfOn('works'); }
+function m3BlockDrop(b) {
+  M3.blocks.delete(b.k); if (M3.job && M3.job.b === b) M3.job = null;
+  for (const m of [b.mesh, b.clos]) if (m) { mapScene.remove(m); m.geometry.dispose(); }
+}
+function m3Blocks(settled, hBusy) {
+  const D = map3d.dist, on = D <= M3_DETAIL, R = Math.min(phoneUi ? 1200 : 1500, Math.max(900, D * 0.7 + 500)), now = performance.now();
+  const y0 = mapY(map3d.tx, map3d.tz), want = [];
+  if (on) for (let i = Math.floor((map3d.tx - R) / M3_BLOCK); i <= Math.floor((map3d.tx + R) / M3_BLOCK); i++) for (let j = Math.floor((map3d.tz - R) / M3_BLOCK); j <= Math.floor((map3d.tz + R) / M3_BLOCK); j++) {
+    const cx = (i + 0.5) * M3_BLOCK, cz = (j + 0.5) * M3_BLOCK, d = Math.hypot(cx - map3d.tx, cz - map3d.tz);
+    if (d > R) continue;
+    _m3sp.center.set(cx, y0, cz); _m3sp.radius = 440;
+    if (_m3fr.intersectsSphere(_m3sp)) want.push([d, i + ',' + j]);
   }
-  const c = map3dBuildCity(map3d.tx, map3d.tz, 1300);
-  c.at = performance.now();
-  mapScene.add(c.ground, c.mesh);
-  if (c.clos) mapScene.add(c.clos);
-  map3d.lblKey = '';
-  o.city = c;
+  want.sort((a, b) => a[0] - b[0]);
+  let pend = 0, bad = 0, busy = 0;
+  for (const b of M3.blocks.values()) if (b.state === 1) busy++;
+  for (const b of M3.blocks.values()) if (b.mesh) { b.mesh.visible = on; if (b.clos) b.clos.visible = on && m3WorksOn(); }
+  for (const [, k] of want) {
+    let b = M3.blocks.get(k);
+    if (!b) { b = { k, state: 0, retry: 0, mesh: null, clos: null, rows: [], has: new Set() }; M3.blocks.set(k, b); }
+    b.used = M3.frame;
+    if (b.state === 5 || b.state === 4) continue;
+    if (b.state === 3) { bad++; if (now > b.retry) b.state = 0; } else pend++;
+    if (b.state === 0 && settled && busy < 3) { m3BlockAsk(b); busy++; }
+    if (b.state === 2 && !M3.job && !hBusy) M3.job = { b, it: m3BlockBuild(b) };
+  }
+  // build in small slices, so dragging the map stays smooth
+  const t0 = performance.now(), budget = now - M3.openAt < 1500 ? 24 : phoneUi ? 6 : 9;
+  while (M3.job && performance.now() - t0 < budget) {
+    const J = M3.job;
+    try { if (J.it.next().done) { J.b.state = 5; M3.job = null; } } catch (e) { console.warn('map3d block', J.b.k, e); J.b.state = 4; M3.job = null; }
+  }
+  const max = phoneUi ? 36 : 64;
+  if (M3.blocks.size > max) for (const b of [...M3.blocks.values()].filter((u) => u.used !== M3.frame && u.state !== 1).sort((u, v) => u.used - v.used).slice(0, M3.blocks.size - max)) m3BlockDrop(b);
+  return { pend, bad };
 }
+function m3Tick() {
+  const now = performance.now(), vk = [map3d.tx, map3d.tz, map3d.dist, map3d.yaw, map3d.pitch].map((v) => v.toFixed(2)).join();
+  if (vk !== M3.viewKey) { M3.viewKey = vk; M3.movedAt = now; }
+  M3.frame++;
+  camera.updateMatrixWorld();
+  _m3fr.setFromProjectionMatrix(_m3pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  // nothing is requested while the view is still moving: only the place you stop at is downloaded
+  const settled = now - M3.movedAt > 250 || now - M3.openAt < 400, hBusy = m3Heights();
+  const b = m3Blocks(settled, hBusy), r = m3Raster(settled);
+  M3.pending = b.pend + r.pend + (hBusy ? 1 : 0); M3.bad = b.bad + r.bad;
+  if (!M3.pending) M3.idleAt = now;
+  const msg = M3.pending && now - M3.idleAt > 350 ? 'Loading map…' : M3.bad ? 'Part of the map could not load. Trying again…' : '';
+  if (msg !== M3.msg) { M3.msg = msg; $('map3d-load').hidden = !msg; $('map3d-load').classList.toggle('bad', !M3.pending); $('map3d-load').lastElementChild.textContent = msg; }
+  trimFarData();
+}
+function m3Close() { // give the memory back for driving; downloads stay in the browser and IndexedDB caches
+  M3.gen++; M3.job = null; M3.msg = ''; M3.pending = M3.bad = 0; $('map3d-load').hidden = true;
+  for (const b of [...M3.blocks.values()]) m3BlockDrop(b);
+  for (const t of [...M3.ras.values()]) m3RasDrop(t);
+  if (M3.hs.size > 40) M3.hs.clear();
+}
+window.__WD_MAP3D_LOAD = () => { let v = 0, n = 0, ras = 0; const st = {}; for (const b of M3.blocks.values()) { st[b.state] = (st[b.state] || 0) + 1; if (b.mesh) { n++; v += b.verts; } } for (const t of M3.ras.values()) if (t.mesh && t.mesh.visible) ras++; return { pending: M3.pending, bad: M3.bad, msg: M3.msg, blocks: n, states: st, verts: v, pictures: ras, picturesKept: M3.ras.size, heights: M3.hs.size, net: M3.net }; };
 function map3dBuild() {
   if (map3d.objs) return map3d.objs;
   const grp = new THREE.Group(); grp.name = 'map3d'; grp.visible = false; grp.userData.skipDrape = true;
@@ -23017,35 +23275,34 @@ function map3dSyncIcons() {
   for (const s of services.list) {
     if (!mfSvc(s.kind) || Math.hypot(s.x - drive.x, s.z - drive.z) > 1400) continue;
     const sp = map3dIcon(SVC_ICO[s.kind], SVC_COL[s.kind]);
-    sp.position.set(s.x, groundY(s.x, s.z) + 40, s.z); sp.userData.base = 1;
+    sp.position.set(s.x, mapY(s.x, s.z) + 40, s.z); sp.userData.base = 1;
     o.grp.add(sp); o.icons.push(sp);
   }
   if (gameMode === 'career') for (const q of lm.near) {
     if (q.d > 1400 || o.icons.length > 60) break;
     if (!mfLm(q)) continue;
     const T = LM_TIER[q.tier], sp = q.found ? map3dIcon('★', '#3a3320', T.col, '#ffc94d') : map3dIcon('?', T.col, LM_EDGE, LM_INK);
-    sp.position.set(q.x, groundY(q.x, q.z) + 44, q.z); sp.userData.base = 0.9;
+    sp.position.set(q.x, mapY(q.x, q.z) + 44, q.z); sp.userData.base = 0.9;
     o.grp.add(sp); o.icons.push(sp);
   }
   const j = cs.job;
   if (j) {
     const at = j.phase === 'pickup' ? j.from : j.to;
     const sp = j.phase === 'pickup' ? map3dIcon(JOB_KIND[j.kind].ico, '#ff9a3c') : map3dIcon('🏠', '#2a8fbf');
-    sp.position.set(at.x, groundY(at.x, at.z) + 46, at.z); sp.userData.base = 1.3;
+    sp.position.set(at.x, mapY(at.x, at.z) + 46, at.z); sp.userData.base = 1.3;
     o.grp.add(sp); o.icons.push(sp);
   }
 }
 function map3dRoute() {
   const o = map3d.objs, path = gpsAhead();
-  const key = path.length + ':' + (path[0] ? path[0].x.toFixed(0) + ',' + path[0].z.toFixed(0) : '') + ':' + (path.length ? path[path.length - 1].x.toFixed(0) : '');
+  const W = Math.max(5, Math.round(map3d.dist / 60) / 4), key = W + ':' + M3.hVer + ':' + path.length + ':' + (path[0] ? path[0].x.toFixed(0) + ',' + path[0].z.toFixed(0) : '') + ':' + (path.length ? path[path.length - 1].x.toFixed(0) : '');
   if (key === map3d.routeKey) return;
   map3d.routeKey = key;
   const pos = [], idx = [];
-  const W = 5;
   for (let i = 0; i < path.length; i++) {
     const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
     let dx = b.x - a.x, dz = b.z - a.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-    const y = groundY(path[i].x, path[i].z) + 3;
+    const y = mapY(path[i].x, path[i].z) + 3;
     pos.push(path[i].x - dz * W, y, path[i].z + dx * W, path[i].x + dz * W, y, path[i].z - dx * W);
     if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
   }
@@ -23057,7 +23314,7 @@ function map3dRoute() {
 }
 function map3dClouds() {
   const o = map3d.objs, S = 2400, x0 = map3d.tx - S / 2, z0 = map3d.tz - S / 2;
-  o.cloud.position.set(map3d.tx, Math.max(groundY(map3d.tx, map3d.tz), groundY(drive.x, drive.z)) + 130, map3d.tz);
+  o.cloud.position.set(map3d.tx, Math.max(mapY(map3d.tx, map3d.tz), mapY(drive.x, drive.z)) + 130, map3d.tz);
   const x = o.cv.getContext('2d');
   x.clearRect(0, 0, 512, 512);
   const k = 512 / S;
@@ -23077,11 +23334,11 @@ function map3dEnter() {
   if (gps.dest) { // frame car + destination (job pickup / drop-off) together
     const dd = Math.hypot(gps.dest.x - drive.x, gps.dest.z - drive.z);
     map3d.tx = (drive.x + gps.dest.x) / 2; map3d.tz = (drive.z + gps.dest.z) / 2;
-    map3d.dist = Math.min(1300, Math.max(520, dd * 1.25));
+    map3d.dist = Math.min(M3_MAXD, Math.max(520, dd * 1.25));
   }
-  map3d.savedFov = camera.fov; camera.fov = 45; camera.updateProjectionMatrix();
+  map3d.saved = [camera.fov, camera.near, camera.far]; camera.fov = 45; camera.updateProjectionMatrix();
   o.grp.visible = true;
-  map3dSyncIcons(); map3d.routeKey = ''; map3dRoute(); map3dCity(true);
+  map3dSyncIcons(); map3d.routeKey = ''; map3d.lblKey = ''; M3.openAt = M3.idleAt = performance.now(); map3dRoute();
   mfOpen(null);
   $('drive-map').classList.add('map3d');
   $('map3d-layer').hidden = false;
@@ -23091,7 +23348,8 @@ function map3dExit() {
   if (!map3d.on) return;
   map3d.on = false;
   if (map3d.objs) map3d.objs.grp.visible = false;
-  camera.fov = map3d.savedFov || 60; camera.updateProjectionMatrix();
+  m3Close();
+  [camera.fov, camera.near, camera.far] = map3d.saved; camera.updateProjectionMatrix();
   mfOpen(null);
   $('drive-map').classList.remove('map3d');
   $('map3d-layer').hidden = true;
@@ -23101,20 +23359,23 @@ function map3dExit() {
 }
 function updateMap3d(dt) {
   const o = map3d.objs;
-  const lim = 1100, dd = Math.hypot(map3d.tx - drive.x, map3d.tz - drive.z);
+  const lim = M3_PAN, dd = Math.hypot(map3d.tx - drive.x, map3d.tz - drive.z);
   if (dd > lim) { map3d.tx = drive.x + (map3d.tx - drive.x) * lim / dd; map3d.tz = drive.z + (map3d.tz - drive.z) * lim / dd; }
-  const gy = groundY(map3d.tx, map3d.tz);
+  map3d.dist = THREE.MathUtils.clamp(map3d.dist, 140, M3_MAXD);
+  const gy = mapY(map3d.tx, map3d.tz);
   const cp = Math.cos(map3d.pitch), sp = Math.sin(map3d.pitch);
   camera.position.set(map3d.tx + Math.sin(map3d.yaw) * cp * map3d.dist, gy + sp * map3d.dist, map3d.tz + Math.cos(map3d.yaw) * cp * map3d.dist);
   camera.lookAt(map3d.tx, gy, map3d.tz);
+  if (camera.far !== map3d.dist * 6 + 3000) { camera.near = map3d.dist * 0.08; camera.far = map3d.dist * 6 + 3000; camera.updateProjectionMatrix(); mapScene.fog.near = map3d.dist * 1.7; mapScene.fog.far = map3d.dist * 3 + 800; }
   const now = performance.now();
-  if (now - map3d.cloudAt > 400) { map3d.cloudAt = now; map3dRoute(); map3dCity(false); }
+  if (now - map3d.cloudAt > 400) { map3d.cloudAt = now; map3dRoute(); for (const ic of o.icons) ic.position.y = mapY(ic.position.x, ic.position.z) + 40; }
+  m3Tick();
   map3dLabels();
   const s = map3d.dist / 520;
-  o.arrow.position.set(drive.x, groundY(drive.x, drive.z) + 26 * s, drive.z); o.arrow.rotation.y = -drive.heading; o.arrow.scale.setScalar(s);
-  o.arrowRing.position.set(drive.x, groundY(drive.x, drive.z) + 4, drive.z); o.arrowRing.scale.setScalar(s * (1 + Math.sin(now * 0.005) * 0.12));
+  o.arrow.position.set(drive.x, mapY(drive.x, drive.z) + 26 * s, drive.z); o.arrow.rotation.y = -drive.heading; o.arrow.scale.setScalar(s);
+  o.arrowRing.position.set(drive.x, mapY(drive.x, drive.z) + 4, drive.z); o.arrowRing.scale.setScalar(s * (1 + Math.sin(now * 0.005) * 0.12));
   o.beam.visible = !!gps.dest;
-  if (gps.dest) o.beam.position.set(gps.dest.x, groundY(gps.dest.x, gps.dest.z), gps.dest.z);
+  if (gps.dest) { o.beam.position.set(gps.dest.x, mapY(gps.dest.x, gps.dest.z), gps.dest.z); o.beam.scale.setScalar(Math.max(1, s * 0.7)); }
   for (const ic of o.icons) ic.scale.setScalar(26 * s * ic.userData.base);
 }
 // street names for the 3D map: projected through the map camera onto a 2D canvas over the WebGL view;
@@ -23122,10 +23383,10 @@ function updateMap3d(dt) {
 const _m3pm = new THREE.Matrix4(), _m3ys = new WeakMap();
 function map3dLabels() {
   const o = map3d.objs, cv = $('map3d-labels');
-  if (!o || !o.city || !cv) return;
+  if (!o || !cv) return;
   const lay = $('map3d-layer'), W = lay.clientWidth, H = lay.clientHeight;
   camera.updateMatrixWorld();
-  const key = [map3d.tx, map3d.tz, map3d.dist, map3d.yaw, map3d.pitch, W, H, o.city.at, phoneUi, DS.ver].map((v) => typeof v === 'number' ? v.toFixed(2) : v).join('|');
+  const key = [map3d.tx, map3d.tz, map3d.dist, map3d.yaw, map3d.pitch, W, H, M3.ver, M3.hVer, phoneUi, DS.ver].map((v) => typeof v === 'number' ? v.toFixed(2) : v).join('|');
   if (key === map3d.lblKey) return;
   map3d.lblKey = key;
   const r = renderer.domElement.getBoundingClientRect(), lr = lay.getBoundingClientRect();
@@ -23134,7 +23395,7 @@ function map3dLabels() {
   const e = _m3pm.elements, far = map3d.dist * 3.2;
   const proj = (row, S) => {
     let ys = _m3ys.get(row);
-    if (!ys) { ys = new Float32Array((row.length - ROAD_PTS) >> 1); for (let q = 0; q < ys.length; q++) ys[q] = groundY(row[ROAD_PTS + q * 2], row[ROAD_PTS + q * 2 + 1]) + 0.6; _m3ys.set(row, ys); }
+    if (!ys) { ys = new Float32Array((row.length - ROAD_PTS) >> 1); for (let q = 0; q < ys.length; q++) ys[q] = mapY(row[ROAD_PTS + q * 2], row[ROAD_PTS + q * 2 + 1]) + 0.6; _m3ys.set(row, ys); }
     for (let q = 0; q < ys.length; q++) {
       const wx = row[ROAD_PTS + q * 2], wz = row[ROAD_PTS + q * 2 + 1], wy = ys[q];
       const cw = e[3] * wx + e[7] * wy + e[11] * wz + e[15];
@@ -23144,8 +23405,10 @@ function map3dLabels() {
     }
   };
   const avoid = mapAvoidRects(lay, '#drive-map .card, #map3d-ctl, #map3d-pop:not([hidden])');
+  const rows = [];
+  if (map3d.dist <= M3_DETAIL) for (const b of M3.blocks.values()) if (b.mesh && _m3fr.intersectsObject(b.mesh)) for (const r2 of b.rows) rows.push(r2);
   const dl = map3dDistricts($('map3d-dist'), W, H, ox, oy, rw, rh, e);
-  map3d.nLabels = drawStreetLabels(cv, W, H, o.city.rows, proj, avoid.concat(dl));
+  map3d.nLabels = drawStreetLabels(cv, W, H, rows, proj, avoid.concat(dl));
 }
 // Districts on the 3D map, same look as the 2D map (syncDriveMapDistricts): dashed gold borders (current
 // district bold, discovered ones solid green with a light green fill), everything outside the known
@@ -23159,13 +23422,13 @@ function map3dDistricts(cv, W, H, ox, oy, rw, rh, e) {
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
   const x = cv.getContext('2d');
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-  const out = [], gy0 = groundY(map3d.tx, map3d.tz), cityAt = map3d.objs.city.at, NEAR = 1;
+  const out = [], gy0 = mapY(map3d.tx, map3d.tz), cityAt = M3.hVer, NEAR = 1;
   // terrain height per outline point (far points, where no terrain is loaded, sit at the map centre's height)
   const ys = (r) => {
     let c = _m3dy.get(r);
     if (c && c.at === cityAt) return c.y;
     const y = new Float32Array(r.length >> 1);
-    for (let i = 0; i < y.length; i++) { const px = r[i * 2], pz = r[i * 2 + 1]; y[i] = Math.hypot(px - map3d.tx, pz - map3d.tz) < 1800 ? groundY(px, pz) + 0.5 : gy0; }
+    for (let i = 0; i < y.length; i++) { const px = r[i * 2], pz = r[i * 2 + 1]; y[i] = Math.hypot(px - map3d.tx, pz - map3d.tz) < 9000 ? mapY(px, pz) + 0.5 : gy0; }
     _m3dy.set(r, { at: cityAt, y });
     return y;
   };
@@ -23215,7 +23478,7 @@ function map3dDistricts(cv, W, H, ox, oy, rw, rh, e) {
     if (x1 - x0 < 110 || y1 - y0 < 40) continue;
     let c = _m3dc.get(g); if (c === undefined) { c = ringCentroid(g); _m3dc.set(g, c); } if (!c) continue;
     const p = latLonToWorld(c.lat, c.lon), dd = Math.hypot(p.x - map3d.tx, p.z - map3d.tz);
-    const wy = dd < 1800 ? groundY(p.x, p.z) + 2 : gy0;
+    const wy = dd < 9000 ? mapY(p.x, p.z) + 2 : gy0;
     const cw = e[3] * p.x + e[7] * wy + e[11] * p.z + e[15];
     let sx = NaN, sy = NaN;
     if (cw > NEAR) { sx = ox + ((e[0] * p.x + e[4] * wy + e[8] * p.z + e[12]) / cw + 1) * 0.5 * rw; sy = oy + (1 - (e[1] * p.x + e[5] * wy + e[9] * p.z + e[13]) / cw) * 0.5 * rh; }
@@ -23251,14 +23514,22 @@ function map3dGround(clientX, clientY) {
   _m3r.setFromCamera(_m3v, camera);
   const o = _m3r.ray.origin, d = _m3r.ray.direction;
   if (d.y > -0.02) return null;
-  let h = groundY(map3d.tx, map3d.tz), x = 0, z = 0;
-  for (let i = 0; i < 4; i++) { const t = (h - o.y) / d.y; x = o.x + d.x * t; z = o.z + d.z * t; h = groundY(x, z); }
+  let h = mapY(map3d.tx, map3d.tz), x = 0, z = 0;
+  for (let i = 0; i < 4; i++) { const t = (h - o.y) / d.y; x = o.x + d.x * t; z = o.z + d.z * t; h = mapY(x, z); }
   return { x, z };
+}
+function m3StreetAt(x, z, rad) { // streets of blocks that only the map has loaded
+  let best = '', bd = rad;
+  for (const b of M3.blocks.values()) {
+    const [i, j] = b.k.split(',').map(Number); if (Math.abs((i + 0.5) * M3_BLOCK - x) > 400 || Math.abs((j + 0.5) * M3_BLOCK - z) > 400) continue;
+    for (const r of b.rows) for (let q = ROAD_PTS + 2; q + 1 < r.length; q += 2) { const d = distToSeg(x, z, r[q - 2], r[q - 1], r[q], r[q + 1]).d - (r[0] || 6) / 2; if (d < bd) { bd = d; best = roadName(r); } }
+  }
+  return best;
 }
 function map3dStreet(clientX, clientY) {
   const g = map3dGround(clientX, clientY);
   if (!g) return null;
-  return { g, name: streetAt(g.x, g.z, Math.max(6, map3d.dist * 0.025)) || streetAt(g.x, g.z, 40) };
+  return { g, name: streetAt(g.x, g.z, Math.max(6, map3d.dist * 0.025)) || streetAt(g.x, g.z, 40) || m3StreetAt(g.x, g.z, Math.max(20, map3d.dist * 0.025)) };
 }
 (() => {
   const el = $('map3d-layer');
@@ -23298,7 +23569,7 @@ function map3dStreet(clientX, clientY) {
     if (map3d.ptrs.size === 2 && map3d.pinch) {
       const p = [...map3d.ptrs.values()];
       const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), a = Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x), my = (p[0].y + p[1].y) / 2;
-      map3d.dist = THREE.MathUtils.clamp(map3d.dist * map3d.pinch.d / Math.max(20, d), 140, 1300);
+      map3d.dist = THREE.MathUtils.clamp(map3d.dist * map3d.pinch.d / Math.max(20, d), 140, M3_MAXD);
       map3d.yaw -= a - map3d.pinch.a;
       map3d.pitch = THREE.MathUtils.clamp(map3d.pitch + (my - map3d.pinch.my) * 0.004, 0.45, 1.45);
       map3d.pinch = { d, a, my };
@@ -23338,13 +23609,13 @@ function map3dStreet(clientX, clientY) {
   el.addEventListener('pointerup', up);
   el.addEventListener('pointercancel', (e) => { map3d.ptrs.delete(e.pointerId); map3d.pinch = null; });
   el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hideInfo(); hovAt = null; } }); // touch fires leave after every tap
-  el.addEventListener('wheel', (e) => { e.preventDefault(); map3d.dist = THREE.MathUtils.clamp(map3d.dist * Math.exp(e.deltaY * 0.0012), 140, 1300); }, { passive: false });
+  el.addEventListener('wheel', (e) => { e.preventDefault(); map3d.dist = THREE.MathUtils.clamp(map3d.dist * Math.exp(e.deltaY * 0.0012), 140, M3_MAXD); }, { passive: false });
   for (const b of document.querySelectorAll('.map-modes button')) b.onclick = () => { if (b.dataset.mm === '3d') map3dEnter(); else map3dExit(); };
   $('map3d-center').onclick = () => { map3d.tx = drive.x; map3d.tz = drive.z; };
   $('map3d-rot-l').onclick = () => { map3d.yaw += Math.PI / 4; };
   $('map3d-rot-r').onclick = () => { map3d.yaw -= Math.PI / 4; };
   $('map3d-in').onclick = () => { map3d.dist = Math.max(140, map3d.dist / 1.35); };
-  $('map3d-out').onclick = () => { map3d.dist = Math.min(1300, map3d.dist * 1.35); };
+  $('map3d-out').onclick = () => { map3d.dist = Math.min(M3_MAXD, map3d.dist * 1.35); };
 })();
 window.__WD_MAP3D = (st) => { if (st) Object.assign(map3d, st); return { on: map3d.on, tx: map3d.tx, tz: map3d.tz, dist: map3d.dist, yaw: map3d.yaw, pitch: map3d.pitch }; };
 window.__WD_MAP3D_N = () => map3d.nLabels;
