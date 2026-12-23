@@ -711,7 +711,7 @@ Cause: 1.39 restyled only the main screen and Career; the other windows and the 
 - [x] Settings in five groups with switches; the map and the start picker get the whole window; pause has a key table on a PC.
 - [x] Level = highway shield, skill points = gold diamond, everywhere. Drawn icons instead of phone emoji.
 - [x] GPS sign no longer lies on top of the pause window.
-- [ ] Pins on the small round map and the 3D map still draw their own letters and emoji.
+- [x] Pins on the small round map, the M map and the 3D map use the same icons as the 2D map and the menus (`drawPin`), the map filter shows the same symbols, and the round map is drawn at screen sharpness on phones.
 
 ## Main screen and Career redesign (2026-12-23, Matej: "main menu and skill menu is not really organized nor nice to look")
 Skills added: `frontend-design`, `web-design-guidelines`, `game-ui-ux` (text only, read before installing). UI/UX Pro Max was read and left out (2 MB, mostly website templates).
