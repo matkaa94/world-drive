@@ -15,6 +15,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ### Real world map
 - [x] Drive anywhere on Earth — choose any start location on the world map; the car snaps to the nearest street and faces along it
 - [x] Start near you — new players can begin a few streets from where they are; the exact location stays private (Dec 2026)
+- [x] Smooth start — the first seconds of driving no longer stutter, your idle explorer's report opens right with the game, and the loading screen shows driving hints (Dec 2026)
 - [x] Live OpenStreetMap — streets, buildings, parks, water and street objects stream in around the car, cached on your device
 - [x] Buildings at real size — real footprints and heights, courtyards, landmarks like the Stephansdom from OSM building parts
 - [x] New building style — every house gets real-looking windows, doors, roofs, balconies and shopfronts in the style of its country, from New York brick to Mediterranean shutters; you can switch back to the old look in Settings (December 2026)

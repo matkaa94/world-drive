@@ -91,6 +91,15 @@
     .row span:first-child { color: var(--muted); }
     #load-bar { height: 8px; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; margin: 18px 0 10px; }
     #load-fill { height: 100%; width: 0; background: var(--gold); transition: width .2s; }
+    #load-hint { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; align-items: center; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); text-align: left; }
+    #load-hint b { color: var(--gold); font-size: 13px; }
+    /* room for three lines, so the card keeps its size when the hint changes */
+    #load-hint p { grid-row: 2; margin: 0; min-height: 4.5em; font-size: 16px; line-height: 1.5; color: var(--ink); text-wrap: pretty; }
+    #load-hint p.in { animation: hintIn .35s ease-out; }
+    #btn-hint { grid-row: 1 / 3; grid-column: 2; min-height: 44px; padding: 8px 14px; font-size: 12px; }
+    @keyframes hintIn { from { opacity: 0; transform: translateY(5px); } }
+    @media (max-height: 480px) { #load-hint { margin-top: 8px; padding-top: 8px; } #load-hint p { font-size: 14px; min-height: 3em; } }
+    @media (prefers-reduced-motion: reduce) { #load-hint p.in { animation: none; } }
     #hud { position: absolute; inset: 0; pointer-events: none; }
     #loc {
       position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
@@ -1127,6 +1136,7 @@
       <p class="tag" id="load-sub" style="margin-bottom:8px">Building the world around you</p>
       <div id="load-bar"><div id="load-fill"></div></div>
       <p class="muted" id="load-msg">Contacting OpenStreetMap…</p>
+      <div id="load-hint"><b>Hint</b><p id="hint-txt"></p><button type="button" id="btn-hint">Next hint</button></div>
       <div id="load-chunks" hidden>
         <div id="load-grid"></div>
         <p class="muted" id="load-chunk-msg">Waiting for the 1×1 km start area…</p>
@@ -3666,7 +3676,7 @@ function fogCullTiles(cx, cz) {
 function updateLod(force) {
   if (!force && (++LOD.frame % 10) !== 0) return;
   const cx = camera.position.x, cz = camera.position.z;
-  if (mode === 'play' && !(mapOpen && map3d.on)) fogCullTiles(cx, cz);
+  if ((mode === 'play' || mode === 'stream-ready') && !(mapOpen && map3d.on)) fogCullTiles(cx, cz);
   // Phones (not on High): pull detail distances in a bit. Each hidden tile layer
   // saves draw calls, which is what limits phone frame times (Matej 2026-12-19).
   const ph = phoneUi && settings.graphics !== 'High' && !LOD.treeOverride;
@@ -9646,6 +9656,84 @@ function applyStartOrigin() {
   }
 }
 
+// ---- hints on the loading screen ----
+// [text] or [text on a computer, text on a phone], then optionally a test: shown only when it is true.
+// Keep them true: when a rule or a key changes, change its hint here.
+const LOAD_HINTS = [
+  ['Tap Space in a corner to start a drift. Steer to hold it.', 'Tap the handbrake in a corner to start a drift. Steer to hold it.'],
+  ['Link your drifts: start the next one within 2.5 seconds and the XP multiplier climbs up to x4.'],
+  ['Press G, click the map and follow the route to any place you like.', 'Tap Map, then tap any place to get a route there.'],
+  ['Pass moving cars closely without touching them. Every near miss gives XP.'],
+  ['Stop at red lights and STOP signs. Each careful stop gives XP.'],
+  ['Stay just below the speed limit for a while. A steady-driving streak earns XP.'],
+  ['Drive all the way around a block and the inside of it is uncovered too.', null, () => gameMode !== 'open'],
+  ['You can skip a few dead ends: a district is finished once you have driven about nine tenths of its streets.', null, () => gameMode !== 'open'],
+  ['Every new street gives XP and money. Turn into the side streets.', null, () => gameMode !== 'open'],
+  ['Low on fuel? Click the tank for the way to the nearest gas station. Click it again to clear the route.', 'Low on fuel? Tap the tank for the way to the nearest gas station. Tap it again to clear the route.', () => gameMode !== 'open'],
+  ['Fill up in time. Roadside fuel costs three times as much as at the pump.', null, () => gameMode !== 'open'],
+  ['Need money? Press J to ask for a delivery job.', 'Need money? Accept a delivery job when one pops up at the top.', () => gameMode !== 'open'],
+  ['Reach level 3 and taxi passengers will call you too.', null, () => gameMode !== 'open' && career.lvl < 3],
+  ['Skill points are waiting. Press K while driving to spend them.', 'Skill points are waiting. Tap your level while driving to spend them.', () => gameMode !== 'open' && career.sp > 0],
+  ['A free card pack waits for you every day under Cards.', null, () => packFreeReady()],
+  ['Hire an idle explorer in the skill tree: he uncovers streets around your home garage while you are away.', null, () => gameMode !== 'open' && !skR('idle')],
+  ['Your explorer works for up to 8 hours per break. Each level makes him faster and safer.', null, () => gameMode !== 'open' && skR('idle') > 0 && skR('idle') < 5],
+  ['Press Q for a ghost run: for a few seconds you pass through traffic, but not through houses.', 'Tap the ghost button: for a few seconds you pass through traffic, but not through houses.', () => skR('ghost') > 0],
+  ['Rain here is real rain. The road is slippery when it is wet, so brake earlier.'],
+  ['Lakes and rivers are real too. Drive in and a tow truck pulls you out, for a fee.', null, () => gameMode !== 'open'],
+  ['Famous landmarks count when you drive up to them. The real ones stand where they do in the world.', null, () => gameMode !== 'open'],
+  ['Any mechanic can repaint your car: colours, stripes, rims and your own number plate.', null, () => gameMode !== 'open'],
+  ['Race your own ghost on famous streets around the world. Look under Career, Races.', null, () => gameMode !== 'open'],
+  ['Press C to change the camera.', '', () => !phoneUi]
+];
+const HINT_MS = 8000, HINT_KEY = 'wd-hint';
+let hintTimer = 0;
+// the next hint that fits this player; the place in the list is kept, so every start continues where the last one stopped
+function hintNext() {
+  const N = LOAD_HINTS.length;
+  let i = 0;
+  try { i = (localStorage.getItem(HINT_KEY) | 0) % N; } catch { /* private mode */ }
+  for (let k = 0; k < N; k++, i = (i + 1) % N) { const q = LOAD_HINTS[i]; if (!q[2] || q[2]()) break; }
+  const el = $('hint-txt'), q = LOAD_HINTS[i];
+  el.textContent = (phoneUi && q[1]) || q[0];
+  el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  try { localStorage.setItem(HINT_KEY, String((i + 1) % N)); } catch { /* */ }
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => { if (!ui.loading.hidden) hintNext(); }, HINT_MS);
+}
+$('btn-hint').onclick = hintNext;
+
+// Work that used to land in the first seconds of driving is done here, while the loading card is still up: the
+// shaders of cars and people are built, and the finished tiles are grouped (batchTile). Both only ran in 'play',
+// so every start began with a few seconds of stutter.
+const SETTLE_MS = 6000;
+async function settleStart() {
+  mode = 'stream-ready'; // the scene is drawn and looked after as in play; the loading card stays on top
+  applyGraphics();
+  snapCamera();
+  updateLod(true);
+  const quiet = TILE_BATCH.quietMs, t0 = performance.now();
+  TILE_BATCH.quietMs = 0; // nothing edits these tiles now, so no need to wait for them to calm down
+  try {
+    const open = () => {
+      let n = 0;
+      if (TILE_BATCH.on) for (const g of chunks.values()) { const ud = g.userData; if (ud.shown && !ud.fogCulled && !ud.batches && !((ud.batchAt || 0) > performance.now())) n++; }
+      return n;
+    };
+    const all = Math.max(1, open());
+    let left = all, calm = 0;
+    while (calm < 3 && performance.now() - t0 < SETTLE_MS) {
+      updateTraffic(0.001); updateTrams(0.001); updatePeds(0.001); updateBirds(0.001); garageMarksUpdate();
+      // more per frame than while driving: nobody sees these frames
+      for (let i = 0, t = performance.now(); i < 8 && performance.now() - t < 40; i++) { tileUpkeep(); pumpMeshJobs(10); }
+      left = open();
+      calm = left || meshJobQ.length ? 0 : calm + 1;
+      setLoad(96 + 3 * (1 - Math.min(1, left / all)), 'Getting the streets ready…');
+      await sleepMs(16);
+    }
+    metrics.settleMs = Math.round(performance.now() - t0); metrics.settleLeft = left;
+  } catch (e) { console.warn('[settle]', e); } finally { TILE_BATCH.quietMs = quiet; }
+}
+
 async function startStreamMode() {
   playMode = 'stream';
   if (!customStart) customStart = { lat: DEFAULT_START.lat, lon: DEFAULT_START.lon, label: DEFAULT_START.label };
@@ -9661,6 +9749,8 @@ async function startStreamMode() {
   ui.hud.hidden = true;
   $('load-title').textContent = 'Open Drive';
   $('load-sub').textContent = 'Streaming ' + (customStart.label || 'pin') + ' · 1×1 km start area';
+  hintNext();
+  idleBoot(); // his drive is worked out while the map loads, so his report is ready when the game starts
   setLoad(8, 'Loading Kenney / Quaternius kits…');
   await loadKit();
   setLoad(10, 'Preparing stream worker…');
@@ -9816,6 +9906,8 @@ async function startStreamMode() {
   $('sr-spawn').textContent = customStart.label || 'Dropped pin';
   $('sr-note').textContent = (fallbackUsed ? ('Map: ' + fallbackUsed + '. ') : '') +
     '1×1 km around your pin, then tiles stream ahead of the car (speed-scaled) and along a GPS route.';
+  await settleStart();
+  if (IDLE.job) { setLoad(99, 'Your explorer is writing his report…'); await Promise.race([IDLE.job, sleepMs(4000)]); }
   mode = 'stream-ready';
   show(ui.streamReady);
   if (EV) enterPlay(); // a trip to a race starts without another tap
@@ -14643,7 +14735,7 @@ const idleKmh = (r) => 8 + 2 * (r - 1);                         // average speed
 const idleCrashKm = (r) => [0, 0.4, 0.3, 0.2, 0.12, 0.06][r] || 0.06; // crashes per km
 const idleSmart = (r) => 0.35 + 0.15 * (r - 1);                // how often he picks the unseen street at a junction
 const idleRadius = (r) => 1200 + 200 * (r - 1);                // m around the home garage
-const IDLE = { busy: false, tries: 0, nextTry: 0, captured: false, seenAt: 0, last: null };
+const IDLE = { busy: false, tries: 0, nextTry: 0, captured: false, seenAt: 0, last: null, ready: null, job: null, ways: null, worker: null };
 function idleState() { if (!career.idle || typeof career.idle !== 'object') career.idle = {}; return career.idle; }
 function idleStart() {
   const h = garagesGet().list.find((g) => g.home) || garagesGet().list[0];
@@ -14665,9 +14757,6 @@ function fogRevealLL(lat, lon, rad) {
 // ---- road graph around the start ----
 // ways: [{n: name, o: 1 forward-only / -1 backward-only / 0, ids: [node ids], c: [lat, lon, …]}]
 async function idleFetchWays(lat, lon, rad) {
-  const key = 'idle:' + lat.toFixed(3) + ',' + lon.toFixed(3) + ':' + rad;
-  const hit = await distDbGet(key);
-  if (hit && hit.ways && Date.now() - hit.t < 30 * 86400e3) return hit.ways;
   const pack = (els) => {
     const out = [], seen = new Set();
     for (const e of els) {
@@ -14701,7 +14790,6 @@ async function idleFetchWays(lat, lon, rad) {
     for (const t of tiles) await grab(t, 0);
     ways = pack(els);
   }
-  if (ways.length) distDbPut(key, { ways, t: Date.now() });
   return ways;
 }
 function idleGraph(ways) {
@@ -14749,8 +14837,10 @@ function idleNearest(G, from, cap, both) {
   }
   return null;
 }
-async function idleSimulate(G, start, r, mins, money) {
-  const res = { mins: 0, km: 0, crashes: 0, fuel: 0, repair: 0, cells: 0, streets: 0, names: new Set(), stop: 'time' };
+// Runs in the worker: marks cells in its own copy of the fog and only reports what it found.
+// o = { v km/h, pc crashes per km, smart, fuelEur per km, crashEur, mins, money, streets: Set of known street keys }
+function idleSimulate(G, start, o) {
+  const res = { mins: 0, km: 0, crashes: 0, fuel: 0, repair: 0, names: new Set(), keys: [], stop: 'time' };
   // start at the node closest to the garage that has a way out
   let cur = -1, bd = 1e18;
   for (let i = 0; i < G.lat.length; i++) {
@@ -14759,10 +14849,8 @@ async function idleSimulate(G, start, r, mins, money) {
     if (d < bd) { bd = d; cur = i; }
   }
   if (cur < 0) { res.stop = 'noroads'; return res; }
-  const v = idleKmh(r), pc = idleCrashKm(r), smart = idleSmart(r);
-  const fuelEur = IDLE_LPKM * FUEL_PRICE * priceMul() * (1 - 0.08 * skR('eco')), crashEur = IDLE_CRASH_EUR * priceMul();
-  const set = streetsSet();
-  let from = -1, plan = null, steps = 0, slice = performance.now();
+  const { v, pc, smart, fuelEur, crashEur, mins, money, streets: set } = o;
+  let from = -1, plan = null, steps = 0;
   while (res.mins < mins) {
     let nx = -1, seg = -1;
     if (plan && plan.length) { nx = plan.shift(); const e = G.adj[cur].find((q) => q.to === nx) || G.und[cur].find((q) => q.to === nx); if (e) seg = e.s; else plan = null; }
@@ -14795,86 +14883,161 @@ async function idleSimulate(G, start, r, mins, money) {
     }
     // uncover along the segment (every 8 m) and count new streets with the same keys as driving yourself
     const la0 = G.lat[cur], lo0 = G.lon[cur], la1 = G.lat[nx], lo1 = G.lon[nx], n = Math.max(1, Math.ceil(g.len / 8));
-    let got = 0;
-    for (let k = 1; k <= n; k++) got += fogRevealLL(la0 + (la1 - la0) * k / n, lo0 + (lo1 - lo0) * k / n, IDLE_REVEAL);
-    res.cells += got;
+    for (let k = 1; k <= n; k++) fogRevealLL(la0 + (la1 - la0) * k / n, lo0 + (lo1 - lo0) * k / n, IDLE_REVEAL);
     if (g.name && !HW_TYPE_NAME.test(g.name)) {
       const key = g.name + '|' + Math.round(la1 * 50) + '|' + Math.round(lo1 * 30);
-      if (!set.has(key)) { set.add(key); res.streets++; res.names.add(g.name); }
+      if (!set.has(key)) { set.add(key); res.keys.push(key); res.names.add(g.name); }
     }
     from = cur; cur = nx;
-    // work in ~8 ms slices so the game keeps drawing while his drive is worked out
-    if ((++steps & 15) === 0 && performance.now() - slice > 8) { await sleepMs(0); slice = performance.now(); }
-    if (steps > 400000) break;
+    if (++steps > 400000) break;
   }
   res.mins = Math.min(res.mins, mins);
   return res;
 }
-// ---- when and how it runs ----
-function idleTick() {
-  const r = skR('idle'), st = idleState(), now = Date.now();
-  if (!r) return;
-  if (!IDLE.captured) {
-    IDLE.captured = true;
-    if (st.seen && now - st.seen > 0) st.owed = Math.min(IDLE_MAX_MS, (st.owed || 0) + (now - st.seen));
-    st.seen = now; cs.dirty = true;
-  }
-  if (now - IDLE.seenAt > 30000) { IDLE.seenAt = now; st.seen = now; cs.dirty = true; }
-  if (!IDLE.busy && (st.owed || 0) >= IDLE_MIN_MS && now >= IDLE.nextTry && IDLE.tries < 4 && gm.t > 3) idleRun();
-}
-async function idleRun(test) {
-  const st = idleState(), r = skR('idle'), start = idleStart();
-  if (!r || !start) return null;
-  IDLE.busy = true; IDLE.tries++;
-  const owed = Math.min(IDLE_MAX_MS, st.owed || 0);
+// ---- the worker: map download, parsing and the drive itself never run on the game's own thread ----
+function idleWorkerSrc() {
+  return `
+const OVERPASS = ${JSON.stringify(OVERPASS)}, OSM_MAP = ${JSON.stringify(OSM_MAP)}, DIST_HW = ${JSON.stringify(DIST_HW)}, DIST_HW_RX = new RegExp(DIST_HW), HW_TYPE_NAME = ${HW_TYPE_NAME};
+const IDLE_CRASH_MIN = ${IDLE_CRASH_MIN}, IDLE_REVEAL = ${IDLE_REVEAL};
+const FOG = { dLat: ${FOG.dLat}, dLon: ${FOG.dLon}, blocks: new Map(), dirty: new Set(), encDirty: new Set() };
+let cells = [];
+${[overpassPartial, distOverpass, fetchTextT, osmXmlToJson, idleFetchWays, fogGet, fogRevealLL, idleGraph, idleSegUnseen, idleNearest, idleSimulate].join('\n')}
+const distWayOk = ${distWayOk};
+const fogMark = ${fogSet};
+const fogSet = (c, r, v) => { if (!fogMark(c, r, v)) return false; cells.push(c, r); return true; };
+onmessage = async (ev) => {
+  const m = ev.data;
   try {
-    const rad = idleRadius(r);
-    const ways = test && test.ways || await idleFetchWays(start.lat, start.lon, rad);
-    const G = idleGraph(ways);
-    const res = await idleSimulate(G, start, r, owed / 60000, career.money);
-    st.owed = 0;
-    // blocks he ringed clear now, not one by one as "Block uncovered" when the player drives past later
-    const cellM = Math.min(FOG.dLat, FOG.dLon * Math.cos(start.lat * Math.PI / 180)) * 111320;
-    fogFillEnclosed(latLonToWorld(start.lat, start.lon), Math.min(400, Math.ceil((rad + 200) / cellM)));
-    // pay and reward
-    const fuel = Math.round(res.fuel), rep = Math.round(res.repair);
-    const xp = Math.round(res.streets * 0.5 * (20 + 10 * skR('hunter')) * (1 + 0.15 * skR('carto')) + res.cells * 0.1 * (1 + 0.15 * skR('carto')));
-    const eur = Math.round(res.streets * 0.5 * (2 + 3 * skR('hunter')));
-    if (fuel + rep) addMoney(-(fuel + rep), '', true);
-    if (eur) addMoney(eur, '', true);
-    if (xp) addXp(xp, '', true);
-    career.stats.streets += res.streets; career.stats.newCells += res.cells;
-    career.stats.idleStreets = (career.stats.idleStreets || 0) + res.streets;
-    career.stats.idleKm = (career.stats.idleKm || 0) + res.km;
-    try { localStorage.setItem(STREETS_KEY, JSON.stringify([...streetsSet()].slice(-6000))); } catch { /* quota */ }
-    st.runs = (st.runs || 0) + 1;
-    const rep2 = { at: Date.now(), away: owed, mins: Math.round(res.mins), km: +res.km.toFixed(1), streets: res.streets, cells: res.cells, km2: +(res.cells * (FOG.dLat * 111320) * (FOG.dLon * 111320 * Math.cos(start.lat * Math.PI / 180)) / 1e6).toFixed(3), crashes: res.crashes, fuel, repair: rep, xp, eur, stop: res.stop, from: start.label, names: [...res.names].slice(0, 6) };
-    st.last = rep2; IDLE.last = rep2;
-    cs.dirty = true; careerSave(true); DS.cellsAt = -1;
-    if (!test) idleShowReport(rep2);
-    return rep2;
-  } catch (e) {
-    console.warn('[idle explorer]', e);
-    IDLE.nextTry = Date.now() + 120000;
-    return null;
-  } finally { IDLE.busy = false; }
+    if (m.cmd === 'ways') { postMessage({ id: m.id, out: await idleFetchWays(m.lat, m.lon, m.rad) }); return; }
+    FOG.blocks = m.fog; cells = [];
+    const res = idleSimulate(idleGraph(m.ways), m.start, m.o);
+    res.names = [...res.names].slice(0, 6);
+    res.cells = Int32Array.from(cells);
+    postMessage({ id: m.id, out: res }, [res.cells.buffer]);
+  } catch (e) { postMessage({ id: m.id, err: String(e && e.message || e) }); }
+};`;
 }
+function idleCall(msg) {
+  if (!IDLE.worker) {
+    const url = URL.createObjectURL(new Blob([idleWorkerSrc()], { type: 'text/javascript' })), w = IDLE.worker = new Worker(url);
+    IDLE.calls = new Map(); IDLE.callN = 0;
+    w.onmessage = (ev) => { const c = IDLE.calls.get(ev.data.id); if (!c) return; IDLE.calls.delete(ev.data.id); if (ev.data.err) c[1](new Error(ev.data.err)); else c[0](ev.data.out); };
+    w.onerror = (e) => { for (const c of IDLE.calls.values()) c[1](new Error(e.message || 'worker')); IDLE.calls.clear(); w.terminate(); IDLE.worker = null; };
+  }
+  return new Promise((ok, no) => { const id = ++IDLE.callN; IDLE.calls.set(id, [ok, no]); IDLE.worker.postMessage({ ...msg, id }); });
+}
+// streets around the start: from this device (30 days), else downloaded; one request at a time, shared
+function idleWays(lat, lon, rad) {
+  const key = 'idle:' + lat.toFixed(3) + ',' + lon.toFixed(3) + ':' + rad;
+  if (IDLE.ways && IDLE.ways.key === key) return IDLE.ways.p;
+  const p = (async () => {
+    const hit = await distDbGet(key);
+    if (hit && hit.ways && Date.now() - hit.t < 30 * 86400e3) return hit.ways;
+    const ways = await idleCall({ cmd: 'ways', lat, lon, rad });
+    if (ways.length) distDbPut(key, { ways, t: Date.now() });
+    return ways;
+  })();
+  IDLE.ways = { key, p };
+  p.catch(() => { if (IDLE.ways && IDLE.ways.p === p) IDLE.ways = null; });
+  return p;
+}
+// ---- when and how it runs ----
+// Start of a Main game drive (loading screen): count the time away and work out his drive while the map loads.
+function idleBoot() {
+  if (gameMode === 'open' || EV || !skR('idle')) return;
+  idleCount();
+  if (!IDLE.busy && !IDLE.ready && (idleState().owed || 0) >= IDLE_MIN_MS) { IDLE.tries = 0; idlePrepare(); }
+}
+function idleCount() {
+  const st = idleState(), now = Date.now(), gap = st.seen ? now - st.seen : 0;
+  // also when the page stayed open on the main screen for a while
+  if (gap > 0 && (!IDLE.captured || gap >= IDLE_MIN_MS)) st.owed = Math.min(IDLE_MAX_MS, (st.owed || 0) + gap);
+  IDLE.captured = true; IDLE.seenAt = now; st.seen = now; cs.dirty = true;
+}
+function idleTick() {
+  if (!skR('idle')) return;
+  const now = Date.now();
+  if (!IDLE.captured) idleCount();
+  if (now - IDLE.seenAt > 30000) { IDLE.seenAt = now; idleState().seen = now; cs.dirty = true; }
+  if (IDLE.ready) idleDeliver();
+  else if (!IDLE.busy && !EV && !TT.run && (idleState().owed || 0) >= IDLE_MIN_MS && now >= IDLE.nextTry && IDLE.tries < 4) idlePrepare();
+}
+// Works out the drive without touching the career: nothing is paid or uncovered before idlePay, so closing the
+// page on the loading screen loses nothing.
+function idlePrepare(ways) {
+  const r = skR('idle'), start = idleStart(), owed = Math.min(IDLE_MAX_MS, idleState().owed || 0);
+  if (!r || !start) return Promise.resolve(null);
+  IDLE.busy = true; IDLE.tries++;
+  return IDLE.job = (async () => {
+    try {
+      const w = ways || await idleWays(start.lat, start.lon, idleRadius(r));
+      // his fog: the blocks around the start (streets reach a little past the radius)
+      const fog = new Map(), m = idleRadius(r) + 3000, bLat = FOG.dLat * FOG.B, bLon = FOG.dLon * FOG.B;
+      const dLa = m / 111320, dLo = m / (111320 * Math.cos(start.lat * Math.PI / 180));
+      for (let br = Math.floor((-start.lat - dLa) / bLat); br <= Math.floor((-start.lat + dLa) / bLat); br++)
+        for (let bc = Math.floor((start.lon - dLo) / bLon); bc <= Math.floor((start.lon + dLo) / bLon); bc++) { const b = FOG.blocks.get(bc + ',' + br); if (b) fog.set(bc + ',' + br, b); }
+      const o = { v: idleKmh(r), pc: idleCrashKm(r), smart: idleSmart(r), fuelEur: IDLE_LPKM * FUEL_PRICE * priceMul() * (1 - 0.08 * skR('eco')), crashEur: IDLE_CRASH_EUR * priceMul(), mins: owed / 60000, money: career.money, streets: streetsSet() };
+      IDLE.ready = { res: await idleCall({ cmd: 'sim', ways: w, start, o, fog }), owed, start };
+    } catch (e) {
+      console.warn('[idle explorer]', e);
+      IDLE.nextTry = Date.now() + 120000;
+    } finally { IDLE.busy = false; IDLE.job = null; }
+  })();
+}
+// The report opens together with the game. Never in the middle of a race.
+function idleDeliver() {
+  if (!IDLE.ready || mode !== 'play' || gameMode === 'open' || EV || TT.run) return;
+  idleShowReport(idlePay());
+}
+function idlePay() {
+  const { res, owed, start } = IDLE.ready, st = idleState(), set = streetsSet(), lvl0 = career.lvl;
+  IDLE.ready = null;
+  let cells = 0, streets = 0;
+  for (let i = 0; i < res.cells.length; i += 2) if (fogSet(res.cells[i], res.cells[i + 1], 1)) cells++;
+  // blocks he ringed clear now, not one by one as "Block uncovered" when the player drives past later
+  const cellM = Math.min(FOG.dLat, FOG.dLon * Math.cos(start.lat * Math.PI / 180)) * 111320;
+  fogFillEnclosed(latLonToWorld(start.lat, start.lon), Math.min(400, Math.ceil((idleRadius(skR('idle')) + 200) / cellM)));
+  for (const k of res.keys) if (!set.has(k)) { set.add(k); streets++; }
+  st.owed = 0;
+  const fuel = Math.round(res.fuel), rep = Math.round(res.repair);
+  const xp = Math.round(streets * 0.5 * (20 + 10 * skR('hunter')) * (1 + 0.15 * skR('carto')) + cells * 0.1 * (1 + 0.15 * skR('carto')));
+  const eur = Math.round(streets * 0.5 * (2 + 3 * skR('hunter')));
+  if (fuel + rep) addMoney(-(fuel + rep), '', true);
+  if (eur) addMoney(eur, '', true);
+  if (xp) addXp(xp, '', true);
+  career.stats.streets += streets; career.stats.newCells += cells;
+  career.stats.idleStreets = (career.stats.idleStreets || 0) + streets;
+  career.stats.idleKm = (career.stats.idleKm || 0) + res.km;
+  try { localStorage.setItem(STREETS_KEY, JSON.stringify([...set].slice(-6000))); } catch { /* quota */ }
+  st.runs = (st.runs || 0) + 1;
+  const out = { at: Date.now(), away: owed, mins: Math.round(res.mins), km: +res.km.toFixed(1), streets, cells, km2: +(cells * (FOG.dLat * 111320) * (FOG.dLon * 111320 * Math.cos(start.lat * Math.PI / 180)) / 1e6).toFixed(3), crashes: res.crashes, fuel, repair: rep, xp, eur, stop: res.stop, from: start.label, names: res.names };
+  if (career.lvl > lvl0) out.lvl = career.lvl;
+  st.last = out; IDLE.last = out;
+  cs.dirty = true; careerSave(true); DS.cellsAt = -1;
+  return out;
+}
+// On the main screen: have the streets ready before the first tap on Start (nothing to do when they are saved here).
+setTimeout(() => {
+  const r = skR('idle'), st = idleState(), start = r && gameMode !== 'open' && idleStart();
+  if (start && (st.owed || 0) + (st.seen ? Date.now() - st.seen : 0) >= IDLE_MIN_MS) idleWays(start.lat, start.lon, idleRadius(r)).catch(() => {});
+}, 1500);
 function idleFmtMin(m) { m = Math.round(m); const h = Math.floor(m / 60); return h ? h + ' h ' + (m % 60) + ' min' : m + ' min'; }
 function idleShowReport(p) {
   const el = $('idle-report'); if (!el) return;
   const why = { time: p.away >= IDLE_MAX_MS - 60000 ? 'He stopped after his 8 hours.' : 'He drove until you came back.', money: 'He stopped when your money for fuel and repairs ran out.', done: 'He found no more new streets near home.', stuck: 'He got stuck at a dead end.', noroads: 'He could not find a street to start on.' }[p.stop] || '';
   $('ir-body').innerHTML = 'While you were away (' + idleFmtMin(p.away / 60000) + '), your explorer drove <b>' + p.km.toLocaleString('en') + ' km</b> from ' + escHtml(p.from) + ' in ' + idleFmtMin(p.mins) + '. ' + why +
     '<div class="ir-grid"><span>New streets</span><b>' + p.streets + '</b><span>Map uncovered</span><b>' + (p.km2 || 0).toFixed(2) + ' km²</b><span>Crashes</span><b>' + p.crashes + '</b>' +
-    '<span>Reward</span><b class="g">+' + p.xp + ' XP' + (p.eur ? ' · +€' + p.eur : '') + '</b><span>Fuel + repairs</span><b class="r">−€' + (p.fuel + p.repair) + '</b></div>' +
+    '<span>Reward</span><b class="g">+' + p.xp + ' XP' + (p.eur ? ' · +€' + p.eur : '') + '</b><span>Fuel + repairs</span><b class="r">−€' + (p.fuel + p.repair) + '</b>' + (p.lvl ? '<span>Level up</span><b class="g">You are now level ' + p.lvl + '</b>' : '') + '</div>' +
     (p.names.length ? '<small>' + p.names.map(escHtml).join(' · ') + (p.streets > p.names.length ? ' …' : '') + '</small>' : '');
+  if (p.lvl) $('lvl-banner').hidden = true; // it would open right behind this card
   el.hidden = false;
 }
 $('ir-ok').addEventListener('click', (e) => { e.stopPropagation(); $('idle-report').hidden = true; });
 window.__WD_IDLE = (cmd, arg) => {
   const st = idleState();
   if (cmd === 'away') { st.owed = Math.min(IDLE_MAX_MS, (arg || 60) * 60000); IDLE.tries = 0; IDLE.nextTry = 0; return st.owed; }
-  if (cmd === 'run') { st.owed = Math.min(IDLE_MAX_MS, (arg || 60) * 60000); return idleRun(); }
-  if (cmd === 'sim') return idleRun({ ways: arg });
+  if (cmd === 'run') { st.owed = Math.min(IDLE_MAX_MS, (arg || 60) * 60000); return idlePrepare().then(() => IDLE.ready && idlePay()); }
+  if (cmd === 'sim') return idlePrepare(arg).then(() => IDLE.ready && idlePay());
   if (cmd === 'rank') { career.skills.idle = Math.max(0, Math.min(5, arg | 0)); return skR('idle'); }
   return { r: skR('idle'), st, busy: IDLE.busy, last: IDLE.last };
 };
@@ -18261,7 +18424,7 @@ function garageSign(text) {
   return sp;
 }
 function garageMarksUpdate() {
-  const list = gameMode === 'career' && mode === 'play' ? garagesGet().list : [];
+  const list = gameMode === 'career' && (mode === 'play' || mode === 'stream-ready') ? garagesGet().list : [];
   const key = ORIGIN.lat + ',' + ORIGIN.lon + '|' + list.map((g) => g.id).join(',');
   if (!gm.marks || key !== gm.marksKey) {
     if (gm.marks) { scene.remove(gm.marks); gm.marks.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
@@ -21809,6 +21972,7 @@ function enterPlay() {
   refreshColliders();
   resetDrive(false);
   syncPhoneUi();
+  idleDeliver();
 }
 
 function returnToMenu() {
@@ -22063,7 +22227,7 @@ function loop() {
   skyDome.position.copy(camera.position);
   skyMat.uniforms.uTime.value = gameClock;
   updateLod();
-  if (mode === 'play') tileUpkeep(); else stillFrame++;
+  if (mode === 'play' || mode === 'stream-ready') tileUpkeep(); else stillFrame++;
   renderer.shadowMap.autoUpdate = false;
   shadowFrame++;
   // Phones refresh the sun shadow every 2nd frame even at speed (each refresh is ~250 draw calls in
