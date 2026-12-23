@@ -1472,6 +1472,7 @@ function groundChangedSince(key, ver) {
 }
 let terrainArrivalAt = 0;
 const terrainFail = new Map();
+const terrainRetryAt = new Map(); // failed height tiles: asked again after 0.4 s, then 4, 8, 16 ... at most 60 s
 // Terrain first: a chunk is shown only once the height tiles under it are loaded (or failed twice),
 // so roads, buildings and trees are placed on the real ground and never float or sink.
 function terrainReadyFor(ix, iz) {
@@ -2530,7 +2531,7 @@ function groundY(x, z) {
 
 function requestTerrainTile(tx, ty) {
   const key = tx + ',' + ty;
-  if (terrainTiles.has(key) || terrainInflight.has(key)) return;
+  if (terrainTiles.has(key) || terrainInflight.has(key) || performance.now() < (terrainRetryAt.get(key) || 0)) return;
   terrainInflight.add(key);
   terrainQueue.push([tx, ty]);
   pumpTerrainQueue();
@@ -2762,9 +2763,14 @@ async function loadTerrainTile(tx, ty) {
   const key = tx + ',' + ty;
   try {
     const url = TERRAIN_URL + '/' + TERRAIN_Z + '/' + tx + '/' + ty + '.png';
-    const res = await fetch(url, { mode: 'cors' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const blob = await res.blob();
+    // one limit for the whole answer: a download that hung kept its squares invisible for good
+    const ctrl = new AbortController(), lim = setTimeout(() => ctrl.abort(), 20000);
+    let blob;
+    try {
+      const res = await fetch(url, { mode: 'cors', signal: ctrl.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      blob = await res.blob();
+    } finally { clearTimeout(lim); }
     const bmp = await createImageBitmap(blob);
     const c = document.createElement('canvas');
     c.width = c.height = 256;
@@ -2793,7 +2799,9 @@ async function loadTerrainTile(tx, ty) {
   } catch (err) {
     console.warn('terrain tile', key, err);
     terrainInflight.delete(key);
-    terrainFail.set(key, (terrainFail.get(key) || 0) + 1);
+    const n = (terrainFail.get(key) || 0) + 1;
+    terrainFail.set(key, n);
+    terrainRetryAt.set(key, performance.now() + (n < 2 ? 400 : Math.min(60000, 2000 * 2 ** Math.min(n - 1, 6))));
     return;
   }
   terrainInflight.delete(key);
@@ -3509,10 +3517,27 @@ function loadTex(url) {
   });
 }
 
-function loadGlb(loader, url) {
+function loadGlb(loader, url, n = 0) { // one lost download must not cost a model for the whole session: 3 tries
   return new Promise((resolve, reject) => {
     loader.load(url, resolve, undefined, reject);
-  });
+  }).catch((err) => { if (n >= 2) throw err; return sleepMs(500 + n * 1000).then(() => loadGlb(loader, url, n + 1)); });
+}
+for (const L of [THREE.ImageLoader]) { // the same for textures
+  const load = L.prototype.load;
+  L.prototype.load = function (url, ok, prog, bad, n = 0) {
+    return load.call(this, url, ok, prog, (e) => { if (n >= 2) { if (bad) bad(e); } else setTimeout(() => this.load(url, ok, prog, bad, n + 1), 500 + n * 1000); });
+  };
+}
+// Street models that still failed: asked again while driving; squares built without them are repaired by tileCheck().
+const kitLate = [];
+let kitLateAt = 0, kitLateN = 0, kitLateBusy = false;
+function pumpKitLate(now) {
+  if (!kitLate.length || kitLateBusy || now < kitLateAt) return;
+  kitLateBusy = true;
+  const e = kitLate[0];
+  e.get().then((g) => { e.set(g); kitLate.splice(kitLate.indexOf(e), 1); kitLateN = 0; kitLateAt = 0; },
+    () => { kitLate.push(kitLate.shift()); kitLateN++; kitLateAt = performance.now() + Math.min(300000, 20000 * 2 ** Math.min(kitLateN, 4)); })
+    .finally(() => { kitLateBusy = false; });
 }
 
 async function loadKit() {
@@ -3544,7 +3569,11 @@ async function loadKit() {
       return gltf;
     };
     const glb = (url) => loadGlb(loader, url).then((g) => shareTextures(g, url));
-    const carsP = glb('assets/cars/traffic.glb').then((g) => { KIT.npc = bakeTraffic(g); }).catch((err) => console.warn('traffic cars', err));
+    // use(data): does this square draw that model? Only those are built again when it arrives.
+    const late = (url, set, use) => (err) => { console.warn('model', url, err); kitLate.push({ get: () => glb(url), set, use }); return null; };
+    const usesSite = (d) => (d.xo || []).some((q) => q && (q[2] < 8 || q[2] > 12)), usesPoi = (re) => (d) => (d.pf || []).some((q) => q && re.test(q.k));
+    const setNpc = (g) => { KIT.npc = bakeTraffic(g); };
+    const carsP = glb('assets/cars/traffic.glb').then(setNpc).catch(late('assets/cars/traffic.glb', setNpc));
     const debrisP = Promise.all(['debris-bumper', 'debris-door', 'debris-door-window', 'debris-tire', 'debris-plate-a', 'debris-plate-small-a', 'debris-spoiler-a', 'debris-bolt', 'debris-nut'].map(async (f) => {
       try { const d = bakeGltf(await glb('assets/kenney/car/' + f + '.glb'), { doubleSide: true }); d.f = f; return d; } catch (err) { console.warn('kit debris', f, err); return null; }
     }));
@@ -3561,7 +3590,8 @@ async function loadKit() {
     const propsP = Promise.all([
       ['tcone', 'car/cone'], ['parasol', 'city-commercial/detail-parasol-a'], ['parasol2', 'city-commercial/detail-parasol-b']
     ].map(async ([k, f]) => {
-      try { KIT.props[k] = bakeGltf(await glb('assets/kenney/' + f + '.glb')); } catch (err) { console.warn('kit prop', f, err); }
+      const url = 'assets/kenney/' + f + '.glb', set = (g) => { KIT.props[k] = bakeGltf(g); };
+      await glb(url).then(set).catch(late(url, set, k === 'tcone' ? usesSite : usesPoi(/^(cafe|restaurant)$/)));
     }));
     const resP = Promise.all([
       'assets/kenney/city-suburban/building-type-b.glb',
@@ -3582,13 +3612,14 @@ async function loadKit() {
     const extraP = Promise.all([
       ['container-a', 'city-industrial/shipping-container-a'], ['container-b', 'city-industrial/shipping-container-b'], ['container-c', 'city-industrial/shipping-container-c'],
       ['tramModern', 'train/train-tram-modern'], ['tramClassic', 'train/train-tram-classic']
-    ].map(([k, f]) => one('assets/kenney/' + f + '.glb', 'kit extra').then((b) => [k, b])));
-    const garageP = one('assets/kenney/city-builder/building-garage.glb', 'kit garage');
+    ].map(([k, f]) => { const url = 'assets/kenney/' + f + '.glb'; return glb(url).then((g) => bakeGltf(g)).catch(late(url, (g) => { KIT.extra[k] = bakeGltf(g); }, k.startsWith('tram') ? null : usesSite)).then((b) => [k, b]); }));
+    const garageUrl = 'assets/kenney/city-builder/building-garage.glb';
+    const garageP = glb(garageUrl).then((g) => bakeGltf(g)).catch(late(garageUrl, (g) => { KIT.garage = bakeGltf(g); }, (d) => (d.fu || []).some((q) => q && q._popup) || usesPoi(/^repair$/)(d)));
     // KayKit City Builder Bits (CC0): 8 shop/apartment buildings + the North American hydrant, one shared colour atlas
     const kayP = Promise.all(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((c) =>
       one('assets/kaykit/building_' + c + '_withoutBase.glb', 'kit kaykit').then((b) => { if (b) { b.src = 'kaykit'; b.name = 'kaykit-' + c; } return b; })));
     const kayPropsP = Promise.all(['firehydrant'].map((f) =>
-      one('assets/kaykit/' + f + '.glb', 'kit kaykit prop').then((b) => [f, b])));
+      glb('assets/kaykit/' + f + '.glb').then((g) => bakeGltf(g)).catch(late('assets/kaykit/' + f + '.glb', (g) => { KIT.kayProps[f] = bakeGltf(g); }, () => true)).then((b) => [f, b])));
     await carsP;
     KIT.debris = (await debrisP).filter(Boolean);
     KIT.trees.length = 0; KIT.trees.push(...treeKit().broad);
@@ -7022,10 +7053,11 @@ self.onmessage = function(ev){
       if (blockInflight[bk]) return;
       var p2=bk.split(','), bx=+p2[0], bz=+p2[1], any=false;
       for (var dx=0; dx<BLOCK && !any; dx++) for (var dz=0; dz<BLOCK; dz++) if (index[(bx*BLOCK+dx)+','+(bz*BLOCK+dz)]) { any=true; break; }
-      if (!any) { delete blockDone[bk]; delete snapUpgrade[bk]; delete blockFail[bk]; delete blockPart[bk]; }
+      if (!any) { delete blockDone[bk]; delete snapUpgrade[bk]; delete blockFail[bk]; delete blockPart[bk]; clearTimeout(partTimer[bk]); delete partTimer[bk]; }
     });
     return;
   }
+  if (msg.type === 'online') { epCool={}; if (TC.off!==Infinity) TC.off=0; Object.keys(blockPart).forEach(function(bk){ if (!blockInflight[bk]) { blockPart[bk]=0; retryPart(bk, true); } }); return; }
   if (msg.type === 'tc-stat') { postMessage({type:'tc-stat', url: TILE_CACHE, off: TC.off, hash: tcHash(), stat: TC.stat}); return; }
   if (msg.type === 'prefetch') {
     var dropped=[];
@@ -7206,7 +7238,7 @@ function fetchBlock(bk, urgent, quick){
     var t=0, dead=new Promise(function(_, rej){ t=setTimeout(function(){ rej(new Error('block timeout')); }, BLOCK_MS); });
     return Promise.race([fetchTile(blockBBox(bk)).then(completeWater), dead]).then(function(j){ clearTimeout(t); return j; }, function(e){ clearTimeout(t); throw e; });
   }, urgent, bk, quick).then(function(json){
-    var part = !!json._part, open = part ? [] : openGreens(json);
+    var part = !!json._part, open = !part && (json._noMore || openOutlines(json).length);
     var tiles = packTiles(json, bk);
     var p2=bk.split(','), bx=+p2[0], bz=+p2[1];
     var cache={};
@@ -7221,13 +7253,13 @@ function fetchBlock(bk, urgent, quick){
       }
       if (part) { index[k]._part=1; continue; }
       index[k]._fetched=true;
-      if (open.length) index[k]._part=1; // saved once the cut-off park outlines are complete
+      if (open) index[k]._part=1; // saved once the rest is there, see completeLater
       cache[k]=index[k];
     }
     delete blockInflight[bk]; delete blockFail[bk];
     if (part) { retryPart(bk); return; }
     blockDone[bk]=true; delete blockPart[bk];
-    if (open.length) completeGreens(json, open, bk);
+    if (open) completeLater(json, bk, 0);
     postMessage({type:'block', block:bk, tiles:cache});
     if (upgraded.length) postMessage({type:'upgrade', keys:upgraded});
   }, function(err){
@@ -7243,35 +7275,47 @@ var SLICE_KINDS=['b','r','w','p','t','tr','fw','sw','lp','xo','pf','ov'];
 function sameSlice(a, b){ return SLICE_KINDS.every(function(q){ return ((a[q]&&a[q].length)||0)===((b[q]&&b[q].length)||0); }); }
 // The servers only gave the emergency answer (roads and buildings, or a square with a missing corner): show it,
 // and ask again until the full map with parks, trees and street objects is there.
-function retryPart(bk){
+var partTimer={};
+function retryPart(bk, soon){
   var n=blockPart[bk]=(blockPart[bk]||0)+1;
-  if (n>10) return;
-  setTimeout(function(){
+  clearTimeout(partTimer[bk]);
+  partTimer[bk]=setTimeout(function(){
     if (!blockPart[bk] || blockDone[bk]) return;
     fetchBlock(bk, false).catch(function(){ if (blockPart[bk]) retryPart(bk); });
-  }, Math.min(300000, 10000*Math.pow(2, n-1)));
+  }, soon ? 500 : Math.min(300000, 10000*Math.pow(2, Math.min(n, 9)-1)));
 }
 // Parks and woods mapped as relations lose part of their outline at the edge of a downloaded area, and an open
 // outline cannot be filled: the whole park was missing (Parc de la Ciutadella in Barcelona). The rest of the
 // outline is fetched after the square is on screen, so driving never waits for it.
-function openGreens(json){
-  return (json.elements||[]).filter(function(el){ return el.type==='relation' && isGreen(el.tags||{}) && (el.members||[]).length && !ringsClose(el); });
+// The same for lakes and rivers whose outline could not be completed before the square was shown (completeWater).
+function openOutlines(json){
+  return (json.elements||[]).filter(function(el){ var g=el.tags||{}; return el.type==='relation' && !el._full && (isGreen(g) || isWaterArea(g)) && (el.members||[]).length && !ringsClose(el); });
 }
-function completeGreens(json, open, bk){
-  var failed=false;
-  Promise.all(open.map(function(el){ return fullRelation(el.id).then(function(rel){ if (rel && rel.members && rel.members.length) el.members=rel.members; else failed=true; }); })).then(function(){
+function completeOutline(el){
+  return fullRelation(el.id).then(function(rel){ if (rel && rel.members && rel.members.length) { el.members=rel.members; el._full=1; return true; } return false; });
+}
+// What a square on screen still lacks: open outlines, and street objects when the tile cache only had the plain
+// Overpass answer (json._noMore). Asked again until it is there: after 20, 40, 80 s ... at most 10 minutes.
+function completeLater(json, bk, n){
+  var jobs=openOutlines(json).map(completeOutline);
+  if (json._noMore) jobs.push(fetchOnce(OVERPASS[0], overpassQ(blockBBox(bk), 'more'), 30000).then(function(j){ json.elements=tcMerge([json, j], blockBBox(bk)).elements; json._noMore=false; return true; }, function(){ return false; }));
+  Promise.all(jobs).then(function(res){
     if (!blockDone[bk]) return;
-    var tiles=packTiles(json, bk), cache={}, changed=[], p=bk.split(',');
-    for (var dx=0; dx<BLOCK; dx++) for (var dz=0; dz<BLOCK; dz++){
-      var k=(p[0]*BLOCK+dx)+','+(p[1]*BLOCK+dz), cur=index[k], nt=tiles[k]||emptySlice();
-      if (!cur) continue;
-      if (!failed) delete cur._part;
-      if (JSON.stringify(cur.p)!==JSON.stringify(nt.p) || (cur.xo||[]).length!==(nt.xo||[]).length) { cur.p=nt.p; cur.xo=nt.xo; if (posted[k]) changed.push(k); }
-      cache[k]=cur;
+    var ok=res.every(Boolean), some=res.some(Boolean), cache={}, changed=[], p=bk.split(',');
+    if (some || ok) {
+      var tiles=packTiles(json, bk);
+      for (var dx=0; dx<BLOCK; dx++) for (var dz=0; dz<BLOCK; dz++){
+        var k=(p[0]*BLOCK+dx)+','+(p[1]*BLOCK+dz), cur=index[k], nt=tiles[k]||emptySlice();
+        if (!cur) continue;
+        if (ok) delete cur._part;
+        if (JSON.stringify([cur.p,cur.w])!==JSON.stringify([nt.p,nt.w]) || (cur.xo||[]).length!==(nt.xo||[]).length || (cur.mp||[]).length!==(nt.mp||[]).length) { cur.p=nt.p; cur.mp=nt.mp; cur.w=nt.w; cur.wf=nt.wf; cur.xo=nt.xo; if (posted[k]) changed.push(k); }
+        cache[k]=cur;
+      }
+      postMessage({type:'block', block:bk, tiles:cache});
+      if (changed.length) postMessage({type:'upgrade', keys:changed});
     }
-    postMessage({type:'block', block:bk, tiles:cache});
-    if (changed.length) postMessage({type:'upgrade', keys:changed});
-  }).catch(function(e){ console.warn('park outlines', bk, e); });
+    if (!ok) setTimeout(function(){ if (blockDone[bk]) completeLater(json, bk, n+1); }, Math.min(600000, 20000*Math.pow(2, Math.min(n, 9))));
+  }).catch(function(e){ console.warn('square details', bk, e); });
 }
 function buildKey(key, bbox){
   var data = index[key];
@@ -7301,7 +7345,7 @@ function overpassQ(bbox, core, more){
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
   var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["railway"~"^(rail|subway|light_rail|narrow_gauge|monorail|preserved|funicular)$"]["bridge"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];node["natural"="tree"];way["natural"="tree_row"];node["amenity"="recycling"];way["landuse"="construction"];way["highway"="construction"];relation["type"="restriction"];node["shop"];way["shop"="car_repair"];node["amenity"="vehicle_inspection"];node["craft"="car_repair"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
   var moreBits = 'way["landuse"~"^(greenfield|greenery|flowerbed)$"];way["leisure"="golf_course"];relation["leisure"~"^(garden|common|recreation_ground|golf_course|pitch)$"];relation["landuse"~"^(village_green|recreation_ground|orchard|allotments|vineyard)$"];relation["natural"~"^(grassland|scrub|heath)$"];node["amenity"~"^(bench|waste_basket)$"];nw["amenity"="shelter"]["shelter_type"="public_transport"];node["highway"="bus_stop"];node["public_transport"="platform"];node["tourism"~"^(hotel|hostel|guest_house|motel|apartment|museum|gallery)$"];nwr["amenity"~"^(hospital|school|university|college|clinic)$"];node["amenity"~"^(nightclub|food_court|courthouse|arts_centre|university|college|marketplace)$"];node["leisure"~"^(fitness_centre|sports_centre|bowling_alley)$"];node["healthcare"];node["office"];';
-  var bits = core ? coreBits : (coreBits + extraBits + (more ? moreBits : ''));
+  var bits = core==='more' ? moreBits : core ? coreBits : (coreBits + extraBits + (more ? moreBits : ''));
   return '[out:json][timeout:'+(core?25:40)+'][maxsize:268435456][bbox:'+box+'];('+bits+');out geom;';
 }
 var epCool = {};
@@ -7329,6 +7373,7 @@ function fetchOsmMap(bbox, depth){
     if(!res.ok){ var e=new Error('HTTP '+res.status); e.status=res.status; throw e; }
     return res.text;
   }).then(function(text){
+    if (text.indexOf('</osm>')<0) throw new Error('cut off'); // half an answer is not a finished square
     var j=osmXmlToJson(text);
     if(!j.elements.length) throw new Error('empty');
     return j;
@@ -7389,7 +7434,8 @@ function tcGet(k){
     }).then(function(t){
       // Overpass JSON, or OSM API XML when the cache had to use the OSM API (starts with '<')
       var j = t.charCodeAt(0)===60 ? osmXmlToJson(t) : JSON.parse(t);
-      if (!j || !j.elements) throw new Error('tile cache: bad data');
+      if (!j || !j.elements || (t.charCodeAt(0)===60 && t.indexOf('</osm>')<0)) throw new Error('tile cache: bad data');
+      if (t.charCodeAt(0)!==60) j._noMore=true; // the worker's Overpass question has no benches, bins and stops
       TC.stat.ok++; return j;
     });
   });
@@ -7424,7 +7470,7 @@ function tcMerge(list, b){
     }
     seen[key]=el; out.push(el);
   }); });
-  return {elements: out, _cache: true};
+  return {elements: out, _cache: true, _noMore: list.some(function(j){ return j._noMore; })};
 }
 function fetchTile(bbox){
   if (TILE_CACHE && !(Date.now()<TC.off)) {
@@ -7582,14 +7628,14 @@ function fullRelation(id){
     var j=osmXmlToJson(t), rel=null;
     j.elements.forEach(function(e){ if (e.type==='relation' && e.id===id) rel=e; });
     return rel;
-  }).catch(function(){ setTimeout(function(){ delete relFull[id]; }, 60000); return null; });
+  }).catch(function(){ setTimeout(function(){ delete relFull[id]; }, 15000); return null; });
   return relFull[id];
 }
 function completeWater(json){
   var els=(json&&json.elements)||[], jobs=[];
   els.forEach(function(el){
     if (el.type!=='relation' || !isWaterArea(el.tags||{}) || ringsClose(el)) return;
-    jobs.push(fullRelation(el.id).then(function(rel){ if (rel && rel.members && rel.members.length) el.members=rel.members; }));
+    jobs.push(completeOutline(el));
   });
   return Promise.all(jobs).then(function(){ return json; });
 }
@@ -9311,7 +9357,8 @@ function onGeoMessage(ev) {
     const keep = [];
     for (const k of Object.keys(msg.tiles)) {
       workerHasTile.add(k);
-      const t = msg.tiles[k];
+      const t = msg.tiles[k], own = chunks.get(k);
+      if (t && !t._part && own && own.userData.osm) { delete own.userData.osm._part; own.userData.osm._fetched = true; } // complete now, and nothing to rebuild
       if (t) keep.push([k, t]); // empty squares too: the 3D map then knows the block is complete (driving ignores them)
     }
     osmCacheSetMany(keep);
@@ -9323,7 +9370,7 @@ function onGeoMessage(ev) {
     inflightChunks.delete(msg.key);
     const cur = chunks.get(msg.key);
     if (cur) { cur.userData.fail = true; cur.userData.ready = false; }
-    chunkRetryAt.set(msg.key, performance.now());
+    noteChunkFail(msg.key);
     setSpawnStatus(msg.key, 'fail', msg.reason || 'overpass');
   }
 }
@@ -9422,9 +9469,9 @@ function applyWorkerParts(group, parts, skipBld) {
 
 function injectStreamChunk(msg) {
   inflightChunks.delete(msg.key);
+  let keepPrev = null;
   try {
   const prev = chunks.get(msg.key);
-  let keepPrev = null;
   if (prev && prev.userData.shown) { keepPrev = prev; chunks.delete(msg.key); dropChunkRoads(prev); }
   else if (prev) disposeChunk(msg.key);
   const group = new THREE.Group();
@@ -9434,8 +9481,15 @@ function injectStreamChunk(msg) {
   group.userData.coll = msg.coll || [];
   group.visible = false; // shown by finishChunk once its ground is ready
   group.userData.prev = keepPrev;
+  group.userData.at = performance.now();
+  if (msg.data && kitLate.some((e) => e.use && e.use(msg.data))) group.userData.kitMiss = true;
+  // Each step on its own: one that fails is noted and the others still run. tileCheck() builds the square again later.
+  const step = (name, fn) => enqueueMeshJob(() => {
+    if (chunks.get(msg.key) !== group) return;
+    try { if (window.__WD_FAIL_STEP) window.__WD_FAIL_STEP(name, msg.key); fn(); } catch (err) { noteTileFault(group, name, err); }
+  }, msg.key);
   const kitsEvery = window.__WD_KITS_EVERY !== false;
-  enqueueMeshJob(() => { if (chunks.has(msg.key)) applyWorkerParts(group, msg.parts, kitsEvery); }, msg.key);
+  step('ground and buildings', () => applyWorkerParts(group, msg.parts, kitsEvery));
   if (msg.data) {
     group.userData.osm = msg.data;
     chunkIndex.set(msg.key, msg.data);
@@ -9458,26 +9512,17 @@ function injectStreamChunk(msg) {
     const BLD_BATCH = 400;
     for (let i = 0; i < bldRows.length; i += BLD_BATCH) {
       const slice = bldRows.slice(i, i + BLD_BATCH);
-      enqueueMeshJob(() => {
-        if (!chunks.has(msg.key)) return;
-        meshBuildings(group, slice);
-      }, msg.key);
+      step('buildings', () => meshBuildings(group, slice));
     }
-    enqueueMeshJob(() => {
-      if (!chunks.has(msg.key)) return;
-      meshOsmExtras(group, data, { split: true });
-    }, msg.key);
-    enqueueMeshJob(() => { if (chunks.has(msg.key)) meshOsmExtrasB(group, data); }, msg.key);
-    enqueueMeshJob(() => { if (chunks.has(msg.key)) meshOverhead(group, data.ov); }, msg.key);
-    enqueueMeshJob(() => { if (chunks.has(msg.key)) scatterDecor(group, data); }, msg.key);
-    enqueueMeshJob(() => { if (chunks.has(msg.key)) meshTrafficLights(group, data.t || []); }, msg.key);
-    enqueueMeshJob(() => { if (chunks.has(msg.key)) placeStreetFurniture(group, data); }, msg.key); // after trees and signs: it keeps clear of them
-    enqueueMeshJob(() => {
-      if (!chunks.has(msg.key)) return;
-      finishChunk(msg.key, group);
-    }, msg.key);
+    step('paths', () => meshOsmExtras(group, data, { split: true }));
+    step('shops and objects', () => meshOsmExtrasB(group, data));
+    step('bridges', () => meshOverhead(group, data.ov));
+    step('trees', () => scatterDecor(group, data));
+    step('signals', () => meshTrafficLights(group, data.t || []));
+    step('street furniture', () => placeStreetFurniture(group, data)); // after trees and signs: it keeps clear of them
+    step('show', () => finishChunk(msg.key, group));
   } else {
-    enqueueMeshJob(() => finishChunk(msg.key, group), msg.key);
+    step('show', () => finishChunk(msg.key, group));
   }
   if (msg.lamps && msg.lamps.length && !(msg.data && msg.data.r)) {
     const n = Math.min(24, msg.lamps.length / 2);
@@ -9505,12 +9550,83 @@ function injectStreamChunk(msg) {
     }
   }
   colliderChunk = '';
+  chunkFailN.delete(msg.key);
   setSpawnStatus(msg.key, 'ready');
   } catch (err) {
     console.warn('inject chunk', msg && msg.key, err);
+    // keep what was on screen; without anything there, the normal retry asks again
+    if (keepPrev && !chunks.has(msg.key)) {
+      chunks.set(msg.key, keepPrev);
+      if (keepPrev.userData.osm && keepPrev.userData.osm.r) addRoadRows(keepPrev.userData.osm.r);
+      noteTileFault(keepPrev, 'square', err);
+    } else if (!chunks.has(msg.key)) { makePlaceholder(msg.key).userData.fail = true; noteChunkFail(msg.key); }
     setSpawnStatus(msg && msg.key, 'fail', 'inject');
   }
 }
+
+// ---- Is every square complete? ----
+// Once a second every loaded square is looked at: map data all there, every build step done, heights real, models
+// loaded. What downloads (map data, heights, models) is asked again by its own loader with growing pauses. A square
+// whose build failed, or that was built without a model, is built again: one at a time, nearest first, only when
+// nothing else is being built, and the old square stays until the new one is ready.
+const TILE_FIX_MAX = 4;
+const tileFix = { at: 0, last: 0, tries: new Map(), repaired: 0, stat: { n: 0, ok: 0, by: {} } };
+function noteTileFault(group, step, err) {
+  console.warn('square', group.userData.key, step, err);
+  (group.userData.faults || (group.userData.faults = [])).push(step);
+}
+const chunkFailN = new Map(); // squares that failed as a whole: 2.8 s, 5.6 s ... at most 45 s between tries
+function noteChunkFail(key) { chunkFailN.set(key, (chunkFailN.get(key) || 0) + 1); chunkRetryAt.set(key, performance.now()); }
+function chunkRetryWait(key) { return Math.min(45000, 2800 * 2 ** Math.min(6, Math.max(0, (chunkFailN.get(key) || 1) - 1))); }
+function groundMissing(ix, iz, ud) {
+  if (!ud.heights) ud.heights = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => { const ll = worldToLatLon((ix + a) * CHUNK, (iz + b) * CHUNK); return lonLatToTile(ll.lon, ll.lat, TERRAIN_Z); });
+  let miss = false;
+  for (const t of ud.heights) if (!terrainTiles.has(t.tx + ',' + t.ty)) { miss = true; requestTerrainTile(t.tx, t.ty); }
+  return miss;
+}
+function tileIssue(key, g, busy, now) {
+  const ud = g.userData, c = key.indexOf(',');
+  if (!ud.ready || ud.placeholder) return 'map';
+  if (busy.has(key)) return 'building';
+  if (ud.faults) return 'step';
+  if (ud.osm && (ud.osm._part || !ud.osm._fetched)) return 'details';
+  if (!ud.shown && now - (ud.at || 0) > 20000 && !terrainWait.has(key)) return 'hidden';
+  if (groundMissing(+key.slice(0, c), +key.slice(c + 1), ud)) return 'heights';
+  if (ud.kitMiss) return 'models';
+  return ud.shown ? '' : 'building';
+}
+function tileCheck() {
+  const now = performance.now();
+  if (now - tileFix.at < 1000) return;
+  tileFix.at = now;
+  pumpKitLate(now);
+  const busy = new Set();
+  for (const f of meshJobQ) if (f._key) busy.add(f._key);
+  const by = {};
+  let ok = 0, best = null, bestD = 1e9;
+  for (const [key, g] of chunks) {
+    const why = tileIssue(key, g, busy, now);
+    if (!why) { ok++; continue; }
+    by[why] = (by[why] || 0) + 1;
+    if (why !== 'step' && why !== 'hidden' && !(why === 'models' && !kitLate.length)) continue;
+    const t = tileFix.tries.get(key), d = chunkKeyDist(key);
+    if (t && (t.n >= TILE_FIX_MAX || now < t.next)) continue;
+    if (d < bestD) { bestD = d; best = [key, g, why]; }
+  }
+  tileFix.stat = { n: chunks.size, ok, by };
+  if (tileFix.tries.size > 500) tileFix.tries.clear();
+  if (!best || busy.size || inflightChunks.size || spawnGate.blocking || now - tileFix.last < (metrics.fps < 40 ? 5000 : 1500)) return;
+  const [key, g, why] = best, n = ((tileFix.tries.get(key) || {}).n || 0) + 1;
+  tileFix.last = now;
+  tileFix.tries.set(key, { n, next: now + 4000 * 3 ** n });
+  tileFix.repaired++;
+  if (why === 'hidden') showChunk(g); else requestStreamChunk(key, true);
+}
+window.addEventListener('online', () => { // back online: no need to sit out the pauses
+  terrainRetryAt.clear(); chunkFailN.clear(); chunkRetryAt.clear(); kitLateAt = 0;
+  if (geoWorker) geoWorker.postMessage({ type: 'online' });
+});
+window.__WD_TILES = () => ({ ...tileFix.stat, repaired: tileFix.repaired, tries: tileFix.tries.size, kitLate: kitLate.length, faults: [...chunks].filter(([, g]) => g.userData.faults).map(([k, g]) => k + ':' + g.userData.faults.join('+')) });
 
 // Tiles we want meshed now: the 1x1 km box around the car, a speed-scaled cone ahead (so the next
 // tiles are finished long before the car reaches the border) and the next stretch of the GPS route.
@@ -9763,7 +9879,7 @@ function streamTick() {
     else if (!g.userData.ready) {
       if (g.userData.fail) {
         const at = chunkRetryAt.get(k) || 0;
-        if (performance.now() - at > 2800) {
+        if (!at || performance.now() - at > chunkRetryWait(k)) {
           g.userData.fail = false;
           inflightChunks.delete(k);
           requestStreamChunk(k, true);
@@ -9778,6 +9894,7 @@ function streamTick() {
   }
   pumpRoutePrefetch();
   pumpRingPrefetch();
+  tileCheck();
   for (const k of [...chunks.keys()]) {
     const [ix, iz] = k.split(',').map(Number);
     const cx = (ix + 0.5) * CHUNK, cz = (iz + 0.5) * CHUNK;
@@ -22692,6 +22809,7 @@ function perfHudFrame(loopT0, loopT1, rT0) {
     '<b>Frame</b> ' + (span / n).toFixed(1) + ' ms · game ' + (ph.work / n).toFixed(1) + ' (logic ' + (ph.js / n).toFixed(1) + ' / draw ' + (ph.render / n).toFixed(1) + ')\n' +
     '<b>CPU</b> ~' + cpu.toFixed(0) + '% <b>RAM</b> ' + heap + ' <b>GPU</b> ~' + gpuMB.toFixed(0) + ' MB\n' +
     '<b>Draw</b> ' + info.calls + ' calls · ' + (info.triangles / 1000).toFixed(0) + 'k tris · ' + chunks.size + ' tiles · ' + traffic.length + ' cars\n' +
+    '<b>Map</b> ' + tileFix.stat.ok + ' of ' + tileFix.stat.n + ' squares complete' + (tileFix.repaired ? ' · ' + tileFix.repaired + ' repaired' : '') + '\n' +
     '<b>Net</b> ' + (dl / 1048576).toFixed(1) + ' MB · ' + Math.round(innerWidth * pr) + '×' + Math.round(innerHeight * pr) + ' ' + settings.graphics + (renderer.shadowMap.enabled ? ' +shadows' : '');
   ph.stats = { fps: +fpsNow.toFixed(1), low1: low1 ? +(1000 / low1).toFixed(1) : 0, frameMs: +(span / n).toFixed(2), gameMs: +(ph.work / n).toFixed(2), logicMs: +(ph.js / n).toFixed(2), renderMs: +(ph.render / n).toFixed(2), cpuPct: +cpu.toFixed(1), heapMB: mem ? +(mem.usedJSHeapSize / 1048576).toFixed(1) : null, gpuMB: +(ph.geoMB + ph.texMB).toFixed(1), geoMB: +ph.geoMB.toFixed(1), texMB: +ph.texMB.toFixed(1), calls: info.calls, tris: info.triangles, dlMB: +(dl / 1048576).toFixed(2) };
   ph.t0 = loopT1; ph.n = ph.work = ph.js = ph.render = ph.worst = 0; ph.frames.length = 0;

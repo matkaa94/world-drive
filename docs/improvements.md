@@ -840,6 +840,13 @@ Skills used: racing-feel, web-game-playtest. Measured with the real functions at
 - Rules: use `mapY()` in the 3D map, never `groundY()` (that downloads the fine driving heights for every place looked at). Test hook `__WD_MAP3D_LOAD()` (`pending` 0 = view complete).
 - Open: FPS of the zoomed-out map on a real phone.
 
+## Every square complete (2026-12-23, Matej: "check for each tile if its 100% loaded, until that it should keep updating ... in a smooth way")
+- [x] `tileCheck()` looks at every loaded square once a second (`tileIssue`): map data (`osm._part` / `_fetched`), build steps (`userData.faults`), heights, models (`userData.kitMiss`), shown. Test hook `__WD_TILES()`; the performance overlay has a "Map x of y squares complete" line.
+- Downloads are asked again by their own loader with growing pauses, at once when the device is back online. A failed build step or a late model means one rebuild of that square through the normal build queue: one at a time, nearest first, only while nothing else is being built, at most 4 tries; the old square stays until the new one is ready.
+- [x] Fixed on the way: a failed build step was lost for good; an open lake or river outline was saved as complete; cut-off outlines were asked for only once (`completeLater`); half an XML answer counted as complete; a hanging height download kept squares hidden, a failed one was asked again nonstop; models and textures had one try (`loadGlb`, `ImageLoader`: 3, street models also later: `kitLate`); emergency squares stopped asking after 10 tries.
+- New per-square build work goes through `step(name, fn)` in `injectStreamChunk`; a new street model that can fail needs `late(url, set, use)` in `loadKit`.
+- Measured (headless, Barcelona): the check takes 0.02 ms for 37 squares, once a second. A normal start asks for exactly as much as before (map cache 41, OSM API 7, heights 57). With heights, two model files and the build steps of two squares failing: 37 of 37 squares complete again, nothing floating (about 3 minutes at 1-3 FPS; the pause between repairs is 5 s below 40 FPS, else 1.5 s). Real phone FPS not measured.
+
 ## Building types on the maps (2026-12-23, Matej: "include in map also building types and categorize properly", off by default)
 - [x] 16 categories (`BP_CATS`) on the round map, M map, 2D and 3D map, own section "Buildings" in the filter with All on / All off. Tap a pin (2D, 3D) for the name and "Route here".
 - Data: `placeCat` / `placeRow` turn OSM tags into rows `data.mp` = [x, z, category, name, what, 1 = building type only]. Before, hotels, museums, gyms and offices were dropped while reading. No new download: the squares already hold them. Device cache key is now `p13`, so saved squares are fetched once more.
