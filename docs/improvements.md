@@ -704,6 +704,15 @@ Matej: the test district read 100 % but only the streets near the car looked unc
 - [x] **Blank rectangles on the 2D map**: tram lines, signs and trees are stored for more squares than the streets are; such squares painted the background blank. Only squares with streets or buildings cover it now.
 - Checked: the test district, Maxvorstadt, Westminster, Manhattan, Shibuya: uncovered area = real area (136.94 km²). Hook `__WD_MAP2D()`.
 
+## One design for all windows (2026-12-23, Matej: menu, loading, options and windows "dont look like they are fitting")
+Cause: 1.39 restyled only the main screen and Career; the other windows and the driving screen kept the first look (brown and gold, capitals). Rules now: docs/design-style.md "Game screens". Skills used: `game-ui-ux`, `frontend-design`, `threejs-game-ui-designer`; `better-ui` was read for details but not added (its download carries no licence).
+- [x] Loading, ready, start location, map, pause, settings, about and all driving-screen boxes share one set of colours, one font, one kind of button and one window frame.
+- [x] Loading screen: your car on the planet, progress as a road, start area as a small map, plain words instead of technical messages.
+- [x] Settings in five groups with switches; the map and the start picker get the whole window; pause has a key table on a PC.
+- [x] Level = highway shield, skill points = gold diamond, everywhere. Drawn icons instead of phone emoji.
+- [x] GPS sign no longer lies on top of the pause window.
+- [ ] Pins on the small round map and the 3D map still draw their own letters and emoji.
+
 ## Main screen and Career redesign (2026-12-23, Matej: "main menu and skill menu is not really organized nor nice to look")
 Skills added: `frontend-design`, `web-design-guidelines`, `game-ui-ux` (text only, read before installing). UI/UX Pro Max was read and left out (2 MB, mostly website templates).
 - [x] Main screen: the chosen car stands big on a planet of real Vienna streets (as in the logo), start controls in one panel on the right, one gold button. Career and Cards open from here, without driving first.
@@ -785,6 +794,14 @@ Skills used: racing-feel, web-game-playtest. Measured with the real functions at
 - [x] Filter button on the M, 2D and 3D map, one choice for all maps (`MF`, `mfOn(key)`), saved on the device as the hidden groups (`wd-map-filter-v1`). A new kind of map marker needs its line in `MF_GROUPS` and an `mfOn` check where it is drawn.
 - "Best sights" = Famous + World-famous only. The 2D map draws the 80 nearest sights after filtering, so it then reaches much further out (up to 25 km).
 - Always shown: car, route, destination, running job, other players, and the floating "?" in the street. Test hook `__WD_MF([hidden keys])`.
+
+## Missing parks (2026-12-23, Matej: "there is a park in front of the school and its missing here")
+- [x] Incomplete squares were saved on the device as finished. When the map servers fail, the loader falls back to an emergency answer with roads and buildings only; that was stored and never asked again, so the place stayed without parks, trees, benches, lamps and stops. Now such squares carry `_part`: shown, never saved, asked again after 10 s, 20 s, 40 s … (`retryPart`) and swapped in place. The same goes for a square with a failed quarter in `fetchOsmMap`.
+- [x] The quick start answer (`fetchPinOsm`) is roads and buildings only as well: it is no longer saved. It also crashed since street objects were added (`streetObjRow` missing in `workerSrc`), so it never helped; fixed. The full map now loads alongside it.
+- [x] Park and wood relations that cross the edge of a download lost part of their outline and were dropped (Parc de la Ciutadella, Retiro, Villa Borghese). `tcMerge` joins the pieces of neighbouring squares; what is still open is fetched after the square is on screen (`completeGreens`).
+- [x] Such a park outline covers its lakes and paths, so grass now lies under water, footpaths and cycleways (height + polygon offset), and guessed trees keep off lakes and paths.
+- Device cache key is now `p12` (everything saved before is fetched once more). Saved squares older than 30 days are shown at once and refreshed in the background (`_at`, `OSM_STALE_MS`). New green tags: `greenery`, `flowerbed`.
+- Replay (headless, Barcelona, map servers blocked, then back): before 68 incomplete squares saved and still empty; after none saved, 72 green areas and 585 objects filled in within a minute. Madrid Retiro, same view: 138 → 116 draw calls, 133k → 139k triangles. Real phone FPS not measured.
 
 ## Route goes away on arrival (2026-12-23, Matej)
 - [x] Every route is removed when the car gets there (`gpsArrive`): map pin, sight, dealer, mechanic, gas station. With a job running, the job's route comes back.
