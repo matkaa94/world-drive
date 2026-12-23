@@ -744,3 +744,9 @@ Skills added in `.claude/skills/`: `find-skills` (Vercel), `prop-artist`, `lowpo
 - [x] About lists every source: OpenStreetMap (ODbL), Open-Meteo (CC BY 4.0), all height-data sources in the wording the Terrain Tiles project asks for, models, textures, fonts, icons.
 - [x] "© OpenStreetMap contributors" also stands on the main screen (not on a phone held sideways, no room), the 3D map and the big map (M); the 2D map already had it.
 - A new data source needs its line in `#credits` (index.html) and in assets/CREDITS.txt.
+
+## Tank button and full screen button (2026-12-23, Matej)
+- [x] Tap the tank: route to the nearest gas station, measured by road (`nearestFuelByRoad`; roadside garages count, they sell fuel). Tap again: route cleared. With a job running, the job's route comes back (`fuelRouteEnd`), also after stopping at a station. Not during a race.
+- `gps.dest.fuel` marks such a route; `renderGpsHud` lights the tank up. A pick-up, a job end or a cancelled job leaves a fuel route alone. New code that ends a job must keep that check.
+- [x] Full screen: until now only in Settings and only in the phone layout. Now `.fs-btn` on the main screen, next to Pause / Map on phones and under the clock on PC. The same button goes back. After leaving with the button, "automatic full screen" stays off until the page is opened again or the button is used.
+- `touchend` instead of `click` on phones: a second finger never makes a click, so the button also works while GAS is held. Where the browser cannot do it (iPhone, in-app browsers) a message says what to do.
