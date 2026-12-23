@@ -1689,7 +1689,7 @@ let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 const keys = Object.create(null);
 const touchCtl = { steer: 0, fwd: false, back: false, hb: false };
 const PAUSE_HELP_DESKTOP = 'W/↑ accelerate · S/↓ brake/reverse · A/← D/→ steer · SPACE handbrake<br>C camera · L headlights · R reset · N day/night · M big map · G destination · drag to look around · ESC pause<br>K career &amp; skills · Q ghost run · J ask for a job · Y / X accept / skip offer · at a station: F fuel · E repair · U upgrades · H roadside help';
-const PAUSE_HELP_PHONE = 'Slide on the steering strip, hold GAS / BRAKE (brake also reverses). Tap job offers to accept; stop at a ⛽ / 🔧 to refuel, repair and upgrade. Settings: swap sides, circular pad, fullscreen.';
+const PAUSE_HELP_PHONE = 'Slide on the steering strip, hold GAS / BRAKE (brake also reverses). Roll your thumb from GAS onto the handbrake in a bend to drift. Tap job offers to accept; stop at a ⛽ / 🔧 to refuel, repair and upgrade. Settings: swap sides, circular pad, fullscreen.';
 
 function detectPhone() {
   if (/(?:^|[?&])phone=1(?:&|$)/.test(location.search)) return true;
@@ -1707,6 +1707,7 @@ function clearTouchCtl() {
   touchCtl.fwd = false;
   touchCtl.back = false;
   touchCtl.hb = false;
+  if (clearTouchCtl.pedals) clearTouchCtl.pedals();
   for (const id of ['touch-hb', 'touch-gas', 'touch-brake']) { const el = $(id); if (el) el.classList.remove('active'); }
   const st = $('touch-steer'); if (st) st.classList.remove('left', 'right');
   const sk = $('touch-steer-knob'); if (sk) sk.style.transform = '';
@@ -12898,7 +12899,17 @@ function carYawKick(off, nx, nz, j) {
   drive.yawRate = finite(drive.yawRate) + kick;
   if (Math.abs(kick) > 0.7 && Math.abs(drive.speed) > 6) { drive.drift = true; drive.driftT = 0; }
 }
-function collideKinematic(nx, nz) {
+// Sliding contact with something solid (n = unit normal away from it): the speed into it is lost (small bounce), the
+// speed along it only pays friction in proportion to the push. A flat loss per frame made every wall act like glue.
+function slideAlong(nx, nz, bounce) {
+  const into = drive.vx * nx + drive.vz * nz;
+  if (into >= 0) return 0;
+  drive.vx -= nx * into * (1 + bounce); drive.vz -= nz * into * (1 + bounce);
+  const out = -into * bounce, tx = drive.vx - nx * out, tz = drive.vz - nz * out, vt = Math.hypot(tx, tz);
+  if (vt > 1e-3) { const k = Math.min(1, 0.3 * -into / vt); drive.vx -= tx * k; drive.vz -= tz * k; }
+  return -into;
+}
+function collideKinematic(nx, nz, dt) {
   if (window.__WD_NO_COLLIDE) return { x: nx, z: nz, hit: false };
   if (!Number.isFinite(nx) || !Number.isFinite(nz)) return { x: finite(drive.x), z: finite(drive.z) };
   // The car is a capsule: three circles of its half width along its length (was one 1.2 m circle at
@@ -12924,12 +12935,14 @@ function collideKinematic(nx, nz) {
         const res = pushOutOfPoly(cx, cz, CR, poly.pts);
         if (!res) continue;
         nx += res.x - cx; nz += res.z - cz;
-        const into = drive.vx * res.nx + drive.vz * res.nz;
-        if (into < 0) {
-          drive.vx -= res.nx * into * 1.12; drive.vz -= res.nz * into * 1.12;
-          carYawKick(off, res.nx, res.nz, -into);
-        }
-        if (Math.hypot(drive.vx, drive.vz) > 4 && Math.random() < 0.6) crashSparks(res.x - res.nx * CR, res.z - res.nz * CR, res.nx, res.nz, Math.min(10, 2 + Math.round(-Math.min(0, into))));
+        const into = slideAlong(res.nx, res.nz, 0.12);
+        // a glancing hit turns the nose along the wall; a frontal one only gets the twist of the impact
+        const a = Math.asin(THREE.MathUtils.clamp(-(Math.sin(drive.heading) * res.nx - Math.cos(drive.heading) * res.nz), -1, 1)); // + = nose points into the wall
+        if (into > 0 && Math.abs(a) < 0.8 && Math.abs(drive.speed) > 2) {
+          const side = Math.sign(Math.cos(drive.heading) * res.nx + Math.sin(drive.heading) * res.nz) || 1; // + = the open side is to the right
+          if (a * Math.sign(off) >= 0) drive.heading += side * a * (1 - Math.exp(-9 * dt));
+        } else if (into > 0) carYawKick(off, res.nx, res.nz, into);
+        if (Math.hypot(drive.vx, drive.vz) > 4 && Math.random() < 0.6) crashSparks(res.x - res.nx * CR, res.z - res.nz * CR, res.nx, res.nz, Math.min(10, 2 + Math.round(into)));
         hit = true; hitKind = 'wall';
       }
     }
@@ -12947,10 +12960,7 @@ function collideKinematic(nx, nz) {
         const ux = (c.qx - t.x) / d, uz = (c.qz - t.z) / d;
         nx += ux * (rad - d);
         nz += uz * (rad - d);
-        carYawKick(c.off, ux, uz, Math.max(0, -(drive.vx * ux + drive.vz * uz)));
-        const along = drive.vx * ux + drive.vz * uz;
-        if (along < 0) { drive.vx -= ux * along * 1.15; drive.vz -= uz * along * 1.15; }
-        drive.vx *= 0.8; drive.vz *= 0.8;
+        carYawKick(c.off, ux, uz, slideAlong(ux, uz, 0.15));
         hit = true; hitKind = 'tree';
       }
     }
@@ -12968,8 +12978,9 @@ function collideKinematic(nx, nz) {
       const ux = (c.qx - p.x) / d, uz = (c.qz - p.z) / d;
       if (p.solid) {
         nx += ux * (rad - d); nz += uz * (rad - d);
-        const into = drive.vx * ux + drive.vz * uz;
-        if (into < 0) { drive.vx -= ux * into * 1.15; drive.vz -= uz * into * 1.15; carYawKick(c.off, ux, uz, -into); if (-into > 1.5) postHit(p); }
+        const into = slideAlong(ux, uz, 0.15);
+        carYawKick(c.off, ux, uz, into);
+        if (into > 1.5) postHit(p);
         hit = true; hitKind = 'pole';
       } else {
         knockPole(p, drive.vx, drive.vz);
@@ -12978,18 +12989,13 @@ function collideKinematic(nx, nz) {
       }
     }
   }
-  if (hit) {
-    drive.speed *= 0.85;
-    drive.vx *= 0.85;
-    drive.vz *= 0.85;
-  }
   return { x: finite(nx, drive.x), z: finite(nz, drive.z), hit: hit || knocked, kind: hit ? hitKind : 'lamp' };
 }
 
 // Arcade handling (NFS-style). Original model written for World Drive, no third-party code.
 // State: signed speed s along the velocity, heading h, slip angle beta (velocity minus heading,
-// + = velocity right of the nose) and yaw rate r. Grip mode: yaw follows the bicycle model but is
-// capped by lateral grip, slip stays small. Drift mode (handbrake at speed): the rear lets go, yaw is
+// + = velocity right of the nose) and yaw rate r. Grip mode: steering input (-1..1) asks for a share of the
+// tightest turn the car can do at this speed (`turnRate`), slip stays small. Drift mode (handbrake at speed): the rear lets go, yaw is
 // steered directly, the velocity swings slowly toward the nose and speed is mostly kept.
 const ARC = {
   vmax: 252 / 3.6, a0: 6.3, aExp: 2.0, brake: 12.5, reverse: 4.2, aLat: 11.5, L: 2.51,
@@ -13003,7 +13009,7 @@ const ARC = {
 const CAR_SPECS = {};
 {
   const add = (id, label, note, kmh, a0, aExp, brake, aLat, driftYaw, kick, fragile, mass, size, wheelR, nose, price, lpkm, repair, upMul, file) => {
-    CAR_SPECS[id] = { label: 'Orvan ' + label, note, img: 'assets/cars/' + (file || 'orvan-' + id) + '.webp', model: 'assets/cars/' + (file || 'orvan-' + id) + '.glb', vmax: kmh / 3.6, a0, aExp, brake, aLat, driftYaw, kick, steerHi: 0.47, steerLo: +(0.105 + aLat * 0.0012).toFixed(3), fragile,
+    CAR_SPECS[id] = { label: 'Orvan ' + label, note, img: 'assets/cars/' + (file || 'orvan-' + id) + '.webp', model: 'assets/cars/' + (file || 'orvan-' + id) + '.glb', vmax: kmh / 3.6, a0, aExp, brake, aLat, driftYaw, kick, steerHi: 0.47, fragile,
       gearScale: +(190 / kmh * 1.06).toFixed(2), halfL: size[0] / 2, halfW: size[1] / 2, mass, wheelR, nose: -nose - 0.05, fill: -nose - 0.2, price, lpkm, repair, upMul };
   };
   //  id           label               note                                               km/h  a0   aExp brk   aLat  yaw   kick  frag  kg    L, W          wheel  nose  price  l/km  rep   parts
@@ -13033,7 +13039,7 @@ let carChoice = (() => { try { return carId(localStorage.getItem('wd-car-v2') ||
 function applyCarSpec() {
   const sp = CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR];
   for (const k of ['vmax', 'a0', 'aExp', 'brake', 'aLat', 'driftYaw', 'kick']) ARC[k] = sp[k];
-  ARC.steerHi = sp.steerHi; ARC.steerLo = sp.steerLo;
+  ARC.steerHi = sp.steerHi;
   let m = null;
   try { m = careerMods(); } catch { m = null; } // career module not evaluated yet during boot
   if (m) { ARC.a0 *= m.a0; ARC.vmax *= m.vmax; ARC.aLat *= m.grip; ARC.brake *= m.brake; }
@@ -13314,6 +13320,26 @@ function mapHoldAhead(s, dt) {
   mapHold.on = mapHold.t < 15; // a tile that never comes (no network) must not trap the car forever
   return mapHold.on;
 }
+// Tyres hold more as speed rises (downforce, arcade-sized): +30 % from 144 km/h on.
+function latGrip(as) { const k = Math.min(1, as / 40); return ARC.aLat * gripScale() * (1 + 0.3 * k * k); }
+// Tightest turn (rad/s) at speed `as`: the steering lock when slow, the tyres when fast, blended without a corner.
+// Full input is exactly this limit. The old wheel-angle steering asked for up to 7x more than the tyres could give,
+// so 14 % of the phone strip was already full steering at 100 km/h and the car kept turning long after letting go.
+function turnRate(as) {
+  if (as < 0.12) return 0;
+  const lock = as / ARC.L * Math.tan(ARC.steerHi || 0.47);
+  // weight on the nose: braking helps the car turn in, full power makes it run a little wide
+  const tyres = latGrip(as) * (1 + THREE.MathUtils.clamp(-finite(drive.aLong) * 0.012, -0.06, 0.12)) / Math.max(as, 1);
+  return Math.pow(Math.pow(lock, -4) + Math.pow(tyres, -4), -0.25);
+}
+// Steering input after smoothing. Finger: follows it closely. Keys: a steady ramp (slower at speed, so a short tap is a
+// small correction), quicker back to the middle, quickest when changing direction.
+function steerInput(cur, want, analog, as, dt) {
+  if (analog) return THREE.MathUtils.damp(cur, want, 18, dt);
+  const v = Math.min(1, as / 40), up = THREE.MathUtils.lerp(9, 6.5, v), back = THREE.MathUtils.lerp(10, 8, v);
+  const rate = cur * want < 0 ? up + back : Math.abs(want) > Math.abs(cur) ? up : back;
+  return cur + THREE.MathUtils.clamp(want - cur, -rate * dt, rate * dt);
+}
 function updateDrive(dt) {
   dt = Math.min(dt, 0.05);
   if (drown.on) { updateDrown(dt); return; }
@@ -13342,13 +13368,13 @@ function updateDrive(dt) {
   drive.throttle = !!fwd;
   drive.braking = !!(back && s > 0.25);
   drive.handbrake = !!hb;
-  // steering: quick in, quicker back to centre, less lock as speed rises
   let want = (left ? -1 : 0) + (right ? 1 : 0);
-  if (Math.abs(touchCtl.steer) > 0.02) want = THREE.MathUtils.clamp(want + touchCtl.steer, -1, 1);
+  const analog = !want && touchCtl.steer !== 0;
+  if (analog) want = THREE.MathUtils.clamp(touchCtl.steer, -1, 1);
   const as = Math.abs(s);
-  const steerMax = THREE.MathUtils.lerp(ARC.steerHi || 0.48, ARC.steerLo || 0.12, Math.min(as / 36, 1));
-  const steerRate = Math.abs(want) > 0.01 ? 9 : 13;
-  drive.steer = THREE.MathUtils.clamp(THREE.MathUtils.damp(finite(drive.steer), want * steerMax, steerRate, dt), -0.6, 0.6);
+  drive.steerIn = steerInput(finite(drive.steerIn), want, analog, as, dt);
+  // angle of the front wheels, for the picture only
+  drive.steer = drive.steerIn * THREE.MathUtils.lerp(ARC.steerHi || 0.48, 0.2, Math.min(as / 36, 1));
   // drift entry: handbrake at speed with some steering or yaw
   const r0 = finite(drive.yawRate);
   if (!drive.drift && hb && s > ARC.driftIn && (Math.abs(want) > 0.05 || Math.abs(r0) > 0.12)) {
@@ -13356,14 +13382,18 @@ function updateDrive(dt) {
     drive.driftT = 0;
     const dir = Math.abs(want) > 0.05 ? Math.sign(want) : Math.sign(r0);
     drive.yawRate = r0 + dir * ARC.kick * Math.min(1, s / 18);
-  } else if (!drive.drift && back && !fwd && s > 17 && Math.abs(want) > 0.6) {
-    // brake-tap drift: stab the brake while turning in hard at speed
-    drive.brakeTapT = (drive.brakeTapT || 0) + dt;
-    if (drive.brakeTapT > 0.12) {
-      drive.drift = true; drive.driftT = 0;
-      drive.yawRate = r0 + Math.sign(want) * ARC.kick * 0.7;
+  } else if (!drive.drift && s > 17 && Math.abs(want) > 0.6) {
+    // brake-tap drift: a short stab of the brake (under 0.25 s) in a hard corner, then gas. Holding the brake in a bend
+    // only brakes; it used to throw the car into a slide every time.
+    if (back) { drive.brakeTapT = (drive.brakeTapT || 0) + dt; drive.tapWin = drive.brakeTapT < 0.25 ? 0.3 : 0; }
+    else {
+      drive.brakeTapT = 0;
+      if (drive.tapWin > 0 && fwd) {
+        drive.drift = true; drive.driftT = 0; drive.tapWin = 0;
+        drive.yawRate = r0 + Math.sign(want) * ARC.kick * 0.7;
+      } else drive.tapWin = Math.max(0, finite(drive.tapWin) - dt);
     }
-  } else drive.brakeTapT = 0;
+  } else { drive.brakeTapT = back ? 9 : 0; drive.tapWin = 0; }
   // longitudinal
   const vmax = ARC.vmax * (1 - dmg.v * 0.18);
   let thrust = 0;
@@ -13375,6 +13405,7 @@ function updateDrive(dt) {
     }
   } else if (back) {
     if (s > 0.25) s = Math.max(0, s - ARC.brake * Math.min(1, grip + 0.15) * dt);
+    else if (s < -9) s = Math.min(-9, s + ARC.brake * 0.6 * dt); // shoved backwards faster than reverse gear: slow down, no jump
     else if (!dry) s = Math.max(-9, s - ARC.reverse * dt);
   } else {
     const coast = 0.5 + as * 0.028 + as * as * 0.00035;
@@ -13386,6 +13417,8 @@ function updateDrive(dt) {
   }
   // thrust acts along the nose: the part along the velocity adds speed, the rest swings it round
   s += thrust * Math.cos(beta) * dt;
+  // hills: half of the real pull, so the smallest car still climbs everything. A parked car stays put.
+  if (as > 1 || fwd) s += 9.81 * 0.5 * Math.sin(finite(drive.grade)) * dt;
   // yaw
   let r = finite(drive.yawRate);
   if (drive.drift) {
@@ -13398,9 +13431,7 @@ function updateDrive(dt) {
     s -= (1.3 + 5.0 * Math.abs(Math.sin(beta))) * dt;
     if ((!hb && Math.abs(beta) < ARC.driftOut && drive.driftT > 0.35) || s < 5) drive.drift = false;
   } else {
-    let rT = Math.abs(s) > 0.12 ? (s / ARC.L) * Math.tan(drive.steer) : 0;
-    const cap = ARC.aLat * grip / Math.max(as, 1);
-    rT = THREE.MathUtils.clamp(rT, -cap, cap);
+    const rT = drive.steerIn * turnRate(as) * (s < 0 ? -1 : 1);
     r += (rT - r) * (1 - Math.exp(-12 * dt));
     beta -= r * dt * (s >= 0 ? 1 : -1);
     beta *= Math.exp(-ARC.gripK * grip * dt);
@@ -13412,7 +13443,7 @@ function updateDrive(dt) {
   // run on into the empty area at a guessed ground height and sit below the street once the tile and
   // its terrain arrived.
   if (mapHoldAhead(s, dt)) s = s > 0 ? Math.max(0, s - 11 * dt) : Math.min(0, s + 11 * dt);
-  s = Math.min(s, vmax + 2);
+  if (s > vmax) s -= (s - vmax) * (1 - Math.exp(-1.5 * dt)); // downhill or after damage: ease back to the top speed
   drive.yawRate = r;
   drive.heading = finite(h0 + r * dt);
   drive.beta = beta;
@@ -13436,6 +13467,7 @@ function updateDrive(dt) {
     surfaceY(drive.x - srx * 1.0, drive.z - srz * 1.0, refY) - surfaceY(drive.x + srx * 1.0, drive.z + srz * 1.0, refY),
     2.0
   );
+  drive.grade = THREE.MathUtils.damp(finite(drive.grade), THREE.MathUtils.clamp(slopeP, -0.25, 0.25), 4, dt); // + = downhill
   // body roll from cornering load, pitch from acceleration / braking
   const aLatCar = s * r;
   drive.roll = THREE.MathUtils.damp(finite(drive.roll), slopeR - THREE.MathUtils.clamp(aLatCar * 0.011, -0.1, 0.1), 7, dt);
@@ -13458,11 +13490,12 @@ function updateDrive(dt) {
   }
   const pvx = drive.vx, pvz = drive.vz;
   const nx = drive.x + drive.vx * dt, nz = drive.z + drive.vz * dt;
-  const n = collideKinematic(nx, nz);
+  const n = collideKinematic(nx, nz, dt);
   drive.x = n.x; drive.z = n.z;
   if (n.hit) {
-    crashImpact(Math.hypot(drive.vx - pvx, drive.vz - pvz), drive.vx - pvx, drive.vz - pvz, n.kind);
-    resyncAfterHit();
+    const dv = Math.hypot(drive.vx - pvx, drive.vz - pvz);
+    crashImpact(dv, drive.vx - pvx, drive.vz - pvz, n.kind);
+    resyncAfterHit(dv);
   }
   drive.y = surfaceY(drive.x, drive.z, drive.y - 1.05) + 1.05;
   if (checkWater(dt)) return;
@@ -13532,12 +13565,13 @@ function updateDrive(dt) {
 }
 
 // After a collision changed vx/vz: rebuild speed/slip so the next step starts from the bounce.
-function resyncAfterHit() {
+// dv = how hard it was: a scrape leaves the steering alone, a real hit takes half of the turning away.
+function resyncAfterHit(dv = 9) {
   const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
   const lon = drive.vx * fx + drive.vz * fz;
   const v = Math.hypot(drive.vx, drive.vz);
   drive.speed = lon >= 0 ? v : -v;
-  drive.yawRate = finite(drive.yawRate) * 0.5;
+  drive.yawRate = finite(drive.yawRate) * (1 - 0.5 * Math.min(1, dv / 4));
   if (v > 1 && Math.abs(lon) < v * 0.5) drive.drift = drive.speed > 5;
 }
 
@@ -18436,7 +18470,7 @@ function resetDrive(toNearest) {
     x = finite(n.x, x); z = finite(n.z, z); h = finite(n.heading, h);
   }
   drive.x = x; drive.z = z; drive.y = surfaceY(x, z) + 1.05;
-  drive.vx = 0; drive.vz = 0; drive.speed = 0; drive.steer = 0;
+  drive.vx = 0; drive.vz = 0; drive.speed = 0; drive.steer = drive.steerIn = 0; drive.grade = 0;
   drive.roll = 0; drive.pitch = 0; drive.heading = h;
   drive.yawRate = 0; drive.beta = 0; drive.drift = false; drive.aLong = 0;
   drive.accelHold = false;
@@ -18578,7 +18612,7 @@ function updateDrown(dt) {
   drive.y = gy + 1.05 - 1.9 * k * k;
   drive.pitch = THREE.MathUtils.damp(finite(drive.pitch), 0.22 * Math.min(1, k * 2), 3, dt);
   drive.roll = THREE.MathUtils.damp(finite(drive.roll), 0.06 * Math.sin(drown.t * 2.1), 3, dt);
-  drive.steer = 0; drive.yawRate = 0;
+  drive.steer = drive.steerIn = 0; drive.yawRate = 0;
   if (chassis) { chassis.position.set(drive.x, drive.y, drive.z); chassis.velocity.set(0, 0, 0); }
   drownOverlay(Math.min(0.85, k * 1.1));
   if (drown.t >= DROWN_T) towToRoad();
@@ -18600,7 +18634,7 @@ function towToRoad() {
   const off = n.row[2] ? 0 : Math.min(w / 4, 1.8);
   const x = n.x + Math.cos(h) * off, z = n.z + Math.sin(h) * off;
   drive.x = x; drive.z = z; drive.y = surfaceY(x, z) + 1.05;
-  drive.vx = 0; drive.vz = 0; drive.speed = 0; drive.steer = 0;
+  drive.vx = 0; drive.vz = 0; drive.speed = 0; drive.steer = drive.steerIn = 0; drive.grade = 0;
   drive.roll = 0; drive.pitch = 0; drive.heading = h;
   drive.yawRate = 0; drive.beta = 0; drive.drift = false; drive.aLong = 0; drive.accelHold = false;
   if (chassis) { chassis.position.set(x, drive.y, z); chassis.velocity.set(0, 0, 0); chassis.angularVelocity.set(0, 0, 0); chassis.quaternion.setFromEuler(0, -h, 0); }
@@ -18678,7 +18712,9 @@ function updateCamera(dt) {
   const px = drive.x, py = finite(drive.y, 1.05), pz = drive.z;
   // chase cam swings toward where the car is travelling while it slides (drift view)
   const slipYaw = (camMode === 0 && drive.speed > 4) ? THREE.MathUtils.clamp(finite(drive.beta), -1, 1) * 0.62 : 0;
-  camRig.yaw += shortestAngle(camRig.yaw, drive.heading + slipYaw) * (1 - Math.exp(-dt * (camMode === 1 ? 10 : 3.1)));
+  // ...and looks a little into the bend, so you see where the road goes instead of the side of the car
+  const lead = camMode === 0 && drive.speed > 4 && !drive.drift ? THREE.MathUtils.clamp(finite(drive.yawRate) * 0.2, -0.16, 0.16) : 0;
+  camRig.yaw += shortestAngle(camRig.yaw, drive.heading + slipYaw + lead) * (1 - Math.exp(-dt * (camMode === 1 ? 10 : 3.1)));
   const fx = Math.sin(camRig.yaw), fz = -Math.cos(camRig.yaw);
   const hx = Math.sin(drive.heading), hz = -Math.cos(drive.heading);
   let tx, ty, tz, lx, ly, lz, fov;
@@ -18697,7 +18733,7 @@ function updateCamera(dt) {
     const dist = reversing ? 9.4 : (7.4 + spdK * 5.2);
     tx = px - fx * dist; ty = py + (reversing ? 2.8 : (2.35 + spdK * 0.55)); tz = pz - fz * dist;
     lx = px + hx * (reversing ? -3.5 : (6.8 + spdK * 4)); ly = py + (0.72 - spdK * 0.18); lz = pz + hz * (reversing ? -3.5 : (6.8 + spdK * 4));
-    const spdF = Math.min(1, Math.abs(drive.speed) * 3.6 / 240);
+    const spdF = Math.min(1, Math.abs(drive.speed) * 3.6 / (120 + ARC.vmax * 1.8)); // half by the car's own top speed: slow cars feel fast too
     fov = reversing ? 62 : (58 + spdK * 9 + spdF * spdF * 13 + Math.max(0, finite(drive.aLong)) * 0.35);
     const oy = camOrbit.yaw, op = camOrbit.pitch;
     if (Math.abs(oy) > 0.002 || Math.abs(op) > 0.002) {
@@ -23100,7 +23136,7 @@ function bindDpad(el) {
     const ny = r.height > 1 ? (clientY - cy) / (r.height * 0.5) : 0;
     const x = Math.max(-1, Math.min(1, nx));
     const y = Math.max(-1, Math.min(1, ny));
-    touchCtl.steer = Math.abs(x) < dead ? 0 : x;
+    touchCtl.steer = Math.abs(x) < dead ? 0 : Math.sign(x) * (Math.abs(x) - dead) / (1 - dead); // from 0, no jump at the edge of the dead zone
     touchCtl.fwd = y < -dead;
     touchCtl.back = y > dead;
     el.classList.toggle('fwd', touchCtl.fwd);
@@ -23147,36 +23183,36 @@ function bindDpad(el) {
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-function bindHold(el, key) {
-  if (!el) return;
-  let pid = null;
-  function setOn(on) {
-    touchCtl[key] = on;
-    el.classList.toggle('active', on);
+// Gas, brake and handbrake as one pedal box: the thumb can roll from one to the next without lifting. Rolling from
+// gas to the handbrake keeps the gas on (that is how you drift with one thumb), rolling to the brake lets it go.
+(function bindPedals() {
+  const P = [['touch-gas', 'fwd'], ['touch-brake', 'back'], ['touch-hb', 'hb']].map(([id, key]) => ({ el: $(id), key })).filter((p) => p.el);
+  const held = new Map(); // pointer id -> { at: pedal key, gas: gas kept on, box }
+  function show() {
+    const on = {};
+    for (const h of held.values()) { on[h.at] = true; if (h.gas) on.fwd = true; }
+    for (const p of P) { touchCtl[p.key] = !!on[p.key]; p.el.classList.toggle('active', !!on[p.key]); }
   }
-  function down(e) {
-    if (pid != null && e.pointerId !== pid) return;
-    pid = e.pointerId;
-    try { el.setPointerCapture(e.pointerId); } catch { /* older */ }
-    setOn(true);
-    e.preventDefault();
+  for (const p of P) {
+    p.el.addEventListener('pointerdown', (e) => {
+      try { p.el.setPointerCapture(e.pointerId); } catch { /* older */ }
+      held.set(e.pointerId, { at: p.key, gas: false, box: P.map((q) => ({ key: q.key, r: q.el.getBoundingClientRect() })) });
+      show(); e.preventDefault();
+    });
+    p.el.addEventListener('pointermove', (e) => {
+      const h = held.get(e.pointerId); if (!h) return;
+      const b = h.box.find(({ r }) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
+      if (b && b.key !== h.at) { h.gas = b.key === 'hb' && (h.at === 'fwd' || h.gas); h.at = b.key; show(); }
+      e.preventDefault();
+    });
+    const up = (e) => { if (held.delete(e.pointerId)) show(); };
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) p.el.addEventListener(ev, up);
+    p.el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
-  function up(e) {
-    if (pid != null && e.pointerId !== pid) return;
-    pid = null;
-    setOn(false);
-    try { el.releasePointerCapture(e.pointerId); } catch { /* older */ }
-    e.preventDefault();
-  }
-  el.addEventListener('pointerdown', down);
-  el.addEventListener('pointerup', up);
-  el.addEventListener('pointercancel', up);
-  el.addEventListener('lostpointercapture', () => { pid = null; setOn(false); });
-  el.addEventListener('contextmenu', (e) => e.preventDefault());
-}
+  clearTouchCtl.pedals = () => held.clear();
+})();
 
 bindDpad($('touch-dpad'));
-bindHold($('touch-hb'), 'hb');
 // Ghost run button (phone tap / PC click). pointerdown so it fires while the other thumb holds gas or steers.
 {
   const gb = $('ghost-btn');
@@ -23185,25 +23221,26 @@ bindHold($('touch-hb'), 'hb');
   gb.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
   gb.addEventListener('contextmenu', (e) => e.preventDefault());
 }
-bindHold($('touch-gas'), 'fwd');
-bindHold($('touch-brake'), 'back');
-// Steering strip: finger position across the strip = steering (analog), gentle curve near centre.
+// Steering strip (analog). A thumb that lands near the middle starts from straight ahead, wherever exactly it landed;
+// one that lands further out steers at once. Past full lock the middle follows the thumb, so turning back works at once.
 (function bindSteer(el) {
   if (!el) return;
-  let pid = null;
+  let pid = null, mid = 0;
   const knob = $('touch-steer-knob');
-  function apply(clientX) {
+  function apply(clientX, first) {
     const r = el.getBoundingClientRect();
     const half = Math.max(1, r.width * 0.5 - 30);
-    const x = Math.max(-1, Math.min(1, (clientX - (r.left + r.width / 2)) / half));
-    const v = Math.abs(x) < 0.06 ? 0 : Math.sign(x) * Math.pow(Math.abs(x), 1.25);
+    if (first) { const c = r.left + r.width / 2; mid = Math.abs(clientX - c) < half * 0.4 ? clientX : c; }
+    if (Math.abs(clientX - mid) > half) mid = clientX - Math.sign(clientX - mid) * half;
+    const x = (clientX - mid) / half, m = Math.abs(x);
+    const v = m < 0.05 ? 0 : Math.sign(x) * Math.pow((m - 0.05) / 0.95, 1.3);
     touchCtl.steer = v;
     el.classList.toggle('left', v < -0.1);
     el.classList.toggle('right', v > 0.1);
     if (knob) knob.style.transform = 'translateX(' + (x * half).toFixed(1) + 'px)';
   }
   function clear() { pid = null; touchCtl.steer = 0; el.classList.remove('left', 'right'); if (knob) knob.style.transform = ''; }
-  el.addEventListener('pointerdown', (e) => { if (pid != null && e.pointerId !== pid) return; pid = e.pointerId; try { el.setPointerCapture(pid); } catch { /* older */ } apply(e.clientX); e.preventDefault(); });
+  el.addEventListener('pointerdown', (e) => { if (pid != null && e.pointerId !== pid) return; pid = e.pointerId; try { el.setPointerCapture(pid); } catch { /* older */ } apply(e.clientX, true); e.preventDefault(); });
   el.addEventListener('pointermove', (e) => { if (e.pointerId !== pid) return; apply(e.clientX); e.preventDefault(); });
   const up = (e) => { if (pid != null && e.pointerId !== pid) return; try { el.releasePointerCapture(e.pointerId); } catch { /* older */ } clear(); e.preventDefault(); };
   el.addEventListener('pointerup', up);
@@ -23339,7 +23376,7 @@ window.__WD_GOTO_STREET = function (q) {
   drive.heading = Math.atan2(x1 - x0, -(z1 - z0));
   const snap = nearestRoad(drive.x, drive.z);
   drive.x = snap.x; drive.z = snap.z; drive.heading = snap.heading;
-  drive.speed = 0; drive.vx = 0; drive.vz = 0; drive.steer = 0;
+  drive.speed = 0; drive.vx = 0; drive.vz = 0; drive.steer = drive.steerIn = 0; drive.grade = 0;
   if (chassis) {
     chassis.position.set(drive.x, drive.y, drive.z);
     chassis.velocity.set(0, 0, 0);

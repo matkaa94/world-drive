@@ -46,6 +46,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### Driving
 - [x] Arcade handling — handbrake drifts, speed camera effects, skid marks and tyre smoke
+- [x] Better steering — the whole steering strip counts now, the car straightens faster when you let go, glancing off a wall no longer stops you dead, hills slow you down and speed you up, and one thumb can roll from gas to handbrake to drift (December 2026)
 - [x] 16 cars — our own Orvan range, from the small Hop 36 (160 km/h) to the Overdrive 48S (342 km/h) (Dec 2026)
 - [x] Car dealer — start with the slowest car and buy better ones with career money at real car dealers on the map (Dec 2026)
 - [x] Crashes — dents, sparks, debris, engine smoke; lamp posts and traffic signs snap, hit cars spin off (damage can be switched off)

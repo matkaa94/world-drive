@@ -172,6 +172,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - A purchase only filled one small bar (pop-ups and coins are hidden behind the career screen). Now a green line says what was fitted with before → after, and each part shows "Now … · next …" from the real physics (`partFigure`, same formulas as `updateDrive`).
   - Crash damage takes away power (about 10–20 % damage cancels one engine stage), so a part on a dented car felt like nothing: the shop now says so.
   - Cloud saves: when two devices both changed the career, the one with more XP won and parts bought on the other vanished. `keepParts` (cloud.js) keeps the highest stage of every part per car.
+- [x] Steering better and more fun, physics and mechanics checked (Matej 2026-12-23). See "Steering and physics pass" below. Feel on a real phone still to be judged by Matej.
 
 ## Agenda ideas (Matej 2026-12-17, planning only, no code yet)
 - [ ] **Find Waldo** (working name): after proper pedestrians are built, generate one special "Waldo" character. Very low chance of appearing, can be found anywhere while driving; touching him gives a huge bonus. Details to come from Matej. IP note: "Where's Waldo/Wally" and its look are protected, so in public (website, roadmap) it is called "Hidden walker" and the character must be our own design (see docs/design-style.md).
@@ -332,7 +333,7 @@ Checked with live OSM (OSM API; Overpass was down) in the test district, the nex
 ### Claude pass, round 5 (2026-12-14) — arcade handling + crashes
 Original arcade model in `updateDrive` (no third-party code). State: signed speed, heading, slip angle `drive.beta`, yaw rate `drive.yawRate`, `drive.drift`. Tuning in `ARC`.
 - Grip mode: bicycle-model yaw capped by lateral grip (`ARC.aLat` 11.5 m/s² × `gripScale()` for wet/snow), slip decays fast.
-- Drift: handbrake at > 32 km/h with steering (or brake-tap while turning hard at > 60 km/h) → yaw kick; steering sets yaw directly, velocity swings toward the nose (`driftK`, slower with throttle), throttle keeps speed. Exit by straightening or counter-steering.
+- Drift: handbrake at > 32 km/h with steering (or a short brake stab, then gas, while turning hard at > 60 km/h) → yaw kick; steering sets yaw directly, velocity swings toward the nose (`driftK`, slower with throttle), throttle keeps speed. Exit by straightening or counter-steering.
 - Measured (60 Hz sim, no collisions): 0–100 4.7 s, top ~235–250 km/h, 100–0 in 31 m, 1.1 g grip, handbrake drift at 100 km/h holds 30° at constant speed, 140° hairpin in 3 s, exit 0.4–0.7 s, low-speed turning radius 5 m.
 - Camera: follows the car by offset (no speed lag), swings toward the travel direction while sliding, FOV up to ~80° at top speed, shake on impacts / at high speed.
 - Crashes: `crashImpact(dv)` from wall/tree/NPC velocity change → shake, `audioCrash`, damage (`dmg.v`), `dentCar` (vertex dents on a cloned geometry, capped), `updateSmoke` > 45 %, power/top-speed loss. Repair: stop at a fuel station (`nearFuelStation`, `updateRepair`).
@@ -739,6 +740,19 @@ Skills added in `.claude/skills/`: `find-skills` (Vercel), `prop-artist`, `lowpo
 - First load: the page showed static start buttons until the game script had read the save. Now `body.menu-wait` shows "Loading your game…" until `gmMenuSync` runs. An old stored copy of the page reloads itself once: the page compares its label with `version.txt` (written by the Pages workflow, always fetched fresh).
 - The online list on the main screen names the town only; the rounded position is no longer sent (`livePlace`). Exact car positions still go to players within ~1.5 km, that is how they see each other.
 - Pictures and examples for the site, docs and tests: use the city centre or famous places.
+
+## Steering and physics pass (2026-12-23, Matej: "Make the steering better and more fun, also check physics and mechanics")
+Skills used: racing-feel, web-game-playtest. Measured with the real functions at 60 Hz, before → after (Hop 36 unless noted):
+- **Steering asked for up to 7x more than the tyres could give**, the rest was cut off. At 100 km/h 14 % of the phone strip was already 90 % of full steering; now 92 %. Input (`drive.steerIn`, -1..1) is a share of the tightest possible turn (`turnRate`: steering lock when slow, tyres when fast). `drive.steer` is only the angle of the visible front wheels.
+- Letting go: car straight after 0.45 → 0.25 s. A 0.15 s key tap at 100 km/h: 2.8 → 1.4 m sideways. Keys ramp (`steerInput`), a finger is followed closely.
+- Grip grows with speed (`latGrip`, up to +30 % from 144 km/h). Braking helps the nose turn in, full power runs a little wide. The medal times of time trials were left as they are.
+- Braking with full steering above 60 km/h always started a slide. Now only a short stab (< 0.25 s) followed by gas does; holding the brake just brakes.
+- Walls, trees and posts: a flat 15 % speed loss per frame (depending on the frame rate) stopped a 10° graze at 80 km/h dead. Now friction follows the push into the wall (`slideAlong`) and the nose turns along it: 80 → 78 km/h. Frontal hits are as hard as before.
+- Hills: no effect at all → half of the real pull (`drive.grade`, smoothed). Parked cars do not roll; a wrecked Hop 36 still climbs 25 %.
+- Pushed backwards faster than reverse gear + brake: speed jumped to 32 km/h in one frame; now it brakes.
+- Camera looks a little into the bend; the wide-angle speed effect counts the car's own top speed, so slow cars feel faster.
+- Phone: a thumb landing near the middle of the strip starts from straight ahead; past full lock the middle follows the thumb, so turning back works at once. Gas, brake and handbrake are one pedal box (`bindPedals`): roll from gas onto the handbrake and the gas stays on = one-thumb drift.
+- Tested: real multi-touch (Pixel 7 landscape), scripted laps in London, Rome, San Francisco and Tokyo (all finished, no hits; steering corrections per minute about halved against the version before). Not tested: a real phone.
 
 ## Credits (2026-12-23, Matej: "if I just credit them somewhere (maybe in About) it's OK?")
 - [x] About lists every source: OpenStreetMap (ODbL), Open-Meteo (CC BY 4.0), all height-data sources in the wording the Terrain Tiles project asks for, models, textures, fonts, icons.
