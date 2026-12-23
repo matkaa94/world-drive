@@ -196,6 +196,12 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - Somebody hired on the main screen after a break did not work during it (`career.idle.hired`).
   - Report: with two or more explorers a table with one row each and a total. Test hook `__WD_IDLE('crew', [5, 3, 1])` sets the levels.
   - Measured, 8 h with levels 5 / 3 / 1 in a dense city centre: 170-200 km, 430-520 new streets, about 9,000-11,000 XP, about €560-590 fuel and repairs. Watch whether that is too much XP at low levels.
+- [x] **Explorers do jobs** (Matej 2026-12-23: "Explorer can also do jobs if attained ... include job upgrades as well without paying extra skills, normal updates all").
+  - Tycoon skill "Explorer jobs" (`gigs`, 1 point, needs Idle explorer from the other branch: `skillRows` now looks for `after` in all branches). One point covers all explorers.
+  - Everything else comes from the explorer's normal level: pause between jobs 60/50/42/35/30 min (`idleJobGap`, Rush hour shortens it), 50/60/70/80/90 % of the player's pay (`idleJobPay`, Big tips and Rush hour apply), half of that share as XP. A crash on the job halves pay and XP. Taxi rides from level 3 as for the player.
+  - `idleDriver.jobStep`: he really drives to a pick-up and a drop-off (`idleRoute`), uncovers streets on the way and loses exploring time. His pay goes into the shared purse at once, so it can buy fuel. When no new street is left he waits for the next job instead of going home. They do not count as the player's own deliveries.
+  - Measured, 8 h, dense city centre, one run each, without / with jobs: levels 5/3/1 12,489 / 11,403 XP and €1,280 / €1,502; levels 5/5/5 17,172 / 17,073 XP and €1,678 / €2,380 (before fuel and repairs). So jobs bring money, not faster levels. Third day in the same area: about 2,600-2,800 XP.
+  - "District discovered" waits until the report is closed; it used to cover it.
 - [ ] **More explorers to buy** (Matej 2026-12-23, later): a fourth and further explorers for money. Not built. They would need more ground, for example starting from the other garages.
 
 ## Legal / IP readiness (Matej 2026-12-16, planning only, no code yet)
