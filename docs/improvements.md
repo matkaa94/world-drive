@@ -596,7 +596,7 @@ Measured in headless Chromium, the test district start, same scene, 1.26 → new
 - [x] Still tiles (`makeStill`): positions of tile objects are refreshed every 8th frame, not every frame. Anything that moves inside a tile needs `wakeTile(g, frames)`. `scene.matrixAutoUpdate` is off.
 - [x] Minimap: streets/buildings/explored area on their own canvas (`minimapLayer`), repainted 2x a second and only turned in between.
 - [x] Loading: minified three.js + cannon (about 185 KB less to download), `modulepreload` list in the head. Keep the list in step with the imports.
-- [x] 1.26 frozen at `/v1.26/` (Pages workflow, exact commit), links both ways on the main screen. Shares saves with the live game, so keep the save format readable for 1.26 while it is online.
+- [x] 1.26 frozen at `/v1.26/` (Pages workflow, exact commit), links both ways on the main screen. Shares saves with the live game, so keep the save format readable for 1.26 while it is online. Taken offline with 1.53 (Matej 2026-12-23), the save rule ended with it.
 - Checks: batching on/off pixel comparison (day, night, snow: under 0.06 % of pixels differ slightly), poles still fall, `__WD_FLOAT_AUDIT` 0 off, first ~3 km of an OSRM route at 160 km/h: no more slow jobs than 1.26 (a long session on 1.27 is still to be tested).
 - Test hooks: `__WD_TILE_BATCH()` state, `(false)` / `(true)` to switch; `__WD_NO_BATCH = true` before load disables batching.
 
@@ -698,7 +698,7 @@ Matej: the test district read 100 % but only the streets near the car looked unc
 ## Main screen and Career redesign (2026-12-23, Matej: "main menu and skill menu is not really organized nor nice to look")
 Skills added: `frontend-design`, `web-design-guidelines`, `game-ui-ux` (text only, read before installing). UI/UX Pro Max was read and left out (2 MB, mostly website templates).
 - [x] Main screen: the chosen car stands big on a planet of real Vienna streets (as in the logo), start controls in one panel on the right, one gold button. Career and Cards open from here, without driving first.
-- [x] Account is a chip top right; the full sign-in box opens on tap, and by itself on an error or newer progress from another device. Version and build date, online count and the 1.26 link are the bottom line.
+- [x] Account is a chip top right; the full sign-in box opens on tap, and by itself on an error or newer progress from another device. Version and build date, and online count are the bottom line.
 - [x] Career: ten tabs became five groups (`CR_GROUPS`): Skills · Drive (Jobs, Races, Landmarks) · Garage (Cars, Upgrades) · Cards (Packs, Inventory) · Driver (Profile, Ranking). A new page = add its tab to a group, a `data-tab` button in `.cr-sub` and a `cr-<tab>` pane. Pages that need the world around the car go in `CR_DRIVING`; from the main menu they say "Start driving first".
 - [x] Skills are roads with stops (`renderSkills`). Tap a stop to read it, then "Learn for 1 point", so a point is never spent by accident. A new skill needs an icon in `SKILL_ICO`.
 - [x] Under the menu picture the hidden 3D scene is drawn only every 32nd frame (less battery and heat).
@@ -738,7 +738,6 @@ Skills added in `.claude/skills/`: `find-skills` (Vercel), `prop-artist`, `lowpo
 - [x] New players: "Start near me" is the recommended first start (Matej 2026-12-23). Location asked on tap only; the car starts on a street 300-600 m away in a random direction (never closer than 200 m), because nearby players see exact positions and the spot becomes the home garage. The real position is never stored or sent (checked: no request or save contains it). Declined, unavailable or no street: message, city centre and map stay.
 - First load: the page showed static start buttons until the game script had read the save. Now `body.menu-wait` shows "Loading your game…" until `gmMenuSync` runs. An old stored copy of the page reloads itself once: the page compares its label with `version.txt` (written by the Pages workflow, always fetched fresh).
 - The online list on the main screen names the town only; the rounded position is no longer sent (`livePlace`). Exact car positions still go to players within ~1.5 km, that is how they see each other.
-- `backup/v1.26/` holds the whole 1.26 copy (page and live.js with the same start place and online list).
 - Pictures and examples for the site, docs and tests: use the city centre or famous places.
 
 ## Credits (2026-12-23, Matej: "if I just credit them somewhere (maybe in About) it's OK?")

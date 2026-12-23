@@ -57,12 +57,6 @@ jobs:
           cp -r assets _site/
           cp -r site _site/about
           cp docs/roadmap.md _site/about/roadmap.md
-          # Frozen 1.26 at /v1.26/ (Matej 2026-12-23): to compare with, and to fall back on. All its files are in
-          # backup/v1.26/. It shares the player's saves, so do not change the save format in a way 1.26 cannot read
-          # while this copy is online.
-          cp -r backup/v1.26 _site/v1.26
-          sed -i 's|__WD_BUILD__|Version 1.26 backup · <a href="../" style="color:#3fb4ff">newest version</a>|; s|href="./about/"|href="../about/"|' _site/v1.26/index.html
-          grep -q 'Version 1.26 backup' _site/v1.26/index.html
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

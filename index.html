@@ -1039,7 +1039,7 @@
       <footer class="mm-foot">
         <p id="live-online" hidden></p>
         <p class="mm-osm"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p>
-        <p><span id="build-info">__WD_BUILD__</span> <a href="v1.26/">Compare with version 1.26</a></p>
+        <p><span id="build-info">__WD_BUILD__</span></p>
         <script>(function(){var b=document.getElementById('build-info');if(b&&b.textContent.indexOf('__')===0)b.textContent='Local dev build';})();</script>
         <script>
         // Browsers may show a stored copy of this page (GitHub Pages allows 10 minutes, a restored phone tab even longer).
@@ -13025,10 +13025,10 @@ const CAR_SPECS = {};
   add('over48s',   'Overdrive 48S',    'The fastest car in the range, maximum grip',       342, 11.8, 2.3, 15.6, 14.6, 1.80, 1.05, 0.8,  1450, [4.80, 2.05], 0.345, 2.41, 35000, 1.75, 1300, 2.5);
 }
 const FIRST_CAR = 'hop36', TOP_CAR = 'over48s';
-// The two cars of versions up to 1.36: other players on the 1.26 backup and old saves still use these names.
+// The two cars of versions up to 1.36: old saves still use these names.
 const OLD_CARS = { starter: FIRST_CAR, super: TOP_CAR };
 const carId = (c) => (Object.hasOwn(CAR_SPECS, c) ? c : OLD_CARS[c] || FIRST_CAR);
-// wd-car-v2 holds any car. The old wd-car key is still written for the 1.26 backup, which only knows the two old names.
+// wd-car-v2 holds any car. The old wd-car key (versions up to 1.36) only knows the two old names.
 let carChoice = (() => { try { return carId(localStorage.getItem('wd-car-v2') || localStorage.getItem('wd-car')); } catch { return FIRST_CAR; } })();
 function applyCarSpec() {
   const sp = CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR];
@@ -13928,7 +13928,7 @@ const career = (() => {
   try { c = JSON.parse(localStorage.getItem(CAREER_KEY) || 'null'); } catch { c = null; }
   if (!c || c.v !== 1) return d;
   // Saves from before the car dealer had both old cars for free: they keep the smallest and the fastest car, with the
-  // parts and fuel of the old two (the old entries stay, the 1.26 backup still reads them).
+  // parts and fuel of the old two (the old entries stay).
   if (!Array.isArray(c.cars)) {
     c.cars = [FIRST_CAR, TOP_CAR]; c.up = Object.assign({}, c.up); c.fuel = Object.assign({}, c.fuel);
     if (Object.keys(c.up.q48v8 || {}).length) c.cars.push('q48v8');
