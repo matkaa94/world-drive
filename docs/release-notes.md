@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Round pad for both hands
+## Next · Top bar and a free view of the road
+- One slim bar along the top now holds the buttons, the turn arrow, the street, your goal or job, level, money and clock.
+- Level up, landmarks, districts and daily challenges show as one see-through line right under the bar.
+- Crash-free and steady driving scores and road works warnings moved to the side, out of the middle of the road. The +XP and money texts moved to the other side.
+- In a race the clock, gate and buttons are in the bar too.
+- With steering on the right, both sides swap.
+
+## 2.12 · 2026-12-24 · Round pad for both hands
 - Fixed: "Steering side" in Settings now works for the round pad too. Left or right, the pad, Drift, the speedometer and the small map swap sides.
 - Fixed: on small phones the Ghost run button no longer covers the edge of the round pad.
 
