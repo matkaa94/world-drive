@@ -59,6 +59,8 @@ jobs:
           cp docs/roadmap.md _site/about/roadmap.md
           # "## Next" in the release notes gets this version's number and date (only in the published copy)
           node .github/scripts/stamp-notes.mjs "$VER" "${BUILT% *}" > _site/about/release-notes.md
+          # a release note without a change to the to-do list: warn (never stops a deploy)
+          node .github/scripts/check-roadmap.mjs || true
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
