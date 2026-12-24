@@ -7504,7 +7504,9 @@ function offCarriageway(pts, gap) {
         if (!list) continue;
         for (let k = 0; k < list.length; k += 6) {
           if (list[k]._br || list[k]._tun) continue;
-          const x0 = list[k + 1], z0 = list[k + 2], ex = list[k + 3] - x0, ez = list[k + 4] - z0, L = Math.hypot(ex, ez);
+          const x0 = list[k + 1], z0 = list[k + 2], x1 = list[k + 3], z1 = list[k + 4], m = list[k + 5];
+          if (Math.max(x0, x1) + m < Math.min(ax, ax + dx) || Math.min(x0, x1) - m > Math.max(ax, ax + dx) || Math.max(z0, z1) + m < Math.min(az, az + dz) || Math.min(z0, z1) - m > Math.max(az, az + dz)) continue;
+          const ex = x1 - x0, ez = z1 - z0, L = Math.hypot(ex, ez);
           const id = x0 + ',' + z0 + ',' + ex + ',' + ez;
           if (L < 0.05 || seen.has(id)) continue;
           seen.add(id);
@@ -12379,17 +12381,20 @@ function* meshOsmExtras(group, data, opts) {
   if (swTopG) swG.push(swTopG);
   for (const row of data.fw || []) {
     const kind = row[0] | 0, pts = row.slice(1);
-    if (kind === 5) { meshPolys(group, [pts], mats.foot, 0.1); continue; }
+    if (kind === 5) { meshPolys(group, [pts], mats.foot, 0.1); yield; continue; }
     groundRibbons(kind === 1 ? cyG : (kind === 2 ? stG : fwG), pts, kind === 1 ? 1.6 : (kind === 2 ? 1.25 : (kind === 4 ? 1.8 : 1.75)), kind === 1 ? 0.27 : 0.26);
+    yield;
   }
   for (const row of data.drv || []) {
     const pts = typeof row[0] === 'string' ? row.slice(1) : row;
     groundRibbons(drvG, pts, 3.2, 0.14);
+    yield;
   }
   const pkPolys = [];
   for (const row of data.pk || []) {
     if (typeof row[0] === 'string') {
       groundRibbons(drvG, row.slice(1), 2.4, 0.13);
+      yield;
     } else pkPolys.push(row);
   }
   if (pkPolys.length) meshPolys(group, pkPolys, mats.parking, 0.06);
