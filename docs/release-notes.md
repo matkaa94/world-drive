@@ -10,7 +10,15 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Real race tracks, and races load completely first
+## Next · Smoother on PC
+- Far fewer hiccups while driving on a computer: a new part of the map is now put together in small steps over several frames instead of in one go.
+- Entering a new district no longer freezes the game while its streets are read.
+- Street lamps and headlights that are off or far away no longer cost your graphics card any work. The picture is the same.
+- Nightfall and switching the headlights no longer freeze the game for a moment.
+- When the frame rate drops, a computer now lowers the picture sharpness a little and raises it again later, as phones already did. Very large screens start at a sensible sharpness.
+- High quality: one short hiccup no longer turns the shadows off.
+
+## 1.93 · 2026-12-24 · Real race tracks, and races load completely first
 - Eight real race tracks in their true shape, with hills and kerbs: Nürburg (20.8 km), Stavelot, Monza, Silverstone, Suzuka, Spielberg, Monterey and São Paulo. Drive a time trial or race other players online.
 - The race list has two groups now: race tracks and street races.
 - The whole course is loaded before you can start, with a progress bar. Nothing has to load during the race any more.
