@@ -253,12 +253,12 @@ VAN = dict(size=(5.30, 2.00, 2.25, 3.30), wheel_d=.70, wheel_w=.22, axle_u=.17, 
     roof=[(.11, .535), (.17, .68), (.24, .88), (.29, .95), (.4, .985), (.9, 1.0), (.965, .985), (.985, .95), (.995, .56)], roof_x=.84, belt_x=.92, belt_r=.92,
     ws=(.12, .245, .86, .80), rw_axis='y', rw=(.90, .62, .70, .74), ws_bow=.10, rw_bow=.0, glass=[(.19, .56), (.25, .84), (.375, .84), (.375, .56)], pillars=[],
     mirror='paint_2', mirror_u=.21, clad=dict(arch=.04, front=.20, rear=.17), sill=.16,
-    front=[mid(.40, .33, .50, .50, .03)], head=[(.62, .90, .37, .42, .004)], tail=[(.90, .955, .38, .50, .006)], brake=[(.90, .955, .30, .37, .006)])
+    front=[mid(.40, .33, .50, .50, .03)], head=[(.62, .90, .37, .42, .004)], tail=[(.80, .89, .38, .50, .006)], brake=[(.80, .89, .30, .37, .006)])
 
 
-def lamps(z, y, x=.5, amber=False):   # light bar on the roof
+def lamps(y, x=.5, amber=False):   # light bar on the roof
     from orvan_kit import box
-    return lambda c: [box((x * 2 * c.hw, .22, .05), (0, c.y(y), z * c.H + .02), 'trim')] + [box((x * .8 * c.hw, .18, .10), (s * x * .55 * c.hw, c.y(y), z * c.H + .09), 'yellow' if amber else 'bluelight') for s in (-1, 1)]
+    return lambda c: [box((x * 2 * c.hw, .22, .05), (0, c.y(y), c.roof(y) + .02), 'trim')] + [box((x * .8 * c.hw, .18, .10), (s * x * .55 * c.hw, c.y(y), c.roof(y) + .09), 'yellow' if amber else 'bluelight') for s in (-1, 1)]
 
 
 def band(z0, z1, mat, u0=.06, u1=.97):   # coloured stripe along both sides

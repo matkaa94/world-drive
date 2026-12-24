@@ -286,3 +286,11 @@ studies. For low-poly traffic, a reduced version of the Blender cars will look b
 **Voxels?** Not a saving here: the cars already are plain low polygon models without textures. A voxel car needs more triangles for the same outline and would not fit the street around it.
 
 **Car ids stay fixed** (saves, multiplayer): hop36 wander39 route43 trail44t way47 outpost47t getaway48 base51t mile49 land51 turn52v8 inter50v8 q48v8 surge44s velo46s over48s.
+
+## Rounder cars on springs (2026-12-24)
+
+- **Shape:** `fillet()` and `ROUND` in `orvan_kit.py` round the body along its length, sides and top; `fold` pulls the nose and tail in. The boolean cut tries EXACT, then MANIFOLD, then FLOAT: check that the shell is still there after a build. Lamps are cast onto the finished skin, so they follow the shape.
+- **Size:** cars to drive 11,600-19,100 triangles, 150-255 KB each. `traffic.glb` 717 KB (was 313): every vehicle is in it twice, `<id>.*` near (about 2,550 triangles) and `<id>far.*` (about 1,450). The game switches at 48 m, phones at 32 m.
+- **Springs:** `buildModelCar` puts everything except the wheels in `g.userData.sprung`; `suspTick` moves it. This is only a picture: `drive.roll/pitch` do not feed back into the driving. New parts on the body (plates, spoilers) must be attached to `sprung`, not to the car.
+- **Height:** the drawn road lies 0.20 m above `groundY` (`ROAD_TOP`). `carLift()` / `onRoadTop()` put cars, skid marks and the race arch on it.
+- **Menu pictures:** `tools/menu/gen.js` with `car.html` makes the large, hero and list pictures.

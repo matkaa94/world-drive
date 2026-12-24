@@ -13,6 +13,8 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 
 Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]` = open.
 
+- [x] Cars and objects look too edgy and stiff (Matej 2026-12-24) → rounded cars, traffic and street objects, body on springs, cars stood 20 cm deep in the road. Details: docs/car-pipeline.md "Rounder cars on springs"
+- [ ] People on pavements are drawn about 20 cm too low (found 2026-12-24 while fixing the car height)
 - [x] Version number + last update time on the main screen (build label from the Pages workflow)
 - [x] M map shows where north is (N chip + compass, round 3)
 - [x] Police station at spawn too small → real OSM building (a test street: 5-storey building=public, ~2 000 m²)
@@ -210,6 +212,14 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [ ] **Stunt ramps** (Matej 2026-12-24, later): ramps that let players "fly" over whole blocks. Matej named two ways to get them: the player wins a ramp and places it, or ramps spawn at random. Not decided yet whether one or both.
   - To find out then: how a ramp is won (card pack, goal, race), where one may stand (enough run-up, a clear landing, never blocking a street), air physics and landing damage, whether flown-over streets count as uncovered, and whether other players online see and use a placed ramp.
   - Related: "jumps over crests" was noted as not built in the steering pass, and needs the same air physics.
+
+## Mileage per car and explorer (Matej 2026-12-24)
+Matej: mileage for each car, so the player can track the km with each one; explorers show theirs individually.
+- [x] Cars: `career.odo[car][device]` km, `carKm(id)` = sum over the devices. Every device counts only its own number (`wd-odo-dev-v1`, device only, new when there is no career on the device), so `mergeOdo` in cloud.js takes the higher one per device: nothing lost, nothing doubled.
+- [x] Explorers: `career.idle.odo[n]`, `explorerKm(n)`, higher one wins in a merge (a break is paid once).
+- [x] Older saves: with one car (or no crew) all km go to it; else counters start at 0 and the rest is `career.odo0`, shown as a note. Race visits do not count, same as the total distance.
+- [x] Shown: Career → Garage → Cars, main screen, Career → Drive → Explorers, explorer report.
+- Test: `node cloud/firebase/test-mileage.cjs` (merge rules, no emulator needed).
 
 ## Travel tickets and explorer orders (Matej 2026-12-23)
 Matej: jobs or exploration choosable per explorer, exploration by default; around the homes by default, or sent to a chosen place for 1 of the 3 tickets; Open Road removed and its tickets moved into the main game; tickets also from cards; with 3 or more they only stash and no new one comes.
@@ -893,3 +903,17 @@ Matej: rework the page with web design skills, categorise and highlight the main
 - Gauge = full ring around Gas (round pad: around the pad, PC: around the speedometer). Flames = one mesh, one draw call. The wider camera view is off with "reduced motion".
 - [x] Touch controls redesigned at the same time: look and layout only, the steering numbers in `bindSteer` are unchanged. Touch zone of the steering strip and the pedals is larger than what you see. "Drift" = the handbrake; the round pad had none before. Checked for overlaps at 360x640, 412x839, 740x360 and 863x360.
 - Tests: `/mnt/project-files/world-drive-tests/driving/nitro.mjs`, hook `__WD_NITRO()`. Without nitro the driving bench gives the same numbers as before.
+
+## Friendlier and more fun (2026-12-24, Matej: "check whole game for more user friendliness as well as being intuitive and fun")
+Played as a new player on desktop and phone with the skills gamedev-craft-audit, web-game-playtest, game-ui-ux and experience-engine; also read tutorial, game sound, gamepad and UX writing skills from skills.sh (not installed: most have no licence).
+- [x] Driving help `COACH` (gas, steer, brake; one line, ends by doing it, Skip). New = under 0.5 km, level 1, no `wd-coach-v1`. No job offers while it runs or while a big banner is up, and none in the first 15 s of any start.
+- [x] Stuck help: gas or brake held 2.5 s with under 1 m moved shows "Back on the road" (also R / LB).
+- [x] Reward sounds `sfx(name)` with importance (several at once: only the biggest). `audioUi()` was called in races but never existed. Own bus `audio.ui`, so they play over menus.
+- [x] Gamepad `padPoll` (standard mapping): `pad` is read in `updateDrive` next to keys and touch; buttons press the matching key. Menus: `padMove` picks the nearest control. Unplugging pauses.
+- [x] Hidden tab pauses and suspends the sound (not in online races); window blur lets go of all keys.
+- [x] `wd-graphics`, `wd-shadows`, `wd-volume`, `wd-sfx`, `wd-buzz` are saved; the first three used to reset at every visit.
+- [x] Big banners take turns: `bannerShow(el, ms)` / `bannerDrop(el)`.
+- [x] Landmarks page asked for its data only while driving, and opening it pauses the game, so it could show "none within 25 km".
+- [x] Cars page: next car and money to go. Job line: "stop in the ring" under 30 m.
+- Tests: `__WD_COACH()`, `('start')`, `('tick')`; for a gamepad replace `navigator.getGamepads` by a stub. The driving bench gives the same numbers as before.
+- [ ] Ideas for Matej: horn that makes people jump, daily challenge, rain and city sounds.

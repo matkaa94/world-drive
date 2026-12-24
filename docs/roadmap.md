@@ -50,6 +50,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Better steering — the whole steering strip counts now, the car straightens faster when you let go, glancing off a wall no longer stops you dead, hills slow you down and speed you up, and one thumb can roll from gas to handbrake to drift (December 2026)
 - [x] 16 cars — our own Orvan range, from the small Hop 36 (160 km/h) to the Overdrive 48S (342 km/h) (Dec 2026)
 - [x] Car dealer — start with the slowest car and buy better ones with career money at real car dealers on the map (Dec 2026)
+- [x] Mileage — every car you own and every idle explorer keeps an own km count, added up across your devices (Dec 2026)
 - [x] Crashes — dents, sparks, debris, engine smoke; lamp posts and traffic signs snap, hit cars spin off (damage can be switched off)
 - [x] Drift chains — link drifts for a growing multiplier up to x4; hitting a car (or a 3rd light post) loses the drift and the chain, benches, bushes and other props don't (December 2026)
 - [x] Driving bonuses — XP for near misses with traffic, for stopping at red lights and STOP signs, and a steady-driving streak for keeping within 10 km/h below the limit (December 2026)
@@ -62,6 +63,9 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Picture-to-3D test — the free tool InstantMesh tried on the muscle car: fine for a first shape, too rough for a car you drive, so our cars are modelled in Blender (Dec 2026)
 - [x] Tank button — tap the fuel display for the way to the nearest gas station by road, tap again to clear it; a running delivery gets its route back (December 2026)
 - [x] Full screen button — on the main screen and while driving, on phone and PC; the same button goes back to normal size (December 2026)
+- [x] Driving help — new players learn gas, steering and brake while they drive; a stuck car gets a button back to the road (December 2026)
+- [x] Gamepad — drive and use the menus with a controller, with vibration where the device supports it (December 2026)
+- [x] Reward sounds — new streets, money, level-ups, landmarks and race starts can be heard (December 2026)
 
 ### Racing
 - [x] Time trials — a lap on real streets near you, against a ghost of your best time
@@ -170,7 +174,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] More explorers to buy — hire extra idle explorers beyond the three you get with skill points
 - [ ] More cars — a bigger garage of cars to buy and tune
 - [ ] Improve OSM from the game — a button that opens the map editor right where you are
-- [ ] Sounds — engines, crashes, rain and city ambience
+- [ ] More sounds — rain and city ambience (engine, tyres, crashes and rewards are in)
 - [ ] Live traffic reports — real accidents and closures from open traffic feeds
 - [ ] Railway details — tracks, retaining walls and station halls with glass
 - [ ] Billboards with real ads — billboards return to the streets, this time showing real advertising; how it will work is still to be decided

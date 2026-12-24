@@ -61,6 +61,7 @@
     .car-it.own { border-color: rgba(110,220,130,.4); } .car-it.cur { border-color: var(--blue); background: rgba(130,185,255,.08); }
     .car-it img { width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: contain; }
     .car-it b { font-size: 14px; } .car-it p { margin: 2px 0 8px; font-size: 12px; color: var(--muted); flex: 1; }
+    .odo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; font-size: 13px; color: var(--muted); } .odo b { font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; } .xp-card .odo { margin: 0; }
     .cst { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; font-size: 11px; margin-bottom: 10px; }
     .cst span { color: var(--muted); } .cst em { font-style: normal; font-variant-numeric: tabular-nums; text-align: right; }
     .cst i { height: 5px; border-radius: 3px; background: linear-gradient(90deg, #6fc0ff var(--v), rgba(255,255,255,.12) var(--v)); }
@@ -635,7 +636,7 @@
     @media (orientation: portrait) { body.phone #job-offer { top: calc(max(6px, env(safe-area-inset-top)) + 72px); left: 50%; width: calc(100vw - 16px); } }
     /* driving help: one short line at a time, over the road, never over the controls */
     #coach { position: absolute; left: 50%; top: max(19%, 150px); transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--deep); border: 1px solid var(--blue); color: #eef4ff; font-size: 17px; animation: wdDrop .3s ease-out; }
-    #coach[hidden], body.career-open #coach { display: none; } body.has-banner #coach { visibility: hidden; } #coach b { font-weight: 600; } #coach kbd { display: inline-block; margin: 0 1px; font-size: 14px; }
+    #coach[hidden], body.career-open #coach { display: none; } body.has-banner #coach, body.has-banner #loc { visibility: hidden; } #coach b { font-weight: 600; } #coach kbd { display: inline-block; margin: 0 1px; font-size: 14px; }
     #coach.ok { border-color: #6edc82; } #coach-ico { display: none; } #coach.ok #coach-ico { display: block; color: #6edc82; font-size: 20px; line-height: 0; }
     #coach-btn { pointer-events: auto; min-height: 44px; padding: 4px 14px; font-size: 13px; } #coach.ok #coach-btn { visibility: hidden; }
     body.phone #coach { top: 16%; font-size: 15px; } @media (orientation: portrait) { body.phone #coach { top: 172px; width: max-content; } } @media (orientation: landscape) { body.phone.coaching #loc { visibility: hidden; } }
@@ -1961,6 +1962,16 @@ composer.addPass(bloomPass);
 const outputPass = new OutputPass();
 composer.addPass(outputPass);
 
+// Sky reflections made here, for players whose network blocks the sky picture: without any, cars look flat and dull.
+function ownSkyLight() {
+  const s = new THREE.Scene(), g = new THREE.SphereGeometry(50, 24, 16), p = g.attributes.position, c = new Float32Array(p.count * 3), q = new THREE.Color();
+  const top = new THREE.Color(0.22, 0.42, 0.85), low = new THREE.Color(0.85, 0.95, 1.05), soil = new THREE.Color(0.22, 0.22, 0.23);
+  for (let i = 0; i < p.count; i++) { const h = p.getY(i) / 50; if (h < -0.02) q.copy(soil); else q.copy(low).lerp(top, Math.min(1, Math.sqrt(Math.max(0, h)))); q.toArray(c, i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, toneMapped: false }); s.add(new THREE.Mesh(g, m));
+  const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(s, 0.02).texture; scene.environmentIntensity = 0.85;
+  pmrem.dispose(); g.dispose(); m.dispose();
+}
 function loadHdrSky() {
   const urls = [
     'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr',
@@ -1968,7 +1979,7 @@ function loadHdrSky() {
   ];
   const loader = new RGBELoader();
   const tryUrl = (i) => {
-    if (i >= urls.length) return;
+    if (i >= urls.length) { ownSkyLight(); return; }
     loader.load(urls[i], (tex) => {
       tex.mapping = THREE.EquirectangularReflectionMapping;
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -12578,8 +12589,11 @@ function treeBlob(parts, c, r, hex, rnd, squash) {
     let k = moved.get(key); if (k == null) { k = 0.82 + rnd() * 0.36; moved.set(key, k); }
     p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * (squash || 0.86), p.getZ(i) * k);
   }
+  // light it as a ball, not as 20 flat faces: soft crowns for the same number of triangles
+  const nr = g.attributes.normal, sq = squash || 0.86;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) / (sq * sq), z = p.getZ(i), l = Math.hypot(x, y, z) || 1; nr.setXYZ(i, x / l, y / l, z / l); }
   g.translate(c[0], c[1], c[2]);
-  parts.push(treePaint(g, hex, 0.16, rnd));
+  parts.push(treePaint(g, hex, 0.05, rnd, true));
 }
 const TREE_LEAF = {
   summer: [0x4d8a3a, 0x5a9440, 0x447d36, 0x63a046],
@@ -12641,8 +12655,8 @@ function conTreeGeo(seed) {
     const g = new THREE.ConeGeometry(r * (0.92 + rnd() * 0.16), h, 10, 1, true), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) { const odd = (i % 11 % 10) & 1; const k = odd ? 1.08 : 0.84; p.setXYZ(i, p.getX(i) * k, p.getY(i) - (odd ? 0.22 : 0), p.getZ(i) * k); }
     g.translate(0, y + h / 2, 0);
-    g.rotateY(rnd() * 3);
-    parts.push(treeCrownLight(treePaint(g, rnd() < 0.5 ? 0x2f5a3a : 0x355f3c, 0.12, rnd), 0.6, 8.6));
+    g.rotateY(rnd() * 3); g.computeVertexNormals();
+    parts.push(treeCrownLight(treePaint(g, rnd() < 0.5 ? 0x2f5a3a : 0x355f3c, 0.05, rnd, true), 0.6, 8.6)); // smooth around the tier
   }
   return parts;
 }
@@ -13587,7 +13601,32 @@ function buildModelCar(kind) {
   if (wheels.some((w) => !w)) { console.warn('car model without wheels', kind); return null; }
   for (const w of wheels) w.rotation.order = 'YXZ'; // steer about the upright axis, then roll
   g.userData.skipDrape = true;
-  return { group: g, wheels, lamps };
+  // everything but the wheels hangs on the springs: one node, turning about a point just above the axles
+  const root = wheels[0].parent, sprung = new THREE.Group(); sprung.name = 'sprung'; sprung.position.y = 0.45;
+  for (const o of root.children.slice()) if (!wheels.includes(o)) { o.position.y -= 0.45; sprung.add(o); }
+  root.add(sprung); g.userData.sprung = sprung;
+  return { group: g, wheels, lamps, sprung };
+}
+// Body on its springs: a push (lean the load asks for) is followed softly and swings a little past it. s = { x, v }
+function springTo(s, want, dt, w, z) {
+  const n = Math.max(1, Math.ceil(dt * 40)), h = dt / n; // short steps, so slow frames stay calm
+  for (let i = 0; i < n; i++) { s.v += ((want - s.x) * w * w - s.v * 2 * z * w) * h; s.x += s.v * h; }
+  if (!Number.isFinite(s.x) || !Number.isFinite(s.v)) { s.x = 0; s.v = 0; }
+  return s.x;
+}
+const susp = { r: { x: 0, v: 0 }, p: { x: 0, v: 0 }, h: { x: 0, v: 0 }, y: null, vy: 0 };
+function suspReset() { for (const k of ['r', 'p', 'h']) { susp[k].x = 0; susp[k].v = 0; } susp.y = null; susp.vy = 0; }
+// aLat, aLong in m/s². A soft family car leans more than a racing car (its grip tells how stiff it is).
+function suspTick(aLat, aLong, dt) {
+  const sp = CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR], soft = THREE.MathUtils.clamp(10.5 / sp.aLat, 0.7, 1.15);
+  springTo(susp.r, -THREE.MathUtils.clamp(aLat * 0.012 * soft, -0.085, 0.085), dt, 10, 0.42);
+  springTo(susp.p, -THREE.MathUtils.clamp(aLong * 0.0062 * soft, -0.05, 0.05), dt, 9, 0.42);
+  // bumps and crests: the road moves the wheels at once, the body follows
+  const y = drive.y + carLift(dt); let vy = susp.y == null || dt <= 0 ? 0 : (y - susp.y) / dt; susp.y = y;
+  if (Math.abs(vy) > 9) vy = susp.vy; // put somewhere else, not a bump
+  vy = susp.vy + (vy - susp.vy) * (1 - Math.exp(-14 * dt));
+  susp.h.v -= THREE.MathUtils.clamp(vy - susp.vy, -0.35, 0.35); susp.vy = vy;
+  springTo(susp.h, 0, dt, 11, 0.4); susp.h.x = THREE.MathUtils.clamp(susp.h.x, -0.045, 0.045);
 }
 const modelCars = new Map(); // the player's own copies
 // Paint, stripes, wheels and plate of one of your cars (carlook.js); career is not there yet in the first moments of a boot
@@ -13655,7 +13694,7 @@ function carMenuSync() {
     im.src = sp.img.replace('.webp', '-hero.webp');
     if (!CL.isStock(lk)) carPortrait(carChoice, lk).then((u) => { if (u && im._car === ck) im.src = u; });
   }
-  $('car-info').innerHTML = '<span><b>' + Math.round(sp.vmax * 3.6) + '</b> km/h</span><span><b>' + carSprint(sp).toFixed(1) + '</b> s to 100</span><p>' + sp.note + '</p>';
+  $('car-info').innerHTML = '<span><b>' + Math.round(sp.vmax * 3.6) + '</b> km/h</span><span><b>' + carSprint(sp).toFixed(1) + '</b> s to 100</span><span><b>' + fmtKm(carKm(carChoice)).replace(' km', '</b> km driven') + '</span><p>' + sp.note + '</p>';
 }
 function setCarChoice(c, force) {
   c = carId(c);
@@ -13985,8 +14024,13 @@ function updateDrive(dt) {
   drive.grade = THREE.MathUtils.damp(finite(drive.grade), THREE.MathUtils.clamp(slopeP, -0.25, 0.25), 4, dt); // + = downhill
   // body roll from cornering load, pitch from acceleration / braking
   const aLatCar = s * r;
-  drive.roll = THREE.MathUtils.damp(finite(drive.roll), slopeR - THREE.MathUtils.clamp(aLatCar * 0.011, -0.1, 0.1), 7, dt);
-  drive.pitch = THREE.MathUtils.damp(finite(drive.pitch), slopeP - THREE.MathUtils.clamp(drive.aLong * 0.0065, -0.06, 0.06), 6, dt);
+  // The road tilts the whole car, the load only leans the body on its springs (the wheels stay down).
+  // drive.roll / drive.pitch = both together: that is what other players get.
+  drive.roadR = THREE.MathUtils.damp(finite(drive.roadR), slopeR, 7, dt);
+  drive.roadP = THREE.MathUtils.damp(finite(drive.roadP), slopeP, 6, dt);
+  suspTick(aLatCar, drive.aLong, dt);
+  drive.roll = drive.roadR + susp.r.x;
+  drive.pitch = drive.roadP + susp.p.x;
   if (fwd) {
     if (!drive.accelHold) {
       drive.accelHold = true;
@@ -14109,6 +14153,7 @@ function crashImpact(dv, dvx, dvz, kind) {
   const h = drive.heading;
   const lx = -(dvx * Math.cos(h) + dvz * Math.sin(h)) / dv;
   const lf = -(dvx * Math.sin(h) - dvz * Math.cos(h)) / dv;
+  susp.r.v += lx * sev * 1.1; susp.p.v += lf * sev * 0.9; // the body rocks on its springs
   if (dmgOn) dentCar(lx, lf, Math.min(0.34, 0.06 + sev * 0.28));
   if (dv > 6.5) spawnDebris(lx, lf, dv);
   if (typeof audioCrash === 'function') audioCrash(sev, kind);
@@ -14730,8 +14775,35 @@ const UPGRADES = [
 const TANK_BASE = 20, TANK_STEP = 5;
 const CAR_ECON = Object.fromEntries(Object.entries(CAR_SPECS).map(([id, c]) => [id, { tank: TANK_BASE, lpkm: c.lpkm, repair: c.repair, upMul: c.upMul }]));
 const FUEL_PRICE = 1.69;
+// Mileage (Matej 2026-12-24). Cars: career.odo[car][device] = km; a car's mileage is the sum over the devices. Every device
+// counts only its own number, so the cloud merge (mergeOdo in cloud.js) takes the higher one per device and never loses or
+// doubles a km. Explorers: career.idle.odo[n] = km (one break is only ever paid once, so no device split).
+// Older saves have totals only. They are split where there is just one possible driver, otherwise the counters start at 0
+// and the rest (career.odo0) stays visible as "before the game kept mileage per car".
+const ODO_DEV_KEY = 'wd-odo-dev-v1';
+const odoDev = (() => {
+  let id = null;
+  // no career on this device (new player, signed out, reset) = a new counter: the old one may already be in an account
+  try { if (localStorage.getItem(CAREER_KEY)) id = localStorage.getItem(ODO_DEV_KEY); } catch { /* private mode */ }
+  if (!id) { id = Math.random().toString(36).slice(2, 10); try { localStorage.setItem(ODO_DEV_KEY, id); } catch { /* private mode */ } }
+  return id;
+})();
+const odoSum = (o) => Object.values(o || {}).reduce((a, v) => a + (+v || 0), 0);
+const odoAll = (odo) => Object.values(odo || {}).reduce((a, o) => a + odoSum(o), 0);
+function odoLoad(c) {
+  const st = c.stats = Object.assign({}, c.stats), km = +st.km || 0, ikm = +st.idleKm || 0;
+  if (!c.odo) c.odo = km > 0 && c.cars.length === 1 ? { [c.cars[0]]: { past: km } } : {};
+  if (!Number.isFinite(c.odo0)) c.odo0 = Math.max(0, km - odoAll(c.odo));
+  st.km = Math.max(km, c.odo0 + odoAll(c.odo)); // two devices merged: the cars together can have more than the total of one save
+  const idle = c.idle && typeof c.idle === 'object' ? c.idle : null;
+  if (idle && !idle.odo) idle.odo = ikm > 0 && !((c.skills || {}).crew > 0) ? { 1: ikm } : {};
+  if (idle) st.idleKm = Math.max(ikm, odoSum(idle.odo));
+}
+const carKm = (id) => odoSum(career.odo[id]);
+const explorerKm = (n) => +((idleState().odo || {})[n]) || 0;
+const fmtKm = (km) => km.toLocaleString('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km';
 const career = (() => {
-  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: {}, fuel: {}, cars: [FIRST_CAR], stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0, nearMiss: 0, carefulStops: 0, bestSteady: 0, crashes: 0, packs: 0 }, inv: {}, boost: { xp: 0, money: 0 }, pack: { day: '', bought: 0 }, orPass: 0, look: {} };
+  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: {}, fuel: {}, cars: [FIRST_CAR], stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0, nearMiss: 0, carefulStops: 0, bestSteady: 0, crashes: 0, packs: 0 }, inv: {}, boost: { xp: 0, money: 0 }, pack: { day: '', bought: 0 }, orPass: 0, look: {}, odo: {}, odo0: 0 };
   let c = null;
   try { c = JSON.parse(localStorage.getItem(CAREER_KEY) || 'null'); } catch { c = null; }
   if (!c || c.v !== 1) return d;
@@ -14744,6 +14816,7 @@ const career = (() => {
     setTimeout(() => { cs.dirty = true; careerSave(true); }, 0);
   }
   c.cars = [...new Set([FIRST_CAR, ...c.cars.filter((id) => Object.hasOwn(CAR_SPECS, id))])];
+  odoLoad(c);
   return Object.assign(d, c, { stats: Object.assign(d.stats, c.stats || {}), up: Object.assign({}, c.up || {}), skills: Object.assign({}, c.skills || {}), fuel: Object.assign({}, c.fuel || {}), inv: Object.assign({}, c.inv || {}), boost: Object.assign({ xp: 0, money: 0 }, c.boost || {}), pack: Object.assign({ day: '', bought: 0 }, c.pack || {}) });
 })();
 const cs = { saveAt: 0, dirty: false, repairLeft: 0, fuelling: 0, fuelPaid: 0, svc: null, svcKey: '', job: null, offer: null, offerT: 0, nextOfferAt: performance.now() + 15000, revealAt: 0, fillAt: 0, fillPending: false, streetKey: '', drift: null, kmAcc: 0, streets: null, helpNote: '' };
@@ -15800,6 +15873,8 @@ function idlePay() {
   career.stats.streets += streets; career.stats.newCells += cells;
   career.stats.idleStreets = (career.stats.idleStreets || 0) + streets;
   career.stats.idleKm = (career.stats.idleKm || 0) + km;
+  st.odo = Object.assign({}, st.odo);
+  res.crew.forEach((w, i) => { const n = team[i].n; st.odo[n] = (st.odo[n] || 0) + w.km; crew[i].odo = +st.odo[n].toFixed(1); });
   if (jobs) career.stats.idleJobs = (career.stats.idleJobs || 0) + jobs;
   try { localStorage.setItem(STREETS_KEY, JSON.stringify([...set].slice(-6000))); } catch { /* quota */ }
   st.runs = (st.runs || 0) + 1;
@@ -15830,10 +15905,10 @@ function idleShowReport(p) {
   el.classList.toggle('many', many);
   $('ir-title').textContent = many ? '🧭 Idle explorers report' : '🧭 Idle explorer report';
   $('ir-body').innerHTML = 'While you were away (' + idleFmtMin(p.away / 60000) + '), your ' + (many ? crew.length + ' explorers set out' : 'explorer drove <b>' + p.km.toLocaleString('en') + ' km</b>') + (p.from ? ' from ' + escHtml(p.from) : '') + (many ? '. ' : ' in ' + idleFmtMin(p.mins) + '. ') + why +
-    '<div class="ir-grid">' + (many ? '' : '<span>New streets</span><b>' + p.streets + '</b>') + '<span>Map uncovered</span><b>' + (p.km2 || 0).toFixed(2) + ' km²</b>' + (many ? '' : '<span>Crashes</span><b>' + p.crashes + '</b>') +
+    '<div class="ir-grid">' + (many ? '' : '<span>New streets</span><b>' + p.streets + '</b>') + '<span>Map uncovered</span><b>' + (p.km2 || 0).toFixed(2) + ' km²</b>' + (many ? '' : '<span>Crashes</span><b>' + p.crashes + '</b>' + (crew[0] && crew[0].odo ? '<span>His mileage</span><b>' + fmtKm(crew[0].odo) + '</b>' : '')) +
     (gig ? '<span>Jobs done</span><b>' + p.jobs + (p.jobs ? ', €' + p.jobEur.toLocaleString('en') : '') + '</b>' : '') +
     '<span>Reward</span><b class="g">+' + p.xp + ' XP' + (p.eur ? ' · +€' + p.eur : '') + '</b><span>Fuel + repairs</span><b class="r">−€' + (p.fuel + p.repair) + '</b>' + (p.lvl ? '<span>Level up</span><b class="g">You are now level ' + p.lvl + '</b>' : '') + '</div>' +
-    (many ? '<table class="ir-crew"><tr><th>Who</th><th>Driven</th><th>New streets</th>' + (gig ? '<th>Jobs</th>' : '') + '<th>Crashes</th></tr>' + crew.map((w) => '<tr><td>Explorer ' + w.n + ' <i>level ' + w.r + '</i>' + (w.job || w.away ? '<small>' + [w.job ? 'Jobs' : '', w.away ? escHtml(w.at) : ''].filter(Boolean).join(', ') + '</small>' : '') + '</td><td>' + w.km.toLocaleString('en') + ' km</td><td>' + w.streets + '</td>' + col(w.jobs) + '<td>' + w.crashes + '</td></tr>').join('') + '<tr class="all"><td>Together</td><td>' + p.km.toLocaleString('en') + ' km</td><td>' + p.streets + '</td>' + col(p.jobs) + '<td>' + p.crashes + '</td></tr></table>' : '') +
+    (many ? '<table class="ir-crew"><tr><th>Who</th><th>Driven</th><th>New streets</th>' + (gig ? '<th>Jobs</th>' : '') + '<th>Crashes</th></tr>' + crew.map((w) => '<tr><td>Explorer ' + w.n + ' <i>level ' + w.r + '</i>' + (w.job || w.away ? '<small>' + [w.job ? 'Jobs' : '', w.away ? escHtml(w.at) : ''].filter(Boolean).join(', ') + '</small>' : '') + '</td><td>' + w.km.toLocaleString('en') + ' km' + (w.odo ? '<small>' + fmtKm(w.odo) + ' in total</small>' : '') + '</td><td>' + w.streets + '</td>' + col(w.jobs) + '<td>' + w.crashes + '</td></tr>').join('') + '<tr class="all"><td>Together</td><td>' + p.km.toLocaleString('en') + ' km</td><td>' + p.streets + '</td>' + col(p.jobs) + '<td>' + p.crashes + '</td></tr></table>' : '') +
     (p.names.length ? '<small>' + p.names.map(escHtml).join(' · ') + (p.streets > p.names.length ? ' …' : '') + '</small>' : '');
   if (p.lvl) bannerDrop($('lvl-banner')); // it would open right behind this card
   el.hidden = false;
@@ -17777,7 +17852,7 @@ function ttArch() {
 }
 function ttArchPut(a, q, col, op) {
   a.g.visible = !!q; if (!q) return;
-  a.g.position.set(q.x, surfaceY(q.x, q.z, groundY(q.x, q.z)), q.z);
+  a.g.position.set(q.x, onRoadTop(q.x, q.z, surfaceY(q.x, q.z, groundY(q.x, q.z))), q.z);
   a.g.rotation.y = -q.h;
   const w = q.hw - 4; // the posts stand a little inside the zone that counts
   a.l.position.x = -w; a.r.position.x = w; a.b.scale.x = a.f.scale.x = w * 2;
@@ -18286,6 +18361,7 @@ function updateCareer(dt) {
     if (fuelNow() > 0) setFuel(fuelNow() - use * (1 - 0.08 * skR('eco')));
   }
   career.stats.km += dist / 1000;
+  if (dist > 0) { const o = career.odo[carChoice] || (career.odo[carChoice] = {}); o[odoDev] = (o[odoDev] || 0) + dist / 1000; }
   cs.kmAcc += dist;
   if (cs.kmAcc >= 250) { cs.kmAcc -= 250; addXp(2, '', true); }
   // reveal around the street the car is on (never through gardens); timed on game time
@@ -18639,10 +18715,11 @@ function renderCars() {
   for (const id in CAR_SPECS) {
     const c = CAR_SPECS[id], own = ownsCar(id), cur = id === carChoice, price = carPrice(id), can = at && career.money >= price;
     h += '<div class="car-it' + (cur ? ' cur' : own ? ' own' : '') + '"><img src="' + c.img + '" alt="" loading="lazy" width="480" height="240"><b>' + c.label + '</b><p>' + c.note + '</p>' +
-      '<div class="cst"><span>Speed</span>' + bar(c.vmax * 3.6, 130, 342) + '<em>' + Math.round(c.vmax * 3.6) + ' km/h</em><span>0–100</span>' + bar(1 / carSprint(c), 0.05, 0.42) + '<em>' + carSprint(c).toFixed(1) + ' s</em><span>Grip</span>' + bar(c.aLat, 8.6, 14.6) + '<em>' + (c.aLat / 9.81).toFixed(2) + ' g</em><span>Body</span>' + bar(1.25 - c.fragile, 0.05, 0.7) + '<em>' + (c.fragile < 0.75 ? 'tough' : c.fragile < 0.95 ? 'solid' : 'normal') + '</em></div>' +
+      '<div class="cst"><span>Speed</span>' + bar(c.vmax * 3.6, 130, 342) + '<em>' + Math.round(c.vmax * 3.6) + ' km/h</em><span>0–100</span>' + bar(1 / carSprint(c), 0.05, 0.42) + '<em>' + carSprint(c).toFixed(1) + ' s</em><span>Grip</span>' + bar(c.aLat, 8.6, 14.6) + '<em>' + (c.aLat / 9.81).toFixed(2) + ' g</em><span>Body</span>' + bar(1.25 - c.fragile, 0.05, 0.7) + '<em>' + (c.fragile < 0.75 ? 'tough' : c.fragile < 0.95 ? 'solid' : 'normal') + '</em></div>' + (own ? '<div class="odo"><span>Mileage</span><b>' + fmtKm(carKm(id)) + '</b></div>' : '') +
       (cur ? '<button type="button" disabled>You drive this one</button>' : own ? '<button type="button" data-cardrive="' + id + '"' + (swap ? ' class="primary"' : ' class="off"') + '>Drive it</button>' : '<button type="button" data-carbuy="' + id + '"' + (can ? ' class="primary"' : ' class="off"') + '>Buy · €' + price.toLocaleString('en') + (price > career.money ? '<small>€' + (price - career.money).toLocaleString('en') + ' to go</small>' : '') + '</button>') + '</div>';
   }
-  $('cr-cars').innerHTML = uiEmo(h + '</div>');
+  const old = career.stats.km - odoAll(career.odo);
+  $('cr-cars').innerHTML = uiEmo(h + '</div>' + (old >= 0.1 ? '<p class="cr-note" style="margin-top:12px">You also drove ' + fmtKm(old) + ' before the game kept mileage per car. That distance is in your total, but it cannot be assigned to a car.</p>' : ''));
 }
 $('cr-cars').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -18911,12 +18988,15 @@ function renderExplorers() {
     h += '<div class="xp-card"><header>' + ico('bot') + '<b>Explorer ' + n + '</b><small>Level ' + r + ' of 5</small></header>' +
       '<div class="seg" role="group" aria-label="Task of explorer ' + n + '">' + task(0, 'compass', 'Explore') + task(1, jobs ? 'briefcase' : 'lock', 'Jobs') + '</div>' +
       '<p>' + (o.job ? 'Up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay.' : idleKmh(r) + ' km/h, up to ' + (idleRadius(r) / 1000).toFixed(1) + ' km from his start.') + '</p>' +
+      '<div class="odo"><span>Mileage</span><b>' + fmtKm(explorerKm(n)) + '</b></div>' +
       '<label><span>Where</span><select data-xw="' + n + '">' + (gl.length ? gl.map((g, i) => '<option value="' + gmEsc(g.id) + '"' + (!o.away && (o.g ? o.g === g.id : g.home) ? ' selected' : '') + '>' + garageName(g, i) + ', ' + gmEsc(g.label) + '</option>').join('') : '<option value="">Where you parked</option>') +
       (o.away ? '<option value="away" selected>' + gmEsc(o.start.label) + '</option>' : '') + '</select></label>' +
       '<button type="button" data-xs="' + n + '"' + (can ? '' : ' disabled') + '>' + ico('map-pin') + 'Send him anywhere<small>' + (tk.pass ? 'free' : '1 ticket') + '</small></button></div>';
   }
   if (crew.length) h = '<div class="xp-tk">' + ico('ticket') + '<b>' + (tk.pass ? 'Golden ticket' : orCount(tk.n)) + '</b><span>' + (tk.pass ? 'free until ' + passUntilText() : tk.next ? 'next in ' + fmtWait(tk.next - Date.now()) : 'New ones come only below 3') + '</span></div>' + h.replace('</p>', '</p><div class="xp-list">') + '</div>' +
     (jobs ? '' : '<p class="cr-note">Jobs need the skill "Explorer jobs" (Tycoon). <button type="button" class="xp-link" data-goto="skills" data-pick="gigs">Show it</button></p>');
+  const old = (career.stats.idleKm || 0) - odoSum(idleState().odo);
+  if (crew.length && old >= 0.1) h += '<p class="cr-note">Your explorers also drove ' + fmtKm(old) + ' together before the game kept mileage per explorer.</p>';
   $('cr-explorers').innerHTML = h;
 }
 $('cr-explorers').addEventListener('click', (e) => {
@@ -19556,7 +19636,7 @@ function liveTick() {
     const o = liveCarFor(r);
     if (!o.wait && o.lk !== r.look + '|' + r.plate) { o.lk = r.look + '|' + r.plate; CL.applyLook(o.body, o.kind, CL.decode(r.look, r.plate)); }
     const ref = r.a - terrainBase;
-    let y = surfaceY(p.x, p.z, ref);
+    let y = onRoadTop(p.x, p.z, surfaceY(p.x, p.z, ref));
     if (!Number.isFinite(y)) y = ref;
     o.y = o.y == null ? y : o.y + (y - o.y) * 0.35;
     o.group.position.set(p.x, o.y, p.z);
@@ -19721,7 +19801,7 @@ function updateSkidMarks(dt) {
     if (len < 0.45) continue;
     if (len > 12) { skid.last[w] = { x: px, z: pz }; continue; }
     const cx = (px + last.x) / 2, cz = (pz + last.z) / 2;
-    skid.p.set(cx, surfaceY(cx, cz, drive.y - 1.05) + 0.035, cz);
+    skid.p.set(cx, surfaceY(cx, cz, drive.y - 1.05) + carTop.lift + 0.035, cz);
     skid.e.set(0, Math.atan2(-dx, -dz), 0);
     skid.q.setFromEuler(skid.e);
     skid.sc.set(1, 1, len + 0.05);
@@ -19800,14 +19880,34 @@ window.__WD_DRIFT = (seq) => {
 window.__WD_STEP = (n, dt) => { for (let i = 0; i < (n | 0); i++) updateDrive(dt || 1 / 60); return drive; };
 window.__WD_CRASH = (dv, dvx, dvz, kind) => { crashImpact(dv, dvx, dvz, kind); return window.__WD_DMG(); };
 
+// Roads are drawn ROAD_TOP above the ground, pavements a little higher. The driving code works with the ground, so
+// everything that rolls is lifted onto the drawn surface here (cars used to stand 20 cm deep in the asphalt).
+const ROAD_TOP = 0.2;
+const onRoadTop = (x, z, y) => Math.max(y, groundY(x, z) + ROAD_TOP); // y = surfaceY there: bridge decks already include it
+const carTop = { x: 1e9, z: 1e9, want: 0, lift: 0 };
+function carLift(dt) {
+  if (Math.hypot(drive.x - carTop.x, drive.z - carTop.z) > 0.3) {
+    const jump = Math.hypot(drive.x - carTop.x, drive.z - carTop.z) > 12, y = finite(drive.y) - 1.05, r = nearestRoad(drive.x, drive.z);
+    let up = 0;
+    if (r.d < r.w / 2 + 0.4) up = ROAD_TOP;
+    else { up = paveLift(chunks.get(Math.floor(drive.x / CHUNK) + ',' + Math.floor(drive.z / CHUNK)), drive.x, drive.z); }
+    carTop.want = Math.max(0, groundY(drive.x, drive.z) + up - y); carTop.x = drive.x; carTop.z = drive.z;
+    if (jump) carTop.lift = carTop.want;
+  }
+  carTop.lift += (carTop.want - carTop.lift) * (1 - Math.exp(-16 * dt));
+  return carTop.lift;
+}
 function syncCarMesh() {
-  car.group.position.set(finite(drive.x), finite(drive.y) - 1.05, finite(drive.z));
+  car.group.position.set(finite(drive.x), finite(drive.y) - 1.05 + finite(carTop.lift), finite(drive.z));
   // The whole car (body, wheels, lights) follows the road: yaw, then pitch about the
   // car's own cross axis, then roll about its own length axis. Pitch/roll used to go to bodyPivot
   // only, the old box body that is hidden as soon as a car model is shown, so every car
   // you actually see stayed dead level on hills. drive.pitch > 0 = nose down, drive.roll > 0 =
   // right side down (that is how updateDrive computes them), hence the minus signs.
-  car.group.rotation.set(-finite(drive.pitch), -finite(drive.heading), -finite(drive.roll), 'YXZ');
+  // The part that comes from the springs turns only the body, when the car model has one (sprung).
+  const s = car.activeBody && car.activeBody.userData.sprung, lr = s ? susp.r.x : 0, lp = s ? susp.p.x : 0;
+  car.group.rotation.set(-(finite(drive.pitch) - lp), -finite(drive.heading), -(finite(drive.roll) - lr), 'YXZ');
+  if (s) { s.rotation.set(-lp, 0, -lr); s.position.y = 0.45 + susp.h.x; }
   for (const s of car.spots) {
     s.target.position.set(s.position.x, 0.15, s.position.z - 18);
   }
@@ -19848,7 +19948,7 @@ function resetDrive(toNearest) {
   }
   drive.x = x; drive.z = z; drive.y = surfaceY(x, z) + 1.05;
   drive.vx = 0; drive.vz = 0; drive.speed = 0; drive.steer = drive.steerIn = 0; drive.grade = 0;
-  drive.roll = 0; drive.pitch = 0; drive.heading = h;
+  drive.roll = 0; drive.pitch = 0; drive.roadR = 0; drive.roadP = 0; suspReset(); drive.heading = h;
   drive.yawRate = 0; drive.beta = 0; drive.drift = false; drive.aLong = 0;
   drive.accelHold = false;
   if (chassis) {
@@ -20012,7 +20112,7 @@ function towToRoad() {
   const x = n.x + Math.cos(h) * off, z = n.z + Math.sin(h) * off;
   drive.x = x; drive.z = z; drive.y = surfaceY(x, z) + 1.05;
   drive.vx = 0; drive.vz = 0; drive.speed = 0; drive.steer = drive.steerIn = 0; drive.grade = 0;
-  drive.roll = 0; drive.pitch = 0; drive.heading = h;
+  drive.roll = 0; drive.pitch = 0; drive.roadR = 0; drive.roadP = 0; suspReset(); drive.heading = h;
   drive.yawRate = 0; drive.beta = 0; drive.drift = false; drive.aLong = 0; drive.accelHold = false;
   if (chassis) { chassis.position.set(x, drive.y, z); chassis.velocity.set(0, 0, 0); chassis.angularVelocity.set(0, 0, 0); chassis.quaternion.setFromEuler(0, -h, 0); }
   const dist = Math.hypot(x - fromX, z - fromZ);
@@ -21062,14 +21162,16 @@ function bakeTraffic(gltf) {
     by.get(name[1])[name[2]] = g;
   });
   const out = [];
+  const look = (P) => { // the wheel's outside is at +x; the wheels at -x use it turned round
+    const wR = P.wheel.clone(); wR.rotateY(Math.PI);
+    return { parts: NPC_PARTS.filter(([k]) => P[k]).map(([k, m]) => ({ k, geometry: P[k], material: npcMats[m] })), wL: P.wheel, wR };
+  };
   for (const t of NPC_TYPES) {
-    const P = by.get(t.f), I = info.get(t.f);
+    const P = by.get(t.f), F = by.get(t.f + 'far'), I = info.get(t.f);
     if (!P || !I || !P.wheel) { console.warn('traffic car missing', t.f); continue; }
-    const parts = NPC_PARTS.filter(([k]) => P[k]).map(([k, m]) => ({ k, geometry: P[k], material: npcMats[m] }));
+    const near = look(P), far = F && F.wheel ? look(F) : near; // rounded model near you, plain one further away
     const list = PAINTS[t.c || 'mix'], tot = list.reduce((a, q) => a + q[1], 0);
-    // the wheel's outside is at +x; the wheels at -x use it turned round
-    const wl = P.wheel, wr = P.wheel.clone(); wr.rotateY(Math.PI);
-    out.push({ t, parts, wR: wr, wL: wl, wheels: I.wheels.map(([x, y, k]) => ({ x, y: I.r * k, z: -y, k, right: x < 0 })), r: I.r, len: I.L, wid: I.W, hgt: I.H,
+    out.push({ t, ...near, far, wheels: I.wheels.map(([x, y, k]) => ({ x, y: I.r * k, z: -y, k, right: x < 0 })), r: I.r, len: I.L, wid: I.W, hgt: I.H,
       paint: (h) => { let q = h * tot; for (const [c, w] of list) { q -= w; if (q <= 0) return new THREE.Color(c); } return new THREE.Color(list[0][0]); } });
   }
   return out;
@@ -21096,7 +21198,7 @@ function buildNpcBatches() {
   if (window.__WD_NO_BATCH || !renderer.extensions.has('WEBGL_multi_draw')) return false;
   const byMat = new Map();
   const want = (mat, g) => { let e = byMat.get(mat); if (!e) byMat.set(mat, e = { geos: new Set(), nv: 0, ni: 0 }); if (!e.geos.has(g)) { e.geos.add(g); e.nv += g.attributes.position.count; e.ni += g.index.count; } };
-  for (const v of KIT.npc) { for (const q of v.parts) want(q.material, q.geometry); want(npcMats.body, v.wL); want(npcMats.body, v.wR); }
+  for (const v of KIT.npc) for (const l of [v, v.far]) { for (const q of l.parts) want(q.material, q.geometry); want(npcMats.body, l.wL); want(npcMats.body, l.wR); }
   const ids = new Map();
   for (const [mat, e] of byMat) {
     const bm = new THREE.BatchedMesh(256, e.nv, e.ni, matVariant(mat, 'batch'));
@@ -21108,7 +21210,8 @@ function buildNpcBatches() {
     npcDraw.batches.push(bm);
   }
   for (const v of KIT.npc) {
-    npcDraw.types.push({ v, body: v.parts.map((q) => ({ ...ids.get(q.geometry), k: q.k })), wL: ids.get(v.wL), wR: ids.get(v.wR), n: 0 });
+    const put = (l) => ({ body: l.parts.map((q) => ({ ...ids.get(q.geometry), k: q.k })), wL: ids.get(l.wL), wR: ids.get(l.wR) });
+    npcDraw.types.push({ v, near: put(v), far: put(v.far), n: 0 });
     npcDraw.totalW += v.t.w;
   }
   npcDraw.groups.push(npcDraw.batches);
@@ -21163,8 +21266,8 @@ function ensureNpcDraw() {
   if (KIT.npc && KIT.npc.length) {
     if (buildNpcBatches()) return;
     for (const v of KIT.npc) {
-      const body = v.parts.map((q) => { const im = mk(q.geometry, q.material, NPC_MAX); im.userData.k = q.k; if (q.k === 'paint') im.setColorAt(0, NPC_WHITE); return im; });
-      const wL = mk(v.wL, npcMats.body, NPC_MAX * 3), wR = mk(v.wR, npcMats.body, NPC_MAX * 3);
+      const body = v.far.parts.map((q) => { const im = mk(q.geometry, q.material, NPC_MAX); im.userData.k = q.k; if (q.k === 'paint') im.setColorAt(0, NPC_WHITE); return im; });
+      const wL = mk(v.far.wL, npcMats.body, NPC_MAX * 3), wR = mk(v.far.wR, npcMats.body, NPC_MAX * 3); // no batching here: only the light models
       const parts = body.concat([wL, wR].filter(Boolean));
       const ty = { v, body, wL, wR, parts, n: 0, nw: [0, 0] };
       npcDraw.types.push(ty);
@@ -21180,7 +21283,18 @@ function ensureNpcDraw() {
   npcDraw.groups.push(parts);
 }
 
-const _npcW = new THREE.Matrix4(), _npcS = new THREE.Vector3();
+const _npcW = new THREE.Matrix4(), _npcS = new THREE.Vector3(), _npcB = new THREE.Matrix4(), _npcE = new THREE.Euler(), _npcL = new THREE.Matrix4();
+// Body lean of a traffic car on its springs: nose down when it brakes, outward in bends. The wheels stay on the road.
+function npcLean(ai, dt) {
+  const s = ai.sp || (ai.sp = { r: { x: 0, v: 0 }, p: { x: 0, v: 0 }, h: ai.heading, v: ai.v, a: 0, w: 0 });
+  if (dt > 0.001) {
+    const k = 1 - Math.exp(-10 * dt), c = THREE.MathUtils.clamp;
+    s.a += (c((ai.v - s.v) / dt, -9, 6) - s.a) * k; s.w += (c(shortestAngle(s.h, ai.heading) / dt, -1.2, 1.2) - s.w) * k;
+    s.v = ai.v; s.h = ai.heading;
+    springTo(s.p, c(s.a * 0.007, -0.045, 0.045), dt, 9, 0.4); springTo(s.r, c(ai.v * s.w * 0.013, -0.07, 0.07), dt, 10, 0.45);
+  }
+  return s;
+}
 // Pitch (tp > 0 = nose down) and roll (tr > 0 = right side down) of an NPC from the road surface
 // under its axles / wheels, smoothed so steps in the height data do not make it twitch.
 function npcSlope(ai, len, wid, dt) {
@@ -21208,20 +21322,27 @@ function drawNpcs() {
       if (dCam > 480 || ty.n >= NPC_MAX) continue;
       const i = ty.n++;
       ai.gy = surfaceY(ai.x, ai.z, ai.gy != null ? ai.gy : groundY(ai.x, ai.z));
-      d.position.set(ai.x, ai.gy, ai.z);
+      d.position.set(ai.x, onRoadTop(ai.x, ai.z, ai.gy), ai.z);
       // follow the road slope like the player car (nose down downhill); skipped far away
       if (dCam < 220) npcSlope(ai, ty.v.len, ty.v.wid, dt);
       d.rotation.set(ai.tp || 0, -ai.heading + Math.PI, ai.tr || 0, 'YXZ');
       d.scale.setScalar(1);
       d.updateMatrix();
       // brake lights: a car that slows down or stands shows them
+      const L = ty.near && dCam < (phoneUi ? 32 : 48) ? ty.near : ty.far || ty;
+      let bodyM = d.matrix;
+      if (dCam < 110) { // traffic models look to +z: turn about +x = nose down, about +z = right side down
+        const s = npcLean(ai, dt);
+        _npcB.makeRotationFromEuler(_npcE.set(-s.p.x, 0, -s.r.x)); _npcB.elements[13] = 0.45; // about a point just above the axles
+        bodyM = _npcB.multiply(_npcL.makeTranslation(0, -0.45, 0)).premultiply(d.matrix);
+      } else ai.sp = null;
       const br = ai.v < 0.4 || ai.v < (ai.pv ?? ai.v) - 0.6 * dt; ai.pv = ai.v;
       if (br) ai.brT = now; const lampR = now - (ai.brT || -1e9) < 250 ? NPC_LAMP_ON : NPC_LAMP_OFF;
-      if (batched) for (const part of ty.body) npcBatchPut(part, d.matrix, part.k === 'paint' ? ai.paint : part.k === 'red' ? lampR : null);
-      else for (const im of ty.body) { im.setMatrixAt(i, d.matrix); if (im.userData.k === 'paint') { im.setColorAt(i, ai.paint); im.instanceColor.needsUpdate = true; } }
+      if (batched) for (const part of L.body) npcBatchPut(part, bodyM, part.k === 'paint' ? ai.paint : part.k === 'red' ? lampR : null);
+      else for (const im of ty.body) { im.setMatrixAt(i, bodyM); if (im.userData.k === 'paint') { im.setColorAt(i, ai.paint); im.instanceColor.needsUpdate = true; } }
       if (dCam > 160) { // wheels are hidden inside the arches anyway at that distance: no spin
         for (const w of ty.v.wheels) {
-          const im = w.right ? ty.wR : ty.wL; if (!im) continue;
+          const im = w.right ? L.wR : L.wL; if (!im) continue;
           _npcW.makeScale(w.k, w.k, w.k).setPosition(w.x, w.y, w.z).premultiply(d.matrix);
           if (batched) npcBatchPut(im, _npcW); else im.setMatrixAt(ty.nw[w.right ? 1 : 0]++, _npcW);
         }
@@ -21229,7 +21350,7 @@ function drawNpcs() {
       }
       ai.spin = ((ai.spin || 0) + (ai.v || 0) * dt / ty.v.r) % (Math.PI * 2);
             for (const w of ty.v.wheels) {
-        const im = w.right ? ty.wR : ty.wL; if (!im) continue;
+        const im = w.right ? L.wR : L.wL; if (!im) continue;
         _npcW.makeRotationX(ai.spin / w.k).scale(_npcS.setScalar(w.k)).setPosition(w.x, w.y, w.z).premultiply(d.matrix);
         if (batched) npcBatchPut(im, _npcW); else im.setMatrixAt(ty.nw[w.right ? 1 : 0]++, _npcW);
       }
@@ -21247,7 +21368,7 @@ function drawNpcs() {
   for (const ai of traffic) {
     if (Math.hypot(ai.x - drive.x, ai.z - drive.z) > 480 || n >= NPC_MAX) continue;
     ai.gy = surfaceY(ai.x, ai.z, ai.gy != null ? ai.gy : groundY(ai.x, ai.z));
-    d.position.set(ai.x, ai.gy + (parts.lift || 0), ai.z);
+    d.position.set(ai.x, onRoadTop(ai.x, ai.z, ai.gy) + (parts.lift || 0), ai.z);
     d.rotation.set(0, -ai.heading + parts.flip, 0);
     d.scale.setScalar(parts.scale);
     d.updateMatrix();
@@ -23109,7 +23230,7 @@ function returnToMenu() {
   clearWorldMeshes();
   show(ui.menu);
   gm.homeTried = false; gm.t = 0; gm.t0 = 0; gm.markAt = -1;
-  gmMenuSync();
+  gmMenuSync(); carMenuSync(); // new mileage
 }
 
 function demoBuildings() {

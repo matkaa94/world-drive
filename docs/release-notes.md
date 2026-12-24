@@ -10,7 +10,32 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Nitro and new touch controls
+## Next · Easier start, more feedback
+- New players learn gas, steering and brake in their first seconds of driving, one short line at a time. You can skip it, or see it again from Settings.
+- The first job offer waits until you have had a look around.
+- Stuck? Keep holding Gas or Brake for a moment and a button puts you back on the road.
+- Sounds for new streets, money, job offers, checkpoints, level-ups, landmarks and finished districts, and a countdown beep in races. New streets in a row climb a scale.
+- Gamepads work, while driving and in the menus. The buttons are listed in the pause menu.
+- Phones and gamepads that can vibrate do so in crashes and level-ups. Sounds and vibration can be switched off in Settings.
+- The game pauses and goes quiet when you switch to another tab or app. Online races keep running.
+- Quality, shadows and volume are remembered.
+- The Cars page shows how much money you still need for the next car.
+- Level-up, landmark and district messages no longer cover each other, and job texts on phones are larger.
+- Fixed: the Landmarks page could say that there was nothing nearby. The car no longer keeps driving when you switch windows with a key held down.
+
+## 1.83 · 2026-12-24 · Rounder cars, softer driving
+- All 16 cars and all traffic have rounder bodies, tyres and mirrors instead of hard edges. The car pictures in the menus are new too.
+- The body of every car now moves on its springs: it leans in bends, dips when you brake and shakes after a crash. Steering, grip and speed are the same as before.
+- Cars stand on the road now. Before, their wheels were 20 cm deep in it.
+- Benches, bins, signs, lamps, traffic lights and containers have rounded edges.
+
+## 1.82 · 2026-12-24 · Mileage for every car and explorer
+- Every car you own now has its own mileage: see it in Career, Garage, Cars, and on the main screen for the car you have picked.
+- Every idle explorer has his own mileage too, on the Explorers page and in the report after a break.
+- Signed in, the km you drive on your phone and on your computer are added up per car.
+- Only one car or one explorer so far? They keep all their old km. Otherwise the new counters start at 0, and the km from before are shown below them.
+
+## 1.81 · 2026-12-24 · Nitro and new touch controls
 - New part at every mechanic: the nitro kit, a strong push and a higher top speed. Tap Gas twice to start it, twice again to stop and keep the rest. On a PC tap W twice, or hold Shift.
 - A ring around Gas (on a PC around the speedometer) shows how much is left. It refills slowly while you are not using it.
 - New Racer skill "Longer nitro": each level makes the nitro last 1 second longer, from 3 up to 8 seconds.

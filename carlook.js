@@ -257,7 +257,7 @@ export function applyLook(group, kind, look) {
   }
   const { glass, body } = st.box, old = st.own;
   st.code = code; st.own = [];
-  if (st.plate) { group.remove(st.plate); st.plate.geometry.dispose(); st.plate.material.dispose(); dropPlate(st.plate); st.plate = null; }
+  if (st.plate) { st.plate.removeFromParent(); st.plate.geometry.dispose(); st.plate.material.dispose(); dropPlate(st.plate); st.plate = null; }
   const l = look || stock(), own = (m) => { st.own.push(m); return m; }, made = new Map();
   const base = st.parts.find((q) => q.what === 'paint').mat, col = l.c ? linear(COLOURS[l.c][1]) : base.color.clone(), fin = FINISHES[l.f];
   const custom = l.c || l.f || l.a || l.t;
@@ -286,7 +286,7 @@ export function applyLook(group, kind, look) {
       } else q.o.geometry = q.geo;
     }
   }
-  if (l.n) { st.plate = plateMesh(kind, l, body); group.add(st.plate); }
+  if (l.n) { st.plate = plateMesh(kind, l, body); const s = group.userData.sprung; if (s) { st.plate.position.y = -s.position.y; s.add(st.plate); } else group.add(st.plate); }
   for (const m of old) m.dispose();
 }
 function dropPlate(mesh) { const t = mesh.userData.tex; if (--t.used <= 0) { t.tex.dispose(); plateTex.delete(t.key); } }

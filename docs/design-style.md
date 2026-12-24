@@ -77,6 +77,7 @@ Models live in `props.js` (built in code, nothing to download). Rules, from the 
 - **Real size in metres**, origin on the ground at the middle of the foot. Check against a 1.75 m person.
 - **Shape first:** it must be recognisable as a flat silhouette from the driver's seat. No detail smaller than about 2 cm.
 - **Triangles:** 60-250 for anything that stands in every street, up to about 500 for rare or large objects.
+- **No hard edges:** `Kit.box` rounds every box of 6.5 cm or more by itself (`softBox`, 44 triangles, blended normals); use `Kit.plate`, `Kit.dome` and `roundRect` for signs, lids and caps. Leave thin slats and posts as plain boxes.
 - **One material:** vertex colours in the trees' material, so a tile draws all objects together. A second material only for things that light up (lamp lens).
 - **Colours:** anthracite `#4b5259`, zinc `#a9afb4`, wood `#a06f45` / `#8d5f3a`, concrete `#a7a39a`, sign red `#c4122e`, sign blue `#1f5fae`. Bright colour only where the real object has it (container lids, signs, playground). Lamp posts are neutral grey.
 - **Darker toward the ground** (`paint()`): a contact shadow that costs nothing.
@@ -95,4 +96,5 @@ One look for everything the player reads or taps (CSS tokens in `:root` of `inde
 - **Symbols:** level = `.lvl`, a blue highway shield with the number. Skill point = `spIco(n)` / `#i-sp`, a gold road-sign diamond with a star. All other icons are Lucide symbols in the page, never the phone's own emoji: `uiEmo(html)` and `putUi(el, text)` swap an emoji in a text for its icon (table `UI_EMO`).
 - **Settings:** add a `<select>` in a `.set-sec`. With `data-seg` an on/off list becomes a switch, a short list a row of buttons.
 - **Driving controls (phone):** round pedals (`.pedal`, size `--d`) placed around the thumb on Gas, positions from `--gas`, `--brk`, `--hbk` on `#touch-ui`; the other hand = `direction: rtl` on the pedal box. Cyan `--n2o` is only for nitro. An amount that belongs to a button is a ring around that button.
+- **Feedback:** every reward has a sound from `SFX`; big banners only through `bannerShow` (they take turns). Teach by doing: one short line (`#coach`), gone once it is done.
 - **Touch:** at least 44 px for a button in a window; hover looks only for a real pointer.
