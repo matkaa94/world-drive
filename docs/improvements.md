@@ -935,3 +935,11 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - Goal line: starter goals first, then today's open challenges in turn, then the endless goals. Page: Career, Drive, Daily, also "Daily" on the main screen.
 - Not possible in a race visit: everything that needs the career, only finished courses and races count there.
 - Test hook `__WD_DAY(cmd, x, y)`: 'ev', 'set', 'swap', 'plan', 'new', 'letter'.
+
+## Trees fall (2026-12-24, Matej: "trees should fall off if hit multiple times or keeping driving into them")
+- [x] `FELL`, `treeBump`, `updateFelling`. Each hit adds `treeWear(speed into the trunk, tree height, car mass)`, pushing with the gas (or reverse) adds time; at 1 the tree breaks. Numbers (first guess, not confirmed by Matej): 9 m tree = 3 hits at 40 km/h, 2 at 80, 1 above about 110 km/h, or 2 s of pushing.
+- A touched tree leaves its tile's instances and is one loose mesh until it is calm again (back into the tile, still leaning) or cleared (14 s on the ground, then it sinks). Nothing runs while no tree is touched. Stumps: one instanced mesh, newest 48.
+- Falls away from the car, turned up to 60 degrees where a house stands; with no room it leans on the wall. Follows the slope.
+- Traffic and trams stop for a lying tree (`fellGap`); the player drives through the branches and is slowed.
+- Felled trees stay away for the visit (`FELL.gone`), not saved, not shared with other players online.
+- Tests: hook `__WD_FELL()`, scripts in /mnt/project-files/world-drive-tests/trees/.
