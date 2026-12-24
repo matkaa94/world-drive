@@ -272,9 +272,9 @@ function calm(c) { // tagged colours keep their hue but lose the neon: saturatio
   // 1) class + height
   for (const b of bl) { const t = b.t; b.levels = b.base || b.low ? 0 : t.l || 0; b.hTag = b.base || b.pt ? 0 : t.h || 0; b.ty = t.ty || 'yes'; }
   for (const b of bl) { const n = b.p.length / 2; let tot = 0, touch = 0; b.e = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, x = b.p[i * 2], z = b.p[i * 2 + 1], dx = b.p[j * 2] - x, dz = b.p[j * 2 + 1] - z, l = Math.hypot(dx, dz) || 1e-6, nx = dz / l, nz = -dx / l; const e = { l, nx, nz, ux: dx / l, uz: dz / l, party: false, rp: false, st: 99, fromT: 0 }; b.e.push(e); tot += l;
-      if (b.pt || nKin.get(b.s) > 1) { // same building next door: no wall where it covers this one, plain passage wall below a raised piece
+      if (b.pt || nKin.get(b.s) > 1) { // same building next door: plain wall, a darker passage wall below a raised piece
         const o = [.2, .5, .8].map((k) => at(x + dx * k + nx * .5, z + dz * k + nz * .5, b, true)).filter(Boolean);
-        if (o.length >= 2) { o.sort((p, q) => p.H - q.H); const nb = o[0]; e.kin = 1; e.rp = !b.pt && Math.abs(nb.H - b.H) < 1.2; if (nb.base <= b.base + .3 && nb.H >= b.H - .3) e.hide = 1; else if (nb.base > b.base + .3 && nb.H >= b.H - 1.2) e.capY = nb.base; continue; } }
+        if (o.length >= 2) { o.sort((p, q) => p.H - q.H); const nb = o[0]; e.kin = 1; e.rp = !b.pt && Math.abs(nb.H - b.H) < 1.2; if (nb.base > b.base + .3 && nb.H >= b.H - 1.2) e.capY = nb.base; continue; } }
       if (b.base) continue;
       const hs = [.2, .5, .8].map((k) => hAt(x + dx * k + nx * .7, z + dz * k + nz * .7, b)); const c = hs.filter((q) => q > 0).length; if (c >= 2) { e.party = e.rp = true; touch += l; } }
     b.touch = touch / tot;
@@ -285,6 +285,15 @@ function calm(c) { // tagged colours keep their hue but lose the neon: saturatio
     b.c = c; // no height in OSM: guess from the class instead of one fixed 10.5 m for everything
     if (!known) b.H = c === 'kiosk' ? b.row[0] : c === 'gar' ? 2.9 : c === 'house' ? (b.area < 70 ? 4.2 : 6.2) : c === 'ind' ? 7.5 : b.row[0]; }
   for (const b of bl) for (let i = 0; i < b.e.length; i++) { const e = b.e[i], x = b.p[i * 2], z = b.p[i * 2 + 1]; if (b.skip) continue; if (e.party) { e.fromT = Math.max(0, Math.min(...[.3, .7].map((k) => hAt(x + e.ux * e.l * k + e.nx * .7, z + e.uz * e.l * k + e.nz * .7, b)))); if (b.H - e.fromT > 4 && (e.l > 26 || b.H > 26 && b.H - e.fromT > 9)) { e.party = false; e.rp = e.l <= 26; } /* high-rises and very long walls have windows above low neighbours */ } else if (!e.kin && e.l > 1) e.st = street(x + e.ux * e.l / 2, z + e.uz * e.l / 2, e.nx, e.nz); }
+  // Which stretches of edge i does a neighbour really cover? Exact cuts of the line just outside the wall with the outlines next to it.
+  // Three sample points used to decide for the whole edge, and a lower, shorter or downhill neighbour left a hole in the wall.
+  // solid: only pieces that hide the wall for certain (same landmark, same ground height, at least as high).
+  // Returns [from, to, covered] with 0 = left, 1 = right, seen from outside.
+  const spans = (b, i, d, solid) => { const e = b.e[i], ox = b.p[i * 2] + e.nx * d, oz = b.p[i * 2 + 1] + e.nz * d, gx = e.ux * e.l, gz = e.uz * e.l, near = new Set(), cuts = [0, 1];
+    for (let s = 0, n = Math.ceil(e.l / 20); s <= n; s++) for (const o of G.get(gk(ox + gx * s / n, oz + gz * s / n)) || []) if (o !== b && (solid ? b.pt && o.pt && o.s === b.s && !o.skip && o.base <= b.base + .01 && o.H >= b.H : !o.base)) near.add(o);
+    for (const o of near) for (let k = 0, m = o.p.length; k < m; k += 2) { const j = (k + 2) % m, ax = o.p[k] - ox, az = o.p[k + 1] - oz, bx = o.p[j] - ox, bz = o.p[j + 1] - oz, sa = ax * gz - az * gx, sb = bx * gz - bz * gx; if (sa > 0 === sb > 0) continue; const f = sa / (sa - sb), q = ((ax + (bx - ax) * f) * gx + (az + (bz - az) * f) * gz) / (e.l * e.l); if (q > 0 && q < 1) cuts.push(q); }
+    cuts.sort((p, q) => p - q); const out = []; for (let k = cuts.length - 1; k > 0; k--) { if (cuts[k] - cuts[k - 1] < 1e-4) continue; const m = (cuts[k] + cuts[k - 1]) / 2, x = ox + gx * m, z = oz + gz * m; let c = false; for (const o of near) if (inside(o.p, x, z)) { c = true; break; } const w = out[out.length - 1]; if (w && w[2] === c) w[1] = 1 - cuts[k - 1]; else out.push([w ? w[1] : 0, 1 - cuts[k - 1], c]); }
+    return out; };
   // 2) mesh
   for (const b of bl) { if (b.skip) continue;
     if (b.pt) { bid = footOf.get(b.s) ?? -1; if (bid < 0) { bid = foot.length; footOf.set(b.s, bid); foot.push(b.p.slice()); } else for (const v of b.p) foot[bid].push(v); } // parts of one landmark stand on one ground height
@@ -321,21 +330,30 @@ function calm(c) { // tagged colours keep their hue but lose the neon: saturatio
     // main door on the longest street edge
     let dE = -1, dL = 0; b.e.forEach((e, i) => { const s = e.party || e.kin || y00 || b.low ? 0 : e.l * (e.st < 26 ? 3 : 1); if (s > dL) { dL = s; dE = i; } });
     const shopE = (sk !== 'gar' && (b.c === 'com' && b.ty === 'retail' || t.sh)) ? 1 : 0;
+    const hT = gableO || rk === 'flat' ? H : X.corn ? H + .04 : H + .06; // edges without eaves: the wall goes up to where the roof starts
     rings.forEach((p, rk2) => { const n = p.length / 2; for (let i = 0; i < n; i++) { const e = edges[rk2][i], j = (i + 1) % n; if (e.l < .05) continue; const x0 = p[i * 2], z0 = p[i * 2 + 1], x1 = p[j * 2], z1 = p[j * 2 + 1]; A = B;
-      const at2 = (k, y) => [x1 + (x0 - x1) * k, y, z1 + (z0 - z1) * k]; // k = 0 left … 1 right, seen from outside
-      const st = (k0, k1, y0, y1, l, u0, v0, u1, v1, c0, c1) => { if (y0 <= 0) { y0 = .02; quad(at2(k0, 0), at2(k1, 0), at2(k1, .02), at2(k0, .02), c0, c0, 0, 0, 1, .8, L[X.b]); } /* the skirt sinks into the slope, the windows stay whole */ quad(at2(k0, y0), at2(k1, y0), at2(k1, y1), at2(k0, y1), c0, c1, u0, v0, u1, v1, L[l]); };
-      if (e.hide) continue; if (e.capY) { bw_ = fh_ = 3; if (e.capY > y00) st(0, 1, y00, Math.min(H, e.capY), X.b, 0, 0, e.l / 3, (e.capY - y00) / 3, mul(wc, .7), mul(wc, .74)); continue; }
-      if (e.party) { if (e.fromT > H + 3) continue; bw_ = fh_ = 3; const y0 = Math.max(0, Math.min(H - .3, e.fromT - 3)); st(0, 1, y0, H, X.b, 0, y0 / 3, e.l / 3, H / 3, mul(wc, .82), mul(wc, .86)); continue; }
-      const front = e.st < 26 && rk2 === 0, nb = Math.max(1, Math.round(e.l / X.bw)); const win = e.l > X.bw * .62; bw_ = e.l / nb; fh_ = gf;
+      let kA = 0, kL = 1; // the stretch being drawn
+      const at2 = (k, y) => { const q = kA + kL * k; return [x1 + (x0 - x1) * q, y, z1 + (z0 - z1) * q]; }; // k = 0 left … 1 right, seen from outside
+      const st = (k0, k1, y0, y1, l, u0, v0, u1, v1, c0, c1) => { if (e.rp && y1 > H - .001) y1 = hT; if (y0 <= 0) { y0 = .02; quad(at2(k0, 0), at2(k1, 0), at2(k1, .02), at2(k0, .02), c0, c0, 0, 0, 1, .8, L[X.b]); } /* the skirt sinks into the slope, the windows stay whole */ quad(at2(k0, y0), at2(k1, y0), at2(k1, y1), at2(k0, y1), c0, c1, u0, v0, u1, v1, L[l]); };
+      // next to a neighbour: always a plain wall from the ground to the eaves, so no height or ground difference can open a hole;
+      // wide free stretches get a normal facade, pieces inside the same landmark stay out
+      let parts = [[0, 1]]; if (e.party || e.kin) { const wide = Math.max(3, X.bw * 1.2), low = y00 ? y00 : 0, uv0 = y00 ? y00 / 3 : -.83; parts = [];
+        const plain = (k0, k1) => { bw_ = fh_ = 3; const w = e.l * (k1 - k0) / 3, cap = e.capY > y00 && e.capY < H ? e.capY : 0, dk = e.kin ? .92 : 1, wall = (y0, y1, v0, c, c9) => { quad(at2(k0, y0), at2(k1, y0), at2(k1, y1), at2(k0, y1), c, c9, 0, v0, w, y1 / 3, L[X.b]); };
+          if (cap) wall(low, cap, uv0, mul(wc, .7), mul(wc, .74)); wall(cap || low, hT, cap ? cap / 3 : uv0, mul(wc, .82 * dk), mul(wc, .86 * dk)); };
+        let from = 0; if (e.kin && b.pt) { for (const [k0, k1, c] of spans(b, i, .1, true)) if (!c) { if ((k1 - k0) * e.l > wide) parts.push([k0, k1]); else plain(k0, k1); } }
+        else { for (const [k0, k1, c] of spans(b, i, e.kin ? .5 : .7, false)) if (!c && (k1 - k0) * e.l > wide) { if (k0 > from) plain(from, k0); parts.push([k0, k1]); from = k1; } if (from < 1) plain(from, 1); } }
+      for (const [k0, k1] of parts) { A = B; kA = k0; kL = k1 - k0; const el = e.l * kL, eSt = parts.length === 1 && kL === 1 && !e.party && !e.kin ? e.st : street(at2(.5, 0)[0], at2(.5, 0)[2], e.nx, e.nz);
+      const front = eSt < 26 && rk2 === 0, nb = Math.max(1, Math.round(el / X.bw)); const win = el > X.bw * .62; bw_ = el / nb; fh_ = gf;
       const c0 = mul(wc, .74), c1 = mul(wc, .97), c2 = mul(wc, 1), c3 = mul(wc, .86);
       const gl = !win ? (X.base && front ? X.base : X.b) : front ? (shopE ? 'shop' : X.g) : X.r === 'plaster' ? 'plaster' : X.r;
-      if (y00) { if (!nf) st(0, 1, y00, H, X.b, 0, y00 / 3, e.l / 3, H / 3, c1, c2); } else if (rk2 === 0 && i === dE && win) { const db = Math.floor(nb / 2); if (db > 0) st(0, db / nb, 0, gf, gl, 0, 0, db, 1, c0, c1); st(db / nb, (db + 1) / nb, 0, gf, X.d, 0, 0, 1, 1, c0, c1); if (db + 1 < nb) st((db + 1) / nb, 1, 0, gf, gl, 0, 0, nb - db - 1, 1, c0, c1); }
-      else st(0, 1, 0, gf, gl, 0, 0, win ? nb : e.l / 3, 1, c0, c1);
-      if (nf) { fh_ = fh; const lay = (k) => !win ? X.b : !front && X.r !== 'plaster' ? X.r : k === 0 ? X.u : k === nf - 1 ? X.t : X.m; let k = 0; while (k < nf) { let m = k; while (m + 1 < nf && lay(m + 1) === lay(k)) m++; const y0 = gf + k * fh, y1 = gf + (m + 1) * fh; st(0, 1, y0, y1, lay(k), 0, k + 1, win ? nb : e.l / 3, m + 2, k === 0 ? c1 : c2, m === nf - 1 ? c3 : c2); k = m + 1; } }
+      if (y00) { if (!nf) st(0, 1, y00, H, X.b, 0, y00 / 3, el / 3, H / 3, c1, c2); } else if (rk2 === 0 && i === dE && win) { const db = Math.floor(nb / 2); if (db > 0) st(0, db / nb, 0, gf, gl, 0, 0, db, 1, c0, c1); st(db / nb, (db + 1) / nb, 0, gf, X.d, 0, 0, 1, 1, c0, c1); if (db + 1 < nb) st((db + 1) / nb, 1, 0, gf, gl, 0, 0, nb - db - 1, 1, c0, c1); }
+      else st(0, 1, 0, gf, gl, 0, 0, win ? nb : el / 3, 1, c0, c1);
+      if (nf) { fh_ = fh; const lay = (k) => !win ? X.b : !front && X.r !== 'plaster' ? X.r : k === 0 ? X.u : k === nf - 1 ? X.t : X.m; let k = 0; while (k < nf) { let m = k; while (m + 1 < nf && lay(m + 1) === lay(k)) m++; const y0 = gf + k * fh, y1 = gf + (m + 1) * fh; st(0, 1, y0, y1, lay(k), 0, k + 1, win ? nb : el / 3, m + 2, k === 0 ? c1 : c2, m === nf - 1 ? c3 : c2); k = m + 1; } }
       // relief: string course, balconies
-      A = D; if (front && X.course && nf && e.l > 1.2) { const o = .14, Q = (k, y, d) => { const q = at2(k, y); return [q[0] + e.nx * d, y, q[2] + e.nz * d]; }; quad(Q(0, gf - .16, 0), Q(1, gf - .16, 0), Q(1, gf - .02, o), Q(0, gf - .02, o), mul(trim, .75), trim, 0, 0, 1, .1, L.plaster); quad(Q(0, gf - .02, o), Q(1, gf - .02, o), Q(1, gf + .16, o), Q(0, gf + .16, o), trim, trim, 0, 0, 1, .1, L.plaster); quad(Q(0, gf + .16, o), Q(1, gf + .16, o), Q(1, gf + .16, 0), Q(0, gf + .16, 0), trim, trim, 0, 0, 1, .1, L.plaster); }
+      A = D; if (front && X.course && nf && el > 1.2) { const o = .14, Q = (k, y, d) => { const q = at2(k, y); return [q[0] + e.nx * d, y, q[2] + e.nz * d]; }; quad(Q(0, gf - .16, 0), Q(1, gf - .16, 0), Q(1, gf - .02, o), Q(0, gf - .02, o), mul(trim, .75), trim, 0, 0, 1, .1, L.plaster); quad(Q(0, gf - .02, o), Q(1, gf - .02, o), Q(1, gf + .16, o), Q(0, gf + .16, o), trim, trim, 0, 0, 1, .1, L.plaster); quad(Q(0, gf + .16, o), Q(1, gf + .16, o), Q(1, gf + .16, 0), Q(0, gf + .16, 0), trim, trim, 0, 0, 1, .1, L.plaster); }
       if (X.balc && nf && win && nb >= 2 && (X.balc === 'run' ? (front ? r4 < .75 : r4 < .3) : r4 < .8)) { const o = 1.15, Q = (k, y, d) => { const q = at2(k, y); return [q[0] + e.nx * d, y, q[2] + e.nz * d]; }; const spans = []; if (X.balc === 'run') spans.push([.02, .98]); else for (let k = Math.floor(r1 * 2); k < nb; k += 3) spans.push([(k + .06) / nb, (k + .94) / nb]);
         const rail = X.balc === 'run' ? mul(wc, .93) : lin(0xb9c4cb); const all = nf * spans.length > 60 ? [] : spans; for (const [a, c] of all) for (let f = 0; f < nf; f++) { const y = gf + f * fh; bw_ = fh_ = 3; quad(Q(a, y - .16, 0), Q(c, y - .16, 0), Q(c, y - .16, o), Q(a, y - .16, o), mul(wc, .5), mul(wc, .5), 0, 0, 1, 1, L.plaster); quad(Q(a, y - .16, o), Q(c, y - .16, o), Q(c, y + 1.0, o), Q(a, y + 1.0, o), mul(rail, .85), rail, 0, 0, 1, .4, L.plaster); quad(Q(c, y - .16, o), Q(c, y - .16, 0), Q(c, y + 1.0, 0), Q(c, y + 1.0, o), mul(rail, .8), rail, 0, 0, .4, .4, L.plaster); quad(Q(a, y - .16, 0), Q(a, y - .16, o), Q(a, y + 1.0, o), Q(a, y + 1.0, 0), mul(rail, .8), rail, 0, 0, .4, .4, L.plaster); quad(Q(c, y + 1.0, o), Q(c, y + 1.0, 0), Q(a, y + .1, 0), Q(a, y + .1, o), rail, rail, 0, 0, .1, .1, L.plaster); } }
+      }
     } });
     // eaves / cornice ring
     bw_ = fh_ = 3; const cor = X.corn ? X.corn : 0, wP = mul(wc, .86); const strip = (r0, y0, r1a, y1, c0, c1, l, uvk, skipP, fire) => rings.forEach((_, k) => { const a = r0[k], c = r1a[k], n = a.length / 2; for (let i = 0; i < n; i++) { const e = edges[k][i]; if (skipP && e.rp) continue; const j = (i + 1) % n; const w = e.l / (uvk || 3), sl = Math.hypot(y1 - y0, dR) / (uvk || 3); quad([a[j * 2], y0, a[j * 2 + 1]], [a[i * 2], y0, a[i * 2 + 1]], [c[i * 2], y1, c[i * 2 + 1]], [c[j * 2], y1, c[j * 2 + 1]], fire && e.rp ? wP : c0, fire && e.rp ? wP : c1, 0, 0, w, uvk ? sl : 1, fire && e.rp ? L[X.b] : l); } });
