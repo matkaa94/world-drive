@@ -110,6 +110,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Real speed limits in miles — a British or American "30 mph" now counts as 50 km/h, for signs, traffic and speed cameras (December 2026)
 - [x] Map filter — choose what your maps show: sights by fame, found sights, fuel, repair, dealers, garages and road works; "Best sights" leaves only the famous ones (December 2026)
 - [x] Building types on the maps — restaurants, cafés, hotels, hospitals, schools, shops and ten more kinds, each with its own icon; tap one for its name and a route. Off at first, switch them on in the map filter (December 2026)
+- [x] Other players and speed cameras on the maps — on the small map, the M map and the big 2D and 3D map, with their own section in the map filter. Off at first (December 2026)
 - [x] Home garage — your first start becomes your home garage, marked on the minimap, maps and in the world; you can move it later (December 2026)
 - [x] Garages and fast travel — the Tycoon skill "New garage" adds a garage where you stand; start at any garage (pick it from a dropdown on the main screen) or fast travel between them (December 2026)
 - [x] Roadside fuel — when the tank runs dry, call roadside fuel (10 L at 3× the pump price) or get free help when broke; fill up at stations to save money (December 2026)
@@ -151,7 +152,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ## In progress
 
 ### Multiplayer
-- [ ] Multiplayer — see other players who are online and driving near you, live on the street and on the map. It is switched on; we are still testing it with more players
+- [ ] Multiplayer — see other players who are online and driving near you, live on the street and, when switched on in the map filter, on all maps. It is switched on; we are still testing it with more players
 
 ### Looks and speed
 - [ ] Every OSM object in the game — more shops, amenities and points of interest get their own look

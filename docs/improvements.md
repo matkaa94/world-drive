@@ -861,7 +861,7 @@ Skills used: racing-feel, web-game-playtest. Measured with the real functions at
 - [x] Unfound sights are filled with their tier colour (`LM_TIER`, dark "?") on the minimap, M map, 2D and 3D map, in the street and in Career → Landmarks. Found ones keep the dark star with a tier ring.
 - [x] Filter button on the M, 2D and 3D map, one choice for all maps (`MF`, `mfOn(key)`), saved on the device as the hidden groups (`wd-map-filter-v1`). A new kind of map marker needs its line in `MF_GROUPS` and an `mfOn` check where it is drawn.
 - "Best sights" = Famous + World-famous only. The 2D map draws the 80 nearest sights after filtering, so it then reaches much further out (up to 25 km).
-- Always shown: car, route, destination, running job, other players, and the floating "?" in the street. Test hook `__WD_MF([hidden keys])`.
+- Always shown: car, route, destination, running job, and the floating "?" in the street. Test hook `__WD_MF([hidden keys])`.
 
 ## Missing parks (2026-12-23, Matej: "there is a park in front of the school and its missing here")
 - [x] Incomplete squares were saved on the device as finished. When the map servers fail, the loader falls back to an emergency answer with roads and buildings only; that was stored and never asked again, so the place stayed without parks, trees, benches, lamps and stops. Now such squares carry `_part`: shown, never saved, asked again after 10 s, 20 s, 40 s … (`retryPart`) and swapped in place. The same goes for a square with a failed quarter in `fetchOsmMap`.
@@ -1020,7 +1020,7 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - `camRows` (shared with the stream worker) -> xo kind 13 `[x, z, 13, limit, headings...]`; heading from the relation's `from`/`to`, none = both ways. `placeStreetFurniture` stands the model `speedCam` there first; a camera without room for its object, on a bridge or in a tunnel gives no fines.
 - `camRoad` picks the watched road (main road before slip road and yard), `camTick` checks when the car is 12 m before it. Limit: camera, else road, else the usual one but at least 50.
 - Numbers (first guess): fine from more than 5 km/h over; 1 EUR per km/h, 2 EUR for each beyond 50; at most 300 EUR and never more than half of the money. Titles in `CAM_RANK`. None in races, ghost run, on another level; a camera knocked over is off until its square is built again.
-- HUD: camera badge on the limit sign from 200 m, ticket `#cam-ticket` in `HUD_STACK` for 5 s, one flash from the camera's place on the screen (weaker with reduced motion). Maps: filter entry `cam`. Career profile: photos, best title, fastest photo, fines paid.
+- HUD: camera badge on the limit sign from 200 m, ticket `#cam-ticket` in `HUD_STACK` for 5 s, one flash from the camera's place on the screen (weaker with reduced motion). Maps: filter entry `cams`. Career profile: photos, best title, fastest photo, fines paid.
 - [x] `limitKmh`: "30 mph" was read as 30 km/h. Now km/h rounded to 5, in all three parsers (signs, traffic, HUD, cameras).
 - Checked in central Vienna, Paris and London: right camera, direction and limit; parallel road 40 m away gives nothing. Real FPS not measured; headless about 0.01 ms per game step, no extra material.
 - Tests: `__WD_CAMS()`, `__WD_CAM_PASS(i, kmh, dir, off)`; scripts in /mnt/project-files/world-drive-tests/speed-cameras/.
@@ -1035,3 +1035,10 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - [x] The route corridor is downloaded 6 km ahead (`ROUTE_PREFETCH_M`), not the whole way at once.
 - [x] Pins on the 2D map were half their width too far right (a leftover CSS rule).
 - Ferries are only noticed when two route points are over 1.5 km apart; a short river ferry still counts as road.
+
+## Other players and speed cameras on the maps (2026-12-24, Matej: "missing from map and filter, default disabled")
+- [x] Filter section "On the road" with `players` and `cams`, off by default. `cam` (on by default since 2.05) got a new key, so a saved "hidden" does not turn into "shown".
+- "All on / All off" works per section now (`data-mfgrp` = index in `MF_GROUPS`). `off` = starts hidden, `sq` = square symbols.
+- Players: `drawMinimapLive`, `syncDriveMapPlayers` (2D), `map3dPlayers` (3D), all from `live.cars`: the nearest 20 (phone 10) within 2.5 km. Names come from other people: always `escHtml` in the 2D tooltip.
+- Cameras: `camSpots` = loaded squares + `bp.cams` (squares the maps loaded or the car left behind). The 2D map loads the squares in view from zoom 16, like the building types.
+- Checked with made-up players in Paris and London, PC and phone sizes. Not tested with two real devices.
