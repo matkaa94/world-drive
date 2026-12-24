@@ -5152,7 +5152,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p17:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p18:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -6407,13 +6407,15 @@ function shade(col, k) {
   return (r << 16) | (g << 8) | b;
 }
 function poiShopfront(A, f, px, pz, accent, glassH, look) {
-  const L = look || { style: 'flat', accent, base: 0x2a2c30, glass: 0x4a5c6c, interior: 0x6a5a48, door: 0 };
+  let L = look || { style: 'flat', accent, base: 0x2a2c30, glass: 0x4a5c6c, interior: 0x6a5a48, door: 0 };
   const G = (L.late ? A.g : A.g2) || A.g || A;
   const W = Math.max(2.4, Math.min(f.L - 0.8, L.style === 'modern' ? 11 : 9));
   let t = (px - f.ax) * f.ex + (pz - f.az) * f.ez;
   t = Math.max(W / 2 + 0.3, Math.min(f.L - W / 2 - 0.3, t));
   const cx = f.ax + f.ex * t, cz = f.az + f.ez * t;
   const gh = glassH || 2.5;
+  // an awning hangs 1.5 m over the pavement: none where that is already the lane
+  if ((L.style === 'flat' || L.style === 'stripe') && carriageGap(cx + f.nx * 1.5, cz + f.nz * 1.5, null) < 0) L = { ...L, style: 'portal' };
   const ac = L.accent || accent;
   // box at (along, y, out) in facade coordinates
   // facade parts never show their back (against the wall) or underside; glass shows its front only
@@ -7513,6 +7515,7 @@ function setLoad(p, msg) {
 
 function workerSrc() {
   return `
+${fitRoads.toString()}
 ${bldTags.toString()}
 ${mpRings.toString()}
 ${streetObjRow.toString()}
@@ -7587,6 +7590,9 @@ function wallColour(tags){
 }
 // Race tracks (highway=raceway): sealed car circuits only; kart, motocross, running and dirt tracks stay out, as do paved areas.
 function raceTags(tags){
+  if (tags.area==='yes' && HW_OK[tags.highway]){ // a square mapped as an area (residential + area=yes): its outline is not a street
+    var sq={}; for (var q in tags) sq[q]=tags[q]; if (tags.highway!=='raceway') sq.highway='pedestrian'; else delete sq.highway; return sq;
+  }
   if (tags.highway!=='raceway') return tags;
   var sp=String(tags.sport||''), su=String(tags.surface||'');
   if (tags.area!=='yes' && (!sp||/(^|;)motor(;|$)/.test(sp)) && !/dirt|gravel|ground|grass|sand|earth|unpaved|mud|clay|compacted|snow|ice/.test(su)) return tags;
@@ -7602,12 +7608,13 @@ function roadMeta(tags){
   }
   if(hw==='raceway') lanes=1;
   var w=parseFloat(String(tags.width||'').replace(',','.').split(';')[0]);
-  if(!(w>=2&&w<=30)) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
+  var wt=w>=2&&w<=30 ? 1 : 0; // a measured width
+  if(!wt) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
   var ms=limitKmh(tags.maxspeed);
   var lf=parseInt(String(tags['lanes:forward']||'').split(';')[0],10);
   var lb=parseInt(String(tags['lanes:backward']||'').split(';')[0],10);
   if(!(lf>=0)) lf=-1; if(!(lb>=0)) lb=-1;
-  return {w:w,lanes:lanes,ow:ow?1:0,ms:ms,lf:lf,lb:lb};
+  return {w:w,lanes:lanes,ow:ow?1:0,ms:ms,lf:lf,lb:lb,wt:wt};
 }
 function keepRoadPts(pts){
   if (!pts || pts.length<4) return pts||[];
@@ -7707,6 +7714,7 @@ function fromOverpass(json, o){
     classifyExtra(tags, pts, fw,sw,pk,drv,plat,sg);
   }
   camRows(els, function(la,lo){ return project(la, lo, o); }).forEach(function(c){ xo.push(c); });
+  r=fitRoads(r, b, 200);
   return finalize({b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,xo:xo});
 }
 function packRestriction(el, o, rs){
@@ -7735,7 +7743,7 @@ function roadExtra(row, tags){
   if (/rural|motorway|trunk/.test(zn)) row._zone=1; else if (/urban|zone|living_street|walk/.test(zn)) row._zone=2;
   var sd=String(tags.sidewalk||tags['sidewalk:both']||'').toLowerCase();
   if (sd==='no'||sd==='none'||sd==='separate') row._sw=0;
-  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes') row._sw=1;
+  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes'){ row._sw=1; row._sd=sd==='left'?1:sd==='right'?2:0; }
   else if ((tags['sidewalk:left']==='no'||tags['sidewalk:left']==='separate') && (tags['sidewalk:right']==='no'||tags['sidewalk:right']==='separate')) row._sw=0;
   var lt=String(tags.lit||'').toLowerCase();
   if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
@@ -7754,8 +7762,6 @@ function classifyExtra(tags, pts, fw,sw,pk,drv,plat,sg){
   if (hasPark && HW_OK[hw]) pk.push(['lane'].concat(pts));
   if (HW_OK[hw]){
     var m=roadMeta(tags);
-    var side=tags.sidewalk;
-    if (side==='both'||side==='left'||side==='right'||side==='yes') sw.push([side, m.w].concat(pts));
     if (m.ms>0) sg.push([pts[0], pts[1], m.ms]);
   }
 }
@@ -7779,7 +7785,7 @@ function classify(tags, pts, b,r,w,p,tr, osmId){
     if (sp.length>=4){
       var m=roadMeta(tags);
       var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
-      row._id=osmId; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb;
+      row._id=osmId; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb; if (m.wt) row._wt=1;
       roadExtra(row, tags);
       if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') row._br=1; // same marks as the stream worker: the street index mixes both
       if (tags.tunnel && tags.tunnel!=='no') row._tun=(tags.tunnel==='building_passage' || tags.tunnel==='covered' || tags.covered==='yes' || tags.covered==='arcade' || tags.tunnel==='avalanche_protector' || tags.highway==='raceway') ? 1 : 2;
@@ -7956,8 +7962,232 @@ function offCarriageway(G, pts, gap) {
   flush();
   return out;
 }
+// Streets fit between the real houses. OSM gives a street's middle line, seldom its width, and the usual width of
+// its class is more than many real lanes have from wall to wall, so house corners stood in the lane. Every street is
+// handed out in pieces of about 24 m (the same cuts in every download, so neighbouring squares agree); each piece gets
+// the width that fits, a middle line closer than that to a wall moves to the middle of the gap (at most 1.6 m, never at a
+// junction), and pieces of equal width in one map square are joined again.
+//   _k  map square it belongs to (houses too)      _t0/_t1 width at its ends, where a narrower piece follows
+// Old-town alleys narrower than a car, or drawn right along a wall: the last bit of house wall gives way (DENT).
+//   _pv every 3 m: metres * 10 from the middle line to the wall on the +n and -n side (only where space is short)
+// Self-contained: both map workers get a copy by source text.
+function fitRoads(rows, blds, chunk, parts) {
+  var DENT = [], CELL = 12, FAR = 9, PIECE = 24, out = [], E = new Map(), i, k;
+  var plain = function (r) { return r._br || r._tun || r._hw === 'raceway' || r.length < 9; };
+  var key = function (x, z) { return Math.round(x * 20) + ',' + Math.round(z * 20); };
+  var inPoly = function (r, x, z) { var c = false; for (var a = 3, b = r.length - 2; a < r.length; b = a, a += 2) if ((r[a + 1] > z) !== (r[b + 1] > z) && x < (r[b] - r[a]) * (z - r[a + 1]) / (r[b + 1] - r[a + 1]) + r[a]) c = !c; return c; };
+  var BB = []; // x0, x1, z0, z1 of every house
+  blds.forEach(function (b, bi) {
+    if (b._drop || b._lay) return;
+    var n = b.length, cx = 0, cz = 0, bb = BB[bi] = [1e9, -1e9, 1e9, -1e9];
+    for (var a = 3; a < n; a += 2) { cx += b[a]; cz += b[a + 1]; bb[0] = Math.min(bb[0], b[a]); bb[1] = Math.max(bb[1], b[a]); bb[2] = Math.min(bb[2], b[a + 1]); bb[3] = Math.max(bb[3], b[a + 1]); }
+    cx /= (n - 3) / 2; cz /= (n - 3) / 2;
+    for (a = 3; a < n; a += 2) {
+      var q = a + 2 < n ? a + 2 : 3, e = [b[a], b[a + 1], b[q], b[q + 1], bi, cx, cz];
+      for (var gx = Math.floor((Math.min(e[0], e[2]) - FAR) / CELL); gx <= Math.floor((Math.max(e[0], e[2]) + FAR) / CELL); gx++)
+        for (var gz = Math.floor((Math.min(e[1], e[3]) - FAR) / CELL); gz <= Math.floor((Math.max(e[1], e[3]) + FAR) / CELL); gz++) {
+          var g = gx * 65536 + gz; if (!E.has(g)) E.set(g, []); E.get(g).push(e);
+        }
+    }
+  });
+  var near = function (x, z) { return E.get(Math.floor(x / CELL) * 65536 + Math.floor(z / CELL)); };
+  var uses = new Map();
+  rows.forEach(function (r) { for (var a = 5; a + 1 < r.length; a += 2) { var q = key(r[a], r[a + 1]); uses.set(q, (uses.get(q) || 0) + 1); } });
+
+  rows.forEach(function (row) {
+    if (plain(row)) { out.push(row); return; }
+    var P = [], at = [0], n, a;
+    for (a = 5; a + 1 < row.length; a += 2) { P.push([row[a], row[a + 1]]); if (P.length > 1) at.push(at[P.length - 2] + Math.hypot(P[P.length - 1][0] - P[P.length - 2][0], P[P.length - 1][1] - P[P.length - 2][1])); }
+    n = P.length; var len = at[n - 1], two = !row[2], big = /^(primary|secondary|tertiary|trunk|motorway)/.test(row._hw);
+    if (len < 0.5) { out.push(row); return; }
+    // free space beside the middle line, every 2 m or less. A house the street really runs through (3 m or more) is
+    // opened by carvePassages and does not count.
+    var S = [], thru = new Map();
+    for (a = 1; a < n; a++) {
+      var L = at[a] - at[a - 1]; if (L < 0.01) continue;
+      var ux = (P[a][0] - P[a - 1][0]) / L, uz = (P[a][1] - P[a - 1][1]) / L, c = Math.max(1, Math.ceil(L / 2));
+      for (var j = 0; j < c; j++) {
+        var t = (j + 0.5) * L / c, x = P[a - 1][0] + ux * t, z = P[a - 1][1] + uz * t, es = near(x, z);
+        S.push({ d: at[a - 1] + t, x: x, z: z, ux: ux, uz: uz, w: L / c / 2 + 0.3, es: es, A: FAR, B: FAR, s: 0 });
+        if (es) { var seen = -1; es.forEach(function (e) { if (seen === e[4]) return; seen = e[4]; var bb = BB[seen]; if (x < bb[0] || x > bb[1] || z < bb[2] || z > bb[3]) return; if (inPoly(blds[e[4]], x, z)) thru.set(e[4], (thru.get(e[4]) || 0) + L / c); }); }
+      }
+    }
+    var tight = false, NEED = Math.max(two ? 2.3 : 1.8, Math.min(row[0], 30) / 2 + 0.3);
+    S.forEach(function (q) {
+      if (!q.es) return;
+      q.es.forEach(function (e) {
+        if (thru.size && thru.get(e[4]) >= 3) return;
+        // the wall in the street's own frame: u along, v across (+ = side A); clipped to this sample's stretch
+        var u0 = (e[0] - q.x) * q.ux + (e[1] - q.z) * q.uz, u1 = (e[2] - q.x) * q.ux + (e[3] - q.z) * q.uz;
+        var v0 = (e[1] - q.z) * q.ux - (e[0] - q.x) * q.uz, v1 = (e[3] - q.z) * q.ux - (e[2] - q.x) * q.uz;
+        if (Math.max(u0, u1) < -q.w || Math.min(u0, u1) > q.w) return;
+        var f = function (u) { return Math.abs(u1 - u0) < 1e-6 ? v0 : v0 + (v1 - v0) * (u - u0) / (u1 - u0); };
+        var a0 = Math.abs(u0) <= q.w ? v0 : f(u0 < 0 ? -q.w : q.w), a1 = Math.abs(u1) <= q.w ? v1 : f(u1 < 0 ? -q.w : q.w);
+        var lo = Math.min(a0, a1), hi = Math.max(a0, a1);
+        if (lo > 0 || hi > 0 && (e[6] - q.z) * q.ux - (e[5] - q.x) * q.uz > 0) q.A = Math.min(q.A, lo); else q.B = Math.min(q.B, -hi);
+      });
+      if (q.A < NEED || q.B < NEED) tight = true;
+    });
+    // the middle line moves away from a wall that is too close, smoothly, and stays put at junctions
+    var move = [], H = two ? 2.3 : 1.8;
+    if (tight) S.forEach(function (q) {
+      var m = Math.min(q.A, q.B); if (m >= H || q.A + q.B < 1) return;
+      var s = Math.min(H - m, Math.abs(q.A - q.B) / 2, 1.6); if (s > 0.1) move.push([q.d, q.A < q.B ? -s : s]);
+    });
+    var fixed = [0, len];
+    if (move.length) for (a = 1; a < n - 1; a++) if (uses.get(key(P[a][0], P[a][1])) > 1) fixed.push(at[a]);
+    var shift = function (d) {
+      if (!move.length) return 0;
+      var pos = 0, neg = 0, lim = 9;
+      for (var a = 0; a < move.length; a++) { var g = Math.abs(move[a][0] - d) / 7, s = move[a][1]; if (s > 0) pos = Math.max(pos, s - g); else neg = Math.max(neg, -s - g); }
+      for (a = 0; a < fixed.length; a++) lim = Math.min(lim, Math.abs(fixed[a] - d) / 3);
+      return Math.max(-lim, Math.min(lim, pos - neg));
+    };
+    var N = Math.max(1, Math.round(len / PIECE)), W = [], w0 = row[0], lanes = Math.max(1, row[1] | 0);
+    for (k = 0; k < N; k++) W.push(w0);
+    if (tight) {
+      // width: the usual one, less until 1.2 m of pavement fit on both sides, but not under a real lane's width for that
+      var least = lanes > 2 ? lanes * 2.75 : two ? (big ? 5.5 : 4) : (big ? 3.2 : 3);
+      S.forEach(function (q) {
+        q.s = shift(q.d); q.A -= q.s; q.B += q.s;
+        var room = 2 * Math.min(q.A, q.B), w = Math.min(w0, row._wt ? room - 0.5 : Math.max(room - 2.4, Math.min(room - 0.5, least)));
+        w = Math.max(2.6, w);
+        for (k = Math.max(0, Math.floor((q.d - 1) / len * N)); k <= Math.min(N - 1, Math.floor((q.d + 1) / len * N)); k++) W[k] = Math.min(W[k], w);
+      });
+      // few changes of width: near values become one, and a short wide stretch between two narrow ones goes
+      for (k = 1; k < N - 1; k++) W[k] = Math.min(W[k], Math.max(W[k - 1], W[k + 1], 2.6));
+      for (k = 0; k < N;) { var lo = W[k], hi = W[k], m = k + 1; while (m < N && Math.max(hi, W[m]) - Math.min(lo, W[m]) <= 0.6) { lo = Math.min(lo, W[m]); hi = Math.max(hi, W[m]); m++; } for (; k < m; k++) W[k] = Math.floor(lo * 10 + 0.001) / 10; }
+      for (k = 0; k < N; k++) if (w0 - W[k] < 0.15) W[k] = w0;
+    }
+    // stations: map points, cuts, and a point every 4 m where the line moves
+    var st = [];
+    for (a = 0; a < n; a++) if (!a || at[a] > at[a - 1]) st.push([at[a], 0, a]);
+    for (k = 1; k < N; k++) st.push([len * k / N, k]);
+    if (move.length) for (var d = 4; d < len - 2; d += 4) if (shift(d) || shift(d - 4) || shift(d + 4)) st.push([d, 0, -1]);
+    st.sort(function (a, b) { return a[0] - b[0]; });
+    var pt = function (d, vi) {
+      for (var a = 1; a < n - 1 && at[a] < d; a++);
+      var L = at[a] - at[a - 1] || 1, f = (d - at[a - 1]) / L, s = shift(d), dx = (P[a][0] - P[a - 1][0]) / L, dz = (P[a][1] - P[a - 1][1]) / L;
+      if (!s) return vi >= 0 ? P[vi] : [+(P[a - 1][0] + (P[a][0] - P[a - 1][0]) * f).toFixed(2), +(P[a - 1][1] + (P[a][1] - P[a - 1][1]) * f).toFixed(2)];
+      if (vi > 0 && vi < n - 1) { var l2 = at[vi + 1] - at[vi] || 1; dx += (P[vi + 1][0] - P[vi][0]) / l2; dz += (P[vi + 1][1] - P[vi][1]) / l2; var l3 = Math.hypot(dx, dz) || 1; dx /= l3; dz /= l3; }
+      return [+(P[a - 1][0] + (P[a][0] - P[a - 1][0]) * f - dz * s).toFixed(2), +(P[a - 1][1] + (P[a][1] - P[a - 1][1]) * f + dx * s).toFixed(2)];
+    };
+    var cur = [], from = 0, pi = 0, last = null;
+    var flush = function (d) {
+      var mid = pt((from + d) / 2), kk = Math.floor(mid[0] / chunk) + ',' + Math.floor(mid[1] / chunk), w = W[pi++];
+      if (last && last.k === kk && last.w === w) { last.p = last.p.concat(cur.slice(2)); last.d1 = d; } else { put(); last = { k: kk, w: w, p: cur, d0: from, d1: d }; }
+      cur = cur.slice(-2); from = d;
+    };
+    var put = function () {
+      if (!last) return;
+      var r = row.slice(0, 5).concat(last.p); for (var q in row) if (isNaN(q)) r[q] = row[q];
+      r[0] = last.w; r._k = last.k;
+      if (S.some(function (q) { return q.es && q.d > last.d0 - 2 && q.d < last.d1 + 2 && Math.min(q.A, q.B) < last.w / 2 + 2.45; })) {
+        var pv = []; for (var d = last.d0; d < last.d1 + 3; d += 3) { var A = FAR, B = FAR; S.forEach(function (q) { if (Math.abs(q.d - d) < 2.2) { A = Math.min(A, q.A); B = Math.min(B, q.B); } }); pv.push(Math.max(0, Math.round(A * 10)), Math.max(0, Math.round(B * 10))); }
+        r._pv = pv;
+      }
+      S.forEach(function (q) { if (q.es && q.d >= last.d0 - 1 && q.d <= last.d1 + 1 && Math.min(q.A, q.B) < last.w / 2 + 0.05) DENT.push({ x: q.x - q.uz * q.s, z: q.z + q.ux * q.s, ux: q.ux, uz: q.uz, h: last.w / 2 + 0.2, l: q.w + 0.6, es: q.es, thru: thru }); });
+      out.push(r);
+    };
+    st.forEach(function (s, si) {
+      if (si && s[0] - st[si - 1][0] < 0.02 && !s[1]) return;
+      var p = pt(s[0], s[2]); cur.push(p[0], p[1]);
+      if (s[1]) flush(s[0]);
+    });
+    if (cur.length < 4) cur.push(P[n - 1][0], P[n - 1][1]);
+    flush(len); put();
+  });
+
+  if (DENT.length) {
+    var hit = new Map();
+    DENT.forEach(function (q) { q.es.forEach(function (e) { if (q.thru.get(e[4]) >= 3) return; if (!hit.has(e[4])) hit.set(e[4], new Set()); hit.get(e[4]).add(q); }); });
+    // the map square stays the one of the untouched outline: the square next door may not see the same street
+    var home = function (b) { var x = 0, z = 0, n = (b.length - 3) / 2; for (var a = 3; a < b.length; a += 2) { x += b[a]; z += b[a + 1]; } return Math.floor(x / n / chunk) + ',' + Math.floor(z / n / chunk); };
+    var dent = function (b, L, all) {
+      var p = b.slice(3), o = [], n = p.length, moved = false;
+      L = Array.from(L);
+      for (var a = 0; a < n; a += 2) {
+        var x = p[a], z = p[a + 1], X = p[(a + 2) % n], Z = p[(a + 3) % n], c = Math.max(1, Math.ceil(Math.hypot(X - x, Z - z) / 1.5));
+        for (var j = 0; j < c; j++) {
+          var vx = x + (X - x) * j / c, vz = z + (Z - z) * j / c, m = false;
+          for (var li = 0; li < L.length; li++) {
+            var q = L[li], u = (vx - q.x) * q.ux + (vz - q.z) * q.uz, v = (vz - q.z) * q.ux - (vx - q.x) * q.uz;
+            if (Math.abs(u) > q.l || Math.abs(v) > 5) continue;
+            var sd = q.sd && q.sd.get(all); // the side the house stands on
+            if (!sd) {
+              var f = q.h + 0.6, P = inPoly(b, q.x - q.uz * f, q.z + q.ux * f), M = inPoly(b, q.x + q.uz * f, q.z - q.ux * f), bb = BB[all];
+              sd = P !== M ? (P ? 1 : -1) : ((bb[2] + bb[3]) / 2 - q.z) * q.ux - ((bb[0] + bb[1]) / 2 - q.x) * q.uz > 0 ? 1 : -1;
+              if (!q.sd) q.sd = new Map(); q.sd.set(all, sd);
+            }
+            if (v * sd < q.h) { vx += -q.uz * (q.h * sd - v); vz += q.ux * (q.h * sd - v); m = true; }
+          }
+          if (m) moved = true;
+          if (m || !j) o.push(+vx.toFixed(2), +vz.toFixed(2));
+        }
+      }
+      // points almost in line go, so the house keeps its pitched roof
+      for (var pass = 0; moved && pass < 40 && o.length > 8; pass++) {
+        var best = 0.13, bi2 = -1, m2 = o.length;
+        for (a = 0; a < m2; a += 2) {
+          var ax = o[(a + m2 - 2) % m2], az = o[(a + m2 - 1) % m2], ex = o[(a + 2) % m2] - ax, ez = o[(a + 3) % m2] - az, el = Math.hypot(ex, ez) || 1;
+          var off = Math.abs((o[a] - ax) * ez - (o[a + 1] - az) * ex) / el;
+          if (off < best) { best = off; bi2 = a; }
+        }
+        if (bi2 < 0) break;
+        o.splice(bi2, 2);
+      }
+      if (moved && o.length >= 6) { b._k = home(b); b.length = 3; for (a = 0; a < o.length; a++) b.push(o[a]); }
+    };
+    hit.forEach(function (L, bi) {
+      var bb = BB[bi]; dent(blds[bi], L, bi);
+      (parts || []).forEach(function (r) { if (r[3] >= bb[0] - 1 && r[3] <= bb[1] + 1 && r[4] >= bb[2] - 1 && r[4] <= bb[3] + 1) dent(r, L, bi); });
+    });
+  }
+
+  // where exactly two pieces meet, the wider one tapers to the narrower
+  var ends = new Map(), inner = new Set();
+  out.forEach(function (r) {
+    if (r.length < 9 || r._hw === 'raceway') return;
+    for (var a = 7; a < r.length - 2; a += 2) inner.add(key(r[a], r[a + 1]));
+    [5, r.length - 2].forEach(function (a) { var q = key(r[a], r[a + 1]); if (!ends.has(q)) ends.set(q, []); ends.get(q).push([r, a === 5 ? '_t0' : '_t1']); });
+  });
+  ends.forEach(function (l, q) {
+    if (l.length !== 2 || inner.has(q) || l[0][0] === l[1][0]) return;
+    var A = l[0], B = l[1]; if (A[0][0] < B[0][0]) { A = l[1]; B = l[0]; }
+    if (A[0][0] - B[0][0] < 0.1 || plain(A[0]) || Math.abs(A[0][0] - B[0][0]) > 8) return;
+    A[0][A[1]] = B[0][0];
+  });
+  return out;
+}
+// Width of a street d metres from its start (len = its length): tapers to a narrower neighbour over the last 8 m.
+function roadWAt(row, d, len) {
+  var w = row[0], T = Math.min(8, len / 2);
+  if (row._t0 && d < T) w = Math.min(w, row._t0 + (row[0] - row._t0) * d / T);
+  if (row._t1 && len - d < T) w = Math.min(w, row._t1 + (row[0] - row._t1) * (len - d) / T);
+  return w;
+}
+// Metres from the middle line to the wall beside it, d metres from the start; side 1 = +n, -1 = -n; 9 = free.
+function roadRoom(row, d, side) {
+  var p = row._pv; if (!p) return 9;
+  var i = Math.max(0, Math.min(p.length / 2 - 1, Math.round(d / 3)));
+  return p[i * 2 + (side > 0 ? 0 : 1)] / 10;
+}
+// The line with a point where a taper starts, and the street's width at every point (ws).
+function roadShape(row) {
+  var p = row.slice(5), at = [0], i; if (!row._t0 && !row._t1) return { pts: p, ws: null };
+  for (i = 2; i < p.length; i += 2) at.push(at[at.length - 1] + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]));
+  var len = at[at.length - 1], T = Math.min(8, len / 2), out = [], ws = [], cut = [row._t0 ? T : -1, row._t1 ? len - T : -1];
+  for (i = 0; i < at.length; i++) {
+    if (i) cut.forEach(function (c, ci) { if (c < at[i - 1] + 0.2 || c > at[i] - 0.2 || ci && c - cut[0] < 0.2) return; var f = (c - at[i - 1]) / (at[i] - at[i - 1]); out.push(p[i * 2 - 2] + (p[i * 2] - p[i * 2 - 2]) * f, p[i * 2 - 1] + (p[i * 2 + 1] - p[i * 2 - 1]) * f); ws.push(roadWAt(row, c, len)); });
+    out.push(p[i * 2], p[i * 2 + 1]); ws.push(roadWAt(row, at[i], len));
+  }
+  return { pts: out, ws: ws };
+}
 function streamWorkerSrc() {
   return `
+${fitRoads.toString()}
+${roadWAt.toString()}
+${roadShape.toString()}
 ${conformTris.toString()}
 ${roadSegGrid.toString()}
 ${roadSegsNear.toString()}
@@ -8236,7 +8466,7 @@ function splitIntoTiles(packed, bk){
   var offs={b:3,bh:0,r:5,w:0,p:0,fw:1,sw:2,drv:1,plat:0,fu:0,ov:3};
   // nr = [x0,z0,x1,z1,width,...] streets of other squares that touch this square's streets: pavements stop there even
   // when that square is built later (they ran across the side street until then, or for good)
-  var home=new Map(); packed.r.forEach(function(row){ home.set(row, cen(row, 5)); });
+  var home=new Map(); packed.r.forEach(function(row){ home.set(row, row._k || cen(row, 5)); });
   var nrSeen={};
   // _un on a bridge row = the same list for the streets and tunnels below it: no pier in their lanes
   var TUG=roadSegGrid(packed.r.filter(function(row){ return row._tun===2 && !row._br; }).map(function(row){ return row.slice(); }));
@@ -8261,7 +8491,7 @@ function splitIntoTiles(packed, bk){
       nrSeen[k+':'+s[5]]=1; if(!tiles[k]) tiles[k]=emptySlice(); if(!tiles[k].nr) tiles[k].nr=[]; tiles[k].nr.push(s[0],s[1],s[2],s[3],s[4]);
     });
   });
-  Object.keys(offs).forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ var k=cen(row, offs[kind]); if(k) put(kind,row,k); }); });
+  Object.keys(offs).forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ var k=row._k || cen(row, offs[kind]); if(k) put(kind,row,k); }); });
   (packed.pk||[]).forEach(function(row){ var k=cen(row, typeof row[0]==='string'?1:0); if(k) put('pk',row,k); });
   ['t','lp','zb','sg','xo','mp'].forEach(function(kind){ (packed[kind]||[]).forEach(function(row){ put(kind,row,pt(row[0],row[1])); }); });
   (packed.rs||[]).forEach(function(r){ put('rs', r, pt(r.vx, r.vz)); });
@@ -8635,6 +8865,9 @@ function wallColour(tags){
 }
 // Race tracks (highway=raceway): sealed car circuits only; kart, motocross, running and dirt tracks stay out, as do paved areas.
 function raceTags(tags){
+  if (tags.area==='yes' && HW_OK[tags.highway]){ // a square mapped as an area (residential + area=yes): its outline is not a street
+    var sq={}; for (var q in tags) sq[q]=tags[q]; if (tags.highway!=='raceway') sq.highway='pedestrian'; else delete sq.highway; return sq;
+  }
   if (tags.highway!=='raceway') return tags;
   var sp=String(tags.sport||''), su=String(tags.surface||'');
   if (tags.area!=='yes' && (!sp||/(^|;)motor(;|$)/.test(sp)) && !/dirt|gravel|ground|grass|sand|earth|unpaved|mud|clay|compacted|snow|ice/.test(su)) return tags;
@@ -8650,12 +8883,13 @@ function roadMeta(tags){
   }
   if(hw==='raceway') lanes=1;
   var w=parseFloat(String(tags.width||'').replace(',','.').split(';')[0]);
-  if(!(w>=2&&w<=30)) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
+  var wt=w>=2&&w<=30 ? 1 : 0; // a measured width
+  if(!wt) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
   var ms=limitKmh(tags.maxspeed);
   var lf=parseInt(String(tags['lanes:forward']||'').split(';')[0],10);
   var lb=parseInt(String(tags['lanes:backward']||'').split(';')[0],10);
   if(!(lf>=0)) lf=-1; if(!(lb>=0)) lb=-1;
-  return {w:w,lanes:lanes,ow:ow?1:0,ms:ms,lf:lf,lb:lb};
+  return {w:w,lanes:lanes,ow:ow?1:0,ms:ms,lf:lf,lb:lb,wt:wt};
 }
 function keepRoadPts(pts){
   if (!pts || pts.length<4) return pts||[];
@@ -9115,7 +9349,7 @@ function roadExtra(row, tags){
   if (/rural|motorway|trunk/.test(zn)) row._zone=1; else if (/urban|zone|living_street|walk/.test(zn)) row._zone=2;
   var sd=String(tags.sidewalk||tags['sidewalk:both']||'').toLowerCase();
   if (sd==='no'||sd==='none'||sd==='separate') row._sw=0;
-  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes') row._sw=1;
+  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes'){ row._sw=1; row._sd=sd==='left'?1:sd==='right'?2:0; }
   else if ((tags['sidewalk:left']==='no'||tags['sidewalk:left']==='separate') && (tags['sidewalk:right']==='no'||tags['sidewalk:right']==='separate')) row._sw=0;
   var lt=String(tags.lit||'').toLowerCase();
   if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
@@ -9279,11 +9513,11 @@ function fromOverpass(json){
       if (sp.length>=4){
         var m=roadMeta(tags);
         var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
-        row._id=el.id; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb;
+        row._id=el.id; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb; if (m.wt) row._wt=1;
         roadExtra(row, tags);
         if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') row._br=1;
         if (tags.tunnel && tags.tunnel!=='no') row._tun=isPassage(tags)||tags.tunnel==='avalanche_protector'||tags.highway==='raceway' ? 1 : 2; // 2 = a real road tunnel (race tracks have their own underpasses, see buildDips)
-        if (isPassage(tags)) passW.push({ pts: sp, w: m.w, mh: parseFloat(tags.maxheight) });
+        if (isPassage(tags)) passW.push({ pts: sp, w: m.w, mh: parseFloat(tags.maxheight), row: row });
         var sv=String(tags.service||'');
         if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
         r.push(row);
@@ -9326,9 +9560,6 @@ function fromOverpass(json){
     if (!off && (tags.amenity==='parking' || tags.parking || hw==='parking_aisle' || tags.building==='parking')) pk.push(pts);
     if (HW_OK[hw]){
       var mm=roadMeta(tags);
-      var side=tags.sidewalk;
-      // a bridge carries its pavement on the deck (worker b_pave); a ground-level kerb would cross the river
-      if ((side==='both'||side==='left'||side==='right'||side==='yes') && !(isBr && tags.bridge!=='no') && !offStreet(tags)) sw.push([side, mm.w].concat(pts));
       if (mm.ms>0) sg.push([pts[0], pts[1], mm.ms]);
     }
   }
@@ -9380,7 +9611,15 @@ function fromOverpass(json){
   // Streets at ground level that run through a building with no passage tag (or only part of the way
   // tagged, Karl-Marx-Hof Halteraugasse/Felix-Braun-Gasse): no house stands on a carriageway, so they
   // are cut the same way (checked per building: centre line >= 3 m inside the outline).
-  r.forEach(function(row){ if (!row._br && !row._tun) passW.push({ pts: row.slice(5), w: row[0], auto: 1 }); });
+  var whole=r; r=fitRoads(r, b, CHUNK, bparts);
+  var fitW={}; r.forEach(function(row){ fitW[row._id]=Math.min(fitW[row._id]||99, row[0]); });
+  // a gateway is as wide as the narrowest street that leads to it, not wider
+  r.forEach(function(row){
+    if (row._tun!==1 || row._wt || row._hw==='raceway') return;
+    [[5,6],[row.length-2,row.length-1]].forEach(function(e){ whole.forEach(function(o){ if (o===row || o._tun || o._br) return; if (o[5]===row[e[0]]&&o[6]===row[e[1]] || o[o.length-2]===row[e[0]]&&o[o.length-1]===row[e[1]]) row[0]=Math.max(2.6, Math.min(row[0], fitW[o._id])); }); });
+  });
+  passW.forEach(function(q){ if (q.row) q.w=q.row[0]; });
+  whole.forEach(function(row){ if (!row._br && !row._tun) passW.push({ pts: row.slice(5), w: row[0], auto: 1 }); });
   if (passW.length){
     carvePassages(b, passW, ov);
     carvePassages(bparts, passW, ov);
@@ -9455,14 +9694,15 @@ function extrude(row, pos, idx){
     }
   }
 }
-function ribbon(pts, width, y, pos, idx){
+// ws: width at every point (then width is added to it)
+function ribbon(pts, width, y, pos, idx, ws){
   var n=pts.length/2; if(n<2) return;
   var v0=pos.length/3;
   for (var i=0;i<n;i++){
     var i0=Math.max(0,i-1), i1=Math.min(n-1,i+1);
     var dx=pts[i1*2]-pts[i0*2], dz=pts[i1*2+1]-pts[i0*2+1];
     var len=Math.hypot(dx,dz)||1;
-    var px=(-dz/len)*width*0.5, pz=(dx/len)*width*0.5;
+    var W=ws ? ws[i]+width : width, px=(-dz/len)*W*0.5, pz=(dx/len)*W*0.5;
     var x=pts[i*2], z=pts[i*2+1];
     pos.push(x+px,y,z+pz, x-px,y,z-pz);
     if (i>0){ var a=v0+(i-1)*2, b=v0+i*2; idx.push(a,b,b+1, a,b+1,a+1); }
@@ -10426,10 +10666,11 @@ function postChunk(key, data, source){
       return;
     }
     if (row._tun===2){ ribbon(pts, w+0.45, 0.16, Tmp, Tmi); ribbon(pts, w, 0.2, Trp, Tri); return; } // main thread: rebuildTunnels
-    ribbon(pts, w+1.8, 0.08, pp, pi);
-    ribbon(pts, w+0.45, 0.16, mp, mi);
-    ribbon(pts, w, 0.2, rp, ri);
-    if (lanes>=2){
+    var sh=roadShape(row), wx=sh.ws ? 0 : w; // tapered ends: the width comes per point
+    ribbon(sh.pts, wx+1.8, 0.08, pp, pi, sh.ws);
+    ribbon(sh.pts, wx+0.45, 0.16, mp, mi, sh.ws);
+    ribbon(sh.pts, wx, 0.2, rp, ri, sh.ws);
+    if (lanes>=2 && w/lanes>=2.4){ // a narrow street has no middle line
       var laneW=w/lanes;
       for (var li=1; li<lanes; li++) dashedOffset(pts, 0.24, -w/2 + li*laneW, mp, mi);
     }
@@ -10671,6 +10912,9 @@ function injectStreamChunk(msg) {
   step('ground and buildings', () => applyWorkerParts(group, msg.parts, kitsEvery));
   if (msg.data) {
     group.userData.osm = msg.data;
+    // the streets of the quick start answer leave the street index with it: they stayed as a second copy, with other ends and widths
+    const early = chunkIndex.get(msg.key);
+    if (early && early !== msg.data) dropChunkRoads({ userData: { osm: early } });
     chunkIndex.set(msg.key, msg.data);
     noteUrban(msg.key, msg.data);
     if (msg.source !== 'snapshot' && !EV) osmCacheSet(msg.key, msg.data);
@@ -11544,7 +11788,8 @@ function indexChunks(data) {
       let sx = 0, sz = 0, n = 0;
       for (let i = off; i < row.length; i += 2) { sx += row[i]; sz += row[i + 1]; n++; }
       if (!n) continue;
-      add(Math.floor(sx / n / CHUNK), Math.floor(sz / n / CHUNK), kind, row);
+      const at = kind === 'r' && row._k ? row._k.split(',') : [Math.floor(sx / n / CHUNK), Math.floor(sz / n / CHUNK)];
+      add(+at[0], +at[1], kind, row);
       if (kind === 'r') addRoadRows([row], true);
     }
   };
@@ -12701,15 +12946,16 @@ function impliedSidewalks(data, untaggedOnly) {
   const out = [];
   for (const row of data.r || []) {
     if (row._sw === 0 || row._br || row._tun === 2) continue;
-    if (untaggedOnly && row._sw === 1) continue; // drawn from its own sidewalk tag
+    if (untaggedOnly && row._sw === 1 && row._sd === undefined) continue; // older rows: drawn from data.sw
+    const add = (p, at) => { const q = [row._sd === 1 ? 'left' : row._sd === 2 ? 'right' : 'both', row[0] || 6.5].concat(p); q.road = row; q.at = at; out.push(q); };
     if (row._nav === 0 || /^(service|track|parking_aisle|driveway)$/.test(roadType(row))) continue;
     const pts = roadPts(row);
     if (pts.length < 4) continue;
-    if (row._sw === 1) { out.push(['both', row[0] || 6.5].concat(pts)); continue; }
+    if (row._sw === 1) { add(pts, 0); continue; }
     if (roadRuralTag(row) === 1) continue;
     // cut the road into town / country stretches (25 m samples); pavements only in town and villages
-    let run = [];
-    const flush = () => { if (run.length >= 4) out.push(['both', row[0] || 6.5].concat(run)); run = []; };
+    let run = [], at = 0, len = 0;
+    const flush = () => { if (run.length >= 4) add(run, at); run = []; };
     for (let i = 0; i + 1 < pts.length; i += 2) {
       const x0 = pts[i], z0 = pts[i + 1];
       if (i + 3 >= pts.length) { if (run.length) run.push(x0, z0); break; }
@@ -12718,8 +12964,10 @@ function impliedSidewalks(data, untaggedOnly) {
         const xa = x0 + (x1 - x0) * j / k, za = z0 + (z1 - z0) * j / k;
         const xb = x0 + (x1 - x0) * (j + 0.5) / k, zb = z0 + (z1 - z0) * (j + 0.5) / k;
         if (ruralAt(row, xb, zb) >= 0.75) { if (run.length) { run.push(xa, za); flush(); } continue; }
+        if (!run.length) at = len + L * j / k;
         run.push(xa, za);
       }
+      len += L;
     }
     flush();
   }
@@ -12730,8 +12978,12 @@ function impliedSidewalks(data, untaggedOnly) {
 // granite kerb face toward the road and an outer face down to the ground. The run is cut wherever it
 // would cross another carriageway (junctions), so kerbs never sit across a side street.
 const SW_TOP = 0.36, SW_W = 2.3;
-function sidewalkGeoms(pts, sgn, w, topOut, sideOut, nr) {
-  const inner = w * 0.5 + 0.05, outer = inner + SW_W, mid = (inner + outer) / 2;
+// from = the row of swRows: its street (from.road) knows its width and the walls beside it, d metres along (from.at = start
+// of this run). The pavement is as wide as the space up to the wall, and stops where under 0.6 m are left.
+function sidewalkGeoms(pts, sgn, w, topOut, sideOut, nr, from) {
+  const road = from && from.road, at0 = from ? from.at : 0; let roadL = 0;
+  if (road) for (let i = 7; i + 1 < road.length; i += 2) roadL += Math.hypot(road[i] - road[i - 2], road[i + 1] - road[i - 1]);
+  const inner = w * 0.5 + 0.05, outer = inner + SW_W;
   // resample to <= 3 m so junction cuts are tight
   const P = [];
   for (let i = 0; i + 1 < pts.length; i += 2) {
@@ -12783,9 +13035,10 @@ function sidewalkGeoms(pts, sgn, w, topOut, sideOut, nr) {
     const dx = P[i1 * 2] - P[i0 * 2], dz = P[i1 * 2 + 1] - P[i0 * 2 + 1], L = Math.hypot(dx, dz) || 1;
     const nx = (-dz / L) * sgn, nz = (dx / L) * sgn;
     const x = P[i * 2], z = P[i * 2 + 1];
-    const mx = x + nx * mid, mz = z + nz * mid, ox = x + nx * (outer - 0.3), oz = z + nz * (outer - 0.3);
-    const ok = !near(mx, mz) && !near(ox, oz);
-    S.push({ ok, ix: x + nx * inner, iz: z + nz * inner, ox: x + nx * outer, oz: z + nz * outer, nx, nz, d: i ? S[i - 1].d + Math.hypot(x - P[i0 * 2], z - P[i0 * 2 + 1]) * (i0 === i - 1 ? 1 : 0) : 0 });
+    const d = i ? S[i - 1].d + Math.hypot(x - P[i0 * 2], z - P[i0 * 2 + 1]) : 0;
+    const a = road ? roadWAt(road, at0 + d, roadL) * 0.5 + 0.05 : inner, sw = road ? Math.min(SW_W, roadRoom(road, at0 + d, sgn) - a - 0.04) : SW_W, b = a + sw;
+    const ok = sw >= 0.6 && !near(x + nx * (a + b) / 2, z + nz * (a + b) / 2) && !near(x + nx * (b - 0.3), z + nz * (b - 0.3));
+    S.push({ ok, sw, ix: x + nx * a, iz: z + nz * a, ox: x + nx * b, oz: z + nz * b, nx, nz, d });
   }
   const T = topOut, F = sideOut;
   for (let i = 1; i < n; i++) {
@@ -12805,7 +13058,7 @@ function sidewalkGeoms(pts, sgn, w, topOut, sideOut, nr) {
     const m = bump > 0.08 ? 3 : 1, at = (u, v) => [a.ix + (a.ox - a.ix) * u + (b.ix - a.ix) * v + (a.ix - a.ox - b.ix + b.ox) * u * v, SW_TOP, a.iz + (a.oz - a.iz) * u + (b.iz - a.iz) * v + (a.iz - a.oz - b.iz + b.oz) * u * v];
     for (let k = 0; k < m; k++) for (let q = 0; q < m; q++) {
       const u0 = k / m, u1 = (k + 1) / m, v0 = q / m, v1 = (q + 1) / m, d0 = a.d + (b.d - a.d) * v0, d1 = a.d + (b.d - a.d) * v1;
-      quad(T, at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), [0, 1, 0], [[u0 * SW_W, d0], [u1 * SW_W, d0], [u1 * SW_W, d1], [u0 * SW_W, d1]]);
+      quad(T, at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), [0, 1, 0], [[u0 * a.sw, d0], [u1 * a.sw, d0], [u1 * b.sw, d1], [u0 * b.sw, d1]]);
     }
     quad(F, [a.ix, 0.12, a.iz], [b.ix, 0.12, b.iz], [b.ix, SW_TOP, b.iz], [a.ix, SW_TOP, a.iz], [-a.nx, 0, -a.nz],
       [[0, 0], [1, 0], [1, 1], [0, 1]]);
@@ -12928,8 +13181,8 @@ function* meshOsmExtras(group, data, opts) {
     const sideRaw = String(row[0] || 'both').toLowerCase();
     const side = sideRaw === 'left' || sideRaw === '1' ? 1 : (sideRaw === 'right' || sideRaw === '2' ? 2 : 0);
     const w = Number(row[1]) || 6.5, pts = row.slice(2);
-    if (side === 0 || side === 1) sidewalkGeoms(pts, 1, w, swTop, swSide, data.nr);
-    if (side === 0 || side === 2) sidewalkGeoms(pts, -1, w, swTop, swSide, data.nr);
+    if (side === 0 || side === 1) sidewalkGeoms(pts, 1, w, swTop, swSide, data.nr, row.road && row);
+    if (side === 0 || side === 2) sidewalkGeoms(pts, -1, w, swTop, swSide, data.nr, row.road && row);
     yield;
   }
   keepPavement(group, swTop.pos);
@@ -13247,7 +13500,7 @@ function meshRoads(group, rows) {
     if (pg) paveG.push(pg);
     if (edge) markG.push(edge);
     if (rg) roadG.push(rg);
-    if (lanes >= 2) {
+    if (lanes >= 2 && w / lanes >= 2.4) { // a narrow street has no middle line
       const laneW = w / lanes;
       for (let li = 1; li < lanes; li++) {
         const dash = dashedCenter(offsetPts(pts, -w / 2 + li * laneW), 0.24);
@@ -14381,6 +14634,7 @@ function scatterDecor(group, data) {
         accL -= lampEvery;
         const t = 1 - accL / seg;
         const lx = x0 + ux * t * seg + px * (w * 0.5 + 0.8), lz = z0 + uz * t * seg + pz * (w * 0.5 + 0.8);
+        if (roadRoom(row, dist - accL, 1) < w * 0.5 + 1) continue; // a house wall stands there
         const rr = row._lit === 1 ? 0 : ruralAt(row, lx, lz);
         if (rr >= 1 || (rr > 0 && (lampN++ & 1))) continue;
         lampPos.push(lx, 0, lz);
@@ -14389,7 +14643,7 @@ function scatterDecor(group, data) {
         while (accT >= 26) {
           accT -= 26;
           const t = 1 - accT / seg;
-          if ((Math.floor(dist / 26) + i) % 3 !== 0) streetCand.push(x0 + ux * t * seg - px * (w * 0.5 + 2.4), z0 + uz * t * seg - pz * (w * 0.5 + 2.4));
+          if ((Math.floor(dist / 26) + i) % 3 !== 0 && roadRoom(row, dist - accT, -1) > w * 0.5 + 3.4) streetCand.push(x0 + ux * t * seg - px * (w * 0.5 + 2.4), z0 + uz * t * seg - pz * (w * 0.5 + 2.4));
         }
       }
     }
@@ -23485,6 +23739,7 @@ function tgChooseNext(car, link) {
     let w = Math.abs(d) < 0.45 ? 5 : 1.4;
     if (o.lane !== Math.min(car.lane, o.nLanes - 1)) w *= 0.15;
     if (o.path.len < 6 && !o.to.out.length) w *= 0.1;
+    if (!o.row[2] && o.row[0] < 4.2) w *= 0.4; // two cars do not pass each other there
     opts.push([o, w]);
   }
   if (!opts.length) {

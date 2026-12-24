@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Top bar and a free view of the road
+## Next · Houses off the street
+- Fixed worldwide: house corners stood in the lane or on the pavement of narrow streets. Every street now gets the width that really fits between its houses, and houses keep their real place and size.
+- Pavements are slimmer where there is little room and stop where there is none. Very narrow streets have no middle line.
+- Street lamps, awnings and passing cars no longer stick in house walls.
+- Squares that were drawn as a ring road through the houses are paved squares now.
+
+## 2.14 · 2026-12-24 · Top bar and a free view of the road
 - One slim bar along the top now holds the buttons, the turn arrow, the street, your goal or job, level, money and clock.
 - Level up, landmarks, districts and daily challenges show as one see-through line right under the bar.
 - Crash-free and steady driving scores and road works warnings moved to the side, out of the middle of the road. The +XP and money texts moved to the other side.
