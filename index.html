@@ -1629,6 +1629,50 @@ function finishChunk(key, group) {
   if (noteUrban(key, group.userData.osm)) recolorTerrainAround(key);
   drapeObjectSliced(group, key, 0, () => warmChunk(key, group)); // hidden until warmChunk, so it may take a few frames
 }
+// Builds the shaders of `root` in the background. On High the picture is drawn into the composer's buffer first, and
+// three.js builds other shaders for that than for the screen.
+function compileAhead(root) {
+  const own = composer && settings.graphics === 'High', was = renderer.getRenderTarget();
+  if (own) renderer.setRenderTarget(composer.renderTarget1);
+  try { return renderer.compileAsync(root, camera, root === scene ? null : scene); } finally { if (own) renderer.setRenderTarget(was); }
+}
+// On the loading screen: also build what the first seconds of a drive would bring up one by one, each time with a
+// hitch: things that exist but are hidden (sprites, smoke, spinning rims) and the shadow shaders, which
+// compileAsync does not know. Those are built by drawing a few tiny stand-ins under the car while the screen is up.
+const warmMats = []; // kept: three.js throws a shader away with its last material
+function warmScene() {
+  if (!renderer.compileAsync) return null;
+  const hidden = [], tiles = new Set(chunks.values());
+  const show = (o) => { for (const c of o.children) { if (tiles.has(c)) continue; if (!c.visible) { hidden.push(c); c.visible = true; } show(c); } };
+  show(scene);
+  let p = null;
+  try { p = compileAhead(scene).catch(() => {}); } catch (err) { console.warn('warm-up', err); }
+  for (const o of hidden) o.visible = false;
+  const set = new THREE.Group(), g = new THREE.BoxGeometry(0.01, 0.01, 0.01), one = new THREE.Matrix4();
+  if (!warmMats.length) {
+    const map = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); map.needsUpdate = true;
+    for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) {
+      const std = new THREE.MeshStandardMaterial({ side, map }); patchWxMaterial(std); // kit models with the shared picture
+      warmMats.push(new THREE.MeshLambertMaterial({ side }), new THREE.MeshLambertMaterial({ side, map, alphaTest: 0.5 }), std);
+    }
+    warmMats.push(new THREE.SpriteMaterial({ map, fog: false, sizeAttenuation: false }), new THREE.MeshBasicMaterial({ vertexColors: true }));
+  }
+  const cg = g.clone(), bare = new THREE.BufferGeometry(); // coloured corners like the lights of the traffic cars; no normals like the nitro flame
+  cg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(1), 3));
+  bare.setAttribute('position', g.attributes.position); bare.setIndex(g.index);
+  for (const m of warmMats) {
+    if (m.isSpriteMaterial) { const sp = new THREE.Sprite(m); sp.scale.set(0.001, 0.001, 1); set.add(sp); continue; }
+    if (m.isMeshBasicMaterial) { const i = new THREE.InstancedMesh(cg, m, 1); i.setMatrixAt(0, one); i.setColorAt(0, new THREE.Color(1, 1, 1)); set.add(i, new THREE.Mesh(bare, m)); continue; }
+    const inst = new THREE.InstancedMesh(g, m, 1), bat = new THREE.BatchedMesh(1, 24, 36, m);
+    inst.setMatrixAt(0, one); bat.addInstance(bat.addGeometry(g));
+    set.add(new THREE.Mesh(g, m), inst, bat);
+  }
+  set.traverse((o) => { o.castShadow = o.receiveShadow = !o.isSprite; o.frustumCulled = false; });
+  set.position.copy(car.group.position); set.position.y -= 1; set.updateMatrixWorld(true);
+  scene.add(set);
+  const frames = new Promise((res) => { let n = 0; const f = () => (++n < 5 ? requestAnimationFrame(f) : res()); requestAnimationFrame(f); });
+  return Promise.all([p, frames]).finally(() => { scene.remove(set); g.dispose(); cg.dispose(); bare.dispose(); for (const o of set.children) if (o.isInstancedMesh || o.isBatchedMesh) o.dispose(); });
+}
 function warmChunk(key, group) {
   if (chunks.get(key) !== group) return;
   // Shader warm-up: a tile that brings a new material variant (kit paint scheme, wet/snow patch...)
@@ -1639,7 +1683,7 @@ function warmChunk(key, group) {
     group.userData.warm = true;
     group.visible = true; // compileAsync only collects visible objects
     let p = null;
-    try { p = renderer.compileAsync(group, camera, scene); nightShaders(group); } catch { p = null; }
+    try { p = compileAhead(group); } catch { p = null; }
     group.visible = false;
     if (p && p.then) {
       const done = () => { if (chunks.get(key) === group) showChunk(group); };
@@ -1951,7 +1995,7 @@ let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 const keys = Object.create(null);
 const touchCtl = { steer: 0, fwd: false, back: false, hb: false };
 const pad = { on: false, dev: null, used: false, gas: false, back: false, hb: false, n2o: false, steer: 0, was: [], navAt: 0 }; // gamepad, see padPoll
-const PAUSE_HELP_DESKTOP = '<section><h3>Drive</h3><dl><div><dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Drive (or the arrow keys)</dd></div><div><dt><kbd>Space</kbd></dt><dd>Handbrake</dd></div><div><dt><kbd>C</kbd></dt><dd>Camera</dd></div><div><dt><kbd>L</kbd></dt><dd>Headlights</dd></div><div><dt><kbd>N</kbd></dt><dd>Day / night</dd></div><div><dt><kbd>R</kbd></dt><dd>Back on the road</dd></div><div><dt><kbd>W</kbd> <kbd>W</kbd></dt><dd>Nitro on / off (or hold <kbd>Shift</kbd>)</dd></div><div><dt><kbd>Q</kbd></dt><dd>Ghost run</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div></dl></section><section><h3>Map and jobs</h3><dl><div><dt><kbd>M</kbd></dt><dd>Big map</dd></div><div><dt><kbd>G</kbd></dt><dd>Map with destination</dd></div><div><dt><kbd>K</kbd></dt><dd>Career</dd></div><div><dt><kbd>J</kbd></dt><dd>Ask for a job</dd></div><div><dt><kbd>Y</kbd> <kbd>X</kbd></dt><dd>Accept / skip a job</dd></div><div><dt><kbd>F</kbd> <kbd>E</kbd> <kbd>U</kbd></dt><dd>Fuel, repair, upgrades</dd></div><div><dt><kbd>H</kbd></dt><dd>Roadside help</dd></div></dl></section><p>Click the fuel tank for the way to the nearest gas station. Drag to look around.</p>';
+const PAUSE_HELP_DESKTOP = '<section><h3>Drive</h3><dl><div><dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Drive (or the arrow keys)</dd></div><div><dt><kbd>Space</kbd></dt><dd>Handbrake</dd></div><div><dt><kbd>C</kbd></dt><dd>Camera</dd></div><div><dt><kbd>L</kbd></dt><dd>Headlights</dd></div><div><dt><kbd>R</kbd></dt><dd>Back on the road</dd></div><div><dt><kbd>W</kbd> <kbd>W</kbd></dt><dd>Nitro on / off (or hold <kbd>Shift</kbd>)</dd></div><div><dt><kbd>Q</kbd></dt><dd>Ghost run</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div></dl></section><section><h3>Map and jobs</h3><dl><div><dt><kbd>M</kbd></dt><dd>Big map</dd></div><div><dt><kbd>G</kbd></dt><dd>Map with destination</dd></div><div><dt><kbd>K</kbd></dt><dd>Career</dd></div><div><dt><kbd>J</kbd></dt><dd>Ask for a job</dd></div><div><dt><kbd>Y</kbd> <kbd>X</kbd></dt><dd>Accept / skip a job</dd></div><div><dt><kbd>F</kbd> <kbd>E</kbd> <kbd>U</kbd></dt><dd>Fuel, repair, upgrades</dd></div><div><dt><kbd>H</kbd></dt><dd>Roadside help</dd></div></dl></section><p>Click the fuel tank for the way to the nearest gas station. Drag to look around.</p>';
 const PAUSE_HELP_PAD = '<section><h3>Gamepad</h3><dl>' + [['RT', 'Gas'], ['LT', 'Brake, reverse'], ['A', 'Handbrake'], ['X', 'Nitro'], ['Y', 'Camera'], ['LB', 'Back on the road'], ['▲ ▼', 'Accept / skip a job'], ['◀', 'Ghost run'], ['▶', 'Refuel, repair'], ['View', 'Big map'], ['Menu', 'Pause']].map((q) => '<div><dt><kbd>' + q[0] + '</kbd></dt><dd>' + q[1] + '</dd></div>').join('') + '</dl></section>';
 const PAUSE_HELP_PHONE = '<p>Slide the steering wheel left and right, hold Gas or Brake (Brake also reverses). Roll your thumb from Gas onto Drift (the handbrake) in a bend to slide. With a nitro kit from a mechanic, tap Gas twice to boost and twice again to stop.</p><p>Tap the tank for the way to the nearest gas station. Stop at a gas station or mechanic to refuel, repair and upgrade.</p>';
 
@@ -4445,7 +4489,7 @@ function takeLayerSlot(mat, geo, src) {
   if (!p.warm) { p.bm.visible = true; // first slot: the buffers exist now; build the shader in the background before anything shows
     pageBytes(p);
     let w = null; const tmp = new THREE.Group(); tmp.add(p.bm);
-    try { w = renderer.compileAsync(tmp, camera, scene); nightShaders(tmp); } catch { w = null; }
+    try { w = compileAhead(tmp); } catch { w = null; }
     const add = () => { p.bm.visible = p.live.length > 0; if (!p.dead) scene.add(p.bm); };
     p.warm = Promise.resolve(w).then(add, add);
   }
@@ -4627,7 +4671,7 @@ function batchTile(g, key) {
     const tmp = new THREE.Group();
     for (const d of fresh) { Object.defineProperty(d.mesh.material, '_wdWarm', { value: true, configurable: true }); tmp.add(d.mesh); }
     let p = null;
-    try { p = renderer.compileAsync(tmp, camera, scene); nightShaders(tmp); } catch { p = null; }
+    try { p = compileAhead(tmp); } catch { p = null; }
     if (p && p.then) p.then(swap, swap); else swap();
   };
   step(0);
@@ -10910,7 +10954,7 @@ async function startStreamMode() {
   if ($('load-chunks')) $('load-chunks').hidden = true;
   spawnTraffic();
   fetchWeather(ORIGIN.lat, ORIGIN.lon);
-  await Promise.race([nightShaders(scene), sleepMs(3000)]);
+  await Promise.race([warmScene(), sleepMs(3000)]);
   const dt = (performance.now() - t0) / 1000;
   metrics.startupS = dt;
   if (customStart) {
@@ -21844,21 +21888,26 @@ function updateWxParticles(dt) {
 }
 let wxFetchAt = 0;
 
+// How many street lamps cast shadows (with at least one, the left headlight does too). The number of shadow lights is
+// built into every lit shader: when it changed at nightfall, all of them were built again and the game froze. So it
+// depends on the graphics setting only, never on the time of day or on whether a lamp is on. Switched off, such a lamp
+// costs nothing: its shadow map is not drawn (autoUpdate) and the shaders skip it (see the ShaderChunk patch at the top).
+const lampShadows = () => !renderer.shadowMap.enabled || settings.graphics === 'Low' ? 0 : settings.graphics === 'High' ? 2 : phoneUi ? 0 : 1;
 function setHeadlights(on) {
   headlights.on = on;
   const night = skyMat.uniforms.uT.value < 0.18;
   const intensity = on ? (night ? 72 : 28) : 0;
   // Night: the left headlight casts real shadows (one 1024² map, only 50 m deep) so poles, people
   // and parked cars throw shadows down the street in the beam.
-  const shadowOk = renderer.shadowMap.enabled && settings.graphics !== 'Low' && (!phoneUi || settings.graphics === 'High');
+  const nShadow = lampShadows();
   car.spots.forEach((s, i) => {
     s.intensity = intensity;
     s.distance = night ? 58 : 38;
     s.angle = 0.46;
     s.penumbra = 0.42;
     s.decay = 1.2;
-    const cast = night && shadowOk && i === 0; // also with the lights off, see updateStreetLights
-    s.shadow.autoUpdate = on;
+    const cast = nShadow > 0 && i === 0; // all day too, see lampShadows
+    s.shadow.autoUpdate = on && night; s.shadow.intensity = night ? 1 : 0;
     if (cast && !s.shadow.map) { s.shadow.mapSize.set(1024, 1024); s.shadow.camera.near = 0.6; s.shadow.camera.far = 50; s.shadow.bias = -0.0008; s.shadow.normalBias = 0.09; }
     s.castShadow = cast;
   });
@@ -22019,7 +22068,7 @@ function updateDayNight(dt) {
   const open = (hour % 24) >= 6.5 && (hour % 24) < 20;
   shopGlassMatEve.emissiveIntensity = dusk && open ? (night ? 0.9 : 0.55) : 0;
   if (headlights.auto) setHeadlights(dusk);
-  else setHeadlights(headlights.on); // off too: at nightfall and dawn its shadow setting follows the lamps'
+  else setHeadlights(headlights.on); // off too: its brightness and shadow follow the time of day
   const hh = String(Math.floor(hour) % 24).padStart(2, '0');
   const mm = String(Math.floor((hour % 1) * 60)).padStart(2, '0');
   ui.tod.textContent = hh + ':' + mm;
@@ -22028,8 +22077,8 @@ function updateDayNight(dt) {
 }
 
 function updateStreetLights(dusk, night) {
-  // Every pooled light is in every lit shader's loop, even at intensity 0: phones get 6, not 16.
-  while (lightsPool.length < (phoneUi ? 6 : 16)) {
+  // Every pooled light is in every lit shader's loop, even at intensity 0: phones get 6, computers 10.
+  while (lightsPool.length < (phoneUi ? 6 : 10)) {
     const l = new THREE.PointLight(0xffd89a, 0, 34, 1.35);
     scene.add(l);
     lightsPool.push(l);
@@ -22042,10 +22091,13 @@ function updateStreetLights(dusk, night) {
   if (dusk) for (const g of chunks.values()) if (g.userData.lamps) for (const q of g.userData.lamps) {
     if (Math.abs(q.x - cx) < 400 && Math.abs(q.z - cz) < 400) pts.push(q);
   }
-  pts.sort((a, b) => a.distanceToSquared(car.group.position) - b.distanceToSquared(car.group.position));
+  // The lamps nearest to a point ahead of the car: that is where the driver looks. The last ones fade in and out.
+  const ax = cx + Math.sin(drive.heading) * 20, az = cz - Math.cos(drive.heading) * 20, far = (q) => Math.hypot(q.x - ax, q.z - az);
+  pts.sort((a, b) => far(a) - far(b));
+  const edge = pts[lightsPool.length] ? far(pts[lightsPool.length]) : 1e9;
   // The nearest street lamps (1 on Medium, 2 on High) are downward spotlights with real shadows;
   // the rest stay cheap point lights without shadows.
-  const nShadow = renderer.shadowMap.enabled && night ? (settings.graphics === 'High' ? 2 : (settings.graphics === 'Low' || (phoneUi && settings.graphics !== 'High')) ? 0 : 1) : 0;
+  const nShadow = lampShadows();
   while (lampSpots.length < 2) {
     const sp = new THREE.SpotLight(0xffd89a, 0, 30, 1.05, 0.55, 1.3);
     sp.shadow.mapSize.set(512, 512); sp.shadow.camera.near = 0.5; sp.shadow.camera.far = 14; sp.shadow.bias = -0.001; sp.shadow.normalBias = 0.12; // 120° cone on 512²: ~7 cm texels on walls 10 m away
@@ -22054,10 +22106,8 @@ function updateStreetLights(dusk, night) {
   }
   lampSpots.forEach((sp, i) => {
     const q = pts[i];
-    // Shadow-casting lamps stay switched on as such all night, also where no lamp is near: their number is built into
-    // every shader, and each change of it rebuilt all of them (up to half a second of freeze).
-    sp.castShadow = i < nShadow; sp.shadow.autoUpdate = !!q;
-    if (i < nShadow && q) {
+    sp.castShadow = i < nShadow; sp.shadow.autoUpdate = night && !!q;
+    if (night && i < nShadow && q) {
       const y = groundY(q.x, q.z);
       sp.position.set(q.x, y + 5.0, q.z); sp.target.position.set(q.x, y, q.z); sp.target.updateMatrixWorld();
       sp.intensity = 60;
@@ -22065,33 +22115,15 @@ function updateStreetLights(dusk, night) {
   });
   for (let i = 0; i < lightsPool.length; i++) {
     const l = lightsPool[i];
-    if (dusk && pts[i] && i >= nShadow) {
+    if (dusk && pts[i] && (!night || i >= nShadow)) {
       l.position.set(pts[i].x, groundY(pts[i].x, pts[i].z) + 5.15, pts[i].z);
-      l.intensity = night ? 42 : 18;
+      l.intensity = (night ? 42 : 18) * Math.min(1, (edge - far(pts[i])) / 12);
       l.distance = night ? 36 : 26;
       l.color.setHex(0xffd89a);
     } else l.intensity = 0;
   }
 }
 
-// Night shaders are built ahead, on the loading screen and with every new look a map square brings, so that nightfall
-// does not freeze the drive. By day the lamps' shadow settings are switched on just for the build.
-// Only for looks not seen yet: the switch makes three.js check every material of the scene again (a few ms).
-const _nightSeen = new Set();
-const nightLook = (o, m) => [m.type, m.side, m.vertexColors, m.transparent, m.alphaTest > 0, m.flatShading, m.fog, m.isMeshStandardMaterial && m.metalness > 0, !!m.map, !!m.normalMap, !!m.roughnessMap, !!m.emissiveMap, !!m.alphaMap, !!m.userData.wx,
-  m.customProgramCacheKey(), !!o.isInstancedMesh, !!o.instanceColor, !!o.isBatchedMesh, !!o.isSkinnedMesh, !!o.receiveShadow, !!(o.geometry && o.geometry.attributes.color), !!(o.geometry && o.geometry.attributes.uv)].join();
-function nightShaders(root) {
-  if (!renderer.shadowMap.enabled || settings.graphics === 'Low' || (phoneUi && settings.graphics !== 'High') || !lampSpots.length) return null;
-  const cast = [[car.spots[0], true], ...lampSpots.map((sp, i) => [sp, i < (settings.graphics === 'High' ? 2 : 1)])].filter(([l, want]) => l && l.castShadow !== want);
-  if (!cast.length) return null; // it is night already
-  let fresh = false;
-  root.traverse((o) => { for (const m of o.material ? [o.material].flat() : []) { if (!m.lights && !m.isMeshLambertMaterial && !m.isMeshStandardMaterial && !m.isMeshPhongMaterial) continue; const k = nightLook(o, m); if (!_nightSeen.has(k)) { _nightSeen.add(k); fresh = true; } } });
-  if (!fresh) return null;
-  nightShaders.n = (nightShaders.n || 0) + 1;
-  for (const [l, want] of cast) l.castShadow = want;
-  try { return renderer.compileAsync(root, camera, root === scene ? null : scene).catch(() => {}); } catch (err) { console.warn('night shaders', err); return null; }
-  finally { for (const [l, want] of cast) l.castShadow = !want; }
-}
 const TRAFFIC_N = { Off: 0, Low: 16, Medium: 32, High: 48 };
 const TRAFFIC_HOUR_WD = [0.08,0.06,0.05,0.05,0.06,0.14,0.40,0.84,0.98,0.76,0.56,0.54,0.56,0.58,0.62,0.74,0.94,1.00,0.86,0.60,0.40,0.26,0.16,0.10];
 const TRAFFIC_HOUR_SA = [0.10,0.08,0.06,0.05,0.05,0.08,0.18,0.28,0.42,0.54,0.60,0.64,0.66,0.62,0.56,0.52,0.50,0.48,0.42,0.32,0.24,0.18,0.14,0.12];
@@ -24575,7 +24607,7 @@ function updateDynRes(fps) {
     if (D.pr < D.max - 0.01) { D.up = true; setRenderScale(Math.min(D.max, D.pr + 0.125)); }
   } else D.low = D.high = 0;
 }
-window.__WD_DYNRES = () => ({ ...dynRes, nightBuilds: nightShaders.n || 0, ...jobFrame, dpr: devicePixelRatio, phone: phoneUi });
+window.__WD_DYNRES = () => ({ ...dynRes, ...jobFrame, dpr: devicePixelRatio, phone: phoneUi });
 function scaleLimits() {
   const high = settings.graphics === 'High', D = dynRes;
   D.max = Math.min(devicePixelRatio, settings.graphics === 'Low' ? 1 : high ? 2 : (phoneUi ? 1.25 : 1.5));
@@ -24967,14 +24999,6 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ') { ghostActivate(); return; }
   if (e.code === 'KeyC') { camMode = (camMode + 1) % 3; snapCamera(); }
   if (e.code === 'KeyL') { headlights.auto = false; setHeadlights(!headlights.on); }
-  if (e.code === 'KeyN') {
-    settings.sun = 'manual';
-    timeOfDay = (timeOfDay >= 7 && timeOfDay < 19) ? 21.5 : 14;
-    const tod = $('set-tod'), sunEl = $('set-sun');
-    if (tod) tod.value = String(timeOfDay);
-    if (sunEl) sunEl.value = 'manual';
-    syncSunWeatherUi();
-  }
 });
 window.addEventListener('keyup', (e) => { if (typingInField(e)) return; if (e.code === 'KeyW' || e.code === 'ArrowUp') gasTap(false, e.timeStamp); keys[e.code] = false; });
 // Another window in front: the key release never arrives here, so let go of everything (the car used to keep driving).
