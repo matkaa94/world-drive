@@ -228,6 +228,13 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - Checkpoint bug (New York, 14 of 25): while the map was still loading, the time trial skipped its whole step, also the checkpoint test, so a gate crossed in that moment was lost. Then nothing said so, and the turn sign pointed at the finish line. Now it counts; a missed one is reported (`ttMissed`) and R goes back (`ttBack`).
 - Tests: scripted lap with the real car physics on all 16 courses, every checkpoint counted. Not tested: real phones, two real players on the new tracks.
 
+## Km per day (Matej 2026-12-24)
+Matej: statistics for each day, own km as a bar and each explorer on top in another colour.
+- [x] Career → Driver → Km per day (`renderDays`), 7 or 30 days with paging. Colours `KM_COL` are fixed per driver and checked for colour blindness on the window colour.
+- [x] Data: `career.days[day] = { m: {device: km}, x: {explorer: km} }`, day of the player's own clock, last 366 days, higher number per entry wins in a merge (`mergeOdo`).
+- [x] Explorer km go to the days he really drove: `career.idle.brk` keeps the breaks not paid yet, `dayAddDrive` splits at midnight.
+- Race visits do not count, same as mileage. Nothing before this version can be shown per day.
+
 ## Mileage per car and explorer (Matej 2026-12-24)
 Matej: mileage for each car, so the player can track the km with each one; explorers show theirs individually.
 - [x] Cars: `career.odo[car][device]` km, `carKm(id)` = sum over the devices. Every device counts only its own number (`wd-odo-dev-v1`, device only, new when there is no career on the device), so `mergeOdo` in cloud.js takes the higher one per device: nothing lost, nothing doubled.

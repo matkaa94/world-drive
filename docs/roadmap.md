@@ -64,6 +64,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Car dealer — start with the slowest car and buy better ones with career money at real car dealers on the map (Dec 2026)
 - [x] Rounder cars on springs — all cars and traffic have softer shapes; the body leans in bends, dips when you brake and shakes after a crash (December 2026)
 - [x] Mileage — every car you own and every idle explorer keeps an own km count, added up across your devices (Dec 2026)
+- [x] Km per day — a bar for every day with your own km and each idle explorer in his own colour, for 7 or 30 days (Dec 2026)
 - [x] Crashes — dents, sparks, debris, engine smoke; lamp posts and traffic signs snap, hit cars spin off (damage can be switched off)
 - [x] Falling trees — hit a tree several times or keep pushing and it topples over; traffic waits until it is cleared, a stump stays (December 2026)
 - [x] Street objects give way — planters, bins, benches, containers, barriers, charging posts, bus shelters and café tables are shoved, tipped over or thrown (December 2026)

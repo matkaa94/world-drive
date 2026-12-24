@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Search an address and drive there
+## Next · Km per day
+- New page in Career, Driver, "Km per day": one bar for every day. Your own km are at the bottom, and every idle explorer is stacked on top in his own colour.
+- Tap a day to see who drove how far. Switch between 7 and 30 days, or go back to earlier ones.
+- An explorer who drives past midnight gets his km on both days.
+- The days are counted from this version on; before, the game only kept totals. Signed in, your phone and computer are added up.
+
+## 2.06 · 2026-12-24 · Search an address and drive there
 - The map has a search box now, in 2D and 3D: type an address or a place, pick it from the list and the way is drawn. Places near you come first, with their distance.
 - For every destination the map tells you how far it is by road and about how long the drive takes at the speed limits, however you picked it.
 - "Drive there" closes the map and starts the turn arrows.

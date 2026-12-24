@@ -10,4 +10,8 @@ A.deepEqual(m.odo,{hop36:{a:5,b:9},way47:{b:1}});A.deepEqual(m.idle,{seen:1,odo:
 A.deepEqual(w.odo,{hop36:{a:5,b:2}});
 A.deepEqual(k(m,l),m); A.strictEqual(k(m,w),m);
 A.deepEqual(k(S({stats:{km:9}}),w).odo,w.odo); const o=S({}); A.strictEqual(k(o,S({})),o);
+// km per day
+w=S({days:{'2026-12-23':{m:{a:5},x:{1:3}}}}); l=S({days:{'2026-12-23':{m:{a:4,b:7},x:{1:2,2:6}},'2026-12-24':{m:{b:1}}}}); m=k(w,l);
+A.deepEqual(m.days,{'2026-12-23':{m:{a:5,b:7},x:{1:3,2:6}},'2026-12-24':{m:{b:1}}}); A.deepEqual(w.days,{'2026-12-23':{m:{a:5},x:{1:3}}}); A.strictEqual(k(m,l),m);
+A.deepEqual(k(S({}),l).days,l.days);
 console.log('merge ok');
