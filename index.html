@@ -16452,6 +16452,7 @@ const SKILLS = {
     { id: 'grip', name: 'Sticky tyres', d: '+4% cornering grip', max: 3 },
     { id: 'drift', name: 'Drift king', d: '+30% XP from drifts', max: 3 },
     { id: 'top', name: 'Top end', d: '+4% top speed', max: 3 },
+    { id: 'nerves', name: 'Steel nerves', d: 'One more car hit and one more light or sign post within 30 seconds before you lose a drift, a drift chain, a steady drive or a crash-free run', max: 3, after: 'drift' },
     { id: 'ghost', name: 'Ghost run', d: 'Activate (Q or the ghost button): pass through traffic, people and street props, buildings stay solid', max: 5, after: 'engine' },
     { id: 'nitro', name: 'Longer nitro', d: 'Each nitro boost lasts 1 second longer, in every car with a nitro kit. A mechanic fits the kit (Career, Upgrades)', max: 5, root: true }] },
   tycoon: { label: 'Tycoon', col: '#e7c56a', list: [
@@ -16466,7 +16467,7 @@ const SKILLS = {
 const SKILL_NOW = {
   eyes: (r) => '+' + 20 * r + '% reveal width', carto: (r) => '+' + 15 * r + '% discovery XP', local: (r) => '+' + 12 * r + '% delivery time',
   hunter: (r) => '+€' + 3 * r + ' / +' + 10 * r + ' XP per street', range: (r) => (TANK_BASE + TANK_STEP * r) + ' L base tank',
-  engine: (r) => '+' + 5 * r + '% acceleration', grip: (r) => '+' + 4 * r + '% grip', drift: (r) => '+' + 30 * r + '% drift XP', top: (r) => '+' + 4 * r + '% top speed', nitro: (r) => nitroSec(r) + ' s of nitro',
+  engine: (r) => '+' + 5 * r + '% acceleration', grip: (r) => '+' + 4 * r + '% grip', drift: (r) => '+' + 30 * r + '% drift XP', top: (r) => '+' + 4 * r + '% top speed', nerves: (r) => 'lost at car hit ' + (1 + r) + ' or post ' + (POST_LIMIT + r), nitro: (r) => nitroSec(r) + ' s of nitro',
   haggle: (r) => '−' + 7 * r + '% prices', tips: (r) => '+' + 10 * r + '% job pay', eco: (r) => '−' + 8 * r + '% fuel use', rush: (r) => '+' + 25 * r + '% offers, +' + 5 * r + '% pay',
   garage: (r) => r + ' extra garage' + (r === 1 ? '' : 's'),
   idle: (r) => idleKmh(r) + ' km/h, ' + Math.round(idleCrashKm(r) * 100) / 10 + ' crashes per 10 km, ' + (idleRadius(r) / 1000).toFixed(1) + ' km around home' + (skR('gigs') ? ', up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay' : ''),
@@ -20589,20 +20590,37 @@ function driftBank() {
 // Crash rule (Matej 2026-12-17): only a hit with a car (NPC car, tram) or the 3rd light post / sign post
 // within POST_WINDOW s counts as a crash. Benches, bushes, bins, trees, walls etc. never break a drift.
 // A crash voids the drift + chain, the steady-driving streak, the crash-free run and any near miss being scored.
+// The skill "Steel nerves" forgives one car hit and one post more per level within POST_WINDOW (Matej 2026-12-24).
 const POST_LIMIT = 3, POST_WINDOW = 30;
+const postLimit = () => POST_LIMIT + skR('nerves');
 function postHit(p) {
   if (gameMode === 'open' || mode !== 'play') return;
   const t = cs.clock || 0;
   if (p) { if (p._hitT != null && t - p._hitT < 3) return; p._hitT = t; }
   cs.posts = (cs.posts || []).filter((q) => t - q < POST_WINDOW);
   cs.posts.push(t);
-  if (cs.posts.length >= POST_LIMIT) { cs.posts = []; careerCrash('posts'); }
-  else if (cs.drift || cs.chain || (cs.cruise && cs.cruise.on) || (cs.clean && cs.clean.t > CLEAN.lose)) careerPop('Post ' + cs.posts.length + ' / ' + POST_LIMIT, 'the 3rd one counts as a crash', 'minus');
+  if (cs.posts.length >= postLimit()) { cs.posts = []; careerCrash('posts'); }
+  else if (cs.drift || cs.chain || (cs.cruise && cs.cruise.on) || (cs.clean && cs.clean.t > CLEAN.lose)) careerPop('Post ' + cs.posts.length + ' / ' + postLimit(), 'the ' + evNth(postLimit()) + ' one counts as a crash', 'minus');
+}
+// A car hit that "Steel nerves" takes: nothing is lost. The frames of one contact are one hit, pushing on counts again every 2 s.
+function hitForgiven(t) {
+  const n = skR('nerves'), h = cs.hit;
+  if (!n || gameMode === 'open') return false;
+  if (h && t >= h.last && t - h.last < 1 && t - h.at < 2) { h.last = t; return h.ok; }
+  if (!cs.drift && !cs.chain && !(cs.cruise && cs.cruise.on) && !(cs.clean && cs.clean.t > 0)) return false; // nothing to lose, nothing used up
+  cs.hits = (cs.hits || []).filter((q) => t - q < POST_WINDOW);
+  cs.hits.push(t);
+  const ok = cs.hits.length <= n;
+  cs.hit = { at: t, last: t, ok };
+  if (ok) careerPop('Hit ' + cs.hits.length + ' / ' + (n + 1), 'the ' + evNth(n + 1) + ' one counts as a crash', 'minus');
+  return ok;
 }
 function careerCrash(kind) {
   const t = cs.clock || 0;
   if (gameMode !== 'open' && !(cs.lastCrash != null && t - cs.lastCrash < 1)) { career.stats.crashes = (career.stats.crashes || 0) + 1; cs.dirty = true; dayEv('crash'); }
   cs.lastCrash = t;
+  if (kind === 'car' && hitForgiven(t)) return;
+  cs.posts = []; cs.hits = [];
   driftContact(kind === 'posts' ? '3 posts hit' : 'crash');
   cruiseEnd('crash');
   cleanCrash();
@@ -20922,18 +20940,19 @@ function cleanHud() {
   $('ch-label').textContent = c.on ? 'Crash-free ' + (c.drift ? 'drift' : 'fast drive') : 'Crash-free, paused';
   $('ch-xp').textContent = !c.on ? 'from ' + c.need + ' km/h' : '+' + cleanXp(c.n) + ' XP in ' + Math.ceil((c.n + 1) * CLEAN.step - c.t) + ' s';
 }
-// test hook: seq = [[kmh, seconds, drifting] | ['crash'] | ['post'] | ['ghost', on]] through the drift, steady and crash-free ticks at 30 Hz
+// test hook: seq = [[kmh, seconds, drifting] | ['crash'] | ['post'] | ['ghost', on] | ['nerves', level]] through the drift, steady and crash-free ticks at 30 Hz
 window.__WD_CLEAN = (seq, lim) => {
   const xp0 = career.xp, l0 = career.lvl; cs.limFix = lim || 50; cs.lim = cs.limFix;
   for (const st of seq || []) {
     if (st[0] === 'crash') { careerCrash('car'); continue; }
     if (st[0] === 'post') { postHit(null); continue; }
     if (st[0] === 'ghost') { GHOST.on = !!st[1]; continue; }
+    if (st[0] === 'nerves') { career.skills.nerves = st[1]; cs.hit = null; cs.hits = []; cs.posts = []; continue; }
     for (let i = Math.round(st[1] * 30); i > 0; i--) { cs.clock = (cs.clock || 0) + 1 / 30; drive.drift = !!st[2]; driftTick(1 / 30, st[0] / 3.6); cruiseTick(1 / 30, st[0] / 3.6); cleanTick(1 / 30, st[0] / 3.6); }
   }
   cs.limFix = 0; drive.drift = false;
   const seen = (id) => !$(id).hidden && $(id).style.visibility !== 'hidden' && $(id).textContent.trim();
-  return { t: cs.clean && +cs.clean.t.toFixed(1), n: cs.clean && cs.clean.n, gained: career.lvl === l0 ? career.xp - xp0 : 'level up', best: career.stats.bestClean || 0, hud: seen('clean-hud'), steady: seen('cruise-hud'), pop: $('pop-layer').lastChild && $('pop-layer').lastChild.textContent };
+  return { t: cs.clean && +cs.clean.t.toFixed(1), n: cs.clean && cs.clean.n, gained: career.lvl === l0 ? career.xp - xp0 : 'level up', best: career.stats.bestClean || 0, hud: seen('clean-hud'), steady: seen('cruise-hud'), chain: cs.chain && cs.chain.n, drift: !!cs.drift, pop: $('pop-layer').lastChild && $('pop-layer').lastChild.textContent };
 };
 // test hook: seq = [[kmh, seconds] | ['crash']] through the steady-driving tick at 30 Hz with a fixed limit
 window.__WD_CRUISE = (seq, lim) => {
@@ -21284,7 +21303,7 @@ function closeCareer() {
   syncPhoneUi();
 }
 // ---- skill roads: each branch is a road, each skill a stop on it; the picked stop is explained beside the map ----
-const SKILL_ICO = { eyes: 'eye', carto: 'map', local: 'compass', hunter: 'signpost', range: 'fuel', idle: 'bot', crew: 'users', engine: 'gauge', grip: 'disc-3', drift: 'flame', top: 'rocket', nitro: 'zap', ghost: 'ghost', haggle: 'percent', tips: 'hand-coins', eco: 'leaf', rush: 'timer', gigs: 'briefcase', garage: 'warehouse' };
+const SKILL_ICO = { eyes: 'eye', carto: 'map', local: 'compass', hunter: 'signpost', range: 'fuel', idle: 'bot', crew: 'users', engine: 'gauge', grip: 'disc-3', drift: 'flame', top: 'rocket', nitro: 'zap', ghost: 'ghost', nerves: 'shield-check', haggle: 'percent', tips: 'hand-coins', eco: 'leaf', rush: 'timer', gigs: 'briefcase', garage: 'warehouse' };
 let skillPick = '';
 // every skill with its branch, rank and the skill it needs first (null = none)
 function skillRows() {

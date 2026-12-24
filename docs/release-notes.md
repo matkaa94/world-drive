@@ -10,7 +10,12 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Fast, sideways and in one piece
+## Next · Steel nerves
+- New Racer skill "Steel nerves" with 3 levels, right after Drift king. Each level forgives one more car hit and one more light or sign post within 30 seconds before you lose a drift, a drift chain, a steady drive or a crash-free run.
+- At level 3 only the 4th car hit or the 6th post ends it. A message counts your hits, so you know how many are left.
+- Leaning on a car and pushing it uses up more than one hit. Daily challenges "without a crash" still count every hit.
+
+## 2.08 · 2026-12-24 · Fast, sideways and in one piece
 - New: driving fast or drifting without a crash pays XP. Every 30 seconds of it bring a reward, first +30, then +45, +60 and +75 each time after that.
 - Fast means at least 10 km/h over the speed limit and never less than 60 km/h. Speed cameras still work, so watch out.
 - Slowing down for a corner or a red light only pauses the run. Hitting a car, or a third post within 30 seconds, starts it over; rewards you already got stay yours.

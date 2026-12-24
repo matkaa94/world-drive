@@ -71,6 +71,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Drift chains — link drifts for a growing multiplier up to x4; hitting a car (or a 3rd light post) loses the drift and the chain, benches, bushes and other props don't; keep sliding after a crash and a new drift starts from zero (December 2026)
 - [x] Driving bonuses — XP for near misses with traffic, for stopping at red lights and STOP signs, and a steady-driving streak for keeping within 10 km/h below the limit (December 2026)
 - [x] Crash-free run — driving fast and drifting without a crash pay XP every 30 seconds, more each time; slowing down only pauses it, a crash starts it over (December 2026)
+- [x] Steel nerves — a Racer skill: every level forgives one more car hit and one more light or sign post before a drift, a chain or a crash-free run is lost (December 2026)
 - [x] Real speed cameras — they stand where they really are, about 80,000 worldwide from OpenStreetMap. Pass one too fast and it flashes: you get a title from "Slightly Late" to "Time Traveller" and a fine that grows with your speed; no fines in races (December 2026)
 - [x] Nitro — buy a nitro kit for your car at a mechanic and tap Gas twice for a strong push, twice again to stop; a ring around Gas shows what is left, it refills slowly, and the Racer skill "Longer nitro" makes each boost last longer (December 2026)
 - [x] New touch controls — a steering wheel that turns with your thumb, round pedals within easy reach and a Drift button (December 2026)
