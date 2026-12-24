@@ -166,7 +166,7 @@
     @keyframes ghostBob { to { transform: translateY(-3px); } }
     body.phone #ghost-btn { right: calc(max(12px, env(safe-area-inset-right)) + 136px); bottom: 93px; width: 58px; height: 58px; }
     body.phone.ctl-split #ghost-btn { bottom: 188px; right: calc(max(14px, env(safe-area-inset-right)) + 140px); }
-    body.phone.ctl-split.steer-right #ghost-btn { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 136px); }
+    body.phone.steer-right #ghost-btn { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 136px); }
     body.career-open #ghost-btn { visibility: hidden; }
     #inc-hud { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 16px; background: rgba(8,13,28,.72); color: #ffe3b0; font-size: 12px; text-shadow: 0 1px 3px #000; white-space: nowrap; pointer-events: none; }
     #inc-hud[hidden] { display: none !important; }
@@ -301,7 +301,8 @@
       background: var(--gold); color: #1b1405; border-color: var(--gold);
     }
     /* Touch controls. Split (default): steering on one side, round pedals on the other, laid out around the thumb that rests on
-       Gas (body.steer-right swaps sides: the pedal box runs right-to-left). Round pad: the pad plus the handbrake. */
+       Gas (body.steer-right swaps sides: the pedal box runs right-to-left). Round pad: the pad plus the handbrake.
+       steer-right counts for both layouts: write swap rules without .ctl-split. */
     #touch-ui { --gas: clamp(92px, 27vw, 116px); --brk: clamp(68px, 20vw, 86px); --hbk: 60px; --side: 14px; --base: max(18px, env(safe-area-inset-bottom)); }
     #touch-steer, #touch-pedals { display: none; }
     body.ctl-split #touch-dpad { display: none; }
@@ -322,8 +323,9 @@
     #touch-steer-knob .ic { width: 58px; height: 58px; stroke-width: 1.7; }
     #touch-steer.held #touch-steer-knob { transition: none; background: rgba(28,95,156,.92); }
     body.ctl-split #touch-pedals { display: block; position: absolute; right: max(var(--side), env(safe-area-inset-right)); bottom: var(--base); width: calc(var(--gas) + var(--brk) + 10px); height: var(--gas); pointer-events: none; }
-    body.ctl-split.steer-right #touch-steer { left: auto; right: max(12px, env(safe-area-inset-right)); }
-    body.ctl-split.steer-right #touch-pedals { right: auto; left: max(var(--side), env(safe-area-inset-left)); direction: rtl; }
+    body.steer-right #touch-dpad { left: auto; right: max(12px, env(safe-area-inset-right)); }
+    body.steer-right #touch-steer { left: auto; right: max(12px, env(safe-area-inset-right)); }
+    body.steer-right #touch-pedals { right: auto; left: max(var(--side), env(safe-area-inset-left)); direction: rtl; }
     .pedal { position: absolute; width: var(--d); height: var(--d); border-radius: 50%; display: grid; place-items: center; align-content: center; gap: 2px; padding: 0; line-height: 1.1; font-size: 15px; font-weight: 700; color: #eef4ff; border: 1.5px solid rgba(238,244,255,.3); text-shadow: 0 1px 3px rgba(0,0,0,.7);
       pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; transition: transform .08s; }
     .pedal::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; } /* room for a thumb that lands beside it */
@@ -346,11 +348,12 @@
     #touch-gas.n2o-on #gas-n2o { color: #fff; }
     #touch-dpad.n2o-on { box-shadow: 0 0 22px rgba(98,221,255,.65); }
     body.phone:not(.ctl-split) #touch-pedals { display: block; position: absolute; right: max(var(--side), env(safe-area-inset-right)); bottom: var(--base); width: var(--hbk); height: var(--hbk); pointer-events: none; }
+    body.phone.steer-right:not(.ctl-split) #touch-pedals { right: auto; left: max(var(--side), env(safe-area-inset-left)); }
     body.phone:not(.ctl-split) #touch-gas, body.phone:not(.ctl-split) #touch-brake { display: none; }
     body.phone:not(.ctl-split) #touch-hb { inset-inline-end: 0; bottom: 0; }
     body.phone.ctl-split #speedo { bottom: 154px; }
-    body.phone.ctl-split.steer-right #speedo { right: auto; left: max(12px, env(safe-area-inset-left)); }
-    body.phone.ctl-split.steer-right #minimap-wrap:not(.big) { left: auto; right: max(12px, env(safe-area-inset-right)); }
+    body.phone.steer-right #speedo { right: auto; left: max(12px, env(safe-area-inset-left)); }
+    body.phone.steer-right #minimap-wrap:not(.big) { left: auto; right: max(12px, env(safe-area-inset-right)); }
     @media (orientation: landscape) and (max-height: 500px) {
       #touch-ui { --gas: 108px; --brk: 82px; --hbk: 58px; }
       body.ctl-split #touch-steer { height: 92px; width: min(36vw, 280px); }
@@ -405,19 +408,23 @@
       body.phone #minimap { width: 76px; height: 76px; }
       body.phone #ghost-btn { right: calc(max(12px, env(safe-area-inset-right)) + 122px); bottom: 77px; width: 52px; height: 52px; }
       body.phone.ctl-split #ghost-btn { bottom: 180px; }
-      body.phone.ctl-split.steer-right #ghost-btn { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 122px); }
+      body.phone.steer-right #ghost-btn { right: auto; left: calc(max(12px, env(safe-area-inset-left)) + 122px); }
+    }
+    @media (max-width: 400px) and (orientation: portrait) { /* no room between speedometer and round pad: beside Drift */
+      body.phone:not(.ctl-split) #ghost-btn { right: calc(max(14px, env(safe-area-inset-right)) + 72px); bottom: max(18px, env(safe-area-inset-bottom)); }
+      body.phone.steer-right:not(.ctl-split) #ghost-btn { right: auto; left: calc(max(14px, env(safe-area-inset-left)) + 72px); }
     }
     /* phone HUD v2: see-through controls, handbrake stacked above brake, no overlapping badges */
     body.phone #touch-bar button { min-width: 0; min-height: 40px; padding: 8px 9px; font-size: 11px; background: rgba(8,13,28,.32); border-color: rgba(130,185,255,.28); backdrop-filter: none; }
     body.phone #speedo { background: rgba(8,13,28,.45); }
     body.phone #limit-num { right: auto; left: -34px; top: 0; width: 30px; height: 30px; font-size: 11px; border-width: 3px; }
-    body.phone.ctl-split.steer-right #limit-num { left: auto; right: -34px; }
+    body.phone.steer-right #limit-num { left: auto; right: -34px; }
     body.phone #loc-coords, body.phone #traffic-line { display: none; }
     body.phone.ctl-split #dmg-hud { bottom: 248px; }
-    body.phone.ctl-split.steer-right #dmg-hud { right: auto; left: max(12px, env(safe-area-inset-left)); }
+    body.phone.steer-right #dmg-hud { right: auto; left: max(12px, env(safe-area-inset-left)); }
     body.phone #inc-hud { top: 98px; }
     body.phone #gps-hud { top: 58px; left: max(12px, env(safe-area-inset-left)); transform: none; align-items: flex-start; }
-    body.phone.ctl-split.steer-right #gps-hud { left: auto; right: max(12px, env(safe-area-inset-right)); align-items: flex-end; }
+    body.phone.steer-right #gps-hud { left: auto; right: max(12px, env(safe-area-inset-right)); align-items: flex-end; }
     body.phone #stream-ind { top: auto; bottom: max(6px, env(safe-area-inset-bottom)); font-size: 10px; padding: 4px 10px; }
     @media (orientation: landscape) and (max-height: 500px) {
       body.phone.ctl-split #dmg-hud { bottom: 219px; }
@@ -472,7 +479,7 @@
     body.phone #car-status { width: 86px; right: max(12px, env(safe-area-inset-right)); bottom: 174px; }
     body.phone #car-status #dmg-hud { width: auto; }
     body.phone.ctl-split #car-status { bottom: 246px; }
-    body.phone.ctl-split.steer-right #car-status { right: auto; left: max(12px, env(safe-area-inset-left)); }
+    body.phone.steer-right #car-status { right: auto; left: max(12px, env(safe-area-inset-left)); }
     body.phone #fuel-hud { flex-wrap: wrap; row-gap: 2px; } body.phone #fuel-bar { flex-basis: 30px; } body.phone #fuel-l { flex-basis: 100%; min-width: 0; text-align: right; font-size: 10px; }
     body.phone #career-chip { font-size: 11px; gap: 5px; }
     body.phone #cc-lvl { min-width: 22px; height: 22px; font-size: 11px; }
@@ -1503,8 +1510,8 @@
           <label class="setting"><span>Day-night speed</span><input id="set-cycle" type="range" min="0" max="8" step="0.5" value="0" /></label>
         </section>
         <section class="set-sec"><h3><svg class="ic" aria-hidden="true"><use href="#i-gamepad-2"/></svg>Controls and screen</h3>
-          <label class="setting phone-only"><span>Phone controls<small>Split: steer on one side, pedals on the other</small></span><select id="set-touch" data-seg><option value="split" selected>Split</option><option value="pad">Round pad</option></select></label>
-          <label class="setting phone-only"><span>Steering side</span><select id="set-steer-side" data-seg><option value="left" selected>Left</option><option value="right">Right</option></select></label>
+          <label class="setting phone-only"><span>Phone controls<small>Split: steering on one side, pedals on the other. Round pad: one thumb does both</small></span><select id="set-touch" data-seg><option value="split" selected>Split</option><option value="pad">Round pad</option></select></label>
+          <label class="setting phone-only"><span>Steering side<small>For left and right hand, in both layouts</small></span><select id="set-steer-side" data-seg><option value="left" selected>Left</option><option value="right">Right</option></select></label>
           <label class="setting phone-only"><span>Full screen when driving starts</span><select id="set-autofs" data-seg><option value="on" selected>On</option><option value="off">Off</option></select></label>
           <div class="setting"><span>Driving help<small>The first steps: gas, steering, brake</small></span><button type="button" id="set-coach">Show again</button></div>
           <div class="setting fs-row"><button type="button" id="set-fs">Go fullscreen now</button><button type="button" id="set-install" hidden>Install as app (full screen)</button></div>
