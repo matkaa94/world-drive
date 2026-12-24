@@ -10,7 +10,17 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Smoother on PC
+## Next · Repaired ground and roads
+- Roads, paths, rails and the ground now share exactly the same surface everywhere in the world. Hills no longer come through the asphalt, and nothing hangs above a slope.
+- Mountain and hillside roads are level from side to side: the hill is cut away above them and filled up below, as in real life.
+- Shibuya crossing in Tokyo, and every other place above an underground station: tunnels, stairs and platforms below the street are no longer drawn on top of it.
+- San Francisco and every tram city: rails lie flat in the street and follow the hill. Before, they were a wide black band that looked like a trench.
+- Footpaths and pavements stop at the kerb. They used to run across the road as light strips.
+- Long country and mountain roads no longer go missing or end in a field.
+- Pavements on one side of the street were much too dark. Fixed.
+- Squares and pedestrian areas are paved, not just outlined.
+
+## 1.94 · 2026-12-24 · Smoother on PC
 - Far fewer hiccups while driving on a computer: a new part of the map is now put together in small steps over several frames instead of in one go.
 - Entering a new district no longer freezes the game while its streets are read.
 - Street lamps and headlights that are off or far away no longer cost your graphics card any work. The picture is the same.

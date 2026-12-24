@@ -898,7 +898,7 @@ Matej: rework the page with web design skills, categorise and highlight the main
 - [x] All pictures new, from version 1.77. Shibuya is shown from above by night: the ground around the crossing is still cut up at street level.
 - [x] The car picker uses the game's own pictures (`../assets/cars/orvan-*-hero.webp`). Names, speeds and prices are copied from `CAR_SPECS`: change both. The course outlines are drawn from `WORLD_COURSES`.
 - [x] Font Overpass (from road sign lettering, OFL), served from `site/fonts/`; the site no longer loads anything from Google Fonts.
-- [ ] Seen while taking pictures: San Francisco's cable car slots show as open trenches in Hyde Street; mountain roads above Hallstatt break up on the steep slope; street level at Shibuya crossing.
+- [x] (see "Ground and roads worldwide") Seen while taking pictures: San Francisco's cable car slots show as open trenches in Hyde Street; mountain roads above Hallstatt break up on the steep slope; street level at Shibuya crossing.
 
 ## Invite a player and player counts (Matej 2026-12-24)
 - [x] Main screen: a line under the logo with players online, players near your car and the three busiest towns. It replaces the small line at the bottom. Technique and cost: docs/cloud-saves.md "Player counts".
@@ -967,3 +967,16 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - [x] `updateDynRes` on computers too (below ~48 FPS, down to 0.65 of the limit), undone when it does not help. Limits: `scaleLimits` (Medium 2560 x 1440 real pixels, High 3840 x 2160). High: shadows only go off after ~6 s of under 28 FPS at the lowest sharpness.
 - Hook: `__WD_DYNRES()` also gives `jobFrame` and the number of night builds.
 
+## Ground and roads worldwide (2026-12-24, Matej: "find the cause of it and fix it for all other possible spots as well")
+- [x] One ground surface. `groundY()` reads a cached 6.25 m grid per square (`groundGrid`), the same triangles as the ground mesh and `conformTris`. It read the finer height data before, so everything between the grid points sank in or floated. Any change of the ground must go through `noteGroundChange(box)`: it drops the grids of that box.
+- [x] `levelRoads`: road beds level from side to side (`LEVEL_SIDE` flat, `LEVEL_FALL` back to the hill), only where the hill falls across the road by more than 4 %. Not for bridges, tunnels, race tracks. `noteRoadBeds` re-drapes neighbours when streets arrive.
+- [x] `offStreet(tags)`: passages, platforms, car parks and trams with tunnel / negative layer or level / indoor, and walkways of upper floors, are not drawn on the street. `area=yes` squares are filled (`fw` kind 5).
+- [x] Rails: two slots of 0.24 m instead of one 1.7 m band; rails, paths and driveways go through `conformTris` / `conformGeom`.
+- [x] Paths and driveways are cut at the carriageway in the worker (`offCarriageway`, whole download known). `nr` = streets of other squares next to this square's own, so pavements stop at a side street that is built later.
+- [x] `longCut`: roads, paths and pavements over 450 m are handed out in pieces of ~200 m. A line belongs to the square of its middle, so long country roads were missing (Stelvio: 68 road pieces near the start before, 331 after). Bridges stay whole.
+- [x] Pavement plates on one side of every street had the wrong corner order and were lit from behind (nearly black).
+- Audit over all flat layers (every triangle against the ground): San Francisco 77 road, 515 pavement and 284 path triangles under the ground before (paths up to 37 m off), none after; Hallstatt 17,500 lawn triangles before, none after. Also checked: Shibuya, New York, Lisbon, Rio, Stelvio, Grossglockner.
+- Cost, headless: +3 to 14 % triangles in surface meshes, one grid 1-3 ms per square, longest single path step 4 ms (was 9). Real FPS not measured.
+- Known rest: hairpins closer than about 20 m still lean a little (ground cells are 6.25 m).
+- Device cache key p15.
+- [ ] Next: tunnel roads are still drawn on the surface over the mountain; elevated motorways dip to the ground at forks (`rebuildBridges` ends a chain there).
