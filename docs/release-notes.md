@@ -10,7 +10,15 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Wheels stay round
+## Next · Smoother on PC
+- Far fewer hiccups while driving on a computer: a new part of the map is now put together in small steps over several frames instead of in one go.
+- Entering a new district no longer freezes the game while its streets are read.
+- Street lamps and headlights that are off or far away no longer cost your graphics card any work. The picture is the same.
+- Nightfall and switching the headlights no longer freeze the game for a moment.
+- When the frame rate drops, a computer now lowers the picture sharpness a little and raises it again later, as phones already did. Very large screens start at a sensible sharpness.
+- High quality: one short hiccup no longer turns the shadows off.
+
+## 1.92 · 2026-12-24 · Wheels stay round
 - Fixed: after a crash the wheels were bent too, wobbled while turning and stuck out of the body. Now only the body dents, and the wings stay over the wheels.
 - Fixed: at speed, and when the game lagged, the spokes seemed to stand still or turn backwards. Now they blur, as on a real car.
 - The handbrake locks the rear wheels, and the wheels of other players' cars turn as well.

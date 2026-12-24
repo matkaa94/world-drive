@@ -946,3 +946,16 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - Traffic and trams stop for a lying tree (`fellGap`); the player drives through the branches and is slowed.
 - Felled trees stay away for the visit (`FELL.gone`), not saved, not shared with other players online.
 - Tests: hook `__WD_FELL()`, scripts in /mnt/project-files/world-drive-tests/trees/.
+
+## PC lag pass (2026-12-24, Matej: "fps or it lags quite often. more than on phone it seems. do a deep dive")
+Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, graphics card work left out. FPS on a real PC still to be reported by Matej.
+- [x] Lamps: a computer has 17 point lights + 4 spotlights, and every lit pixel worked all of them out, also by day at intensity 0. `lights_fragment_begin` / `lights_pars_begin` are patched before the first shader (top of the renderer code) to skip lamps without light. Same pixels by day and night. **Check on a three.js update.**
+- [x] Number of shadow-casting lamps is constant all night (`castShadow` stays on, `shadow.autoUpdate` off): each change rebuilt ~45 shaders. `nightShaders(root)` builds the night versions ahead (loading screen, new looks); call it next to any new `compileAsync`.
+- [x] `finishChunk` drapes in slices (`drapeObjectSliced` with a `then`, over a copy of the children), then `warmChunk`. `showChunk` re-drapes in slices when heights changed meanwhile.
+- [x] Long tile builders are generators: `meshOsmExtras`, `meshOsmExtrasB`, `meshPrefabs`, `meshTrafficLights`, `resignal`. In a tile step just return them (`sliceRun`, ~4 ms per frame, stops when the tile is gone), elsewhere `runAll(gen)`. **A plain call does nothing.**
+- [x] `pumpMeshJobs`: jobs have a name and a usual time (`jobCost`); one that will not fit waits for the next frame. The budget follows the screen's own rhythm (`jobFrame.best`), so 120/144 Hz screens keep their rate.
+- [x] District streets (`distRoadWays`, `distCellsFromWays`) run in the idle explorer's worker: ~0.2 s freeze per download before.
+- [x] Cheaper: `heightMSL` (series instead of tan/log/cos), `sphereOf`, `colorTerrainChunk` (36 cells once), `bakeTileBin` (raw arrays), HUD text only when it changed, minimap size read twice a second.
+- [x] `updateDynRes` on computers too (below ~48 FPS, down to 0.65 of the limit), undone when it does not help. Limits: `scaleLimits` (Medium 2560 x 1440 real pixels, High 3840 x 2160). High: shadows only go off after ~6 s of under 28 FPS at the lowest sharpness.
+- Hook: `__WD_DYNRES()` also gives `jobFrame` and the number of night builds.
+
