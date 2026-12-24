@@ -18,6 +18,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ### Real world map
 - [x] Drive anywhere on Earth — choose any start location on the world map; the car snaps to the nearest street and faces along it
 - [x] Start near you — new players can begin a few streets from where they are; the exact location stays private (Dec 2026)
+- [x] Address search and "My location" — search results are visible again on the start, travel and explorer maps, and a button shows where you are and picks a street nearby (December 2026)
 - [x] Smooth start — the first seconds of driving no longer stutter, your idle explorer's report opens right with the game, and the loading screen shows driving hints (Dec 2026)
 - [x] Live OpenStreetMap — streets, buildings, parks, water and street objects stream in around the car, cached on your device
 - [x] Smoother on computers — map squares and districts load in small steps without freezing the picture, lamps that are off cost nothing, day and night change without a hiccup, and the picture sharpness follows the frame rate (December 2026)

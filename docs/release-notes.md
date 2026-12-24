@@ -10,7 +10,12 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Street objects give way
+## Next · Find your start address
+- Choosing your first start place works again: the search results opened behind the map, so it looked as if nothing happened. The same is fixed for travel tickets and explorer orders.
+- The search tells you when it is searching, finds nothing or gets no answer.
+- New "My location" button on that map: a blue dot shows where you are, and the car is placed a few streets away for your privacy. Tap any street to change it. Your location is only asked for when you tap the button, and it is not saved.
+
+## 2.01 · 2026-12-24 · Street objects give way
 - Planters, recycling containers, road-work barriers, charging posts and bus shelters are no longer unbreakable. Cars shove them, tip them over or send them flying, depending on weight and speed.
 - Benches, bins, fences and café tables and chairs now get thrown too, instead of only tipping over. Bushes are flattened.
 - What lands beside the road stays there and can be hit again. What lands on the road is cleared after a while.
