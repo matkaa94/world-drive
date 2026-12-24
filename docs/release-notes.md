@@ -1,0 +1,631 @@
+# World Drive release notes
+
+<!--
+Public. The website (/about/releases.html) reads this file as it is, so write for players: plain language, no code names.
+Every push goes live, so every push needs a note:
+1. A "## Next" section at the top? It is already live. Replace its heading with the one the live website shows
+   (https://matkaa94.github.io/world-drive/about/release-notes.md) first.
+2. Add your own section on top: "## Next · Short title", then one "- " line per change. The deploy fills in number and date.
+Nothing a player would notice: "## Next · Internal" with one line that says so. Two threads at once: keep both sections' lines.
+Never write anything here that is not true of the live game.
+-->
+
+## Next · Release notes
+- Release notes for every version so far, on the website and in this list.
+- About in the game links to them.
+
+## 1.78 · 2026-12-24 · New website
+- Five categories, all new pictures, a car picker and race course outlines.
+
+## 1.77 · 2026-12-24 · Internal
+- To-do list only, no change in the game.
+
+## 1.76 · 2026-12-24 · Explorers earn half the XP
+- Idle explorers earn half as much XP as before. Their money is unchanged.
+
+## 1.75 · 2026-12-23 · Travel tickets in the main game
+- Travel to any street on Earth and keep your progress. The separate Open Road mode is gone.
+- Explorer orders: choose where each explorer works, and whether to explore or do jobs.
+
+## 1.74 · 2026-12-23 · Every map square complete
+- The game checks each part of the map and repairs what is missing while you drive.
+
+## 1.73 · 2026-12-23 · One tap, one action
+- Fixed: on phones, a tap could open a window and close it again at once.
+
+## 1.72 · 2026-12-23 · Never went live
+- The upload was stopped because it lacked the version that was live. Its changes came with 1.74.
+
+## 1.71 · 2026-12-23 · Building types on the maps
+- Restaurants, hotels, hospitals, schools and twelve more kinds, each with its own icon. Switch them on in the map filter.
+
+## 1.70 · 2026-12-23 · Explorer jobs
+- A new skill: your idle explorers can deliver food and drive taxi customers.
+
+## 1.69 · 2026-12-23 · 3D map loads what you look at
+- Zoom out to 8 km and drag up to 15 km away. The map fills in as you go and shows the whole route.
+
+## 1.68 · 2026-12-23 · Same pins on every map
+- All maps and the filter use the same icons.
+
+## 1.67 · 2026-12-23 · Missing parks fixed
+- Fixed: parks, trees and benches could stay missing after a bad connection, and large parks could be dropped.
+
+## 1.66 · 2026-12-23 · One look for every window
+- Loading, map, pause, settings and the driving screen share one design and one set of icons.
+
+## 1.65 · 2026-12-23 · Explorer crew
+- Hire a second and a third idle explorer, each with his own levels.
+
+## 1.64 · 2026-12-23 · Routes end on arrival
+- The GPS route disappears when you get there. A running job gets its own route back.
+
+## 1.63 · 2026-12-23 · Better steering
+- Finer steering, and the car straightens faster when you let go.
+- Glancing off a wall no longer stops you dead, and hills slow you down or speed you up.
+- One thumb can roll from gas to handbrake to drift.
+
+## 1.62 · 2026-12-23 · Never went live
+- The upload was stopped because it lacked the version that was live. Its changes came with 1.63.
+
+## 1.61 · 2026-12-23 · Smooth start
+- No more stutter in the first seconds, and your explorer's report opens right with the game.
+- Driving hints on the loading screen.
+
+## 1.60 · 2026-12-23 · Never went live
+- The upload was stopped because it lacked the version that was live. Its changes came with 1.63.
+
+## 1.59 · 2026-12-23 · Tank and full screen buttons
+- Tap the fuel display for the way to the nearest gas station.
+- Full screen button on phone and PC.
+
+## 1.58 · 2026-12-23 · Map filter
+- Choose what your maps show, for example only the best sights.
+- Question marks have the colour of how famous the sight is.
+
+## 1.57 · 2026-12-23 · "Block uncovered" counts once
+- Fixed: the same block could be reported again and again, even in finished districts.
+
+## 1.56 · 2026-12-23 · No change
+- The same build as 1.55, published again.
+
+## 1.55 · 2026-12-23 · Internal
+- Notes only, no change in the game.
+
+## 1.54 · 2026-12-23 · No change
+- The same build as 1.53, published again.
+
+## 1.53 · 2026-12-23 · Old copy removed
+- The separate copy of version 1.26 is no longer online.
+
+## 1.52 · 2026-12-23 · New home for the code
+- The project moved to a new public repository. The game plays the same.
+
+## 1.51 · 2026-12-23 · Paint and style
+- New colours, finishes, stripes, rims, window tint and your own number plate at any mechanic. Other players see them.
+
+## 1.50 · 2026-12-23 · Never went live
+- The upload was stopped because it lacked the version that was live. Its changes came with 1.51.
+
+## 1.49 · 2026-12-23 · Start near you
+- New players can begin a few streets from where they are. Your exact location is never stored or sent.
+
+## 1.48 · 2026-12-23 · Credits
+- About lists every source, and the maps credit OpenStreetMap.
+
+## 1.47 · 2026-12-23 · Bus stops, benches and bins from the map
+- They stand at their real places.
+
+## 1.46 · 2026-12-23 · New building style
+- Every house gets windows, doors, roofs, balconies and shopfronts in the style of its country.
+- You can switch back to the old look in Settings.
+
+## 1.45 · 2026-12-23 · Never went live
+- The upload was stopped because it lacked the version that was live. Its changes came with 1.46.
+
+## 1.44 · 2026-12-23 · New pictures
+- New website pictures and main screen background.
+
+## 1.43 · 2026-12-23 · New start place
+- New players start on Vienna's Ringstraße.
+- The online list shows only the town a player is in.
+- Fixed: an old version of the page could appear on the first visit.
+
+## 1.42 · 2026-12-23 · Races around the world
+- Eight courses: New York, London, Tokyo, Paris, Rome, San Francisco, Berlin and the Vienna Ring, as a time trial or online race.
+
+## 1.41 · 2026-12-23 · New street objects and trees
+- Our own benches, bins, lamps, signs, traffic lights and playgrounds.
+- Fixed: objects on pavements were sunk into them.
+
+## 1.40 · 2026-12-23 · Finished districts fully uncovered
+- Finished districts are clear on every map, also earlier ones.
+- Fixed: blank squares and dark areas on the 2D map.
+
+## 1.39 · 2026-12-23 · New main screen and Career
+- Your car stands on a planet of real streets, and Career has five clear groups with skills as stops along a road.
+
+## 1.38 · 2026-12-23 · 16 cars and car dealers
+- Our own Orvan range of 16 cars. Start with the slowest and buy better ones at real car dealers.
+- New traffic vehicles of our own.
+- The old hatchback and supercar are gone.
+
+## 1.37 · 2026-12-23 · Time trials
+- Round courses on real streets near you, with medals and a ghost of your best lap.
+
+## 1.36 · 2026-12-23 · Second speed pass
+- Roads, pavements, walls and lamps of all areas are drawn together.
+
+## 1.35 · 2026-12-23 · No change
+- The same build as 1.34, published again.
+
+## 1.34 · 2026-12-23 · Landmark hunt is back
+- Combines 1.32 and 1.33.
+
+## 1.33 · 2026-12-23 · Main screen on sideways phones
+- The start buttons are visible on a phone held sideways.
+- The landmark hunt was missing for three minutes and came back with 1.34.
+
+## 1.32 · 2026-12-23 · Landmark hunt
+- About 129,000 real sights worldwide are hidden as question marks. Drive up to one to add it to your collection.
+
+## 1.31 · 2026-12-23 · No change
+- The same build as 1.30, published again.
+
+## 1.30 · 2026-12-23 · New car and better jobs together
+- Combines 1.28 and 1.29.
+
+## 1.29 · 2026-12-23 · Better paid jobs
+- Jobs pay more money and XP, clean runs in a row add up to 50%, and there is always a small next goal.
+- The new car was missing for two minutes and came back with 1.30.
+
+## 1.28 · 2026-12-23 · First car of our own
+- The Orvan Quartermile 48V8, a V8 muscle car, and a car list on the main screen.
+- Fixed: wheels steered and rolled the wrong way.
+
+## 1.27 · 2026-12-23 · Big speed pass
+- Far less work per picture for traffic, street objects and the minimap.
+
+## 1.26 · 2026-12-22 · Multiplayer switched on
+- See other players near you on the street and on the map, and how many are online.
+
+## 1.25 · 2026-12-22 · Upgrades that work
+- Every tap in the parts shop answers and shows figures before and after.
+- Fixed: syncing could lose parts you had bought.
+
+## 1.24 · 2026-12-22 · Jobs tab
+- See or request a job, or go off duty so that no offers pop up.
+
+## 1.23 · 2026-12-22 · Choose your start garage
+- Pick the garage to start from on the main screen.
+
+## 1.22 · 2026-12-21 · GPS line only ahead of you
+- The part you have driven disappears from every map.
+
+## 1.21 · 2026-12-21 · Card packs are back
+- Combines 1.19 and 1.20.
+
+## 1.20 · 2026-12-21 · Multiplayer, first attempt
+- Built to show nearby players and an online count, but one file was missing on the site, so it only worked from 1.26.
+- Card packs were missing for a few minutes and came back with 1.21.
+
+## 1.19 · 2026-12-21 · Card packs and fast loading together
+- Combines 1.17 and 1.18.
+
+## 1.18 · 2026-12-21 · Daily card packs
+- A free pack of five cards every day, more packs for in-game money, and an inventory.
+- The exact chance of every reward is shown.
+
+## 1.17 · 2026-12-21 · New areas load much faster
+- Areas nobody has visited yet reach the shared cache in about 1.3 seconds instead of 31.
+
+## 1.16 · 2026-12-21 · Idle explorer
+- A new skill: a hired driver explores streets around your home garage while you are away, for up to 8 hours, and reports when you return.
+
+## 1.15 · 2026-12-20 · Map loading no longer gets stuck
+- Fixed: the start screen or the world could wait forever for the map.
+
+## 1.14 · 2026-12-19 · Phones stay fast
+- Fixed: phones slowed down after about ten minutes of driving.
+
+## 1.13 · 2026-12-19 · Leaderboards
+- Rankings for distance, districts, longest drift, earnings and streets.
+- Every known street shows faintly through the fog on the maps.
+- Small signs can be knocked over.
+- Finished districts read 100%.
+- Fixed: the roadside fuel offer did not appear when the tank ran dry. It now costs 3 times the pump price.
+
+## 1.12 · 2026-12-18 · No lag when braking hard
+- Fixed: stutter when braking hard and in corners.
+
+## 1.11 · 2026-12-17 · Smooth on long drives
+- Fixed: the game got slower the longer you drove.
+
+## 1.10 · 2026-12-17 · Internal
+- Plans only, no change in the game.
+
+## 1.09 · 2026-12-17 · Driving bonuses
+- XP for near misses, for stopping at red lights and stop signs, and for steady driving.
+- The fuel gauge shows litres, and every skill explains what it does.
+- Drifts are only lost by hitting a car or a third post.
+
+## 1.08 · 2026-12-17 · Internal
+- Plans only, no change in the game.
+
+## 1.07 · 2026-12-17 · Cars tilt with the road
+- Your car and the traffic follow the slope of the road.
+- Fixed: grass and streams poking through roads on slopes, and torn roads at bridges.
+
+## 1.06 · 2026-12-17 · Version numbers continue at 1.05
+- The main screen shows 1.05, 1.06 and so on, instead of 0.105.
+
+## 1.05 · 2026-12-17 · Open passages
+- You can drive through building passages.
+- Fixed: large buildings could turn into zig-zag walls across streets.
+
+## 1.04 · 2026-12-17 · Fuel tank upgrades
+- Every car starts with a 20-litre tank. A skill and a garage part add 5 litres per level.
+- The 3D map shows districts.
+
+## 1.03 · 2026-12-17 · Lost roads fixed
+- Fixed: streets loaded from the device could go missing, which showed "Off-road", did not count as discovered and put signs on the road.
+
+## 1.02 · 2026-12-16 · Move your home garage
+- You can move your home garage to where you stand.
+
+## 1.01 · 2026-12-16 · Drift display hides
+- Fixed: the drift display was always visible.
+- Fixed: syncing two devices could leave you with two home garages.
+
+## 1.00 · 2026-12-16 · Internal
+- Notes only, no change in the game.
+
+## 0.99 · 2026-12-16 · Cache fills reliably
+- Fixed: new areas could wait too long when a map server did not answer the cache.
+
+## 0.98 · 2026-12-16 · Shared map cache
+- Areas other players have visited load from our own cache.
+
+## 0.97 · 2026-12-16 · Internal
+- Setup of the shared map cache, no change in the game.
+
+## 0.96 · 2026-12-16 · Sign-in works on Android
+- Google's own sign-in button is used.
+- Guests keep their progress on their device again.
+
+## 0.95 · 2026-12-16 · Sign-in fixes
+- The sign-in window opens straight from the tap, and every error is shown.
+
+## 0.94 · 2026-12-16 · Guest mode
+- Without an account, progress was not saved. This was changed again in 0.96.
+
+## 0.93 · 2026-12-16 · Sign in with Google
+- Player accounts are switched on: your progress can follow you to other devices.
+
+## 0.92 · 2026-12-16 · Ready for accounts
+- The groundwork for player accounts and a map cache shared by all players.
+
+## 0.91 · 2026-12-16 · Home garage and Open Road
+- Your first start becomes your home garage. Add more garages with a skill and travel between them.
+- Open Road, a separate mode for driving anywhere on Earth with travel tickets.
+
+## 0.90 · 2026-12-16 · Drift chains
+- Link drifts for a growing multiplier. Touching anything loses the drift and the chain.
+
+## 0.89 · 2026-12-16 · Billboards removed
+- The roadside billboards are gone everywhere.
+
+## 0.88 · 2026-12-16 · Internal
+- Plans only, no change in the game.
+
+## 0.87 · 2026-12-16 · Internal
+- Plans only, no change in the game.
+
+## 0.86 · 2026-12-16 · Internal
+- To-do list only, no change in the game.
+
+## 0.85 · 2026-12-16 · Internal
+- Plans only, no change in the game.
+
+## 0.84 · 2026-12-16 · Internal
+- Car plans only, no change in the game.
+
+## 0.83 · 2026-12-16 · Website: four seasons
+- The website shows one spot in all four seasons.
+
+## 0.82 · 2026-12-16 · Internal
+- Design notes only, no change in the game.
+
+## 0.81 · 2026-12-16 · Realistic water
+- Waves follow the real wind and rivers flow downstream.
+- Sky and sun reflections, shoreline foam, rain rings, and ice after a real cold spell.
+
+## 0.80 · 2026-12-16 · No change
+- The same build as 0.79, published again.
+
+## 0.79 · 2026-12-16 · Internal
+- To-do list only, no change in the game.
+
+## 0.78 · 2026-12-16 · Internal
+- To-do list only, no change in the game.
+
+## 0.77 · 2026-12-16 · Internal
+- To-do list only, no change in the game.
+
+## 0.76 · 2026-12-16 · Website: pictures from around the world
+- New pictures from New York, Paris, Tokyo, Rome and more.
+- A public page with everything done and planned.
+
+## 0.75 · 2026-12-16 · Districts
+- Real city districts and villages, each with its own percentage uncovered and a bonus for finishing it.
+- World, state and town percentages on your profile.
+
+## 0.74 · 2026-12-16 · Website
+- World Drive got its own website.
+
+## 0.73 · 2026-12-15 · Ghost Run is back
+- Combines 0.71 and 0.72.
+
+## 0.72 · 2026-12-15 · Country roads and sinking cars
+- Country roads have no city pavements or lamps.
+- Unnamed roads show their number.
+- Lakes have islands. Drive into water and you sink, then get towed out for a fee.
+- Ghost Run was missing for three minutes and came back with 0.73.
+
+## 0.71 · 2026-12-15 · Ghost Run
+- A new skill lets you slip through traffic for a few seconds.
+
+## 0.70 · 2026-12-15 · Full forests
+- Woods and big parks are filled with trees.
+
+## 0.69 · 2026-12-15 · Real trees with seasons
+- Trees stand where the map has them, and follow the season: bare in winter, green in summer.
+- Closed roads show in red on all maps.
+- Fixed: sunken objects and flickering shadows.
+
+## 0.68 · 2026-12-15 · Railway viaducts and buildings in the air
+- Station halls and skyways over streets float at their real height, and railway viaducts are drawn.
+- The car stops before parts of the map that are not ready.
+- Fixed: the spare wheel on the back of SUVs was spinning.
+
+## 0.67 · 2026-12-15 · Addresses on the map
+- Tap a street for its name and house number, double tap to drive there. On a PC: point and click.
+
+## 0.66 · 2026-12-15 · Internal
+- Idea list only, no change in the game.
+
+## 0.65 · 2026-12-15 · Readable street names
+- Street names on the maps fit their street and no longer overlap.
+
+## 0.64 · 2026-12-15 · Level badge opens your profile
+- Tap the level badge for skills, upgrades and profile.
+
+## 0.63 · 2026-12-15 · Job offers out of the way
+- Job offers are a slim banner at the top instead of a card over the road.
+
+## 0.62 · 2026-12-15 · Phone play-test fixes
+- Bridges are level with the street, and the ground no longer pokes through roads.
+- Smoother on phones: fewer lights and shadows, and the picture sharpness adapts.
+- Holding a button no longer selects text.
+
+## 0.61 · 2026-12-15 · Clearer 2D map
+- Your car is a gold arrow that turns with you, and the destination is a teal pin.
+
+## 0.60 · 2026-12-15 · New asphalt
+- A different road surface.
+
+## 0.59 · 2026-12-15 · Internal
+- Work brought together, no change in the game.
+
+## 0.58 · 2026-12-15 · Trams, skyscrapers and better surfaces
+- Trams run on real tram lines.
+- Skyscrapers, industrial halls, curved street lamps and roadside billboards.
+- New asphalt, paving, grass and plaster.
+- Fixed: lag spikes when new areas load.
+
+## 0.57 · 2026-12-15 · Internal
+- To-do list only, no change in the game.
+
+## 0.56 · 2026-12-15 · No more white ramps
+- Fixed: viaducts and buildings hidden in the height data made spikes and ramps in streets.
+
+## 0.55 · 2026-12-15 · Visitor counter and variety together
+- Combines 0.53 and 0.54.
+
+## 0.54 · 2026-12-15 · Visitor counter
+- A visitor counter without cookies.
+- The variety from 0.53 was missing for a moment and came back with 0.55.
+
+## 0.53 · 2026-12-15 · More variety
+- More buildings, cars and street furniture, and varied house colours where the map has none.
+
+## 0.52 · 2026-12-15 · Smaller download
+- A session downloads 7.8 MB instead of 13.1 MB.
+- A performance display (F3 or Settings) with a real FPS counter.
+
+## 0.51 · 2026-12-15 · Jobs can be accepted again
+- Fixed: Accept and Skip on job offers did not work.
+- The pick-up is highlighted on the map.
+
+## 0.50 · 2026-12-14 · Shops and street life
+- Four shopfront styles picked by the kind of shop, lit windows at night.
+- Café guests, window shoppers, people chatting, and umbrellas in the rain.
+
+## 0.49 · 2026-12-14 · 3D city map
+- The 3D map shows a model of the city in the map's own colours.
+
+## 0.48 · 2026-12-14 · New maps
+- The destination map has its own style, a tilted 3D view and street names on tap.
+
+## 0.47 · 2026-12-14 · Career
+- Money, fuel, paid refuelling and repairs.
+- XP, levels, a skill tree and upgrades at the mechanic.
+- The map starts under fog, and you uncover it by driving.
+- Food delivery and taxi jobs.
+
+## 0.46 · 2026-12-14 · Smarter pedestrians
+- People only jump aside from a real threat, and never into walls or onto the road.
+
+## 0.45 · 2026-12-14 · Tidier phone screen
+- Full screen starts by itself when you drive, controls are see-through, and their options moved to Settings.
+
+## 0.44 · 2026-12-14 · Phone controls
+- Full screen button and split controls: steer with one thumb, gas and brake with the other. You can swap sides.
+
+## 0.43 · 2026-12-14 · Road works
+- Streets under construction are closed with barriers, cones, warning lights and workers, and marked on the map.
+
+## 0.42 · 2026-12-14 · 15 kinds of traffic
+- Fifteen vehicle types at real size with spinning wheels.
+- Crash debris, café terraces, recycling containers and construction fences.
+
+## 0.41 · 2026-12-14 · Smoother in dense cities
+- Far trees and small details are drawn more simply: about 40% less drawing work at the start point.
+
+## 0.40 · 2026-12-14 · Garages, smoke and sparks
+- Repair shops have a proper garage building.
+- Tyre smoke and crash sparks.
+
+## 0.39 · 2026-12-14 · Fair collisions
+- The car hits things at its real size, so no more crashes into thin air.
+- Cars you hit are pushed and spin.
+- Pedestrians stay on the pavement.
+
+## 0.38 · 2026-12-14 · Car choice, repairs and breakable lamps
+- Choose between a starter hatchback and a supercar.
+- Fuel stations and repair shops from the map show on your maps; tap one for a route.
+- Lamp posts and speed signs snap off when you hit them.
+- Crash damage can be switched off.
+- Headlights and street lamps cast shadows at night.
+
+## 0.37 · 2026-12-14 · Shirts keep their colour
+- Fixed: pedestrians changed shirt colour while walking.
+
+## 0.36 · 2026-12-14 · Arcade driving and crashes
+- New handling with grip, drifts and handbrake turns.
+- Crashes dent the car, make the engine smoke and cost power; repair by stopping at a fuel station.
+- Skid marks, a stronger feeling of speed and a drift camera.
+
+## 0.35 · 2026-12-14 · Never went live
+- The upload failed. The same build went out as 0.36.
+
+## 0.34 · 2026-12-14 · Logo
+- The World Drive logo with the globe as the O, new icons and a preview picture for shared links.
+
+## 0.33 · 2026-12-14 · Landmarks in their real shape
+- Landmarks such as Vienna's Stephansdom are built from their mapped parts at real height.
+- The game got its icon.
+
+## 0.32 · 2026-12-14 · Never went live
+- Replaced by 0.33 seconds later, with the same changes.
+
+## 0.31 · 2026-12-14 · Never went live
+- Replaced by 0.33 less than a minute later, with the same changes.
+
+## 0.30 · 2026-12-14 · Bridges
+- Bridges are raised decks with railings and piers. Drive over or under them.
+
+## 0.29 · 2026-12-14 · Never went live
+- Replaced by 0.30 seconds later, with the same changes.
+
+## 0.28 · 2026-12-14 · Floating trees fixed
+- Fixed: trees and lamps could hang high in the air.
+
+## 0.27 · 2026-12-14 · Better start picker, real rivers
+- The car snaps to the nearest street and faces along it; tap to turn it round.
+- Big rivers like the Danube show their full outline, streams and canals are drawn, and water has ripples and reflections.
+
+## 0.26 · 2026-12-14 · Never went live
+- The upload failed. Its changes came with 0.27.
+
+## 0.25 · 2026-12-14 · Birds
+- Flocks overhead by day, and pigeons that take off when you come close.
+
+## 0.24 · 2026-12-14 · Continue driving
+- Pick up where you stopped, with the map already saved on your device.
+
+## 0.23 · 2026-12-14 · People on the pavements
+- Pedestrians walk along real streets.
+- Traffic and pedestrians follow how built-up an area is and the time of day.
+
+## 0.22 · 2026-12-14 · Paved cities
+- Built-up areas get paved ground; grass only grows where the map says so or outside the city.
+
+## 0.21 · 2026-12-14 · Missing buildings and parks
+- Fixed: courtyard buildings, parks and turn rules went missing when the backup map server was used.
+
+## 0.20 · 2026-12-14 · Version number on the main screen
+- From here on, the main screen shows the version and when it was updated.
+- Versions 0.01 to 0.19 showed no number in the game; theirs are counted from the upload log.
+
+## 0.19 · 2026-12-14 · Softer sky and shade
+- No bright band at the horizon any more, and streets in the shade are not nearly black.
+
+## 0.18 · 2026-12-14 · Never went live
+- Replaced by 0.19 seconds later, with the same changes.
+
+## 0.17 · 2026-12-14 · Real sun, sky and weather
+- The sun stands where it really is, with stars at night and clouds from the real cloud cover.
+- Live rain, wet streets and snow as deep as it really lies.
+
+## 0.16 · 2026-12-14 · North on the big map
+- The big map got a north marker and a compass.
+
+## 0.15 · 2026-12-14 · Signs off the road
+- Signs, traffic lights and lamps stand on the pavement, also at junctions.
+
+## 0.14 · 2026-12-14 · Terrain first
+- Nothing is shown until the ground under it is loaded.
+- Fixed: distant hills were flat, and some areas stayed half empty.
+
+## 0.13 · 2026-12-14 · Big map while driving
+- M shows a large see-through map while you keep driving; G opens the destination map.
+- Drag to look around the car.
+
+## 0.12 · 2026-12-14 · Never went live
+- Replaced by 0.13 seconds later, with the same changes.
+
+## 0.11 · 2026-12-14 · New car sounds
+- Engine with a 5-speed gearbox, road and wind noise, brake squeal and handbrake.
+
+## 0.10 · 2026-12-14 · Raised pavements
+- Pavements stand 16 cm above the road, with granite kerbs.
+
+## 0.09 · 2026-12-14 · Real green areas
+- Parks, meadows, woods and lawns come from the map. The satellite photo on the ground is gone.
+
+## 0.08 · 2026-12-14 · Benches and signs stay on the ground
+- Fixed: small objects floated or sank when height data arrived late.
+
+## 0.07 · 2026-12-14 · World no longer floats
+- Fixed: roads, buildings and trees could hang above the car when height data arrived late.
+- Shops, police stations, churches and schools are recognised from the map; shops in big blocks get a shopfront with a sign.
+
+## 0.06 · 2026-12-14 · No more edge of the world
+- Areas around the car load in the background, and fog hides whatever is not built yet.
+- If one map server is busy, the next one is asked.
+
+## 0.05 · 2026-12-14 · Courtyards
+- Buildings with inner courtyards have real yards instead of a solid block.
+
+## 0.04 · 2026-12-14 · Fewer hiccups while driving
+- Placing signs, streets and ground takes far less work per frame.
+
+## 0.03 · 2026-12-14 · Loads ahead of you
+- The map loads in bigger pieces, further ahead the faster you drive, and along your GPS route.
+- The start area is 1 × 1 km and is ready before you set off.
+
+## 0.02 · 2026-12-14 · First version online
+- The game can be played in the browser from a public link for the first time. Everything from "Before version numbers" is in it.
+- Every building is drawn from its exact outline on the map, with windows that light up at night.
+- Traffic follows real lanes, turns at junctions, keeps its distance and obeys lights and stop signs.
+- Lighter graphics and smoother loading while you drive.
+
+## 0.01 · 2026-12-14 · Never went live
+- The first upload failed. The same build went out as 0.02.
+
+## Before version numbers · 2026-12-10 to 2026-12-14
+- The first builds, made before the public link existed. They were not numbered, so this is one summary.
+- 10 December: streets, buildings, hills and tram lines from real map data, a first car with realistic acceleration, a round minimap, a start picker on the world map, night lights, sounds, GPS with turn-by-turn directions, live traffic and phone controls.
+- 11 December: cars keep to their lanes, parks, parking spaces and cycle lanes appear, and the sun and weather are real everywhere.
+- 14 December: other cities load reliably, buildings stay off the street, and traffic obeys the lights.
