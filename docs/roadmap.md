@@ -66,7 +66,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] New touch controls — a steering wheel that turns with your thumb, round pedals within easy reach and a Drift button (December 2026)
 - [x] Car stats — top speed, 0–100 km/h, grip and body strength shown for every car in Career → Cars (Dec 2026)
 - [x] Paint and style — new colours, finishes, a second colour, stripes, rims, window tint and your own number plate at any mechanic; other players see your car the way you built it (Dec 2026)
-- [x] Picture-to-3D test — the free tool InstantMesh tried on the muscle car: fine for a first shape, too rough for a car you drive, so our cars are modelled in Blender (Dec 2026)
+- [x] Picture-to-3D test — the free tool InstantMesh tried on the muscle car: fine for a first shape, too rough for a car you drive, so it is not used and our cars are modelled in Blender; not tried separately for buildings (closed Dec 2026)
 - [x] Tank button — tap the fuel display for the way to the nearest gas station by road, tap again to clear it; a running delivery gets its route back (December 2026)
 - [x] Full screen button — on the main screen and while driving, on phone and PC; the same button goes back to normal size (December 2026)
 - [x] Driving help — new players learn gas, steering and brake while they drive; a stuck car gets a button back to the road (December 2026)

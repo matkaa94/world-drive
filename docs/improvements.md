@@ -257,7 +257,7 @@ Full plan: `docs/car-pipeline.md` (stages, IP checklist, per-car change list, ri
 - [ ] Game: reverse lights and indicators
 - [x] Game: one car table (`CAR_SPECS`, 1.38), figures in the car picker
 - [x] Game: repaint at every mechanic, saved with the career (Paint & style, 1.51)
-- [x] (tested 2026-12-23 in the cloud, result in car-pipeline.md: 400 polygons is too few for a car) Low-poly fast route (Matej 2026-12-17): picture → InstantMesh locally → `.glb` → Trimesh decimation to ~400 polygons (cars and buildings). Matej tests it on his other PC; remind him if it is not done. Details in car-pipeline.md "Low-poly fast route"
+- [x] (tested 2026-12-23 in the cloud, result in car-pipeline.md: 400 polygons is too few for a car) Low-poly fast route (Matej 2026-12-17): picture → InstantMesh locally → `.glb` → Trimesh decimation to ~400 polygons (cars and buildings). **Closed by Matej 2026-12-24: not used. Buildings were not tested separately, he expects the same result as with the car.** Details in car-pipeline.md "Low-poly fast route"
 - [ ] Damage on `part_*` meshes (dents first, detachable parts later)
 - [ ] Before a commercial launch: IP lawyer reviews the whole garage
 

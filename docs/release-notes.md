@@ -11,6 +11,9 @@ Never write anything here that is not true of the live game.
 -->
 
 ## Next · Internal
+- To-do list: the picture-to-3D test is closed, no change in the game.
+
+## 1.86 · 2026-12-24 · Internal
 - Two lines taken off the to-do list, no change in the game.
 
 ## 1.85 · 2026-12-24 · To-do list brought up to date
