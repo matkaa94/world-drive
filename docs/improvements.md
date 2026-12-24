@@ -211,6 +211,14 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - To find out then: how a ramp is won (card pack, goal, race), where one may stand (enough run-up, a clear landing, never blocking a street), air physics and landing damage, whether flown-over streets count as uncovered, and whether other players online see and use a placed ramp.
   - Related: "jumps over crests" was noted as not built in the steering pass, and needs the same air physics.
 
+## Mileage per car and explorer (Matej 2026-12-24)
+Matej: mileage for each car, so the player can track the km with each one; explorers show theirs individually.
+- [x] Cars: `career.odo[car][device]` km, `carKm(id)` = sum over the devices. Every device counts only its own number (`wd-odo-dev-v1`, device only, new when there is no career on the device), so `mergeOdo` in cloud.js takes the higher one per device: nothing lost, nothing doubled.
+- [x] Explorers: `career.idle.odo[n]`, `explorerKm(n)`, higher one wins in a merge (a break is paid once).
+- [x] Older saves: with one car (or no crew) all km go to it; else counters start at 0 and the rest is `career.odo0`, shown as a note. Race visits do not count, same as the total distance.
+- [x] Shown: Career → Garage → Cars, main screen, Career → Drive → Explorers, explorer report.
+- Test: `node cloud/firebase/test-mileage.cjs` (merge rules, no emulator needed).
+
 ## Travel tickets and explorer orders (Matej 2026-12-23)
 Matej: jobs or exploration choosable per explorer, exploration by default; around the homes by default, or sent to a chosen place for 1 of the 3 tickets; Open Road removed and its tickets moved into the main game; tickets also from cards; with 3 or more they only stash and no new one comes.
 - [x] Open Road mode removed (`gameMode` is `'open'` only in memory during a race visit).
@@ -884,3 +892,12 @@ Matej: rework the page with web design skills, categorise and highlight the main
 ## Release notes (2026-12-24, Matej: "keep track of release notes ... for all versions you can")
 - [x] `docs/release-notes.md` = one section per version, 0.01 to now, traced from the deploy logs and commits of each run. Shown at `/about/releases.html`.
 - Every push adds a `## Next · Title` section on top. `.github/scripts/stamp-notes.mjs` gives it the version and date in the published copy, and warns in the deploy log when it is missing. The next change replaces that heading with the real one, copied from the live `/about/release-notes.md`.
+
+## Nitro (2026-12-24, Matej: "nitro boost or speed boost, can be obtained at mechanic and upgraded with skill tree. Refills slowly when not used and upgrades make duration longer")
+- [x] Part `nitro` in `UPGRADES` (one stage, 500 x the car's parts factor, per car). Skill `nitro` in the Racer branch, 5 levels, needs no other skill. Code: `NITRO`, `nitroTick`, called from `updateDrive`.
+- Numbers (first guess, not confirmed by Matej): 3 s + 1 s per level; 1 s of boost refills in 10 s, starting 1 s after the last use; push 1.6 m/s2 + 35 % of the car's own; top speed +15 %, at most +30 km/h. Hop 36: 0-100 in 4.8 instead of 9.8 s, 160 to 184 km/h. Overdrive 48S: 342 to 372 km/h.
+- Control (Matej 2026-12-24: "double gas activates nitro and double deactivates", ring around gas = amount left): `gasTap` gets every press of Gas, W, arrow up and the round pad. First press under 220 ms, gap under 240 ms. It also stops after 0.8 s off the gas (my addition) and keeps the rest. PC: Shift held works too. No nitro while braking, on the handbrake, without fuel or while the map ahead is loading. An emptied bottle works again after letting go.
+- Allowed in time trials and online races, like all parts; each start fills the bottle.
+- Gauge = full ring around Gas (round pad: around the pad, PC: around the speedometer). Flames = one mesh, one draw call. The wider camera view is off with "reduced motion".
+- [x] Touch controls redesigned at the same time: look and layout only, the steering numbers in `bindSteer` are unchanged. Touch zone of the steering strip and the pedals is larger than what you see. "Drift" = the handbrake; the round pad had none before. Checked for overlaps at 360x640, 412x839, 740x360 and 863x360.
+- Tests: `/mnt/project-files/world-drive-tests/driving/nitro.mjs`, hook `__WD_NITRO()`. Without nitro the driving bench gives the same numbers as before.
