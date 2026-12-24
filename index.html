@@ -198,6 +198,18 @@
     }
     #limit-num[hidden] { display: none !important; }
     #limit-num.est { opacity: .62; border-style: dashed; }
+    #limit-num.cam::after { content: ''; position: absolute; right: -11px; bottom: -11px; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #fff; box-sizing: border-box; background: #c4372c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linejoin='round'%3E%3Cpath d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z'/%3E%3Ccircle cx='12' cy='13' r='3'/%3E%3C/svg%3E") center / 12px no-repeat; }
+    /* Speeding ticket: hangs under the street name (HUD_STACK), gone after 5 s */
+    #cam-ticket { position: absolute; left: 50%; top: 130px; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 8px 14px 8px 10px; border-radius: 14px; background: var(--deep); border: 1px solid rgba(255,110,90,.55); box-shadow: 0 10px 30px rgba(0,0,0,.4); pointer-events: none; animation: wdDrop .3s ease-out; }
+    #cam-ticket[hidden], #cam-flash[hidden], body.career-open #cam-ticket { display: none !important; }
+    #cam-ticket .ct-ico { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #c4372c; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    #ct-name { display: block; font-size: 17px; line-height: 1.2; color: #fff; }
+    #ct-sub { font-size: 13px; color: #dbe6f8; }
+    #ct-fee { flex: none; margin-left: 6px; font-size: 18px; font-weight: 700; color: #ff9d8f; white-space: nowrap; }
+    body.phone #cam-ticket { max-width: calc(100vw - 24px); padding: 6px 12px 6px 8px; } body.phone #ct-name { font-size: 15px; } body.phone #ct-sub { font-size: 12px; }
+    #cam-flash { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; background: radial-gradient(circle at var(--x, 50%) var(--y, 40%), #fff 0, rgba(255,255,255,.75) 9%, rgba(235,243,255,.34) 34%, rgba(235,243,255,.16) 100%); animation: camFlash .5s ease-out; }
+    @keyframes camFlash { 0% { opacity: 0; } 8% { opacity: .95; } 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #cam-flash { filter: opacity(.35); } }
     #stream-ind {
       position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%);
       background: rgba(0,0,0,.55); padding: 6px 12px; border-radius: 99px; font-size: 12px;
@@ -231,7 +243,7 @@
     .wd-car-icon { background: none !important; border: none !important; }
     .wd-svc-icon { background: none !important; border: none !important; }
     .wd-svc { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; border: 2px solid #eef4ff; box-shadow: 0 2px 6px rgba(0,0,0,.5); background: #2e9b5a; cursor: pointer; }
-    .wd-svc.repair { background: #2f6db5; } .wd-svc.garage { background: #d4783c; }
+    .wd-svc.cam { width: 24px; height: 24px; font-size: 13px; background: #c4372c; cursor: default; } .wd-svc.repair { background: #2f6db5; } .wd-svc.garage { background: #d4783c; }
     .wd-car-mark { position: relative; transform-origin: 50% 50%; }
     .wd-tri-ring { position: absolute; left: 0; top: 0; animation: wd-tri-pulse 1.25s ease-in-out infinite; }
     @keyframes wd-tri-pulse { 0%, 100% { transform: scale(0.88); } 50% { transform: scale(1.12); } }
@@ -1199,7 +1211,7 @@
   <div id="vignette"></div>
   <div id="no-webgl" hidden><div class="card win"><header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-triangle-alert"/></svg><h2>World Drive</h2></header><div class="win-b"><p>This browser cannot draw the 3D world. Please use Chrome or Firefox.</p></div></div></div>
   <!-- Icons: Lucide (ISC licence, see assets/CREDITS.txt), i-sp (skill point) and i-medal are our own -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 14.6V21.5M9.5 11.4 2.7 10.2M14.5 11.4l6.8-1.2"/></symbol><symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <path d="M19 8v6M22 11h-6" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol><symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" /></symbol><symbol id="i-beer" viewBox="0 0 24 24"><path d="M17 11h1a3 3 0 0 1 0 6h-1" /> <path d="M9 12v6" /> <path d="M13 12v6" /> <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5" /> <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /></symbol><symbol id="i-bed-double" viewBox="0 0 24 24"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" /> <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" /> <path d="M12 4v6" /> <path d="M2 18h20" /></symbol><symbol id="i-hospital" viewBox="0 0 24 24"><path d="M12 7v4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M14 9h-4" /> <path d="M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2" /> <path d="M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16" /></symbol><symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /></symbol><symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol><symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol><symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol><symbol id="i-drama" viewBox="0 0 24 24"><path d="M10 11h.01" /> <path d="M14 6h.01" /> <path d="M18 6h.01" /> <path d="M6.5 13.1h.01" /> <path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3" /> <path d="M17.4 9.9c-.8.8-2 .8-2.8 0" /> <path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7" /> <path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4" /></symbol><symbol id="i-church" viewBox="0 0 24 24"><path d="M10 9h4" /> <path d="M12 7v5" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="m18 9 3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9" /> <path d="M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14" /></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol><symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6" /> <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" /> <path d="M21 12h1" /> <path d="M18.5 4.5 18 5" /> <path d="M2 12h1" /> <path d="M12 2v1" /> <path d="m4.929 4.929.707.707" /> <path d="M12 12v6" /></symbol><symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" /> <path d="m2.5 21.5 1.4-1.4" /> <path d="m20.1 3.9 1.4-1.4" /> <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" /> <path d="m9.6 14.4 4.8-4.8" /></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol><symbol id="i-pizza" viewBox="0 0 24 24"><path d="m12 14-1 1" /> <path d="m13.75 18.25-1.25 1.42" /> <path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12" /> <path d="M18.8 9.3a1 1 0 0 0 2.1 7.7" /> <path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z" /></symbol><symbol id="i-car-taxi-front" viewBox="0 0 24 24"><path d="M10 2h4" /> <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" /> <path d="M7 14h.01" /> <path d="M17 14h.01" /> <rect width="18" height="8" x="3" y="10" rx="2" /> <path d="M5 18v2" /> <path d="M19 18v2" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /> <circle cx="12" cy="12" r="2" /> <path d="M6 12h.01M18 12h.01" /></symbol><symbol id="i-coins" viewBox="0 0 24 24"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol><symbol id="i-corner-up-right" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /> <path d="M4 20v-7a4 4 0 0 1 4-4h12" /></symbol><symbol id="i-medal" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" opacity=".6" d="M4 1h6l3 8H8zM20 1h-6l-3 8h5z"/><circle cx="12" cy="15.500" r="7.500" fill="currentColor" stroke="none"/></symbol><symbol id="i-hammer" viewBox="0 0 24 24"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9" /> <path d="m18 15 4-4" /> <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" /></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol><symbol id="i-traffic-cone" viewBox="0 0 24 24"><path d="M16.05 10.966a5 2.5 0 0 1-8.1 0" /> <path d="m16.923 14.049 4.48 2.04a1 1 0 0 1 .001 1.831l-8.574 3.9a2 2 0 0 1-1.66 0l-8.574-3.91a1 1 0 0 1 0-1.83l4.484-2.04" /> <path d="M16.949 14.14a5 2.5 0 1 1-9.9 0L10.063 3.5a2 2 0 0 1 3.874 0z" /> <path d="M9.194 6.57a5 2.5 0 0 0 5.61 0" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="M20 12h2" /> <path d="m19.07 4.93-1.41 1.41" /> <path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /> <path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6" /></symbol><symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol><symbol id="i-gamepad-2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11" /> <line x1="8" x2="8" y1="9" y2="13" /> <line x1="15" x2="15.01" y1="12" y2="12" /> <line x1="18" x2="18.01" y1="10" y2="10" /> <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5" /></symbol><symbol id="i-package-open" viewBox="0 0 24 24"><path d="M12 22v-9" /> <path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z" /> <path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" /> <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z" /></symbol><symbol id="i-circle-parking" viewBox="0 0 24 24"><path d="M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16" /> <circle cx="12" cy="12" r="10" /></symbol><symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol><symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-funnel" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" /></symbol><symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></symbol><symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-sp" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10.6 1.4a2 2 0 0 1 2.8 0l9.2 9.2a2 2 0 0 1 0 2.8l-9.2 9.2a2 2 0 0 1-2.8 0l-9.2-9.2a2 2 0 0 1 0-2.8z"/><path fill="var(--sp-star, #1b1405)" stroke="none" d="m12 5.4 1.95 4.2 4.6.55-3.4 3.15.9 4.55L12 15.6l-4.05 2.25.9-4.55-3.4-3.15 4.6-.55z"/></symbol><symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /> <path d="M21 8V5a2 2 0 0 0-2-2h-3" /> <path d="M3 16v3a2 2 0 0 0 2 2h3" /> <path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol><symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3" /> <path d="M21 8h-3a2 2 0 0 1-2-2V3" /> <path d="M3 16h3a2 2 0 0 1 2 2v3" /> <path d="M16 21v-3a2 2 0 0 1 2-2h3" /></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /> <rect width="20" height="14" x="2" y="6" rx="2" /></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol><symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol><symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /> <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" /> <rect x="3" y="7" width="18" height="4" rx="1" /></symbol><symbol id="i-backpack" viewBox="0 0 24 24"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /> <path d="M8 10h8" /> <path d="M8 18h8" /> <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" /> <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol><symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol><symbol id="i-disc-3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M6 12c0-1.7.7-3.2 1.8-4.2" /> <circle cx="12" cy="12" r="2" /> <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M15 10v1" /> <path d="M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z" /> <path d="M9 10v1" /></symbol><symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19" /> <circle cx="6.5" cy="6.5" r="2.5" /> <circle cx="17.5" cy="17.5" r="2.5" /></symbol><symbol id="i-hand-coins" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /> <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /> <path d="m2 16 6 6" /> <circle cx="16" cy="9" r="2.9" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20" /> <path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13" /></symbol><symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol><symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11" /> <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z" /> <path d="M6 13h12" /> <path d="M6 17h12" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-signpost" viewBox="0 0 24 24"><path d="M12 13v8" /> <path d="M12 3v3" /> <path d="M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z" /></symbol><symbol id="i-circle-user-round" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001" /> <circle cx="12" cy="11" r="4" /> <circle cx="12" cy="12" r="10" /></symbol></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 14.6V21.5M9.5 11.4 2.7 10.2M14.5 11.4l6.8-1.2"/></symbol><symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <path d="M19 8v6M22 11h-6" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol><symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" /></symbol><symbol id="i-beer" viewBox="0 0 24 24"><path d="M17 11h1a3 3 0 0 1 0 6h-1" /> <path d="M9 12v6" /> <path d="M13 12v6" /> <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5" /> <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /></symbol><symbol id="i-bed-double" viewBox="0 0 24 24"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" /> <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" /> <path d="M12 4v6" /> <path d="M2 18h20" /></symbol><symbol id="i-hospital" viewBox="0 0 24 24"><path d="M12 7v4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M14 9h-4" /> <path d="M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2" /> <path d="M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16" /></symbol><symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /></symbol><symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol><symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol><symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol><symbol id="i-drama" viewBox="0 0 24 24"><path d="M10 11h.01" /> <path d="M14 6h.01" /> <path d="M18 6h.01" /> <path d="M6.5 13.1h.01" /> <path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3" /> <path d="M17.4 9.9c-.8.8-2 .8-2.8 0" /> <path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7" /> <path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4" /></symbol><symbol id="i-church" viewBox="0 0 24 24"><path d="M10 9h4" /> <path d="M12 7v5" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="m18 9 3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9" /> <path d="M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14" /></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol><symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6" /> <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" /> <path d="M21 12h1" /> <path d="M18.5 4.5 18 5" /> <path d="M2 12h1" /> <path d="M12 2v1" /> <path d="m4.929 4.929.707.707" /> <path d="M12 12v6" /></symbol><symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" /> <path d="m2.5 21.5 1.4-1.4" /> <path d="m20.1 3.9 1.4-1.4" /> <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" /> <path d="m9.6 14.4 4.8-4.8" /></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" /> <circle cx="12" cy="13" r="3" /></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol><symbol id="i-pizza" viewBox="0 0 24 24"><path d="m12 14-1 1" /> <path d="m13.75 18.25-1.25 1.42" /> <path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12" /> <path d="M18.8 9.3a1 1 0 0 0 2.1 7.7" /> <path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z" /></symbol><symbol id="i-car-taxi-front" viewBox="0 0 24 24"><path d="M10 2h4" /> <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" /> <path d="M7 14h.01" /> <path d="M17 14h.01" /> <rect width="18" height="8" x="3" y="10" rx="2" /> <path d="M5 18v2" /> <path d="M19 18v2" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /> <circle cx="12" cy="12" r="2" /> <path d="M6 12h.01M18 12h.01" /></symbol><symbol id="i-coins" viewBox="0 0 24 24"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol><symbol id="i-corner-up-right" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /> <path d="M4 20v-7a4 4 0 0 1 4-4h12" /></symbol><symbol id="i-medal" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" opacity=".6" d="M4 1h6l3 8H8zM20 1h-6l-3 8h5z"/><circle cx="12" cy="15.500" r="7.500" fill="currentColor" stroke="none"/></symbol><symbol id="i-hammer" viewBox="0 0 24 24"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9" /> <path d="m18 15 4-4" /> <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" /></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol><symbol id="i-traffic-cone" viewBox="0 0 24 24"><path d="M16.05 10.966a5 2.5 0 0 1-8.1 0" /> <path d="m16.923 14.049 4.48 2.04a1 1 0 0 1 .001 1.831l-8.574 3.9a2 2 0 0 1-1.66 0l-8.574-3.91a1 1 0 0 1 0-1.83l4.484-2.04" /> <path d="M16.949 14.14a5 2.5 0 1 1-9.9 0L10.063 3.5a2 2 0 0 1 3.874 0z" /> <path d="M9.194 6.57a5 2.5 0 0 0 5.61 0" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="M20 12h2" /> <path d="m19.07 4.93-1.41 1.41" /> <path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /> <path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6" /></symbol><symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol><symbol id="i-gamepad-2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11" /> <line x1="8" x2="8" y1="9" y2="13" /> <line x1="15" x2="15.01" y1="12" y2="12" /> <line x1="18" x2="18.01" y1="10" y2="10" /> <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5" /></symbol><symbol id="i-package-open" viewBox="0 0 24 24"><path d="M12 22v-9" /> <path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z" /> <path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" /> <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z" /></symbol><symbol id="i-circle-parking" viewBox="0 0 24 24"><path d="M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16" /> <circle cx="12" cy="12" r="10" /></symbol><symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol><symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-funnel" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" /></symbol><symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></symbol><symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-sp" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10.6 1.4a2 2 0 0 1 2.8 0l9.2 9.2a2 2 0 0 1 0 2.8l-9.2 9.2a2 2 0 0 1-2.8 0l-9.2-9.2a2 2 0 0 1 0-2.8z"/><path fill="var(--sp-star, #1b1405)" stroke="none" d="m12 5.4 1.95 4.2 4.6.55-3.4 3.15.9 4.55L12 15.6l-4.05 2.25.9-4.55-3.4-3.15 4.6-.55z"/></symbol><symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /> <path d="M21 8V5a2 2 0 0 0-2-2h-3" /> <path d="M3 16v3a2 2 0 0 0 2 2h3" /> <path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol><symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3" /> <path d="M21 8h-3a2 2 0 0 1-2-2V3" /> <path d="M3 16h3a2 2 0 0 1 2 2v3" /> <path d="M16 21v-3a2 2 0 0 1 2-2h3" /></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /> <rect width="20" height="14" x="2" y="6" rx="2" /></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol><symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol><symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /> <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" /> <rect x="3" y="7" width="18" height="4" rx="1" /></symbol><symbol id="i-backpack" viewBox="0 0 24 24"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /> <path d="M8 10h8" /> <path d="M8 18h8" /> <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" /> <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol><symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol><symbol id="i-disc-3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M6 12c0-1.7.7-3.2 1.8-4.2" /> <circle cx="12" cy="12" r="2" /> <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M15 10v1" /> <path d="M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z" /> <path d="M9 10v1" /></symbol><symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19" /> <circle cx="6.5" cy="6.5" r="2.5" /> <circle cx="17.5" cy="17.5" r="2.5" /></symbol><symbol id="i-hand-coins" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /> <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /> <path d="m2 16 6 6" /> <circle cx="16" cy="9" r="2.9" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20" /> <path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13" /></symbol><symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol><symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11" /> <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z" /> <path d="M6 13h12" /> <path d="M6 17h12" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-signpost" viewBox="0 0 24 24"><path d="M12 13v8" /> <path d="M12 3v3" /> <path d="M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z" /></symbol><symbol id="i-circle-user-round" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001" /> <circle cx="12" cy="11" r="4" /> <circle cx="12" cy="12" r="10" /></symbol></svg>
   <div id="fs-toast" role="status" hidden></div>
   <div id="overlay">
     <div id="menu" class="screen"><div class="card">
@@ -1376,6 +1388,8 @@
       <div id="dist-banner" hidden><div class="lb-top">District discovered</div><div class="db-name" id="db-name"></div><div class="lb-sub" id="db-sub"></div></div>
       <div id="lvl-banner" hidden><div class="lb-top">Level up</div><div class="lb-num lvl" id="lb-num">2</div><div class="lb-sub" id="lb-sub">+1 skill point</div></div>
       <div id="svc-panel" hidden><div id="svc-title">Fuel station</div><div id="svc-btns"></div><div id="svc-note"></div></div>
+      <div id="cam-flash" aria-hidden="true" hidden></div>
+      <div id="cam-ticket" role="status" hidden><span class="ct-ico"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span><span><b id="ct-name"></b><span id="ct-sub"></span></span><span id="ct-fee"></span></div>
       <div id="job-offer" hidden>
         <div class="jo-row">
           <span id="jo-ico"></span>
@@ -1840,8 +1854,7 @@ function roadMeta(tags) {
   if (hw === 'raceway') lanes = 1; // one wide strip of tarmac, no lane lines
   let w = parseFloat(String(tags.width || '').replace(',', '.').split(';')[0]);
   if (!(w >= 2 && w <= 30)) w = +(lanes * (LANE_W[hw] || 3.2)).toFixed(2);
-  let ms = parseInt(String(tags.maxspeed || '').replace(/[^0-9]/g, ''), 10);
-  if (!(ms > 0)) ms = 0;
+  const ms = limitKmh(tags.maxspeed);
   let lf = parseInt(String(tags['lanes:forward'] || '').split(';')[0], 10);
   let lb = parseInt(String(tags['lanes:backward'] || '').split(';')[0], 10);
   if (!(lf >= 0)) lf = -1;
@@ -4329,7 +4342,7 @@ async function loadKit() {
     const glb = (url) => loadGlb(loader, url).then((g) => shareTextures(g, url));
     // use(data): does this square draw that model? Only those are built again when it arrives.
     const late = (url, set, use) => (err) => { console.warn('model', url, err); kitLate.push({ get: () => glb(url), set, use }); return null; };
-    const usesSite = (d) => (d.xo || []).some((q) => q && (q[2] < 8 || q[2] > 12)), usesPoi = (re) => (d) => (d.pf || []).some((q) => q && re.test(q.k));
+    const usesSite = (d) => (d.xo || []).some((q) => q && (q[2] < 8 || q[2] > 13)), usesPoi = (re) => (d) => (d.pf || []).some((q) => q && re.test(q.k));
     const setNpc = (g) => { KIT.npc = bakeTraffic(g); };
     const carsP = glb('assets/cars/traffic.glb').then(setNpc).catch(late('assets/cars/traffic.glb', setNpc));
     const debrisP = Promise.all(['debris-bumper', 'debris-door', 'debris-door-window', 'debris-tire', 'debris-plate-a', 'debris-plate-small-a', 'debris-spoiler-a', 'debris-bolt', 'debris-nut'].map(async (f) => {
@@ -5168,7 +5181,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p16:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p17:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -5319,6 +5332,44 @@ function streetObjRow(tags, x, z, isArea) {
   }
   if (a === 'waste_basket') return [x, z, 10];
   return [x, z, 11, tags.shelter === 'yes' ? 1 : 0, tags.bin === 'yes' ? 1 : 0];
+}
+// OSM speed limit -> km/h. "30 mph" is 50 (rounded to 5, the game shows km/h everywhere), "none", "signals", "RU:urban" are 0.
+// Shared with the stream worker via toString.
+function limitKmh(v) {
+  var s = String(v || ''), m = /(\d+(?:\.\d+)?)/.exec(s), n = m ? +m[1] : 0;
+  if (!(n > 0)) return 0;
+  return /mph/i.test(s) ? Math.max(5, Math.round(n * 1.609344 / 5) * 5) : Math.round(n);
+}
+// Speed cameras -> xo rows [x, z, 13, limit km/h (0 = the road's), travel headings it watches (radians, none = both ways)...].
+// The point is highway=speed_camera; relations type=enforcement with a "device" add the limit and, by from/to, the direction.
+// Cameras that only watch a red light are left out. Shared with the stream worker via toString.
+function camRows(els, project) {
+  var cams = {}, i, el, t;
+  for (i = 0; i < els.length; i++) {
+    el = els[i]; t = el.tags || {};
+    if (el.type !== 'node' || el.lat == null || t.highway !== 'speed_camera') continue;
+    if (t.enforcement && !/speed/.test(t.enforcement)) continue;
+    var q = project(el.lat, el.lon);
+    cams[el.id] = [q[0], q[1], 13, limitKmh(t.maxspeed)];
+  }
+  for (i = 0; i < els.length; i++) {
+    el = els[i]; t = el.tags || {};
+    if (el.type !== 'relation' || t.type !== 'enforcement' || !/speed/.test(t.enforcement || '')) continue;
+    var dev = [], from = null, to = null;
+    (el.members || []).forEach(function (m) {
+      if (m.type !== 'node' || m.lat == null) return;
+      var p = project(m.lat, m.lon);
+      if (m.role === 'device') dev.push([m.ref, p]); else if (m.role === 'from') from = p; else if (m.role === 'to') to = p;
+    });
+    dev.forEach(function (d) {
+      var c = cams[d[0]] || (cams[d[0]] = [d[1][0], d[1][1], 13, 0]);
+      if (!c[3]) c[3] = limitKmh(t.maxspeed);
+      var a = from || d[1], b = to || d[1];
+      if (c._any || Math.hypot(b[0] - a[0], b[1] - a[1]) < 4) { c._any = 1; c.length = 4; return; }
+      c.push(+Math.atan2(b[0] - a[0], -(b[1] - a[1])).toFixed(2));
+    });
+  }
+  return Object.keys(cams).map(function (k) { return cams[k].slice(); });
 }
 // A shipped map square (assets/courses, format in tools/tracks/map.py) in the shape of osmXmlToJson. Runs in the worker.
 function courseJson(o) {
@@ -7494,6 +7545,8 @@ function workerSrc() {
 ${bldTags.toString()}
 ${mpRings.toString()}
 ${streetObjRow.toString()}
+${limitKmh.toString()}
+${camRows.toString()}
 self.onmessage = function(ev){
   var msg = ev.data;
   try {
@@ -7579,7 +7632,7 @@ function roadMeta(tags){
   if(hw==='raceway') lanes=1;
   var w=parseFloat(String(tags.width||'').replace(',','.').split(';')[0]);
   if(!(w>=2&&w<=30)) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
-  var ms=parseInt(String(tags.maxspeed||'').replace(/[^0-9]/g,''),10); if(!(ms>0)) ms=0;
+  var ms=limitKmh(tags.maxspeed);
   var lf=parseInt(String(tags['lanes:forward']||'').split(';')[0],10);
   var lb=parseInt(String(tags['lanes:backward']||'').split(';')[0],10);
   if(!(lf>=0)) lf=-1; if(!(lb>=0)) lb=-1;
@@ -7682,6 +7735,7 @@ function fromOverpass(json, o){
     classify(tags, pts, b,r,w,p,tr, el.id);
     classifyExtra(tags, pts, fw,sw,pk,drv,plat,sg);
   }
+  camRows(els, function(la,lo){ return project(la, lo, o); }).forEach(function(c){ xo.push(c); });
   return finalize({b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,xo:xo});
 }
 function packRestriction(el, o, rs){
@@ -7956,6 +8010,8 @@ ${placeRow.toString()}
 ${poiMatch.toString()}
 ${osmXmlToJson.toString()}
 ${streetObjRow.toString()}
+${limitKmh.toString()}
+${camRows.toString()}
 ${fetchTextT.toString()}
 var CHUNK = 200;
 var HW_OK = ${JSON.stringify(HW_OK)};
@@ -8359,7 +8415,7 @@ function overpassQ(bbox, core, more){
   var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
   var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["railway"~"^(rail|subway|light_rail|narrow_gauge|monorail|preserved|funicular)$"]["bridge"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];node["natural"="tree"];way["natural"="tree_row"];node["amenity"="recycling"];way["landuse"="construction"];way["highway"="construction"];relation["type"="restriction"];node["shop"];way["shop"="car_repair"];node["amenity"="vehicle_inspection"];node["craft"="car_repair"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
-  var moreBits = 'way["landuse"~"^(greenfield|greenery|flowerbed)$"];way["leisure"="golf_course"];relation["leisure"~"^(garden|common|recreation_ground|golf_course|pitch)$"];relation["landuse"~"^(village_green|recreation_ground|orchard|allotments|vineyard)$"];relation["natural"~"^(grassland|scrub|heath)$"];node["amenity"~"^(bench|waste_basket)$"];nw["amenity"="shelter"]["shelter_type"="public_transport"];node["highway"="bus_stop"];node["public_transport"="platform"];node["tourism"~"^(hotel|hostel|guest_house|motel|apartment|museum|gallery)$"];nwr["amenity"~"^(hospital|school|university|college|clinic)$"];node["amenity"~"^(nightclub|food_court|courthouse|arts_centre|university|college|marketplace)$"];node["leisure"~"^(fitness_centre|sports_centre|bowling_alley)$"];node["healthcare"];node["office"];';
+  var moreBits = 'way["landuse"~"^(greenfield|greenery|flowerbed)$"];way["leisure"="golf_course"];relation["leisure"~"^(garden|common|recreation_ground|golf_course|pitch)$"];relation["landuse"~"^(village_green|recreation_ground|orchard|allotments|vineyard)$"];relation["natural"~"^(grassland|scrub|heath)$"];node["amenity"~"^(bench|waste_basket)$"];nw["amenity"="shelter"]["shelter_type"="public_transport"];node["highway"="bus_stop"];node["public_transport"="platform"];node["tourism"~"^(hotel|hostel|guest_house|motel|apartment|museum|gallery)$"];nwr["amenity"~"^(hospital|school|university|college|clinic)$"];node["amenity"~"^(nightclub|food_court|courthouse|arts_centre|university|college|marketplace)$"];node["leisure"~"^(fitness_centre|sports_centre|bowling_alley)$"];node["healthcare"];node["office"];node["highway"="speed_camera"];relation["type"="enforcement"]["enforcement"="maxspeed"];';
   var bits = core==='more' ? moreBits : core ? coreBits : (coreBits + extraBits + (more ? moreBits : ''));
   return '[out:json][timeout:'+(core?25:40)+'][maxsize:268435456][bbox:'+box+'];('+bits+');out geom;';
 }
@@ -8624,7 +8680,7 @@ function roadMeta(tags){
   if(hw==='raceway') lanes=1;
   var w=parseFloat(String(tags.width||'').replace(',','.').split(';')[0]);
   if(!(w>=2&&w<=30)) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
-  var ms=parseInt(String(tags.maxspeed||'').replace(/[^0-9]/g,''),10); if(!(ms>0)) ms=0;
+  var ms=limitKmh(tags.maxspeed);
   var lf=parseInt(String(tags['lanes:forward']||'').split(';')[0],10);
   var lb=parseInt(String(tags['lanes:backward']||'').split(';')[0],10);
   if(!(lf>=0)) lf=-1; if(!(lb>=0)) lb=-1;
@@ -9378,6 +9434,7 @@ function fromOverpass(json){
     fm.forEach(function(f){ for (var i=0;i<keep.length;i++) if (Math.hypot(keep[i].x-f.x, keep[i].z-f.z)<35) return; keep.push(f); });
     fu=keep.map(function(f){ return f.r; });
   }
+  camRows(els, project).forEach(function(c){ xo.push(c); });
   var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf,mp:mp,xo:xo,ov:ov,wood:wood, wh:wHole, rivers:rivers, lakes:lakes, flows:flows};
   poiMatch(out);
   return out;
@@ -14196,6 +14253,25 @@ function placeStreetFurniture(group, data) {
   else sort(data.xo, around);
   const stat = group.userData.furniture = { mapped: mine.map((m) => m.length), placed: [0, 0, 0, 0], guessed: 0 };
 
+  // real speed cameras come first: at their mapped place, or beside the lane they watch when they are drawn on the road
+  const cams = [];
+  for (const r of data.xo || []) {
+    if (!r || r[2] !== 13 || cams.some((c) => Math.hypot(c.x - r[0], c.z - r[1]) < 6)) continue;
+    const sn = nearestRoad(r[0], r[1]);
+    if (!sn.row || !(sn.d < 25) || sn.row._br || sn.row._tun === 2) continue;
+    let x = r[0], z = r[1];
+    if (carriageGap(x, z, drive) < 0.4) {
+      const h = r.length > 4 ? r[4] : sn.heading, w = sn.w / 2 + 0.9, v = vergeXZ(sn.x + Math.cos(h) * w, sn.z + Math.sin(h) * w, drive);
+      if (v.bad) continue;
+      x = v.x; z = v.z;
+    }
+    const at = freeSpot(x, z, 0.25, 4.9);
+    if (!at || atBridge(at.x, at.z)) continue;
+    stand('speedCam', at.x, at.z, -sn.heading, 1, 0.5);
+    cams.push({ x: at.x, z: at.z, row: r, pole: null, on: null, pa: null, t: -1e9 });
+  }
+  if (cams.length) group.userData.cams = cams;
+
   // shelters first (biggest), then posts, benches, bins
   const shelter = (x, z, yaw) => { // centre + both ends must be free
     const ux = Math.cos(yaw), uz = -Math.sin(yaw);
@@ -14283,9 +14359,10 @@ function placeStreetFurniture(group, data) {
     }
   }
   stat.guessed = n;
-  const POLE = { bench: [0.7, 'fence'], benchFlat: [0.7, 'fence'], planter: [0.55, 'bin'], busShelter: [0.6, 'bin'], busStop: [0.1, 'fence'] };
+  const POLE = { speedCam: [0.24, 'fence'], bench: [0.7, 'fence'], benchFlat: [0.7, 'fence'], planter: [0.55, 'bin'], busShelter: [0.6, 'bin'], busStop: [0.1, 'fence'] };
   for (const [f, list] of out) {
     const [r, kind] = POLE[f] || [0.3, 'fence'], made = instancedProp(group, P[f], list, { r, kind, toss: TOSS[f] });
+    if (f === 'speedCam' && made) made.forEach((p, i) => { cams[i].pole = p; });
     // a shelter is 3.4 m long: two more points toward its ends, they all give way together
     if (f === 'busShelter' && made) for (const m of made) { m.ends = ends.splice(0, 2); for (const e of m.ends) { e.main = m; addPole(group, e); } }
   }
@@ -15160,7 +15237,7 @@ window.__WD_FELL = () => ({ n: FELL.n, gone: FELL.gone.length, stumps: FELL.stum
 // ---- Street objects that give way ----
 // [kg, m/s needed to move it, spin that makes it fall over]. Light things fly, heavy ones are shoved along; below the speed they stand like a post.
 const TOSS = {
-  bench: [90, 0], benchFlat: [150, 0], binPost: [35, 0], binBox: [60, 0], planter: [260, 0], hydrant: [80, 2], busStop: [60, 0], busShelter: [600, 8, 3.2],
+  speedCam: [170, 5], bench: [90, 0], benchFlat: [150, 0], binPost: [35, 0], binBox: [60, 0], planter: [260, 0], hydrant: [80, 2], busStop: [60, 0], busShelter: [600, 8, 3.2],
   recy: [220, 0], parasol: [45, 0], chair: [6, 0], ev: [160, 3], siteFence: [60, 0], siteBeacon: [18, 0], siteBarrier: [30, 0], tcone: [4, 0]
 };
 const tossed = [], TOSS_MAX = 24;
@@ -16139,7 +16216,7 @@ window.__WD_BP = (x, z, R) => { const l = bpAround(x == null ? drive.x : x, z ==
 const MF_KEY = 'wd-map-filter-v1';
 const MF_GROUPS = [
   { h: 'Sights to find', career: true, items: [['t3', 'World-famous', '?'], ['t2', 'Famous', '?'], ['t1', 'Notable', '?'], ['t0', 'Local', '?']] },
-  { h: 'Places', items: [['found', 'Found sights', 'star', '#3a3320', '#ffc94d'], ['home', 'My garages', 'house', '#1d6fb0'], ['fuel', 'Fuel', 'fuel', SVC_COL.fuel], ['repair', 'Repair', 'wrench', SVC_COL.repair], ['dealer', 'Car dealers', 'car', SVC_COL.dealer], ['works', 'Road works', 'triangle-alert', '#f08a1c', '#1b1308']] },
+  { h: 'Places', items: [['found', 'Found sights', 'star', '#3a3320', '#ffc94d'], ['home', 'My garages', 'house', '#1d6fb0'], ['fuel', 'Fuel', 'fuel', SVC_COL.fuel], ['repair', 'Repair', 'wrench', SVC_COL.repair], ['dealer', 'Car dealers', 'car', SVC_COL.dealer], ['cam', 'Speed cameras', 'camera', '#c4372c'], ['works', 'Road works', 'triangle-alert', '#f08a1c', '#1b1308']] },
   { h: 'Buildings', off: true, items: BP_CATS.map((c) => ['b_' + c.k, c.name, c.icon, c.col]) }
 ];
 const MF_CAREER = ['t0', 't1', 't2', 't3', 'found', 'home'], MF_BEST = ['t2', 't3'];
@@ -16225,6 +16302,12 @@ function syncDriveMapServices() {
     m.bindTooltip(s.name + (s.kind === 'fuel' ? ' · fuel' : s.kind === 'garage' ? ' · fuel + repair' : s.kind === 'dealer' ? ' · car dealer' : ' · repair'), { direction: 'top', offset: [0, -14] });
     driveServiceLayer.addLayer(m);
   }
+  if (mfOn('cam')) for (const c of camSpots()) {
+    const ll = worldToLatLon(c.x, c.z);
+    const m = L.marker([ll.lat, ll.lon], { icon: L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-svc cam">' + ico('camera') + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }), interactive: true });
+    m.bindTooltip('Speed camera' + (c.lim ? ' · ' + c.lim + ' km/h' : ''), { direction: 'top', offset: [0, -12] });
+    driveServiceLayer.addLayer(m);
+  }
   const j = cs.job;
   if (j) {
     const at = j.phase === 'pickup' ? j.from : j.to, ll = worldToLatLon(at.x, at.z);
@@ -16240,6 +16323,10 @@ function syncDriveMapServices() {
 function drawMinimapServices(ctx, R, sc, hdg, bigMap) {
   const c = Math.cos(-hdg), s2 = Math.sin(-hdg);
   const lim = bigMap ? R * 0.96 : R - 2 - 8.5 * miniPin.k;
+  if (mfOn('cam')) for (const q of camSpots()) { // only those in view, no arrow at the rim
+    const dx = (q.x - drive.x) * sc, dz = (q.z - drive.z) * sc, x = dx * c - dz * s2, y = dx * s2 + dz * c;
+    if (Math.hypot(x, y) <= lim) drawPin(ctx, R + x, R + y, (bigMap ? 9 : 6.5) * miniPin.k, 'camera', CAM_PIN);
+  }
   for (const s of services.list) {
     if (!mfSvc(s.kind)) continue;
     const dx = (s.x - drive.x) * sc, dz = (s.z - drive.z) * sc;
@@ -16631,7 +16718,7 @@ function bannerDrop(el) {
 }
 // Everything in the top middle of the driving screen hangs in one column: street name and goal first, then whatever pops up.
 // Nothing covers or hides anything above it, however many lines the street name block has. New pop-up there = add its id here.
-const HUD_STACK = ['tt-hud', 'ev-card', 'loc', 'gps-hud', 'inc-hud', 'job-offer', 'coach', 'lvl-banner', 'dist-banner', 'lm-banner', 'day-banner', 'idle-report'];
+const HUD_STACK = ['tt-hud', 'ev-card', 'loc', 'gps-hud', 'inc-hud', 'cam-ticket', 'job-offer', 'coach', 'lvl-banner', 'dist-banner', 'lm-banner', 'day-banner', 'idle-report'];
 const HUD_MID = /-banner$/; // banners are placed by their middle (their animation moves them by -50 %)
 function hudStack() {
   if (ui.hud.hidden) return;
@@ -20348,6 +20435,7 @@ function updateCareer(dt) {
   lmTick(dt);
   driftTick(dt, sp);
   nearMissTick(sp);
+  camTick(sp);
   carefulTick(dt, sp);
   cruiseTick(dt, sp);
   updateService(dt);
@@ -20481,6 +20569,99 @@ function nearMissEnd(ai, sp) {
   sfxWhoosh();
   addXp(xp, 'Near miss · ' + Math.max(0.1, m.g).toFixed(1) + ' m');
 }
+// ---- Speed cameras ----
+// Real ones from OpenStreetMap (camRows), each with an object at the roadside (placeStreetFurniture). Too fast past one: flash, a
+// ticket with a title and a fine by km/h over the limit. No fines in races, during a ghost run, on a bridge above or in a tunnel
+// below, or when the camera has been knocked down. A fine never takes more than half of the money.
+const CAM = { see: 200, line: 12, tol: 5, again: 30, gap: 5, max: 300 };
+// [up to km/h over, title]
+const CAM_RANK = [[10, 'Slightly Late'], [20, 'Heavy Foot'], [35, 'Speedster'], [55, 'Asphalt Comet'], [80, 'Road Rocket'], [120, 'Low-Flying Object'], [170, 'Sound Barrier Suspect'], [1e9, 'Time Traveller']];
+const camRank = (over) => CAM_RANK.findIndex((q) => over <= q[0]);
+const camFine = (over) => Math.min(CAM.max, Math.round(over + Math.max(0, over - 50))); // €1 per km/h, €2 for every km/h beyond 50
+// The road a camera watches: the nearest one, but rather the main road than the yard entrance or slip road beside it
+function camRoad(c) {
+  const [x, z, , lim, ...dirs] = c.row;
+  let best = null, bs = 26;
+  eachDriveSeg(null, (row, x0, z0, x1, z1, w) => {
+    const q = distToSeg(x, z, x0, z0, x1, z1), L = Math.hypot(x1 - x0, z1 - z0);
+    if (L < 0.5 || q.d > 25 || row._br || row._tun === 2) return;
+    const ux = (x1 - x0) / L, uz = (z1 - z0) / L, t = roadType(row);
+    let s = Math.max(0, q.d - w / 2);
+    if (t === 'service' || row._nav === 0) s += 14; else if (/_link$/.test(t)) s += 4;
+    if (lim && row[3] > 0 && row[3] !== lim) s += 4;
+    if (dirs.length && !dirs.some((h) => Math.abs(ux * Math.sin(h) - uz * Math.cos(h)) > 0.7)) s += 12;
+    if (s < bs) { bs = s; best = { x: q.x, z: q.z, ux, uz, w, row }; }
+  }, x, z);
+  if (best) best.lim = lim || (best.row[3] > 0 ? best.row[3] | 0 : Math.max(50, postedMs(best.row))); // a guessed limit is never below 50
+  return best;
+}
+function camTick(sp) {
+  cs.camAhead = null;
+  const t = cs.clock || 0, off = GHOST.on || TT.run || EV || drown.on || drive.under > 0.8 || Math.abs(drive.y - 1.05 - groundY(drive.x, drive.z)) > 2.5;
+  if (!cs.camList || t - cs.camListT > 0.5 || t < cs.camListT) {
+    cs.camListT = t; cs.camList = [];
+    for (const k of chunkKeysAround(drive.x, drive.z, CAM.see + 60)) { const g = chunks.get(k); if (g && g.userData.cams) cs.camList.push(...g.userData.cams); }
+  }
+  let near = 1e9;
+  for (const c of cs.camList) {
+    if (off || (c.pole && (c.pole.down || c.pole.moved)) || Math.hypot(c.x - drive.x, c.z - drive.z) > CAM.see + 30) { c.pa = null; continue; }
+    const R = c.on || (c.on = camRoad(c)); if (!R) continue;
+    const dx = drive.x - R.x, dz = drive.z - R.z, a = dx * R.ux + dz * R.uz, lat = Math.abs(dx * R.uz - dz * R.ux), was = c.pa; c.pa = a;
+    const v = drive.vx * R.ux + drive.vz * R.uz, s = v < 0 ? -1 : 1;
+    if (sp < 1 || Math.abs(v) < sp * 0.7) continue;
+    if (c.row.length > 4 && !c.row.slice(4).some((h) => s * (R.ux * Math.sin(h) - R.uz * Math.cos(h)) > 0)) continue;
+    const to = -a * s; // metres still to go
+    if (to > -2 && to < near && lat < R.w / 2 + 2 + Math.max(0, to) * 0.1) { near = to; cs.camAhead = R; }
+    if (was == null || Math.abs(a - was) > 40 || !(was * s < -CAM.line && a * s >= -CAM.line) || lat > R.w / 2 + 1.5) continue;
+    const kmh = sp * 3.6, over = kmh - R.lim;
+    if (over <= CAM.tol || t - c.t < CAM.again || t - (cs.camT ?? -1e9) < CAM.gap) continue;
+    c.t = cs.camT = t;
+    camFlash(c, Math.round(kmh), R.lim);
+  }
+}
+function camFlash(c, kmh, lim) {
+  const over = kmh - lim, n = camRank(over), st = career.stats, want = camFine(over), fee = Math.min(want, Math.floor(career.money / 2));
+  st.camN = (st.camN | 0) + 1; st.camTop = Math.max(st.camTop | 0, kmh); st.camOver = Math.max(st.camOver | 0, over); st.camPaid = (st.camPaid | 0) + fee;
+  if (fee > 0) addMoney(-fee, 'Speeding fine', true); else cs.dirty = true;
+  $('ct-name').textContent = CAM_RANK[n][1];
+  $('ct-sub').textContent = kmh + ' km/h, limit ' + lim + (fee < want ? ' · fine reduced' : '');
+  $('ct-fee').textContent = fee > 0 ? '−€' + fee : 'Free';
+  const el = $('cam-ticket'), f = $('cam-flash');
+  el.hidden = true; void el.offsetWidth; el.hidden = false; hudStack();
+  clearTimeout(cs.camHide); cs.camHide = setTimeout(() => { el.hidden = true; }, 5000);
+  // the light comes from the camera on the screen
+  _camV.set(c.x, groundY(c.x, c.z) + 2.7, c.z).project(camera);
+  const seen = _camV.z < 1 && Math.abs(_camV.x) < 1.3 && Math.abs(_camV.y) < 1.3;
+  f.style.setProperty('--x', (seen ? (_camV.x + 1) * 50 : 50) + '%'); f.style.setProperty('--y', (seen ? (1 - _camV.y) * 50 : 40) + '%');
+  f.hidden = true; void f.offsetWidth; f.hidden = false;
+  clearTimeout(cs.camDark); cs.camDark = setTimeout(() => { f.hidden = true; }, 600);
+  sfxShutter(); buzz(40, 0.3);
+}
+const _camV = new THREE.Vector3();
+// Cameras for the maps: every loaded square of map data, read again every 2 s at most
+const camMap = { at: -1e9, list: [] };
+function camSpots() {
+  const now = performance.now();
+  if (now - camMap.at < 2000) return camMap.list;
+  camMap.at = now; camMap.list = [];
+  for (const d of chunkIndex.values()) for (const r of d.xo || []) if (r && r[2] === 13 && !camMap.list.some((q) => Math.hypot(q.x - r[0], q.z - r[1]) < 6)) camMap.list.push({ x: r[0], z: r[1], lim: r[3] | 0 });
+  return camMap.list;
+}
+const CAM_PIN = { col: '#c4372c' };
+window.__WD_CAMS = () => ({ map: camSpots().map((c) => ({ x: +c.x.toFixed(1), z: +c.z.toFixed(1), lim: c.lim })), stats: { n: career.stats.camN | 0, top: career.stats.camTop | 0, over: career.stats.camOver | 0, paid: career.stats.camPaid | 0 }, ahead: cs.camAhead && cs.camAhead.lim, ticket: $('cam-ticket').hidden ? '' : $('cam-ticket').innerText.replace(/\n/g, ' | '),
+  near: [...chunks.values()].flatMap((g) => g.userData.cams || []).map((c) => { const R = c.on || (c.on = camRoad(c)); return { x: +c.x.toFixed(1), z: +c.z.toFixed(1), row: c.row, gap: +carriageGap(c.x, c.z, null).toFixed(1), down: !!(c.pole && (c.pole.down || c.pole.moved)), pole: !!c.pole, road: R && { x: R.x, z: R.z, h: Math.atan2(R.ux, -R.uz), w: R.w, lim: R.lim, name: roadName(R.row), type: roadType(R.row) } }; }) });
+// test hook: drive past camera i of __WD_CAMS().near at kmh, dir 1 = along the road's drawing direction, -1 = against it, off = metres beside its middle
+window.__WD_CAM_PASS = (i, kmh, dir, off) => {
+  const c = [...chunks.values()].flatMap((g) => g.userData.cams || [])[i], R = c && (c.on || (c.on = camRoad(c))); if (!R) return null;
+  const s = dir || 1, v = kmh / 3.6, n0 = career.stats.camN | 0, m0 = career.money, sv = [drive.x, drive.y, drive.z, drive.vx, drive.vz];
+  cs.clock = (cs.clock || 0) + 100; cs.camList = null; let sign = 0;
+  for (let a = -70; a < 30; a += v / 30) {
+    drive.x = R.x + R.ux * a * s + R.uz * (off || 0); drive.z = R.z + R.uz * a * s - R.ux * (off || 0); drive.y = groundY(drive.x, drive.z) + 1.05;
+    drive.vx = R.ux * v * s; drive.vz = R.uz * v * s; cs.clock += 1 / 30; camTick(v); if (cs.camAhead) sign++;
+  }
+  [drive.x, drive.y, drive.z, drive.vx, drive.vz] = sv;
+  return { lim: R.lim, flashed: (career.stats.camN | 0) - n0, paid: m0 - career.money, sign, text: $('ct-name').textContent + ' / ' + $('ct-sub').textContent };
+};
 // Careful driver: come to a full stop (≥ 1 s) at a red / amber light or a STOP sign you drove up to.
 // Once per sign/light per 90 s; you must have been driving (≥ 12 km/h) within the last 15 s.
 const CAREFUL = { red: 15, stop: 10, reach: 28, again: 90 };
@@ -21056,7 +21237,7 @@ function renderCareer() {
       '<div class="pf-card"><span>Skill points</span><b><i class="sp">' + spIco(career.sp) + '</i> free, ' + spent + ' spent</b></div>' + pf + '</div>' + distProfileHtml() + '<div class="cr-h">Career stats</div>';
     const rows = [['Distance driven', st.km.toFixed(1) + ' km'], ['Map uncovered', fogAreaKm2(null).toFixed(2) + ' km²'], ['Districts discovered', (st.districts || 0)], ['Landmarks found', lmCount()], ['Streets discovered', st.streets], ['Streets by your idle explorer', (st.idleStreets || 0) + ' · ' + (st.idleKm || 0).toFixed(1) + ' km'], ['Jobs by your explorers', st.idleJobs || 0], ['Blocks uncovered', st.blocks],
       ['Deliveries', st.jobs - st.taxi], ['Taxi rides', st.taxi], ['Longest clean job run', st.bestRun || 0], ['Time trials finished', st.trials || 0], ['Daily challenges done', st.daily || 0], ['Days with all three', st.fullDays || 0], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
-      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', st.nearMiss || 0], ['Careful stops', st.carefulStops || 0], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Crashes', st.crashes || 0], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
+      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', st.nearMiss || 0], ['Careful stops', st.carefulStops || 0], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Crashes', st.crashes || 0], ['Speed camera photos', st.camN || 0], ['Best speed title', st.camN ? CAM_RANK[camRank(st.camOver || 0)][1] : 'None yet'], ['Fastest camera photo', (st.camTop || 0) + ' km/h'], ['Speeding fines paid', '€' + (st.camPaid || 0).toLocaleString('en')], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
     $('cr-stats').innerHTML = head + '<div class="pf">' + rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
       '<div class="st"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div></div>';
     const rb = $('btn-career-reset');
@@ -24901,9 +25082,10 @@ function updateHUD(dt) {
     const info = nearestRoadMeta(drive.x, drive.z);
     const limEl = $('limit-num');
     if (limEl) {
-      const tagged = info && info[3] > 0;
-      const lim = tagged ? info[3] | 0 : info ? postedMs(info) : 0;
-      if (lim) { limEl.hidden = false; limEl.textContent = String(lim); limEl.classList.toggle('est', !tagged); limEl.title = tagged ? 'Speed limit (OSM)' : 'Usual limit for this road type (not tagged in OSM)'; }
+      const cam = gameMode !== 'open' && cs.camAhead; // a speed camera ahead: its limit, with a camera on the sign
+      const tagged = cam || (info && info[3] > 0);
+      const lim = cam ? cam.lim : tagged ? info[3] | 0 : info ? postedMs(info) : 0;
+      if (lim) { limEl.hidden = false; limEl.textContent = String(lim); limEl.classList.toggle('est', !tagged); limEl.classList.toggle('cam', !!cam); limEl.title = cam ? 'Speed camera ahead' : tagged ? 'Speed limit (OSM)' : 'Usual limit for this road type (not tagged in OSM)'; }
       else limEl.hidden = true;
     }
   }
@@ -25058,6 +25240,19 @@ function sfxWhoosh() {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.4, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.45);
   audio.ui.gain.value = settings.volume;
   n.connect(f); f.connect(g); g.connect(audio.ui); n.start(t); n.stop(t + 0.5);
+}
+// a camera shutter: two short clicks
+function sfxShutter() {
+  if (!audio || settings.sfx === 'off') return;
+  const ctx = audio.ctx, t = ctx.currentTime;
+  if (!audio.crashBuf) audio.crashBuf = noiseBuffer(ctx, 1.2);
+  audio.ui.gain.value = settings.volume;
+  for (const [d, hz, v] of [[0, 3800, 0.5], [0.09, 2300, 0.4]]) {
+    const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = audio.crashBuf; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = hz;
+    g.gain.setValueAtTime(v, t + d); g.gain.exponentialRampToValueAtTime(0.0005, t + d + 0.06);
+    n.connect(f); f.connect(g); g.connect(audio.ui); n.start(t + d); n.stop(t + d + 0.07);
+  }
 }
 function buzz(ms, k) {
   if (settings.buzz === 'off') return;
@@ -26535,6 +26730,12 @@ function map3dSyncIcons() {
     if (!mfSvc(s.kind) || Math.hypot(s.x - drive.x, s.z - drive.z) > 1400) continue;
     const sp = map3dIcon(UI_EMO[SVC_ICO[s.kind]], { col: SVC_COL[s.kind] });
     sp.position.set(s.x, mapY(s.x, s.z) + 40, s.z); sp.userData.base = 1;
+    o.grp.add(sp); o.icons.push(sp);
+  }
+  if (mfOn('cam')) for (const c of camSpots()) {
+    if (Math.hypot(c.x - drive.x, c.z - drive.z) > 1400) continue;
+    const sp = map3dIcon('camera', CAM_PIN);
+    sp.position.set(c.x, mapY(c.x, c.z) + 36, c.z); sp.userData.base = 0.8;
     o.grp.add(sp); o.icons.push(sp);
   }
   if (gameMode === 'career') for (const q of lm.near) {

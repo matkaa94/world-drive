@@ -998,3 +998,14 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - `postHit` now only for lamp, sign and signal posts (the rule of 2026-12-17; benches and bins had been counted too).
 - Weights are a first guess. Traffic drives through things on the road. Not saved, not shared with other players online.
 - Tests: `__WD_TOSS()`, `__WD_PROPS_NEAR(r)`; scripts in /mnt/project-files/world-drive-tests/street-objects/.
+
+## Speed cameras (2026-12-24, Matej: "if real radar spots are free, implement them, fee by speed, funny names")
+- [x] Data: OSM `highway=speed_camera` (79,993 on taginfo, 2026-12-24) and `enforcement=maxspeed` relations (27,372). ODbL, credited like the rest of the map; no worldwide CC0 list found. Red-light-only cameras are left out. Fixed cameras only, no live reports of mobile checks.
+- `camRows` (shared with the stream worker) -> xo kind 13 `[x, z, 13, limit, headings...]`; heading from the relation's `from`/`to`, none = both ways. `placeStreetFurniture` stands the model `speedCam` there first; a camera without room for its object, on a bridge or in a tunnel gives no fines.
+- `camRoad` picks the watched road (main road before slip road and yard), `camTick` checks when the car is 12 m before it. Limit: camera, else road, else the usual one but at least 50.
+- Numbers (first guess): fine from more than 5 km/h over; 1 EUR per km/h, 2 EUR for each beyond 50; at most 300 EUR and never more than half of the money. Titles in `CAM_RANK`. None in races, ghost run, on another level; a camera knocked over is off until its square is built again.
+- HUD: camera badge on the limit sign from 200 m, ticket `#cam-ticket` in `HUD_STACK` for 5 s, one flash from the camera's place on the screen (weaker with reduced motion). Maps: filter entry `cam`. Career profile: photos, best title, fastest photo, fines paid.
+- [x] `limitKmh`: "30 mph" was read as 30 km/h. Now km/h rounded to 5, in all three parsers (signs, traffic, HUD, cameras).
+- Checked in central Vienna, Paris and London: right camera, direction and limit; parallel road 40 m away gives nothing. Real FPS not measured; headless about 0.01 ms per game step, no extra material.
+- Tests: `__WD_CAMS()`, `__WD_CAM_PASS(i, kmh, dir, off)`; scripts in /mnt/project-files/world-drive-tests/speed-cameras/.
+- Device cache key p17.

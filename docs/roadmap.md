@@ -57,7 +57,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Birds — flocks overhead, pigeons taking off near the car
 
 ### Driving
-- [x] Arcade handling — handbrake drifts, speed camera effects, skid marks and tyre smoke
+- [x] Arcade handling — handbrake drifts, a view that widens with speed, skid marks and tyre smoke
 - [x] Better steering — the whole steering strip counts now, the car straightens faster when you let go, glancing off a wall no longer stops you dead, hills slow you down and speed you up, and one thumb can roll from gas to handbrake to drift (December 2026)
 - [x] 16 cars — our own Orvan range with made-up names, from the small Hop 36 (160 km/h) to the Overdrive 48S (342 km/h), with spinning and steering wheels, headlights, brake lights and dents; pick yours on the main screen (Dec 2026)
 - [x] Car dealer — start with the slowest car and buy better ones with career money at real car dealers on the map (Dec 2026)
@@ -68,6 +68,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Street objects give way — planters, bins, benches, containers, barriers, charging posts, bus shelters and café tables are shoved, tipped over or thrown (December 2026)
 - [x] Drift chains — link drifts for a growing multiplier up to x4; hitting a car (or a 3rd light post) loses the drift and the chain, benches, bushes and other props don't; keep sliding after a crash and a new drift starts from zero (December 2026)
 - [x] Driving bonuses — XP for near misses with traffic, for stopping at red lights and STOP signs, and a steady-driving streak for keeping within 10 km/h below the limit (December 2026)
+- [x] Real speed cameras — they stand where they really are, about 80,000 worldwide from OpenStreetMap. Pass one too fast and it flashes: you get a title from "Slightly Late" to "Time Traveller" and a fine that grows with your speed; no fines in races (December 2026)
 - [x] Nitro — buy a nitro kit for your car at a mechanic and tap Gas twice for a strong push, twice again to stop; a ring around Gas shows what is left, it refills slowly, and the Racer skill "Longer nitro" makes each boost last longer (December 2026)
 - [x] New touch controls — a steering wheel that turns with your thumb, round pedals within easy reach and a Drift button (December 2026)
 - [x] Car stats — top speed, 0–100 km/h, grip and body strength shown for every car in Career → Cars (Dec 2026)
@@ -102,6 +103,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Fuel gauge shows litres left and tank size; every skill card says what it gives now and at the next level (December 2026)
 - [x] Ghost Run — a Racer skill that lets you slip through traffic for a few seconds
 - [x] Landmark hunt — about 129,000 real sights worldwide are hidden as a "?" on your maps and in the streets, colored by how famous they are; drive up to one to find out what it is, earn XP and money (more for world-famous ones) and add it to your collection (December 2026)
+- [x] Real speed limits in miles — a British or American "30 mph" now counts as 50 km/h, for signs, traffic and speed cameras (December 2026)
 - [x] Map filter — choose what your maps show: sights by fame, found sights, fuel, repair, dealers, garages and road works; "Best sights" leaves only the famous ones (December 2026)
 - [x] Building types on the maps — restaurants, cafés, hotels, hospitals, schools, shops and ten more kinds, each with its own icon; tap one for its name and a route. Off at first, switch them on in the map filter (December 2026)
 - [x] Home garage — your first start becomes your home garage, marked on the minimap, maps and in the world; you can move it later (December 2026)

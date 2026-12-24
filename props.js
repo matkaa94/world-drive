@@ -296,6 +296,20 @@ export const PROP_BUILDERS = {
     signPost(k, 2.6);
     k.flat(ngon(24, 0.335), 0.034, C.steel, { y: 2.45, back: true });
   },
+  // Speed camera: housing on a post, lens and flash window on both faces (it can watch both ways), 3.1 m high
+  speedCam(k) {
+    k.block(0.36, 0.14, 0.36, 0, 0, 0, C.concrete, 0.03);
+    k.cyl(0.075, 0.065, 2.2, 0, 0.12, 0, C.iron, { sides: 7 });
+    k.box(0.52, 0.78, 0.44, 0, 2.68, 0, C.yellow, { r: 0.05, ao: false, name: 'housing' });
+    k.box(0.6, 0.07, 0.54, 0, 3.09, 0, C.iron, { r: 0.03, ao: false, name: 'lid' });
+    for (const s of [-1, 1]) {
+      const ry = s < 0 ? Math.PI : 0;
+      k.plate(0.42, 0.66, 0.03, 0.05, 0, 2.68, s * 0.226, C.black, { ry, ao: false, name: 'face' });
+      k.bar([0, 2.53, s * 0.2], [0, 2.53, s * 0.275], 0.115, C.steel, { sides: 10, caps: true, ao: false, name: 'ring' });
+      k.bar([0, 2.53, s * 0.2], [0, 2.53, s * 0.29], 0.08, 0x23415e, { sides: 9, caps: true, ao: false, name: 'lens' });
+      k.plate(0.31, 0.17, 0.03, 0.03, 0, 2.86, s * 0.245, C.white, { ry, ao: false, name: 'flash' });
+    }
+  },
   // Traffic-light mast with four slim heads. Lamp discs sit at SIGNAL_LAMPS, their colour is set by the game.
   signalMast(k) {
     k.cyl(0.2, 0.16, 0.35, 0, 0, 0, C.iron, { sides: 8 });
