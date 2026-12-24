@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Steel nerves
+## Next · Players and speed cameras on the maps
+- The map filter has a new section "On the road" with "Other players" and "Speed cameras". Both are off at first; switch them on one by one or together.
+- Other players near you now show on all maps, the big 2D and 3D map too, with their names. They move while the map is open. On the 2D map, click one to set the way to where they are now.
+- The small map no longer shows other players until you switch them on. Their cars and name tags on the street are always there.
+- Speed cameras also load for the part of the 2D and 3D map you look at. Before, only those around your car showed up.
+
+## 2.09 · 2026-12-24 · Steel nerves
 - New Racer skill "Steel nerves" with 3 levels, right after Drift king. Each level forgives one more car hit and one more light or sign post within 30 seconds before you lose a drift, a drift chain, a steady drive or a crash-free run.
 - At level 3 only the 4th car hit or the 6th post ends it. A message counts your hits, so you know how many are left.
 - Leaning on a car and pushing it uses up more than one hit. Daily challenges "without a crash" still count every hit.
