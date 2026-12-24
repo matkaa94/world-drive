@@ -16398,7 +16398,7 @@ const SKILLS = {
     { id: 'local', name: 'Local knowledge', d: '+12% time for delivery speed bonuses', max: 3 },
     { id: 'hunter', name: 'Street hunter', d: 'Each new street: +€3 and +10 XP extra', max: 3 },
     { id: 'range', name: 'Long range', d: '+5 L fuel tank per level (every car starts with 20 L)', max: 5, root: true },
-    { id: 'idle', name: 'Idle explorer', d: 'While you are away, a hired driver explores new streets around your home garage or wherever you send him (at most 8 h per break). Slow and crashes a lot at first; you pay his fuel and repairs', max: 5, after: 'hunter' },
+    { id: 'idle', name: 'Idle explorer', d: 'While you are away, a hired driver explores new streets around your home garage or wherever you send him (at most 8 h per break), then moves on to the next area. Each level makes him faster and safer, with a wider range and less fuel; you pay his fuel and repairs', max: 5, after: 'hunter' },
     { id: 'crew', name: 'Explorer crew', d: 'Hire a second and a third idle explorer. All of them drive at the same time, and each has his own level', max: 2, after: 'idle' }] },
   racer: { label: 'Racer', col: '#e0704a', list: [
     { id: 'engine', name: 'Tuned engine', d: '+5% acceleration', max: 3 },
@@ -16423,7 +16423,7 @@ const SKILL_NOW = {
   engine: (r) => '+' + 5 * r + '% acceleration', grip: (r) => '+' + 4 * r + '% grip', drift: (r) => '+' + 30 * r + '% drift XP', top: (r) => '+' + 4 * r + '% top speed', nerves: (r) => 'lost at car hit ' + (1 + r) + ' or post ' + (POST_LIMIT + r), nitro: (r) => nitroSec(r) + ' s of nitro',
   haggle: (r) => '−' + 7 * r + '% prices', tips: (r) => '+' + 10 * r + '% job pay', eco: (r) => '−' + 8 * r + '% fuel use', rush: (r) => '+' + 25 * r + '% offers, +' + 5 * r + '% pay',
   garage: (r) => r + ' extra garage' + (r === 1 ? '' : 's'),
-  idle: (r) => idleKmh(r) + ' km/h, ' + Math.round(idleCrashKm(r) * 100) / 10 + ' crashes per 10 km, ' + (idleRadius(r) / 1000).toFixed(1) + ' km around home' + (skR('gigs') ? ', up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay' : ''),
+  idle: (r) => idleKmh(r) + ' km/h, ' + Math.round(idleCrashKm(r) * 100) / 10 + ' crashes per 10 km, ' + (idleRadius(r) / 1000).toFixed(1) + ' km range, ' + Math.round(idleThrift(r) * 100) + '% fuel use' + (skR('gigs') ? ', up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay' : ''),
   gigs: () => 'Up to ' + idleJobsMax(1) + ' jobs in 8 h at level 1, ' + idleJobsMax(5) + ' at level 5'
 };
 // Extra levels of the hired explorers 2 and 3 (they start at level 1). They count as points of the crew stop, not as
@@ -17194,12 +17194,14 @@ function checkNewStreet(name) {
 // second device never runs the same break twice) to the next Main game drive. He uncovers fog (counts fully for
 // districts) and streets (half the normal street money, a quarter of the XP: IDLE_XP). Road data: one Overpass "around" call (OSM API
 // fallback), cached 30 days in IndexedDB.
-const IDLE_MAX_MS = 8 * 3600e3, IDLE_MIN_MS = 10 * 60e3, IDLE_CRASH_MIN = 20, IDLE_CRASH_EUR = 10, IDLE_LPKM = 0.95, IDLE_REVEAL = 20;
-const IDLE_XP = 0.5; // all XP of the explorers halved (Matej 2026-12-24); money is untouched
-const idleKmh = (r) => 8 + 2 * (r - 1);                         // average speed incl. lights and junctions
-const idleCrashKm = (r) => [0, 0.4, 0.3, 0.2, 0.12, 0.06][r] || 0.06; // crashes per km
+const IDLE_MAX_MS = 8 * 3600e3, IDLE_MIN_MS = 10 * 60e3, IDLE_CRASH_MIN = 15, IDLE_CRASH_EUR = 10, IDLE_LPKM = 0.95, IDLE_REVEAL = 20;
+const IDLE_XP = 0.25; // on all XP of the explorers: halved for Matej 2026-12-24, halved again when they became more than twice as fast, so a night pays about the same XP
+const idleLv = (list) => (r) => list[Math.max(1, Math.min(5, r)) - 1];
+const idleKmh = idleLv([14, 20, 26, 33, 40]);                  // average speed incl. lights and junctions
+const idleCrashKm = idleLv([0.25, 0.15, 0.09, 0.05, 0.02]);    // crashes per km
 const idleSmart = (r) => 0.35 + 0.15 * (r - 1);                // how often he picks the unseen street at a junction
-const idleRadius = (r) => 1200 + 200 * (r - 1);                // m around the home garage
+const idleRadius = idleLv([1500, 1900, 2300, 2700, 3000]);     // m around his start; a wider area is too big to download on a phone
+const idleThrift = idleLv([1, 0.85, 0.7, 0.6, 0.5]);           // share of the normal fuel use
 // Jobs (Tycoon skill "Explorer jobs"): an explorer with job orders does deliveries and taxi rides instead of exploring,
 // better with every normal explorer level. He really drives to the pick-up and the drop-off and uncovers streets there. Pay = share of what the player gets
 // for the same job, XP = a quarter of that share (IDLE_XP). A crash on a job halves both.
@@ -17229,15 +17231,28 @@ function idleOrderSet(n, ch) {
   cs.dirty = true; careerSave(true);
 }
 // explorers that start at the same spot share one street download: [{start, rad: widest range}]; sets w.g
-function idleGroups(team) {
+// Moving on: when an area has hardly any new streets left, the explorers go on to the next one around the same place.
+// career.idle.moves[place] = areas finished there; area k lies on a hexagonal spiral, so the areas overlap a little.
+const idlePlaceKey = (s) => s.lat.toFixed(3) + ',' + s.lon.toFixed(3);
+function idleArea(start, k, rad) {
+  if (!k) return start;
+  let ring = 1; while (3 * ring * (ring + 1) < k) ring++;
+  const i = k - 1 - 3 * ring * (ring - 1), side = Math.floor(i / ring), f = i % ring, at = (s) => [Math.cos(s * Math.PI / 3), Math.sin(s * Math.PI / 3)];
+  const [ax, ay] = at(side), [bx, by] = at(side + 1), d = 1.5 * rad;
+  return { ...start, lat: start.lat + (ay * (ring - f) + by * f) * d / 111320, lon: start.lon + (ax * (ring - f) + bx * f) * d / (111320 * Math.cos(start.lat * Math.PI / 180)) };
+}
+function idleGroups(team, moves = idleState().moves || {}) {
   const out = [];
   for (const w of team) {
     w.o = idleOrder(w.n);
     if (!w.o.start) continue;
-    w.g = out.findIndex((g) => g.start.lat === w.o.start.lat && g.start.lon === w.o.start.lon);
-    if (w.g < 0) w.g = out.push({ start: w.o.start, rad: 0 }) - 1;
+    // customers call around the place itself, so job orders never move on
+    const key = idlePlaceKey(w.o.start), k = w.o.job ? 0 : moves[key] | 0;
+    w.g = out.findIndex((g) => g.key === key && g.k === k);
+    if (w.g < 0) w.g = out.push({ key, k, start: w.o.start, rad: 0 }) - 1;
     out[w.g].rad = Math.max(out[w.g].rad, idleRadius(w.r));
   }
+  for (const g of out) g.start = idleArea(g.start, g.k, g.rad);
   return out;
 }
 const IDLE = { busy: false, tries: 0, nextTry: 0, captured: false, seenAt: 0, last: null, ready: null, job: null, ways: new Map(), worker: null };
@@ -17363,7 +17378,7 @@ function idleSimulate(places, o) {
   const cars = o.crew.map((w) => {
     const { start, rad, ways } = places[w.g], k = w.g + ':' + w.rad;
     if (!graphs.has(k)) graphs.set(k, idleGraph(w.rad < rad ? idleWaysWithin(ways, start, w.rad) : ways));
-    return idleDriver(graphs.get(k), start, { ...w, fuelEur: o.fuelEur, crashEur: o.crashEur, streets: o.streets, purse });
+    return idleDriver(graphs.get(k), start, { ...w, fuelEur: o.fuelEur * w.thrift, crashEur: o.crashEur, streets: o.streets, purse });
   });
   // the one whose clock is furthest behind drives next, so all of them are out at the same time
   for (;;) {
@@ -17375,14 +17390,15 @@ function idleSimulate(places, o) {
   return cars.map((c) => c.res);
 }
 // drivable way from a node to a random other one, lo..hi metres away as the crow flies; null = nothing there
-function idleRoute(G, from, lo, hi) {
+function idleRoute(G, from, lo, hi, both) {
+  const A = both ? G.und : G.adj; // both = ignore one-way rules, like idleNearest
   const prev = new Int32Array(G.lat.length).fill(-2), q = [from], fit = [], kx = 111320 * Math.cos(G.lat[from] * Math.PI / 180);
   const dist = (u) => Math.hypot((G.lat[u] - G.lat[from]) * 111320, (G.lon[u] - G.lon[from]) * kx);
   prev[from] = -1;
   for (let h = 0; h < q.length; h++) {
     const u = q[h], d = dist(u);
     if (d >= lo && d <= hi && G.adj[u].length) fit.push(u);
-    for (const e of G.adj[u]) if (prev[e.to] === -2) { prev[e.to] = u; q.push(e.to); }
+    for (const e of A[u]) if (prev[e.to] === -2) { prev[e.to] = u; q.push(e.to); }
   }
   if (!fit.length) return null;
   const to = fit[(Math.random() * fit.length) | 0], path = [];
@@ -17407,12 +17423,12 @@ function idleDriver(G, start, o) {
   // at the start of a job, at the pick-up or at the door
   function jobStep() {
     if (!job) {
-      const w = idleRoute(G, cur, 80, 800);
+      const w = idleRoute(G, cur, 80, 800) || idleRoute(G, cur, 80, 800, true);
       if (!w) { nextJob = res.mins + gig.gap; return; }
       job = { k: gig.kinds[Math.random() < 0.4 ? gig.kinds.length - 1 : 0], hits: 0, km: 0 }; plan = w.path;
     } else if (!job.km) {
       res.mins += IDLE_JOB_STOP;
-      const w = idleRoute(G, cur, 380, 1800);
+      const w = idleRoute(G, cur, 380, 1800) || idleRoute(G, cur, 380, 1800, true);
       if (!w) { job = null; nextJob = res.mins + gig.gap; return; }
       job.km = w.km; plan = w.path;
     } else {
@@ -17550,28 +17566,43 @@ function idleTick() {
 // page on the loading screen loses nothing.
 function idlePrepare(ways) {
   const owed = Math.min(IDLE_MAX_MS, idleState().owed || 0), hired = idleState().hired || {}, now = Date.now();
-  const team = idleCrewList().map((w) => ({ ...w, mins: Math.min(owed, now - (hired[w.n] || 0)) / 60000 })).filter((w) => w.n < 2 || w.mins * 60000 >= IDLE_MIN_MS), places = idleGroups(team);
+  const team = idleCrewList().map((w) => ({ ...w, mins: Math.min(owed, now - (hired[w.n] || 0)) / 60000 })).filter((w) => w.n < 2 || w.mins * 60000 >= IDLE_MIN_MS), moves = Object.assign({}, idleState().moves);
+  let places = idleGroups(team, moves);
   if (!team.length || !places.length || team.some((w) => !w.o.start)) return Promise.resolve(null);
   IDLE.busy = true; IDLE.tries++;
   const ask = IDLE.asked = JSON.stringify(idleState().orders || {});
   return IDLE.job = (async () => {
     try {
-      const all = await Promise.all(places.map((q) => ways || idleWays(q.start.lat, q.start.lon, q.rad)));
-      places.forEach((q, i) => { q.ways = all[i]; });
-      // their fog: the blocks around every start (streets reach a little past the radius)
-      const fog = new Map(), bLat = FOG.dLat * FOG.B, bLon = FOG.dLon * FOG.B;
-      for (const { start, rad } of places) {
-        const m = rad + 3000, dLa = m / 111320, dLo = m / (111320 * Math.cos(start.lat * Math.PI / 180));
-        for (let br = Math.floor((-start.lat - dLa) / bLat); br <= Math.floor((-start.lat + dLa) / bLat); br++)
-          for (let bc = Math.floor((start.lon - dLo) / bLon); bc <= Math.floor((start.lon + dLo) / bLon); bc++) { const b = FOG.blocks.get(bc + ',' + br); if (b) fog.set(bc + ',' + br, b); }
+      let res;
+      for (let go = 0; ; go++) {
+        const all = await Promise.all(places.map((q) => ways || idleWays(q.start.lat, q.start.lon, q.rad)));
+        places.forEach((q, i) => { q.ways = all[i]; });
+        // their fog: the blocks around every start (streets reach a little past the radius)
+        const fog = new Map(), bLat = FOG.dLat * FOG.B, bLon = FOG.dLon * FOG.B;
+        for (const { start, rad } of places) {
+          const m = rad + 3000, dLa = m / 111320, dLo = m / (111320 * Math.cos(start.lat * Math.PI / 180));
+          for (let br = Math.floor((-start.lat - dLa) / bLat); br <= Math.floor((-start.lat + dLa) / bLat); br++)
+            for (let bc = Math.floor((start.lon - dLo) / bLon); bc <= Math.floor((start.lon + dLo) / bLon); bc++) { const b = FOG.blocks.get(bc + ',' + br); if (b) fog.set(bc + ',' + br, b); }
+        }
+        const kinds = [{ ...JOB_KIND.food }, ...(career.lvl >= 3 ? [{ ...JOB_KIND.taxi, taxi: 1 }] : [])];
+        const gigOf = (w, r = w.r) => w.o.job ? { kinds, mul: (1 + 0.1 * skR('tips')) * (1 + 0.05 * skR('rush')), gap: idleJobGap(r), share: idleJobPay(r), from: Math.max(0, owed - (now - (hired.jobs || 0))) / 60000 } : null;
+        const crew = team.map((q) => ({ g: q.g, gig: gigOf(q), v: idleKmh(q.r), pc: idleCrashKm(q.r), smart: idleSmart(q.r), rad: idleRadius(q.r), thrift: idleThrift(q.r), mins: q.mins }));
+        const o = { crew, fuelEur: IDLE_LPKM * FUEL_PRICE * priceMul() * (1 - 0.08 * skR('eco')), crashEur: IDLE_CRASH_EUR * priceMul(), money: career.money, streets: streetsSet() };
+        res = await idleCall({ cmd: 'sim', places, o, fog });
+        // Hardly anything new left in an area: the next break starts in the next one. Nothing to do at all (or water,
+        // no streets): try the next one right now.
+        let again = false;
+        places.forEach((q, i) => {
+          const his = res.crew.filter((w, j) => team[j].g === i && !team[j].o.job), work = his.reduce((s, w) => s + w.mins, 0), time = team.reduce((s, w) => s + (w.g === i && !w.o.job ? w.mins : 0), 0);
+          if (!his.length || !his.some((w) => w.stop === 'done' || w.stop === 'noroads') || work > time * 0.75) return;
+          moves[q.key] = q.k + 1;
+          if (work < time * 0.1) again = true;
+        });
+        if (!again || go >= 3) break;
+        places = idleGroups(team, moves);
       }
-      const kinds = [{ ...JOB_KIND.food }, ...(career.lvl >= 3 ? [{ ...JOB_KIND.taxi, taxi: 1 }] : [])];
-      const gigOf = (w, r = w.r) => w.o.job ? { kinds, mul: (1 + 0.1 * skR('tips')) * (1 + 0.05 * skR('rush')), gap: idleJobGap(r), share: idleJobPay(r), from: Math.max(0, owed - (now - (hired.jobs || 0))) / 60000 } : null;
-      const crew = team.map((q) => ({ g: q.g, gig: gigOf(q), v: idleKmh(q.r), pc: idleCrashKm(q.r), smart: idleSmart(q.r), rad: idleRadius(q.r), mins: q.mins }));
-      const o = { crew, fuelEur: IDLE_LPKM * FUEL_PRICE * priceMul() * (1 - 0.08 * skR('eco')), crashEur: IDLE_CRASH_EUR * priceMul(), money: career.money, streets: streetsSet() };
-      const res = await idleCall({ cmd: 'sim', places, o, fog });
       if (IDLE.asked !== ask) return; // new orders came in meanwhile: idleTick asks again
-      IDLE.ready = { res, owed, team, places: places.map((q) => ({ start: q.start, rad: q.rad })) };
+      IDLE.ready = { res, owed, team, moves, places: places.map((q) => ({ start: q.start, rad: q.rad })) };
     } catch (e) {
       console.warn('[idle explorer]', e);
       IDLE.nextTry = Date.now() + 120000;
@@ -17584,7 +17615,7 @@ function idleDeliver() {
   idleShowReport(idlePay());
 }
 function idlePay() {
-  const { res, owed, team, places } = IDLE.ready, st = idleState(), set = streetsSet(), lvl0 = career.lvl;
+  const { res, owed, team, places, moves } = IDLE.ready, st = idleState(), set = streetsSet(), lvl0 = career.lvl;
   IDLE.ready = null;
   let cells = 0, streets = 0;
   const sum = (k) => res.crew.reduce((a, w) => a + w[k], 0);
@@ -17600,7 +17631,7 @@ function idlePay() {
     streets += n;
     return { n: team[i].n, r: team[i].r, km: +w.km.toFixed(1), mins: Math.round(w.mins), streets: n, crashes: w.crashes, jobs: w.jobs, job: team[i].o.job, away: !!(team[i].o.away || team[i].o.g), at: team[i].o.start.label, stop: w.stop };
   });
-  st.owed = 0;
+  st.owed = 0; st.moves = moves;
   const fuel = Math.round(sum('fuel')), rep = Math.round(sum('repair')), km = sum('km'), names = [...new Set(res.crew.flatMap((w) => w.names))].slice(0, 6);
   const xp = Math.round(IDLE_XP * (streets * 0.5 * (20 + 10 * skR('hunter')) * (1 + 0.15 * skR('carto')) + cells * 0.1 * (1 + 0.15 * skR('carto')) + sum('jobXp')));
   const jobs = sum('jobs'), jobEur = sum('jobEur'), eur = Math.round(streets * 0.5 * (2 + 3 * skR('hunter'))) + jobEur;
@@ -17634,7 +17665,7 @@ setTimeout(() => {
 function idleFmtMin(m) { m = Math.round(m); const h = Math.floor(m / 60); return h ? h + ' h ' + (m % 60) + ' min' : m + ' min'; }
 // why they stopped: one sentence when it was the same for all, else one per reason
 function crewStops(crew, full) {
-  const by = new Map(), say = { time: full ? 'drove their full 8 hours' : 'drove until you came back', money: 'stopped when your money for fuel and repairs ran out', done: 'found no more new streets in range', stuck: 'got stuck at a dead end', noroads: 'could not find a street to start on', nojobs: 'found no customers there' };
+  const by = new Map(), say = { time: full ? 'drove their full 8 hours' : 'drove until you came back', money: 'stopped when your money for fuel and repairs ran out', done: 'found every new street there and will move on', stuck: 'got stuck at a dead end', noroads: 'could not find a street to start on', nojobs: 'found no customers there' };
   for (const w of crew) by.set(w.stop, [...(by.get(w.stop) || []), w.n]);
   return [...by].map(([k, l]) => (l.length === crew.length ? 'They ' : 'Explorer ' + l.join(' and ') + ' ') + (l.length > 1 ? say[k] : say[k].replace('their', 'his')) + '.').join(' ');
 }
@@ -17642,7 +17673,7 @@ function idleShowReport(p) {
   const el = $('idle-report'); if (!el) return;
   const full = p.away >= IDLE_MAX_MS - 60000, crew = p.crew || [], many = crew.length > 1;
   const gig = p.jobs != null, col = (v) => gig ? '<td>' + (v || 0) + '</td>' : '';
-  const why = many ? crewStops(crew, full) : { time: full ? 'He stopped after his 8 hours.' : 'He drove until you came back.', money: 'He stopped when your money for fuel and repairs ran out.', done: 'He found no more new streets in range.', stuck: 'He got stuck at a dead end.', noroads: 'He could not find a street to start on.', nojobs: 'He found no customers there.' }[p.stop] || '';
+  const why = many ? crewStops(crew, full) : { time: full ? 'He stopped after his 8 hours.' : 'He drove until you came back.', money: 'He stopped when your money for fuel and repairs ran out.', done: 'He found every new street there and will move on to the next area.', stuck: 'He got stuck at a dead end.', noroads: 'He could not find a street to start on.', nojobs: 'He found no customers there.' }[p.stop] || '';
   el.classList.toggle('many', many);
   $('ir-title').textContent = many ? '🧭 Idle explorers report' : '🧭 Idle explorer report';
   $('ir-body').innerHTML = 'While you were away (' + idleFmtMin(p.away / 60000) + '), your ' + (many ? crew.length + ' explorers set out' : 'explorer drove <b>' + p.km.toLocaleString('en') + ' km</b>') + (p.from ? ' from ' + escHtml(p.from) : '') + (many ? '. ' : ' in ' + idleFmtMin(p.mins) + '. ') + why +
@@ -21287,7 +21318,7 @@ function renderExplorers() {
     const o = idleOrder(n), task = (job, icon, label) => '<button type="button" data-xt="' + n + ':' + job + '"' + (o.job === !!job ? ' class="on"' : '') + ' aria-pressed="' + (o.job === !!job) + '"' + (job && !jobs ? ' disabled' : '') + '>' + ico(icon) + label + '</button>';
     h += '<div class="xp-card"><header>' + ico('bot') + '<b>Explorer ' + n + '</b><small>Level ' + r + ' of 5</small></header>' +
       '<div class="seg" role="group" aria-label="Task of explorer ' + n + '">' + task(0, 'compass', 'Explore') + task(1, jobs ? 'briefcase' : 'lock', 'Jobs') + '</div>' +
-      '<p>' + (o.job ? 'Up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay.' : idleKmh(r) + ' km/h, up to ' + (idleRadius(r) / 1000).toFixed(1) + ' km from his start.') + '</p>' +
+      '<p>' + (o.job ? 'Up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay.' : idleKmh(r) + ' km/h, ' + (idleRadius(r) / 1000).toFixed(1) + ' km range. ' + ((idleState().moves || {})[idlePlaceKey(o.start || { lat: 0, lon: 0 })] ? 'Now in area ' + (idleState().moves[idlePlaceKey(o.start)] + 1) + ' around this place.' : 'Moves on when all streets are found.')) + '</p>' +
       '<div class="odo"><span>Mileage</span><b>' + fmtKm(explorerKm(n)) + '</b></div>' +
       '<label><span>Where</span><select data-xw="' + n + '">' + (gl.length ? gl.map((g, i) => '<option value="' + gmEsc(g.id) + '"' + (!o.away && (o.g ? o.g === g.id : g.home) ? ' selected' : '') + '>' + garageName(g, i) + ', ' + gmEsc(g.label) + '</option>').join('') : '<option value="">Where you parked</option>') +
       (o.away ? '<option value="away" selected>' + gmEsc(o.start.label) + '</option>' : '') + '</select></label>' +
