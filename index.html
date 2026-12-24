@@ -618,6 +618,10 @@
     .xp-card p { font-size: 13px; line-height: 1.4; color: #d3deef; } .xp-card .seg { display: grid; grid-template-columns: 1fr 1fr; } #career .xp-card .seg button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 4px; }
     .xp-card label { display: grid; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted); } #career .xp-card select { width: 100%; min-width: 0; min-height: 44px; }
     #career .xp-card > button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: auto; padding: 6px 10px; font-size: 14px; } .xp-card > button small { color: var(--gold); font-size: 12px; }
+    .xp-card header small + .ic, .xp-card.gar header .ic { color: var(--blue); } .xp-card.off.gar { background: none; box-shadow: inset 0 0 0 1px var(--line); opacity: 1; }
+    .gar-act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; } #career .gar-act button { min-width: 0; min-height: 44px; padding: 4px 8px; font-size: 14px; } #career .gar-act .wide { grid-column: 1 / -1; }
+    #career .gar-act .bad { color: var(--bad); border-color: rgba(255,138,117,.5); }
+    #menu #gm-manage { min-height: 32px; margin-left: 6px; padding: 2px 10px; font-size: 12px; }
     #career .xp-link { min-height: 36px; padding: 2px 12px; font-size: 13px; } #career .sk-info .sk-goto { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-top: 10px; font-size: 13px; }
     /* Jobs tab: duty switch, current job / offer, job counters */
     .jb-duty { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
@@ -1421,7 +1425,7 @@
         <button type="button" data-group="driver"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Driver</span></button>
       </nav>
       <div class="cr-main">
-      <div class="cr-sub"><button type="button" data-tab="daily">Daily</button><button type="button" data-tab="jobs">Jobs</button><button type="button" data-tab="explorers">Explorers</button><button type="button" data-tab="races">Races</button><button type="button" data-tab="lm">Landmarks</button><button type="button" data-tab="cars">Cars</button><button type="button" data-tab="garage">Upgrades</button><button type="button" data-tab="look">Paint &amp; style</button><button type="button" data-tab="packs">Packs</button><button type="button" data-tab="inv">Inventory</button><button type="button" data-tab="stats">Profile</button><button type="button" data-tab="days">Km per day</button><button type="button" data-tab="board">Ranking</button></div>
+      <div class="cr-sub"><button type="button" data-tab="daily">Daily</button><button type="button" data-tab="jobs">Jobs</button><button type="button" data-tab="explorers">Explorers</button><button type="button" data-tab="races">Races</button><button type="button" data-tab="lm">Landmarks</button><button type="button" data-tab="cars">Cars</button><button type="button" data-tab="homes">My garages</button><button type="button" data-tab="garage">Upgrades</button><button type="button" data-tab="look">Paint &amp; style</button><button type="button" data-tab="packs">Packs</button><button type="button" data-tab="inv">Inventory</button><button type="button" data-tab="stats">Profile</button><button type="button" data-tab="days">Km per day</button><button type="button" data-tab="board">Ranking</button></div>
       <div id="cr-need-drive" class="cr-pane" hidden><b>Start driving first</b><p>This page depends on the streets around your car. Start from the main menu, then open Career again with your level badge.</p><button type="button" class="primary" id="btn-need-drive">Main menu</button></div>
       <div id="cr-skills" class="cr-pane"></div>
       <div id="cr-daily" class="cr-pane" hidden></div>
@@ -1429,6 +1433,7 @@
       <div id="cr-explorers" class="cr-pane" hidden></div>
       <div id="cr-cars" class="cr-pane" hidden></div>
       <div id="cr-races" class="cr-pane" hidden></div>
+      <div id="cr-homes" class="cr-pane" hidden></div>
       <div id="cr-garage" class="cr-pane" hidden></div>
       <div id="cr-look" class="cr-pane" hidden></div>
       <div id="cr-lm" class="cr-pane" hidden></div>
@@ -16673,7 +16678,7 @@ const SKILLS = {
     { id: 'eco', name: 'Eco driver', d: '−8% fuel use', max: 3 },
     { id: 'rush', name: 'Rush hour', d: 'Job offers 25% more often and +5% pay', max: 3 },
     { id: 'gigs', name: 'Explorer jobs', d: 'Lets you send each idle explorer on deliveries and taxi rides instead of exploring. Their normal levels bring more jobs and better pay, at no extra cost', max: 1, after: 'idle' },
-    { id: 'garage', name: 'New garage', d: '+1 garage: build it where you stand (Upgrades tab), at least 300 m from your other garages. Start there or fast travel to it', max: 5, root: true }] }
+    { id: 'garage', name: 'New garage', d: '+1 garage: build it where you stand (Garage, My garages), at least 300 m from your other garages. Start there or fast travel to it', max: 5, root: true }] }
 };
 // What a skill gives at rank r (shown on the skill card as "Now … · next …"); null = no line
 const SKILL_NOW = {
@@ -21511,8 +21516,8 @@ function lookWire(el) {
 }
 // test hook: read or set the look of the current car without paying ({ code, plate })
 window.__WD_CARLOOK = (o) => { if (o) { const l = CL.decode(o.code, o.plate); career.look = Object.assign({}, career.look, { [carChoice]: { c: CL.encode(l), n: l.n, t: Date.now() } }); applyCarChoice(); cs.dirty = true; careerSave(true); carMenuSync(); } const l = lookOf(carChoice); return { car: carChoice, code: CL.encode(l), plate: l.n, look: l }; };
-// Thirteen pages in five groups; a group opens on the page you used last
-const CR_GROUPS = { skills: ['skills'], drive: ['daily', 'jobs', 'explorers', 'races', 'lm'], garage: ['cars', 'garage', 'look'], cards: ['packs', 'inv'], driver: ['stats', 'days', 'board'] };
+// Fourteen pages in five groups; a group opens on the page you used last
+const CR_GROUPS = { skills: ['skills'], drive: ['daily', 'jobs', 'explorers', 'races', 'lm'], garage: ['cars', 'homes', 'garage', 'look'], cards: ['packs', 'inv'], driver: ['stats', 'days', 'board'] };
 const CR_DRIVING = ['jobs', 'lm', 'garage']; // need the world around the car, so not from the main menu
 const crLast = {};
 let crShown = '';
@@ -21522,7 +21527,7 @@ function openCareer(tab) {
   if (mode !== 'play' && !fromMenu) return;
   if (gameMode === 'open' && !fromMenu) { careerPop('Race visit', 'Career opens again when you are back home', 'minus'); return; }
   if (tab) careerTab = tab;
-  partMsg = null; carMsg = null; crShown = ''; LK.draft = null; LK.msg = null;
+  partMsg = null; carMsg = null; garUi.msg = null; garUi.ask = ''; crShown = ''; LK.draft = null; LK.msg = null;
   if (fromMenu) ui.menu.hidden = true; else paused = true;
   document.body.classList.add('career-open');
   $('cr-close-txt').textContent = fromMenu ? 'Main menu' : 'Back to driving';
@@ -21684,6 +21689,7 @@ function renderCareer() {
   if (careerTab === 'days') { renderDays(); return; }
   if (careerTab === 'cars') { renderCars(); return; }
   if (careerTab === 'look') { renderLook(); return; }
+  if (careerTab === 'homes') { renderGarages(); return; }
   if (careerTab === 'races') { renderRaces(); return; }
   if (careerTab === 'skills') {
     renderSkills();
@@ -21699,7 +21705,7 @@ function renderCareer() {
       h += '<div class="up-row" data-part="' + u.id + '"><div class="ui"><b>' + u.name + '</b><p>' + u.d + '<em class="up-now">' + now + '</em></p></div><div class="pips">' + pips + '</div>' +
         '<button type="button" data-up="' + u.id + '"' + (l >= max ? ' disabled' : can ? ' class="primary"' : ' class="off"') + '>' + (l >= max ? (max > 1 ? 'Maxed' : 'Fitted') : '€' + partPrice(u).toLocaleString('en')) + '</button></div>';
     }
-    $('cr-garage').innerHTML = uiEmo(garagesHtml() + h);
+    $('cr-garage').innerHTML = uiEmo(h);
   } else {
     const st = career.stats;
     const spec = CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR];
@@ -21778,7 +21784,7 @@ $('cr-board').addEventListener('click', (e) => {
 $('cr-board').addEventListener('keydown', (e) => e.stopPropagation()); // typing a name must not drive the car
 $('career').addEventListener('click', (e) => {
   const tb = e.target.closest('.cr-tabs button, .cr-sub button');
-  if (tb) { careerTab = tb.dataset.tab || crLast[tb.dataset.group] || CR_GROUPS[tb.dataset.group][0]; partMsg = null; carMsg = null; renderCareer(); return; }
+  if (tb) { careerTab = tb.dataset.tab || crLast[tb.dataset.group] || CR_GROUPS[tb.dataset.group][0]; partMsg = null; carMsg = null; garUi.msg = null; garUi.ask = ''; renderCareer(); return; }
   const gt = e.target.closest('button[data-goto]');
   if (gt) { careerTab = gt.dataset.goto; if (gt.dataset.pick) skillPick = gt.dataset.pick; renderCareer(); return; }
   const st = e.target.closest('.sk[data-sk]');
@@ -21876,7 +21882,8 @@ function drawMinimapJob(ctx, R, sc, hdg, bigMap) {
 // anywhere in the world; everything there counts as usual. A new one every 8 h, but only while there are fewer than 3.
 // Tickets from cards come on top; with 3 or more in the stash the clock stands still.
 // Saves use their own keys so the cloud sync can merge two devices:
-//   wd-garages-v1  {v:1, list:[{id, lat, lon, h, label, t, home?}]}  merge = union by id, larger t wins
+//   wd-garages-v1  {v:1, list:[{id, lat, lon, h, label, t, c?, home?, hs?}], rm?: {id: ms}, mv?: ms}  merge = union by id,
+//                  larger t wins, ids in rm stay removed (mergeGarages in cloud.js). mv = last move or removal (one per day)
 //   wd-openroad-v1 {v:1, uses:[ms], adds:[ms]}  merge = union of both logs; the number of tickets is worked out from
 //                  them, so two devices can never farm tickets
 //   wd-garage-pick-v1 (garage chosen in the menu): this device only.
@@ -21885,6 +21892,17 @@ const OR_MAX = 3, OR_REFILL = 8 * 3600 * 1000, GARAGE_MAX_SKILL = 5, OR_JOIN = D
 function gmRead(k) { try { const j = JSON.parse(localStorage.getItem(k) || 'null'); return j && j.v === 1 ? j : null; } catch { return null; } }
 function gmWrite(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* quota / private */ } }
 function garagesGet() { const g = gmRead(GARAGE_KEY); return g && Array.isArray(g.list) ? g : { v: 1, list: [] }; }
+// save a change: home first, then in the order they were built (the same order as the cloud merge), and tell everyone who uses them
+function garagesPut(g) {
+  g.list.sort((a, b) => (b.home ? 1 : 0) - (a.home ? 1 : 0) || (a.c || a.t) - (b.c || b.t));
+  gmWrite(GARAGE_KEY, g);
+  gm.marksKey = ''; driveMapServicesDirty = true;
+  IDLE.asked = ''; IDLE.ready = null; // an explorer drive worked out from the old place is worked out again
+  if (window.WDCloud && window.WDCloud.user) window.WDCloud.sync().catch(() => {});
+}
+function garageTouch(q) { q.c = q.c || q.t; q.t = Date.now(); }
+// moving or removing: one per calendar day (a clock that went back a few hours does not give a second one)
+function garageDayUsed() { const mv = +garagesGet().mv || 0, ahead = mv - Date.now(); return dayKey(mv || 1) === dayKey() || (ahead > 0 && ahead < 864e5); }
 function garageSlots() { return 1 + skR('garage'); }
 function garageName(g, i) { return g.home ? 'Home garage' : 'Garage ' + (i + 1); }
 // garage chosen in the main-screen dropdown (this device); falls back to the home garage
@@ -21898,8 +21916,7 @@ function garageAdd(lat, lon, h, label, home) {
   const it = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), lat: +lat.toFixed(6), lon: +lon.toFixed(6), h: +(Number.isFinite(h) ? h : 0).toFixed(3), label: String(label || 'Garage').slice(0, 80), t: Date.now() };
   if (home || !g.list.some((q) => q.home)) it.home = true;
   g.list.push(it);
-  gmWrite(GARAGE_KEY, g);
-  gm.marksKey = ''; driveMapServicesDirty = true;
+  garagesPut(g);
   return it;
 }
 function orState() { const o = gmRead(OPENROAD_KEY) || { v: 1, uses: [] }; for (const k of ['uses', 'adds']) if (!Array.isArray(o[k])) o[k] = []; return o; }
@@ -22062,7 +22079,8 @@ function gmMenuSync() {
     // rebuilt only when something changed: a cloud refresh must not close an open dropdown
     if (gm.menuHtml !== html || !box.firstChild) { box.innerHTML = html; gm.menuHtml = html; }
     for (const b of box.querySelectorAll('button')) b.classList.remove('primary');
-    note.textContent = gl.length ? gl.length + ' of ' + garageSlots() + (garageSlots() === 1 ? ' garage' : ' garages') + ' built. The Tycoon skill "New garage" gives you more.' : nearMe.msg || 'Your first start spot becomes your home garage.';
+    note.textContent = gl.length ? gl.length + ' of ' + garageSlots() + (garageSlots() === 1 ? ' garage' : ' garages') + ' built' : nearMe.msg || 'Your first start spot becomes your home garage.';
+    if (gl.length) { const b = document.createElement('button'); b.type = 'button'; b.id = 'gm-manage'; b.textContent = 'Manage'; b.onclick = () => openCareer('homes'); note.append(b); }
     (last ? cont : gl.length ? box.querySelector('button') : !fr.hidden ? fr : near.hidden || nearMe.msg ? play : near).classList.add('primary');
   }
 }
@@ -22092,6 +22110,7 @@ function startAtGarage(g) {
 // fast travel while driving: save, tear the world down, stream the garage's area
 function fastTravel(g) {
   if (!g || gameMode !== 'career') return;
+  if (mode === 'menu') { closeCareer(); startAtGarage(g); return; }
   careerSave(true);
   if (!$('career').hidden) closeCareer();
   if (mapOpen) closeDriveMap();
@@ -22351,35 +22370,51 @@ function syncDriveMapGarages(layer) {
     layer.addLayer(m);
   });
 }
-// career screen → Garage tab: list, fast travel, build in a free slot
-function garagesHtml() {
-  const gl = garagesGet().list, slots = garageSlots();
-  const onRoad = carriageGap(drive.x, drive.z, null) < 1;
-  const st = updateHUD._street && !/locating|off-road/i.test(updateHUD._street) ? updateHUD._street : '';
-  let h = '<div class="cr-h">Your garages · ' + gl.length + ' / ' + slots + '</div><div class="gr-list">';
+// ---- Career → Garage → My garages: start or fast travel, choose the home, move, remove, build in a free slot ----
+// Moving puts the garage where the car stands (never anywhere on the map: garages are free fast-travel points, a place
+// picked on the map would be a free travel ticket). Both cost nothing and pay nothing; a removed garage leaves its slot free.
+const garUi = { ask: '', msg: null }; // ask: 'move:<id>' | 'remove:<id>' waits for the second tap
+const garStreet = () => updateHUD._street && !/locating|off-road/i.test(updateHUD._street) ? updateHUD._street : '';
+function garDist(g) { const p = latLonToWorld(g.lat, g.lon); return Math.hypot(p.x - drive.x, p.z - drive.z); }
+// why nothing can be built where the car stands ('' = it can); skipId = the garage that would move here
+function garageBlock(skipId) {
+  if (mode !== 'play' || gameMode !== 'career') return 'Start driving first';
+  if (carriageGap(drive.x, drive.z, null) >= 1) return 'Park on a street first';
+  if (Math.abs(drive.speed) >= 3) return 'Stop the car first';
+  const gl = garagesGet().list, i = gl.findIndex((g) => g.id !== skipId && garDist(g) < 300);
+  return i < 0 ? '' : 'Less than 300 m from ' + garageName(gl[i], i).toLowerCase();
+}
+function garageHere() {
+  const ll = worldToLatLon(drive.x, drive.z), area = $('loc-area') ? $('loc-area').textContent : '';
+  return { lat: +ll.lat.toFixed(6), lon: +ll.lon.toFixed(6), h: +(drive.heading || 0).toFixed(3), label: ([garStreet(), area].filter(Boolean).join(' · ') || 'Garage').slice(0, 80) };
+}
+function renderGarages() {
+  const gl = garagesGet().list, slots = garageSlots(), play = mode === 'play', used = garageDayUsed(), wait = fmtWait(dayLeft());
+  let h = garUi.msg ? '<div class="up-msg ' + garUi.msg.cls + '" id="gar-msg" role="status"><span>' + escHtml(garUi.msg.text) + '</span></div>' : '';
+  h += '<p class="cr-note">' + (used ? 'You moved or removed a garage today. The next change is possible in ' + wait + '.' : 'Once a day you can move a garage to where your car stands, or remove one. Both are free.' + (play || !gl.length ? '' : ' To move one, start driving and stop at the new place.')) + '</p><div class="xp-list">';
   gl.forEach((g, i) => {
-    const p = latLonToWorld(g.lat, g.lon), d = Math.hypot(p.x - drive.x, p.z - drive.z);
-    h += '<div class="gr-row"><span class="gi">🏠</span><div class="gt"><b>' + garageName(g, i) + '</b><p>' + gmEsc(g.label) + (d >= 150 ? ' · ' + (d / 1000).toFixed(1) + ' km away' : '') + '</p></div>' +
-      '<button type="button" data-gtravel="' + gmEsc(g.id) + '"' + (d < 150 ? ' disabled>You are here' : ' class="primary">Fast travel') + '</button></div>';
+    const name = garageName(g, i), d = play ? garDist(g) : Infinity, id = gmEsc(g.id), here = d < 150;
+    const btn = (act, text, off, cls) => '<button type="button" data-gar-' + act + '="' + id + '"' + (cls ? ' class="' + cls + '"' : '') + (off ? ' disabled' : '') + '>' + text + '</button>';
+    h += '<div class="xp-card gar" data-gid="' + id + '"><header>' + ico(g.home ? 'house' : 'warehouse') + '<b>' + name + '</b>' + (play ? '<small>' + (here ? 'You are here' : fmtKm(d / 1000) + ' away') + '</small>' : '') + '</header><p>' + gmEsc(g.label) + '</p>';
+    if (garUi.ask === 'remove:' + g.id) h += '<p><b>Remove this garage?</b> Its slot stays yours: build a new garage any time. This uses today\'s change.' + (g.home ? ' ' + garageName(gl[1], 1) + ' becomes your home garage.' : '') + '</p><div class="gar-act">' + btn('no', 'Keep it') + btn('remove', 'Remove', false, 'bad') + '</div>';
+    else if (garUi.ask === 'move:' + g.id) h += '<p><b>Move it to where your car stands' + (garStreet() ? ', ' + escHtml(garStreet()) : '') + '?</b> The old place is gone. This uses today\'s change.</p><div class="gar-act">' + btn('no', 'Cancel') + btn('move', 'Move', false, 'primary') + '</div>';
+    else {
+      const why = here ? '' : garageBlock(g.id);
+      h += (play && !here && !used && why ? '<p>To move it here: ' + why.toLowerCase() + '.</p>' : '') + '<div class="gar-act">' + btn('go', play ? 'Fast travel' : 'Start here', here, 'wide') +
+        (play ? btn('ask-move', 'Move to my car', used || here || !!why, 'wide') : '') + (g.home ? '' : btn('home', 'Make home')) + (gl.length > 1 ? btn('ask-remove', 'Remove', used, g.home ? 'bad wide' : 'bad') : '') + '</div>';
+    }
+    h += '</div>';
   });
-  const tooClose = garageTooClose();
   if (gl.length < slots) {
-    const ok = onRoad && Math.abs(drive.speed) < 3 && !tooClose;
-    h += '<div class="gr-row empty"><span class="gi">➕</span><div class="gt"><b>Free garage slot</b><p>' +
-      (ok ? 'Build it here' + (st ? ': ' + gmEsc(st) : '') : tooClose ? 'Too close to ' + tooClose + ': drive at least 300 m away' : onRoad ? 'Stop the car to build here' : 'Park on a street to build here') + '</p></div>' +
-      '<button type="button" data-gbuild="1"' + (ok ? ' class="primary"' : ' disabled') + '>Build here</button></div>';
-  } else if (skR('garage') < GARAGE_MAX_SKILL) h += '<p class="cr-note">More garages: Tycoon skill "New garage" (1 skill point each).</p>';
-  // move the home garage to where you stand (Matej 2026-12-16: his home ended up in the wrong place after a sync)
-  const home = gl.find((g) => g.home);
-  if (home) {
-    const hp = latLonToWorld(home.lat, home.lon), atHome = Math.hypot(hp.x - drive.x, hp.z - drive.z) < 150;
-    const near = garageTooClose(true);
-    const ok = !atHome && onRoad && Math.abs(drive.speed) < 3 && !near;
-    h += '<div class="gr-row empty"><span class="gi">↪</span><div class="gt"><b>Move home garage</b><p>' +
-      (atHome ? 'Your home garage is here' : ok ? 'Move it here' + (st ? ': ' + gmEsc(st) : '') : near ? 'Too close to ' + near + ': drive at least 300 m away' : onRoad ? 'Stop the car to move it here' : 'Park on a street to move it here') + '</p></div>' +
-      '<button type="button" data-ghome="1"' + (ok ? '' : ' disabled') + '>Move here</button></div>';
+    const why = garageBlock();
+    h += '<div class="xp-card gar off"><header>' + ico('plus') + '<b>Free garage slot</b></header><p>' + (!play ? (gl.length ? 'Start driving, stop on a street and build it there.' : 'Your first start spot becomes your home garage.') : why ? why + '.' : 'Build it where your car stands' + (garStreet() ? ', ' + escHtml(garStreet()) : '') + '.') + '</p>' +
+      (play ? '<button type="button" data-gbuild="1"' + (why ? ' disabled' : ' class="primary"') + '>Build here</button>' : '') + '</div>';
   }
-  return h + '</div>' + travelRow() + '<div class="cr-h">Parts</div>';
+  h += '</div>';
+  if (gl.length > 1) h += '<p class="cr-note">Your explorers work around the home garage unless you send them somewhere else.</p>';
+  else if (gl.length) h += '<p class="cr-note">Your only garage can be moved, but not removed.</p>';
+  if (gl.length >= slots && skR('garage') < GARAGE_MAX_SKILL) h += '<p class="cr-note">More garages: the skill "New garage" (Tycoon). <button type="button" class="xp-link" data-goto="skills" data-pick="garage">Show it</button></p>';
+  $('cr-homes').innerHTML = uiEmo(h + travelRow());
 }
 // the ticket stash with its button: in the garage list and in the inventory
 function travelRow() {
@@ -22387,54 +22422,82 @@ function travelRow() {
   return '<div class="gr-list"><div class="gr-row"><span class="gi">🎫</span><div class="gt"><b>Travel tickets</b><p>' + orStatus(tk) + '</p></div>' +
     '<button type="button" data-travel="1"' + (ok && garagesGet().list.length ? '' : ' disabled') + '>Travel anywhere</button></div></div>';
 }
-function garageTooClose(skipHome) {
-  let hit = '';
-  garagesGet().list.forEach((g, i) => { if (skipHome && g.home) return; const p = latLonToWorld(g.lat, g.lon); if (!hit && Math.hypot(p.x - drive.x, p.z - drive.z) < 300) hit = garageName(g, i).toLowerCase().replace(/^home/, 'your home'); });
-  return hit;
-}
+function garageSay(text, cls) { garUi.msg = { text, cls: cls || 'ok' }; garUi.ask = ''; }
 function garageBuildHere() {
-  if (gameMode !== 'career' || carriageGap(drive.x, drive.z, null) >= 1 || Math.abs(drive.speed) >= 3 || garageTooClose()) return;
-  const ll = worldToLatLon(drive.x, drive.z);
-  const st = updateHUD._street && !/locating|off-road/i.test(updateHUD._street) ? updateHUD._street : 'Garage';
-  const area = $('loc-area') ? $('loc-area').textContent : '';
-  const g = garageAdd(ll.lat, ll.lon, drive.heading, [st, area].filter(Boolean).join(' · '));
-  if (g) { careerPop('🏠 Garage built', st); coinBurst(14, 0x3fb4ff); }
+  const why = garageBlock();
+  if (why) garageSay(why + '.', 'no');
+  else {
+    const at = garageHere(), g = garageAdd(at.lat, at.lon, at.h, at.label);
+    if (g) { garageSay('Garage built: ' + at.label + '.'); careerPop('🏠 Garage built', garStreet()); coinBurst(14, 0x3fb4ff); }
+  }
   renderCareer();
 }
-// same id, newer t: the cloud merge (union by id, newer t wins) carries the move to every device
-function garageMoveHomeHere() {
-  if (gameMode !== 'career' || carriageGap(drive.x, drive.z, null) >= 1 || Math.abs(drive.speed) >= 3 || garageTooClose(true)) return;
-  const g = garagesGet(), home = g.list.find((q) => q.home);
-  if (!home) return;
-  const ll = worldToLatLon(drive.x, drive.z);
-  const st = updateHUD._street && !/locating|off-road/i.test(updateHUD._street) ? updateHUD._street : 'Home';
-  const area = $('loc-area') ? $('loc-area').textContent : '';
-  Object.assign(home, { lat: +ll.lat.toFixed(6), lon: +ll.lon.toFixed(6), h: +(drive.heading || 0).toFixed(3), label: [st, area].filter(Boolean).join(' · ').slice(0, 80), t: Date.now() });
-  gmWrite(GARAGE_KEY, g);
-  gm.marksKey = ''; driveMapServicesDirty = true;
-  careerPop('🏠 Home garage moved', st); coinBurst(10, 0x3fb4ff);
-  if (window.WDCloud && window.WDCloud.user) window.WDCloud.sync().catch(() => {});
-  renderCareer();
+// same id, newer t: the cloud merge (newer t wins) carries the move to every device, and explorers sent there move along
+function garageMove(id) {
+  const g = garagesGet(), i = g.list.findIndex((q) => q.id === id), q = g.list[i], why = garageDayUsed() ? 'You already moved or removed a garage today' : garageBlock(id);
+  if (!q) return;
+  if (why) { garageSay(why + '.', 'no'); return; }
+  const name = garageName(q, i);
+  garageTouch(q); Object.assign(q, garageHere()); g.mv = q.t;
+  garagesPut(g);
+  garageSay(name + ' moved: ' + q.label + '.'); careerPop('🏠 ' + name + ' moved', garStreet()); coinBurst(10, 0x3fb4ff);
+}
+function garageRemove(id) {
+  const g = garagesGet(), i = g.list.findIndex((q) => q.id === id), q = g.list[i];
+  if (!q || g.list.length < 2) return; // the last garage stays: without one the next start would be a free trip anywhere
+  if (garageDayUsed()) { garageSay('You already moved or removed a garage today.', 'no'); return; }
+  const name = garageName(q, i);
+  g.list.splice(i, 1);
+  g.mv = Date.now(); g.rm = Object.assign({}, g.rm, { [id]: g.mv });
+  if (q.home) garageSetHome(g, g.list[0]);
+  garagesPut(g);
+  garageSay(name + ' removed. Its slot is free' + (q.home ? ', and your home garage is now ' + g.list[0].label : '') + '.');
+}
+function garageSetHome(g, to) {
+  for (const q of g.list) if (q.home && q !== to) { garageTouch(q); delete q.home; delete q.hs; }
+  garageTouch(to); to.home = true; to.hs = to.t;
+}
+function garageMakeHome(id) {
+  const g = garagesGet(), q = g.list.find((x) => x.id === id);
+  if (!q || q.home) return;
+  garageSetHome(g, q); garagesPut(g);
+  garageSay('Your home garage is now ' + q.label + '.');
 }
 function gmGarageUnlocked() {
   if (mode === 'menu') return; // learned from the main menu: nothing to build yet
   careerPop('🏠 New garage slot', 'Build it where you stand');
-  careerTab = 'garage'; renderCareer();
+  careerTab = 'homes'; renderCareer();
 }
 $('career').addEventListener('click', (e) => {
-  const t = e.target.closest('button[data-gtravel]');
-  if (t) { const g = garagesGet().list.find((q) => q.id === t.dataset.gtravel); if (g) fastTravel(g); return; }
   if (e.target.closest('button[data-travel]')) { pickPlace('travel'); return; }
   if (e.target.closest('button[data-gbuild]')) garageBuildHere();
-  if (e.target.closest('button[data-ghome]')) garageMoveHomeHere();
+});
+$('cr-homes').addEventListener('click', (e) => {
+  const b = e.target.closest('.gar-act button'); if (!b) return;
+  const d = b.dataset, id = b.closest('[data-gid]').dataset.gid, was = garUi.ask;
+  if (d.garGo) { fastTravel(garagesGet().list.find((q) => q.id === id)); return; }
+  garUi.msg = null; garUi.ask = '';
+  if (d.garAskMove) garUi.ask = 'move:' + id;
+  else if (d.garAskRemove) garUi.ask = 'remove:' + id;
+  else if (d.garMove) garageMove(id);
+  else if (d.garRemove) garageRemove(id);
+  else if (d.garHome) garageMakeHome(id);
+  renderCareer();
+  // keep the keyboard or gamepad focus on the same card; the safe button first when a question opens
+  const card = $('cr-homes').querySelector('[data-gid="' + CSS.escape(id) + '"]') || $('cr-homes').querySelector('.gar');
+  const to = card && ((garUi.ask && card.querySelector('[data-gar-no]')) || (was && card.querySelector('[data-gar-ask-' + was.split(':')[0] + ']:not(:disabled)')) || card.querySelector('button:not(:disabled)'));
+  if (to) to.focus({ preventScroll: true });
+  const m = $('gar-msg'); if (m) m.scrollIntoView({ block: 'nearest' });
 });
 window.__WD_GM = (cmd, arg) => {
   if (cmd === 'tickets') orAdd(arg | 0);
   if (cmd === 'use') orUse();
   if (cmd === 'travel') fastTravel(garagesGet().list.find((g) => g.id === arg) || garagesGet().list[+arg]);
   if (cmd === 'build') garageBuildHere();
-  if (cmd === 'home') garageMoveHomeHere();
-  return { mode: gameMode, garages: garagesGet().list, slots: garageSlots(), tokens: orTokens(), open: orState() };
+  if (cmd === 'move') garageMove(arg);
+  if (cmd === 'remove') garageRemove(arg);
+  if (cmd === 'home') garageMakeHome(arg);
+  return { mode: gameMode, garages: garagesGet().list, saved: garagesGet(), msg: garUi.msg, slots: garageSlots(), tokens: orTokens(), open: orState() };
 };
 
 // ---- skid marks: dark quads laid under the rear tyres while sliding or braking hard ----

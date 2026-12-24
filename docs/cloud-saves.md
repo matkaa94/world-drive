@@ -51,7 +51,7 @@ JavaScript origins must contain `https://matkaa94.github.io` (later also `https:
 | `wd-fog-v1` | bitwise OR per 64×64 block; stored in Firestore as shards of 16×16 blocks (`players/{uid}/fog/{sx_sy}`) |
 | `wd-streets-v1` | set union (cap 10,000, newest kept) |
 | `wd-districts-v1` | union of ids, max `seen`/`km`/`tot`, earliest `done`, union of `nb`, earliest `at` |
-| `wd-garages-v1` | union by `id`, larger `t` wins, home first |
+| `wd-garages-v1` | union by `id`, larger `t` wins, home first; ids in `rm` stay removed (never the last garage); home = the one chosen last (`hs`), else the oldest; `mv` = latest move or removal. Test: `node cloud/firebase/test-garages.cjs` |
 | `wd-landmarks-v1` | found landmarks: union by id, earliest find |
 | `wd-trials-v1` | time trials: union of courses by id (removed stay removed), faster lap per car; `w`: famous courses, best medal + faster lap per car |
 | `wd-openroad-v1` | travel tickets: union of the `uses` log and of the `adds` log (newest 500 each), so tickets can't be farmed on two devices |

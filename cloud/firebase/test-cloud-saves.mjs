@@ -73,6 +73,18 @@ assert.ok(JSON.parse(await ls(A.page, 'wd-fog-v1')).b['101,-200'], 'A got fog fr
 assert.equal(JSON.parse(await ls(A.page, 'wd-garages-v1')).list.length, 2);
 assert.deepEqual(JSON.parse(await ls(A.page, 'wd-openroad-v1')).uses, [1000, 2000]);
 
+// ---- A removes a garage; B has not heard of it, syncs, and must neither bring it back nor keep it
+await A.page.evaluate(() => { const g = JSON.parse(localStorage.getItem('wd-garages-v1')); g.list = g.list.filter((q) => q.id !== 'g-2'); g.rm = { 'g-2': 5000 }; g.mv = 5000; localStorage.setItem('wd-garages-v1', JSON.stringify(g)); });
+await A.page.evaluate(() => window.WDCloud.sync());
+await B.page.evaluate(() => { const g = JSON.parse(localStorage.getItem('wd-garages-v1')); g.list.push({ id: 'g-3', lat: 48.4, lon: 16.5, h: 0, label: 'Third', t: 6000 }); localStorage.setItem('wd-garages-v1', JSON.stringify(g)); });
+await B.page.evaluate(() => window.WDCloud.sync());
+for (const D of [A, B]) {
+  await D.page.reload({ waitUntil: 'domcontentloaded' }); await D.page.waitForFunction(() => window.WDCloud && window.WDCloud.user); await D.page.evaluate(() => window.__WD_CLOUD_READY);
+  const g = JSON.parse(await ls(D.page, 'wd-garages-v1'));
+  assert.deepEqual(g.list.map((q) => q.id), ['g-home', 'g-3'], 'removed garage stays removed, new one arrives'); assert.equal(g.mv, 5000);
+}
+console.log('Removed garage stays removed on both devices');
+
 // ---- A plays on (game saves career), live sync pushes it; B gets it on its next start
 await A.page.evaluate((c) => localStorage.setItem('wd-career-v1', c), career(5, 1, 1200));
 const r = await A.page.evaluate(() => window.WDCloud.sync());

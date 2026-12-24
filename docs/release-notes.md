@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Houses off the street
+## Next · Manage your garages
+- New page: Career, Garage, My garages. You also get there with Manage on the main screen.
+- Once a day you can move a garage: stop at the new place and it moves to where your car stands. Any garage can move, not only your home.
+- Or remove a garage. Its slot stays yours and you can build a new one there and then. Both are free, and both count as the change of the day.
+- Choose which garage is your home. Explorers work around it unless you send them somewhere else.
+- A removed garage stays removed on all your devices.
+
+## 2.15 · 2026-12-24 · Houses off the street
 - Fixed worldwide: house corners stood in the lane or on the pavement of narrow streets. Every street now gets the width that really fits between its houses, and houses keep their real place and size.
 - Pavements are slimmer where there is little room and stop where there is none. Very narrow streets have no middle line.
 - Street lamps, awnings and passing cars no longer stick in house walls.

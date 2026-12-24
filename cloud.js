@@ -91,19 +91,8 @@
     } },
     // districts: union of ids, max progress, earliest finish
     'wd-districts-v1': { kind: 'merge', merge: mergeDistricts },
-    // garages: union by id, newer t wins for the same id
-    'wd-garages-v1': { kind: 'merge', merge: (a, b) => {
-      const m = new Map();
-      for (const g of [...((b && b.list) || []), ...((a && a.list) || [])]) { if (g && g.id != null) m.set(g.id, byT(m.get(g.id), g)); }
-      // exactly one home garage: two devices that each made a home before syncing kept both, and the
-      // newer one replaced Matej's original home (2026-12-16). The OLDEST home stays, the other is dropped
-      // (it would also take a garage slot the player never paid for). Home always first in the list.
-      let list = [...m.values()];
-      const homes = list.filter((g) => g.home).sort((x, y) => (+x.t || 0) - (+y.t || 0));
-      if (homes.length > 1) list = list.filter((g) => !g.home || g === homes[0]);
-      list.sort((x, y) => (y.home ? 1 : 0) - (x.home ? 1 : 0) || (+x.t || 0) - (+y.t || 0));
-      return Object.assign({}, b || {}, a || {}, { v: 1, list });
-    } },
+    // garages: union by id, newer t wins for the same id, removed ones stay removed
+    'wd-garages-v1': { kind: 'merge', merge: mergeGarages },
     // found landmarks: union by id, earliest find kept
     'wd-landmarks-v1': { kind: 'merge', merge: (a, b) => {
       const f = Object.assign({}, (b && b.f) || {});
@@ -134,6 +123,28 @@
       return { v: 1, uses: join('uses'), adds: join('adds') };
     } }
   };
+  // {v:1, list:[{id, lat, lon, h, label, t: last change, c?: built (when t moved on), home?, hs?: chosen as home at}], rm?: {id: removed at}, mv?: last move or removal}
+  function mergeGarages(a, b) {
+    const la = (a && a.list) || [], lb = (b && b.list) || [], m = new Map(), born = (g) => +g.c || +g.t || 0;
+    for (const g of [...lb, ...la]) if (g && g.id != null) m.set(g.id, byT(m.get(g.id), g));
+    // a removed garage must not come back from a device that has not heard of it yet
+    const rm = Object.assign({}, b && b.rm, a && a.rm);
+    let list = [...m.values()].filter((g) => !rm[g.id]);
+    // two devices each removed the garage the other one kept: the one removed last stays, a player always has a garage
+    if (!list.length && m.size) { list = [[...m.values()].sort((x, y) => rm[y.id] - rm[x.id])[0]]; delete rm[list[0].id]; }
+    // exactly one home garage: the one chosen last by the player, else the oldest (2026-12-16: a newer one replaced
+    // Matej's original home). A second home that only one device knows and nobody chose is that device's first start
+    // from before it was signed in: it is dropped, it would take a garage slot the player never paid for.
+    const homes = list.filter((g) => g.home).sort((x, y) => (+y.hs || 0) - (+x.hs || 0) || born(x) - born(y));
+    const both = (g) => la.some((q) => q && q.id === g.id) && lb.some((q) => q && q.id === g.id);
+    if (homes.length > 1) list = list.filter((g) => !g.home || g === homes[0] || g.hs || both(g)).map((g) => { if (!g.home || g === homes[0]) return g; const o = Object.assign({}, g); delete o.home; delete o.hs; return o; });
+    list.sort((x, y) => (y.home ? 1 : 0) - (x.home ? 1 : 0) || born(x) - born(y));
+    if (list.length && !list[0].home) list[0] = Object.assign({}, list[0], { home: true });
+    const out = Object.assign({}, b || {}, a || {}, { v: 1, list }), mv = Math.max(+(a && a.mv) || 0, +(b && b.mv) || 0);
+    if (Object.keys(rm).length) out.rm = rm; else delete out.rm;
+    if (mv) out.mv = mv;
+    return out;
+  }
   function mergeDistricts(a, b) {
     a = a && a.d ? a : { v: 1, start: '', d: {}, a: {} };
     b = b && b.d ? b : { v: 1, start: '', d: {}, a: {} };

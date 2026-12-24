@@ -1071,3 +1071,11 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - [x] No awning where 1.5 m in front of the shop is already the lane; no lamps or guessed trees where a wall stands. Cars prefer other ways where two cannot pass (two-way under 4.2 m).
 - Checked in the running game, houses with a corner in a lane: Tokyo Shimokitazawa 843 to 2, Lisbon Alfama 628 to 17, Rome Trastevere 132 to 3. Map work per 600 m square: about the same (169 to 206 ms in Tokyo, 132 to 122 ms in Rome). Device map cache key is p18. FPS on real devices not measured.
 - Tests: `/mnt/project-files/world-drive-tests/streets/` (`src.cjs` takes the worker source out of the page, `get.cjs` map data, `audit.cjs` counts, `viz.cjs` draws before/after, `seam.cjs` checks square borders, `game.cjs` + `b.cjs` the running game).
+
+## Manage garages (2026-12-24, Matej: "Make garages manageable and once per day you can move", "Or directly move which replaces old garage with actual spot")
+- [x] Career → Garage → My garages (`renderGarages`, tab `homes`, also from the main menu and with Manage on the main screen): start or fast travel, make home, move, remove, build. The list left the Upgrades page.
+- Move = the garage goes to where the car stands (on a street, stopped, 300 m from the other garages). It keeps its id, so explorers sent there move along. No picking on the map: garages are free fast-travel points, so that would be a free travel ticket a day.
+- One change per calendar day (`mv`, `garageDayUsed`): a move or a removal. Building in a free slot is always possible, so remove + build = a move. Free, no money back, the slot stays. The free unlimited "Move home garage" is gone.
+- The last garage can't be removed (no garage = first start = free start anywhere). Home removed: the oldest other garage becomes home; explorers sent to a removed garage go home.
+- Save: `rm` {id: ms}, `mv`, per garage `c` (built, once `t` has moved on) and `hs` (chosen as home). Write changes with `garagesPut`. Merge `mergeGarages` in cloud.js.
+- Hooks: `__WD_GM('move'|'remove'|'home', id)`.
