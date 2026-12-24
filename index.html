@@ -479,12 +479,13 @@
     #drift-hud u { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 2px; background: rgba(255,255,255,.15); text-decoration: none; }
     #drift-hud s { display: block; height: 100%; background: var(--gold); transform-origin: left; text-decoration: none; }
     body.phone #drift-hud { top: max(16%, var(--hud-y, 0px)); } body.phone #drift-hud b { font-size: 20px; }
-    body.career-open #drift-hud, body.career-open #cruise-hud { display: none !important; }
-    #cruise-hud { position: absolute; left: 50%; top: calc(max(22%, var(--hud-y, 0px)) + 58px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 10px; background: rgba(8,20,14,.55); border: 1px solid rgba(126,200,160,.4); pointer-events: none; z-index: 8; color: #d6f5e2; white-space: nowrap; }
-    #cruise-hud i { font-style: normal; font-size: 11px; font-weight: 700; }
-    #cruise-hud em { font-style: normal; font-size: 14px; font-weight: 800; color: #8fe0b0; }
-    #cruise-hud.paused { opacity: .6; }
-    body.phone #cruise-hud { top: calc(max(16%, var(--hud-y, 0px)) + 46px); padding: 3px 9px; } body.phone #cruise-hud i { font-size: 11px; } body.phone #cruise-hud em { font-size: 12px; }
+    body.career-open #drift-hud, body.career-open #cruise-hud, body.career-open #clean-hud { display: none !important; }
+    #cruise-hud, #clean-hud { position: absolute; left: 50%; top: calc(max(22%, var(--hud-y, 0px)) + 58px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 10px; background: rgba(8,20,14,.55); border: 1px solid rgba(126,200,160,.4); pointer-events: none; z-index: 8; color: #d6f5e2; white-space: nowrap; }
+    #cruise-hud i, #clean-hud i { font-style: normal; font-size: 11px; font-weight: 700; }
+    #cruise-hud em, #clean-hud em { font-style: normal; font-size: 14px; font-weight: 800; color: #8fe0b0; }
+    #cruise-hud.paused, #clean-hud.paused { opacity: .6; }
+    body.phone #cruise-hud, body.phone #clean-hud { top: calc(max(16%, var(--hud-y, 0px)) + 46px); padding: 3px 9px; } body.phone #cruise-hud i, body.phone #clean-hud i { font-size: 11px; } body.phone #cruise-hud em, body.phone #clean-hud em { font-size: 12px; }
+    #clean-hud { background: rgba(8,13,28,.55); border-color: rgba(243,215,138,.35); color: var(--ink); } #clean-hud em, #ch-ico { color: var(--gold); } #ch-ico { line-height: 0; }
     #pop-layer { position: absolute; left: 50%; top: max(34%, var(--hud-y, 0px)); width: 0; height: 0; pointer-events: none; z-index: 8; }
     .wd-pop { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); white-space: nowrap; font-weight: 800; font-size: 20px; color: #fff; text-shadow: 0 2px 0 #3a2a08, 0 0 12px rgba(0,0,0,.6); animation: wdPop 1.9s cubic-bezier(.2,.8,.3,1) forwards; }
     .wd-pop small { display: block; text-align: center; font-size: 11px; font-weight: 600; color: var(--ink); }
@@ -1384,7 +1385,7 @@
       <div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div>
       <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud" role="button" tabindex="-1" aria-pressed="false"><span id="fuel-ico"><svg class="ic" aria-hidden="true"><use href="#i-fuel"/></svg></span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">20 / 20 L</span></div></div>
       <div id="pop-layer" aria-live="polite"></div>
-      <div id="cruise-hud" hidden><span id="cr-hud-ico"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg></span><i id="cr-hud-label">Steady driving</i><em id="cr-hud-xp">+0 XP</em></div><div id="drift-hud" hidden><b id="dh-mult">x1</b><span><i id="dh-label">Drift</i><em id="dh-xp">+0 XP</em></span><u><s id="dh-bar"></s></u></div>
+      <div id="cruise-hud" hidden><span id="cr-hud-ico"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg></span><i id="cr-hud-label">Steady driving</i><em id="cr-hud-xp">+0 XP</em></div><div id="clean-hud" hidden><span id="ch-ico"><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg></span><i id="ch-label">Crash-free</i><em id="ch-xp">+30 XP</em></div><div id="drift-hud" hidden><b id="dh-mult">x1</b><span><i id="dh-label">Drift</i><em id="dh-xp">+0 XP</em></span><u><s id="dh-bar"></s></u></div>
       <div id="day-banner" class="rw" hidden><span class="rw-ico"><svg class="ic" aria-hidden="true"><use href="#i-calendar-check"/></svg></span><div class="rw-t"><b id="dyb-name"></b><div><em id="dyb-top"></em><span id="dyb-sub"></span></div></div></div>
       <div id="lm-banner" class="rw" hidden><span class="rw-ico"><svg class="ic" aria-hidden="true"><use href="#i-landmark"/></svg></span><div class="rw-t"><b id="lmb-name"></b><div><em id="lmb-top"></em><span id="lmb-sub"></span></div></div></div>
       <div id="dist-banner" class="rw" hidden><span class="rw-ico"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg></span><div class="rw-t"><b id="db-name"></b><div><em>District discovered</em><span id="db-sub"></span></div></div></div>
@@ -11188,6 +11189,7 @@ const LOAD_HINTS = [
   ['Pass moving cars closely without touching them. Every near miss gives XP.'],
   ['Stop at red lights and STOP signs. Each careful stop gives XP.'],
   ['Stay just below the speed limit for a while. A steady-driving streak earns XP.'],
+  ['Drive fast or drift without crashing. Every 30 seconds of it pay XP, more each time, until you hit a car.', null, () => gameMode !== 'open'],
   ['Drive all the way around a block and the inside of it is uncovered too.', null, () => gameMode !== 'open'],
   ['You can skip a few dead ends: a district is finished once you have driven about nine tenths of its streets.', null, () => gameMode !== 'open'],
   ['Every new street gives XP and money. Turn into the side streets.', null, () => gameMode !== 'open'],
@@ -16460,7 +16462,7 @@ const carKm = (id) => odoSum(career.odo[id]);
 const explorerKm = (n) => +((idleState().odo || {})[n]) || 0;
 const fmtKm = (km) => km.toLocaleString('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km';
 const career = (() => {
-  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: {}, fuel: {}, cars: [FIRST_CAR], stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0, nearMiss: 0, carefulStops: 0, bestSteady: 0, crashes: 0, packs: 0 }, inv: {}, boost: { xp: 0, money: 0 }, pack: { day: '', bought: 0 }, orPass: 0, look: {}, odo: {}, odo0: 0 };
+  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: {}, fuel: {}, cars: [FIRST_CAR], stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0, nearMiss: 0, carefulStops: 0, bestSteady: 0, bestClean: 0, crashes: 0, packs: 0 }, inv: {}, boost: { xp: 0, money: 0 }, pack: { day: '', bought: 0 }, orPass: 0, look: {}, odo: {}, odo0: 0 };
   let c = null;
   try { c = JSON.parse(localStorage.getItem(CAREER_KEY) || 'null'); } catch { c = null; }
   if (!c || c.v !== 1) return d;
@@ -20418,7 +20420,7 @@ function updateCareer(dt) {
   gmTick(dt);
   noFuelHud();
   if (gameMode !== 'open') idleTick();
-  if (gameMode === 'open') { if (cs.cruise) { cs.cruise = null; cruiseHud(); } boostHud(); updateService(dt); if (EV) { evTick(dt); ttTick(dt); } return; } // race visit: no career progress, fuel, jobs or services
+  if (gameMode === 'open') { if (cs.cruise) { cs.cruise = null; cruiseHud(); } if (cs.clean) { cs.clean = null; cleanHud(); } boostHud(); updateService(dt); if (EV) { evTick(dt); ttTick(dt); } return; } // race visit: no career progress, fuel, jobs or services
   boostTick(dt);
   const sp = Math.hypot(drive.vx || 0, drive.vz || 0);
   const dist = sp * dt;
@@ -20460,6 +20462,7 @@ function updateCareer(dt) {
   camTick(sp);
   carefulTick(dt, sp);
   cruiseTick(dt, sp);
+  cleanTick(dt, sp);
   updateService(dt);
   updateJobs(dt);
   ttTick(dt);
@@ -20483,7 +20486,7 @@ function driftBank() {
 }
 // Crash rule (Matej 2026-12-17): only a hit with a car (NPC car, tram) or the 3rd light post / sign post
 // within POST_WINDOW s counts as a crash. Benches, bushes, bins, trees, walls etc. never break a drift.
-// A crash voids the drift + chain, the steady-driving streak and any near miss being scored.
+// A crash voids the drift + chain, the steady-driving streak, the crash-free run and any near miss being scored.
 const POST_LIMIT = 3, POST_WINDOW = 30;
 function postHit(p) {
   if (gameMode === 'open' || mode !== 'play') return;
@@ -20492,7 +20495,7 @@ function postHit(p) {
   cs.posts = (cs.posts || []).filter((q) => t - q < POST_WINDOW);
   cs.posts.push(t);
   if (cs.posts.length >= POST_LIMIT) { cs.posts = []; careerCrash('posts'); }
-  else if (cs.drift || cs.chain || (cs.cruise && cs.cruise.on)) careerPop('Post ' + cs.posts.length + ' / ' + POST_LIMIT, 'the 3rd one counts as a crash', 'minus');
+  else if (cs.drift || cs.chain || (cs.cruise && cs.cruise.on) || (cs.clean && cs.clean.t > CLEAN.lose)) careerPop('Post ' + cs.posts.length + ' / ' + POST_LIMIT, 'the 3rd one counts as a crash', 'minus');
 }
 function careerCrash(kind) {
   const t = cs.clock || 0;
@@ -20500,6 +20503,7 @@ function careerCrash(kind) {
   cs.lastCrash = t;
   driftContact(kind === 'posts' ? '3 posts hit' : 'crash');
   cruiseEnd('crash');
+  cleanCrash();
 }
 window.__WD_POSTHIT = () => { postHit(null); return { posts: (cs.posts || []).length, chain: !!cs.chain, drift: !!cs.drift }; };
 function driftContact(why) {
@@ -20512,7 +20516,7 @@ function driftContact(why) {
   careerPop(n > 1 ? 'Chain x' + n + ' lost' : 'Drift failed', why || 'crash', 'minus');
   driftHud();
 }
-function driftReset() { cs.drift = null; cs.chain = null; cs.driftHold = 0; driftHud(); }
+function driftReset() { cs.drift = null; cs.chain = null; cs.driftHold = 0; cs.clean = null; driftHud(); cleanHud(); }
 function driftTick(dt, sp) {
   // drift XP: clean drifts chain (next one within DRIFT_CHAIN.gap s), a crash (car / 3rd post) voids drift + chain
   if (cs.driftHold > 0) cs.driftHold -= dt;
@@ -20770,6 +20774,63 @@ function cruiseHud() {
   $('cr-hud-label').textContent = c.on ? (c.inBand ? 'Steady ' + (c.lim - CRUISE.band) + '–' + c.lim : 'Steady · paused') : 'Steady driving…';
   $('cr-hud-xp').textContent = c.on ? '+' + Math.round(c.xp) + ' XP' : Math.max(0, Math.ceil(CRUISE.arm - c.arm)) + ' s';
 }
+// Crash-free run (Matej 2026-12-24): seconds of fast driving and of drifting add up. Every CLEAN.step of them pay at once,
+// more each time (CLEAN.xp, the last one repeats). Slowing down only pauses the run, a crash (car / 3rd post) starts it over.
+// Fast = CLEAN.over km/h above the limit and never below CLEAN.min, so it never pays together with steady driving.
+const CLEAN = { step: 30, xp: [30, 45, 60, 75], over: 10, min: 60, lose: 10, linger: 4 };
+const cleanXp = (n) => CLEAN.xp[Math.min(n, CLEAN.xp.length - 1)];
+function cleanTick(dt, sp) {
+  const c = cs.clean || (cs.clean = { t: 0, n: 0, idle: 1e9, on: false, drift: false, need: CLEAN.min });
+  c.need = Math.max(CLEAN.min, cruiseLimit() + CLEAN.over);
+  c.drift = !!cs.drift;
+  c.on = !GHOST.on && !drown.on && (c.drift || sp * 3.6 >= c.need); // nothing can be hit in a ghost run
+  if (c.on) {
+    c.t += dt; c.idle = 0;
+    if (c.t >= (c.n + 1) * CLEAN.step) {
+      const xp = cleanXp(c.n++), s = c.n * CLEAN.step;
+      if (s > (career.stats.bestClean || 0)) career.stats.bestClean = s;
+      sfx('coin', Math.min(c.n, 5) * 2);
+      addXp(xp, 'Crash-free run · ' + s + ' s');
+    }
+  } else c.idle += dt;
+  cleanHud();
+}
+function cleanCrash() {
+  const c = cs.clean;
+  cs.clean = null;
+  if (c && c.t > CLEAN.lose) {
+    if (Math.floor(c.t) > (career.stats.bestClean || 0)) career.stats.bestClean = Math.floor(c.t);
+    careerPop('Crash-free run over', Math.floor(c.t) + ' s · starts again at +' + CLEAN.xp[0] + ' XP', 'minus');
+  }
+  cleanHud();
+}
+let cleanHudKey = '';
+function cleanHud() {
+  const el = $('clean-hud'), st = $('cruise-hud'), c = cs.clean;
+  if (!el) return;
+  // it shares its place with the steady-driving box: the one that is counting is shown
+  const show = c && c.t > 1 && mode === 'play' && gameMode !== 'open' && (c.on || (c.idle < CLEAN.linger && st.hidden));
+  const key = show ? (c.on ? (c.drift ? 'd' : 'f') : 'p' + c.need) + '|' + Math.ceil((c.n + 1) * CLEAN.step - c.t) + '|' + c.n : '';
+  if (key === cleanHudKey) return;
+  cleanHudKey = key; el.hidden = !show; st.style.visibility = show ? 'hidden' : '';
+  if (!show) return;
+  el.classList.toggle('paused', !c.on);
+  $('ch-label').textContent = c.on ? 'Crash-free ' + (c.drift ? 'drift' : 'fast drive') : 'Crash-free, paused';
+  $('ch-xp').textContent = !c.on ? 'from ' + c.need + ' km/h' : '+' + cleanXp(c.n) + ' XP in ' + Math.ceil((c.n + 1) * CLEAN.step - c.t) + ' s';
+}
+// test hook: seq = [[kmh, seconds, drifting] | ['crash'] | ['post'] | ['ghost', on]] through the drift, steady and crash-free ticks at 30 Hz
+window.__WD_CLEAN = (seq, lim) => {
+  const xp0 = career.xp, l0 = career.lvl; cs.limFix = lim || 50; cs.lim = cs.limFix;
+  for (const st of seq || []) {
+    if (st[0] === 'crash') { careerCrash('car'); continue; }
+    if (st[0] === 'post') { postHit(null); continue; }
+    if (st[0] === 'ghost') { GHOST.on = !!st[1]; continue; }
+    for (let i = Math.round(st[1] * 30); i > 0; i--) { cs.clock = (cs.clock || 0) + 1 / 30; drive.drift = !!st[2]; driftTick(1 / 30, st[0] / 3.6); cruiseTick(1 / 30, st[0] / 3.6); cleanTick(1 / 30, st[0] / 3.6); }
+  }
+  cs.limFix = 0; drive.drift = false;
+  const seen = (id) => !$(id).hidden && $(id).style.visibility !== 'hidden' && $(id).textContent.trim();
+  return { t: cs.clean && +cs.clean.t.toFixed(1), n: cs.clean && cs.clean.n, gained: career.lvl === l0 ? career.xp - xp0 : 'level up', best: career.stats.bestClean || 0, hud: seen('clean-hud'), steady: seen('cruise-hud'), pop: $('pop-layer').lastChild && $('pop-layer').lastChild.textContent };
+};
 // test hook: seq = [[kmh, seconds] | ['crash']] through the steady-driving tick at 30 Hz with a fixed limit
 window.__WD_CRUISE = (seq, lim) => {
   const xp0 = career.xp; cs.limFix = lim || 50;
@@ -21259,7 +21320,7 @@ function renderCareer() {
       '<div class="pf-card"><span>Skill points</span><b><i class="sp">' + spIco(career.sp) + '</i> free, ' + spent + ' spent</b></div>' + pf + '</div>' + distProfileHtml() + '<div class="cr-h">Career stats</div>';
     const rows = [['Distance driven', st.km.toFixed(1) + ' km'], ['Map uncovered', fogAreaKm2(null).toFixed(2) + ' km²'], ['Districts discovered', (st.districts || 0)], ['Landmarks found', lmCount()], ['Streets discovered', st.streets], ['Streets by your idle explorer', (st.idleStreets || 0) + ' · ' + (st.idleKm || 0).toFixed(1) + ' km'], ['Jobs by your explorers', st.idleJobs || 0], ['Blocks uncovered', st.blocks],
       ['Deliveries', st.jobs - st.taxi], ['Taxi rides', st.taxi], ['Longest clean job run', st.bestRun || 0], ['Time trials finished', st.trials || 0], ['Daily challenges done', st.daily || 0], ['Days with all three', st.fullDays || 0], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
-      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', st.nearMiss || 0], ['Careful stops', st.carefulStops || 0], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Crashes', st.crashes || 0], ['Speed camera photos', st.camN || 0], ['Best speed title', st.camN ? CAM_RANK[camRank(st.camOver || 0)][1] : 'None yet'], ['Fastest camera photo', (st.camTop || 0) + ' km/h'], ['Speeding fines paid', '€' + (st.camPaid || 0).toLocaleString('en')], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
+      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', st.nearMiss || 0], ['Careful stops', st.carefulStops || 0], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Longest crash-free run', (st.bestClean || 0) + ' s'], ['Crashes', st.crashes || 0], ['Speed camera photos', st.camN || 0], ['Best speed title', st.camN ? CAM_RANK[camRank(st.camOver || 0)][1] : 'None yet'], ['Fastest camera photo', (st.camTop || 0) + ' km/h'], ['Speeding fines paid', '€' + (st.camPaid || 0).toLocaleString('en')], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
     $('cr-stats').innerHTML = head + '<div class="pf">' + rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
       '<div class="st"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div></div>';
     const rb = $('btn-career-reset');
