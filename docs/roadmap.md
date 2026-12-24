@@ -147,6 +147,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ### Play and compete
 - [ ] Hidden walker — once proper pedestrians are in, one rare, one-of-a-kind character can turn up anywhere in the world while you drive; touch him for a huge bonus (more details later)
 - [ ] More leaderboards — races, best drift chains and the longest road driven
+- [ ] Stunt ramps — hit a ramp at speed and fly over whole blocks; win ramps and place them yourself, or find them at random spots in the world
 
 ### Legal / IP readiness
 - [ ] Brand-neutral shops — commercial brand names and logos from the map are swapped for generic storefronts ("Coffee", "Burger", "Market") or fictional names; parks, public buildings and generic places stay as they are
@@ -167,6 +168,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Sounds — engines, crashes, rain and city ambience
 - [ ] Live traffic reports — real accidents and closures from open traffic feeds
 - [ ] Railway details — tracks, retaining walls and station halls with glass
+- [ ] Billboards with real ads — billboards return to the streets, this time showing real advertising; how it will work is still to be decided
 
 ### Behind the scenes
 - [ ] Faster map loading — test bigger map pieces (one 1×1 km download instead of many 200 m pieces) and keep whichever loads the world around you fastest

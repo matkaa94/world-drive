@@ -204,6 +204,12 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - "District discovered" waits until the report is closed; it used to cover it.
   - Outdated since the same evening: jobs are now an order instead of being mixed into exploring, so the pauses and numbers above changed. See "Travel tickets and explorer orders".
 - [ ] **More explorers to buy** (Matej 2026-12-23, later): a fourth and further explorers for money. Not built. They would need more ground, for example starting from the other garages.
+- [ ] **Billboards with real ads** (Matej 2026-12-24, later): billboards come back, but with real advertising instead of made-up ads. This replaces the 2026-12-16 "no billboards" decision as a later plan; until it is built, no billboards in the game. How to do it and what is needed will be looked at together with Matej first.
+  - To find out then: where the ads come from (own advertisers or an ad network that allows ads inside a 3D game), privacy and consent rules, ad rules for younger players, labelling, cost to FPS, and where the boards stand.
+  - Real brands appear only with the advertiser's permission, see "Legal / IP readiness".
+- [ ] **Stunt ramps** (Matej 2026-12-24, later): ramps that let players "fly" over whole blocks. Matej named two ways to get them: the player wins a ramp and places it, or ramps spawn at random. Not decided yet whether one or both.
+  - To find out then: how a ramp is won (card pack, goal, race), where one may stand (enough run-up, a clear landing, never blocking a street), air physics and landing damage, whether flown-over streets count as uncovered, and whether other players online see and use a placed ramp.
+  - Related: "jumps over crests" was noted as not built in the steering pass, and needs the same air physics.
 
 ## Travel tickets and explorer orders (Matej 2026-12-23)
 Matej: jobs or exploration choosable per explorer, exploration by default; around the homes by default, or sent to a chosen place for 1 of the 3 tickets; Open Road removed and its tickets moved into the main game; tickets also from cards; with 3 or more they only stash and no new one comes.
