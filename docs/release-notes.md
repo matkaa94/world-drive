@@ -10,7 +10,19 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Search an address and drive there
+## Next · Fast, sideways and in one piece
+- New: driving fast or drifting without a crash pays XP. Every 30 seconds of it bring a reward, first +30, then +45, +60 and +75 each time after that.
+- Fast means at least 10 km/h over the speed limit and never less than 60 km/h. Speed cameras still work, so watch out.
+- Slowing down for a corner or a red light only pauses the run. Hitting a car, or a third post within 30 seconds, starts it over; rewards you already got stay yours.
+- A small box shows the next reward and the seconds left. Your longest crash-free run is in your career stats.
+
+## 2.07 · 2026-12-24 · Km per day
+- New page in Career, Driver, "Km per day": one bar for every day. Your own km are at the bottom, and every idle explorer is stacked on top in his own colour.
+- Tap a day to see who drove how far. Switch between 7 and 30 days, or go back to earlier ones.
+- An explorer who drives past midnight gets his km on both days.
+- The days are counted from this version on; before, the game only kept totals. Signed in, your phone and computer are added up.
+
+## 2.06 · 2026-12-24 · Search an address and drive there
 - The map has a search box now, in 2D and 3D: type an address or a place, pick it from the list and the way is drawn. Places near you come first, with their distance.
 - For every destination the map tells you how far it is by road and about how long the drive takes at the speed limits, however you picked it.
 - "Drive there" closes the map and starts the turn arrows.

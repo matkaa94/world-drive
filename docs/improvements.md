@@ -228,6 +228,13 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - Checkpoint bug (New York, 14 of 25): while the map was still loading, the time trial skipped its whole step, also the checkpoint test, so a gate crossed in that moment was lost. Then nothing said so, and the turn sign pointed at the finish line. Now it counts; a missed one is reported (`ttMissed`) and R goes back (`ttBack`).
 - Tests: scripted lap with the real car physics on all 16 courses, every checkpoint counted. Not tested: real phones, two real players on the new tracks.
 
+## Km per day (Matej 2026-12-24)
+Matej: statistics for each day, own km as a bar and each explorer on top in another colour.
+- [x] Career → Driver → Km per day (`renderDays`), 7 or 30 days with paging. Colours `KM_COL` are fixed per driver and checked for colour blindness on the window colour.
+- [x] Data: `career.days[day] = { m: {device: km}, x: {explorer: km} }`, day of the player's own clock, last 366 days, higher number per entry wins in a merge (`mergeOdo`).
+- [x] Explorer km go to the days he really drove: `career.idle.brk` keeps the breaks not paid yet, `dayAddDrive` splits at midnight.
+- Race visits do not count, same as mileage. Nothing before this version can be shown per day.
+
 ## Mileage per car and explorer (Matej 2026-12-24)
 Matej: mileage for each car, so the player can track the km with each one; explorers show theirs individually.
 - [x] Cars: `career.odo[car][device]` km, `carKm(id)` = sum over the devices. Every device counts only its own number (`wd-odo-dev-v1`, device only, new when there is no career on the device), so `mergeOdo` in cloud.js takes the higher one per device: nothing lost, nothing doubled.
@@ -551,6 +558,7 @@ Matej 2026-12-16: two drive modes; Open Road with 3 tokens (+1 per 8 h below 3) 
 - **Near miss** (`nearMissTick`, `NEAR`): per NPC car, while the bodies overlap lengthwise and the side gap is < 0.9 m, the smallest gap and highest relative speed are kept; when the cars no longer overlap it pays 12 / 20 / 30 XP (gap < 0.9 / 0.6 / 0.35 m) × relative speed / 50 km/h (1–2×). Needs ≥ 30 km/h own speed and ≥ 20 km/h relative speed, no crash meanwhile, not in Ghost run, 6 s per car. Normal lane passing (≈ 1.45 m apart) does not count.
 - **Careful driver** (`carefulTick`, `CAREFUL`): stopped (< 1 km/h) for 1 s with an OSM traffic signal or STOP sign 0–28 m ahead, after driving ≥ 12 km/h within the last 15 s. Signal must be red/amber for your direction (same `lightStateForAxis` the lamps use). Each light/sign once per 90 s.
 - **Steady driving** (`cruiseTick`, `CRUISE`): limit = OSM maxspeed, else the usual limit for the road type (`postedMs`; the HUD sign now shows it too, dashed/dimmed = estimated). In the band [limit − 10, limit + 1] km/h, not drifting, for 5 s → streak starts; earns 1 → 2 XP/s (grows over 60 s) while in the band, paused outside it. Stop (< 3 km/h) banks it, a crash loses it. HUD pill "Steady 40–50 +N XP" under the drift box. Stat `bestSteady`.
+- **Crash-free run** (`cleanTick`, `CLEAN`; Matej 2026-12-24: "Reward clean fast drive, drifts after some time without crashes"): seconds at >= limit + 10 km/h (never below 60) and seconds in a counted drift add up; every 30 s pay at once 30 / 45 / 60 / 75 XP (75 repeats). Slower = paused without a time limit, `careerCrash` or `resetDrive` = from zero, paid XP stays. Not in Ghost run or race visits. XP only: money would beat the jobs. Box `#clean-hud` shares the place of the steady-driving box, the counting one is shown. Stat `bestClean`. Numbers not confirmed by Matej. Hook `__WD_CLEAN([[kmh, s, drifting] | ['crash'] | ['post'] | ['ghost', on]], limit)`.
 - **Fuel HUD**: "left / tank L" (one decimal under 10 L), tooltip with exact litres; phones show it on a second line.
 - **Skills**: `SKILL_NOW` gives the total effect per rank → "Now … · next …" / "maxed"; locked cards keep the description plus "🔒 Unlock: 1 point in …".
 - Test hooks: `__WD_BONUS()`, `__WD_CRUISE([[kmh, s] | ['crash']], limit)`, `__WD_NEAR_SIM(gap, kmh, npcKmh)`, `__WD_CAREFUL_SIM(0|1)`, `__WD_POSTHIT()`, `__WD_DRIFT([... ['hit', 'car'|'wall'], ['post']])`.

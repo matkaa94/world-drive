@@ -115,6 +115,6 @@ zoom-16 square, `tcMerge`, fallback `fetchTileDirect`. Hook `await __WD_TILECACH
 
 ### Car looks (2026-12-23)
 - Saved in `wd-career-v1` as `look: { carId: { c: code, n: plate, t: ms } }`. On a conflict every car keeps the look with the newest `t` (`keepParts` in cloud.js). 1.26 keeps the field and ignores it.
-- Mileage in `wd-career-v1`: `odo: { carId: { deviceId: km } }`, `odo0` (km from before the counters) and `idle.odo: { explorer: km }`. On a conflict the higher number per entry wins (`mergeOdo` in cloud.js).
+- Mileage in `wd-career-v1`: `odo: { carId: { deviceId: km } }`, `odo0` (km from before the counters) and `idle.odo: { explorer: km }`. On a conflict the higher number per entry wins (`mergeOdo` in cloud.js). Km per day `days: { day: { m: { deviceId: km }, x: { explorer: km } } }` follow the same rule.
 - Other players: `cells/90002_0/{uid}`, a cell no place on Earth has, like the race rooms, so the published rules cover it: `n` = look code (11 of max 24 characters), `c` = plate text (max 8 of 12). Written once per change while driving, removed in the menu or when the tab closes. Read once per driver near you. The receiver checks the code and filters the plate text again.
 - Tested with the database emulator and our rules: look seen, changed, back to factory, row gone after leaving.

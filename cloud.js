@@ -47,6 +47,13 @@
     }
     for (const [n, km] of Object.entries((lose && lose.idle && lose.idle.odo) || {})) if ((+km || 0) > (+idle[n] || 0)) { idle[n] = +km; moreIdle = true; }
     if (more) win = Object.assign({}, win, { odo });
+    // km per day: {day: {m: {device: km}, x: {explorer: km}}}, the same rule for every number
+    let days = null;
+    for (const [day, d] of Object.entries((lose && lose.days) || {})) for (const p of ['m', 'x']) for (const [id, km] of Object.entries((d && d[p]) || {})) {
+      const own = ((days || win.days || {})[day]) || {};
+      if ((+km || 0) > (+(own[p] || {})[id] || 0)) { days = days || Object.assign({}, win.days); days[day] = Object.assign({}, own, { [p]: Object.assign({}, own[p], { [id]: +km }) }); }
+    }
+    if (days) win = Object.assign({}, win, { days });
     if ((+(lose && lose.odo0) || 0) > (+win.odo0 || 0)) win = Object.assign({}, win, { odo0: +lose.odo0 }); // km from before the counters
     return moreIdle ? Object.assign({}, win, { idle: Object.assign({}, win.idle, { odo: idle }) }) : win;
   }

@@ -444,6 +444,14 @@
     .pf-card { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; background: rgba(255,255,255,.03); }
     .pf-card span { display: block; font-size: 10px; color: var(--muted); } .pf-card b { font-size: 15px; }
     .pf-card .pips { display: flex; gap: 3px; margin-top: 5px; } .pf-card .pip { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); } .pf-card .pip.on { background: var(--c, var(--gold)); }
+    .km-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; } .km-nav { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); } #career .km-nav button { width: 44px; min-height: 44px; padding: 0; font-size: 22px; line-height: 1; }
+    .km-day { display: flex; justify-content: space-between; font-size: 16px; font-variant-numeric: tabular-nums; } .km-leg { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 20px; margin: 6px 0 14px; padding: 0; list-style: none; font-size: 13px; color: #d3deef; } .km-leg li { display: flex; align-items: center; gap: 7px; } .km-leg i { width: 11px; height: 11px; border-radius: 3px; } .km-leg b { margin-left: auto; font-variant-numeric: tabular-nums; }
+    .km-plot { position: relative; height: 260px; margin: 0 0 10px; padding: 18px 0 24px 52px; } .km-plot.week { padding-bottom: 40px; } .km-grid { position: absolute; inset: 18px 0 24px 52px; } .week .km-grid { bottom: 40px; }
+    .km-grid i { position: absolute; left: 0; right: 0; height: 1px; background: rgba(130,185,255,.13); } .km-grid i:first-child { background: rgba(130,185,255,.4); } .km-grid span { position: absolute; right: 100%; margin-right: 8px; transform: translateY(-50%); font: 11px InterVar, sans-serif; color: var(--muted); white-space: nowrap; }
+    @media (max-height: 480px) { .km-plot { height: 190px; } .km-top { margin-bottom: 6px; } .km-leg { margin-bottom: 4px; } }
+    .km-bars { position: relative; display: flex; height: 100%; } #career .km-bars button { position: relative; flex: 1 1 0; display: flex; justify-content: center; align-items: flex-end; min-width: 0; min-height: 0; height: 100%; padding: 0; border: 0; border-radius: 6px 6px 0 0; background: none; box-shadow: none; } #career .km-bars button.on { background: rgba(130,185,255,.12); }
+    .km-bar { position: relative; display: flex; flex-direction: column; gap: 2px; width: 62%; max-width: 24px; } .km-bar i { flex: 0 1 0; min-height: 1px; } .km-bar i:first-of-type { border-radius: 4px 4px 0 0; } .km-bar em { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 3px; font-size: 11px; font-style: normal; font-weight: 600; color: var(--ink); }
+    .km-bars small { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 6px; font-size: 11px; line-height: 1.35; font-weight: 400; color: var(--muted); } .km-bars button.on small { color: var(--ink); }
     .cr-h { font-size: 11px; color: var(--muted); margin: 4px 0 6px; }
     #car-status { position: absolute; right: 22px; bottom: 164px; width: 140px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
     #car-status #dmg-hud { position: static; width: auto; }
@@ -1454,7 +1462,7 @@
         <button type="button" data-group="driver"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Driver</span></button>
       </nav>
       <div class="cr-main">
-      <div class="cr-sub"><button type="button" data-tab="daily">Daily</button><button type="button" data-tab="jobs">Jobs</button><button type="button" data-tab="explorers">Explorers</button><button type="button" data-tab="races">Races</button><button type="button" data-tab="lm">Landmarks</button><button type="button" data-tab="cars">Cars</button><button type="button" data-tab="garage">Upgrades</button><button type="button" data-tab="look">Paint &amp; style</button><button type="button" data-tab="packs">Packs</button><button type="button" data-tab="inv">Inventory</button><button type="button" data-tab="stats">Profile</button><button type="button" data-tab="board">Ranking</button></div>
+      <div class="cr-sub"><button type="button" data-tab="daily">Daily</button><button type="button" data-tab="jobs">Jobs</button><button type="button" data-tab="explorers">Explorers</button><button type="button" data-tab="races">Races</button><button type="button" data-tab="lm">Landmarks</button><button type="button" data-tab="cars">Cars</button><button type="button" data-tab="garage">Upgrades</button><button type="button" data-tab="look">Paint &amp; style</button><button type="button" data-tab="packs">Packs</button><button type="button" data-tab="inv">Inventory</button><button type="button" data-tab="stats">Profile</button><button type="button" data-tab="days">Km per day</button><button type="button" data-tab="board">Ranking</button></div>
       <div id="cr-need-drive" class="cr-pane" hidden><b>Start driving first</b><p>This page depends on the streets around your car. Start from the main menu, then open Career again with your level badge.</p><button type="button" class="primary" id="btn-need-drive">Main menu</button></div>
       <div id="cr-skills" class="cr-pane"></div>
       <div id="cr-daily" class="cr-pane" hidden></div>
@@ -1466,6 +1474,7 @@
       <div id="cr-look" class="cr-pane" hidden></div>
       <div id="cr-lm" class="cr-pane" hidden></div>
       <div id="cr-stats" class="cr-pane" hidden></div>
+      <div id="cr-days" class="cr-pane" hidden></div>
       <div id="cr-board" class="cr-pane" hidden></div>
       <div id="cr-packs" class="cr-pane" hidden></div>
       <div id="cr-inv" class="cr-pane" hidden></div>
@@ -16458,11 +16467,50 @@ function odoLoad(c) {
   if (idle && !idle.odo) idle.odo = ikm > 0 && !((c.skills || {}).crew > 0) ? { 1: ikm } : {};
   if (idle) st.idleKm = Math.max(ikm, odoSum(idle.odo));
 }
+// Km per day (Matej 2026-12-24): career.days['2026-12-24'] = { m: {device: own km}, x: {explorer: km} }, days of the player's own
+// clock, same merge rule as the mileage (mergeOdo in cloud.js). The newest DAYS_KEEP days are kept.
+const DAYS_KEEP = 366;
+function daysLoad(c) {
+  const out = {};
+  for (const k of Object.keys(c.days || {}).filter((k) => /^\d{4}-\d\d-\d\d$/.test(k)).sort().slice(-DAYS_KEEP)) {
+    const d = c.days[k] || {}, o = out[k] = {};
+    for (const p of ['m', 'x']) for (const i in d[p] || {}) if (+d[p][i] > 0) (o[p] || (o[p] = {}))[i] = +(+d[p][i]).toFixed(3);
+  }
+  c.days = out;
+}
+const dayClock = { key: '', from: 0, to: 0 };
+function dayOf(t) { // key of the day, without a new Date for every frame
+  if (t < dayClock.from || t >= dayClock.to) {
+    const d = new Date(t), y = d.getFullYear(), m = d.getMonth(), n = d.getDate();
+    dayClock.key = dayKey(t); dayClock.from = +new Date(y, m, n); dayClock.to = +new Date(y, m, n + 1);
+  }
+  return dayClock.key;
+}
+function kmDayAdd(t, part, id, km) {
+  const k = dayOf(t), d = career.days[k] || (career.days[k] = {}), o = d[part] || (d[part] = {});
+  o[id] = (o[id] || 0) + km;
+}
+// An explorer's drive is spread over the time he really drove: a night drive belongs to two days.
+// breaks: [[start ms, length ms], …], from / len = his part of them in ms
+function dayAddDrive(n, km, breaks, from, len) {
+  if (!(km > 0)) return;
+  let at = 0, left = km;
+  for (const [t, ms] of breaks) {
+    let a = Math.max(from, at); const b = Math.min(from + len, at + ms);
+    while (a < b) {
+      const now = t + a - at; dayOf(now);
+      const e = Math.min(b, a + dayClock.to - now), part = Math.min(left, km * (e - a) / len);
+      kmDayAdd(now, 'x', n, part); left -= part; a = e;
+    }
+    at += ms;
+  }
+  if (left > 1e-6) kmDayAdd(Date.now(), 'x', n, left);
+}
 const carKm = (id) => odoSum(career.odo[id]);
 const explorerKm = (n) => +((idleState().odo || {})[n]) || 0;
 const fmtKm = (km) => km.toLocaleString('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km';
 const career = (() => {
-  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: {}, fuel: {}, cars: [FIRST_CAR], stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0, nearMiss: 0, carefulStops: 0, bestSteady: 0, bestClean: 0, crashes: 0, packs: 0 }, inv: {}, boost: { xp: 0, money: 0 }, pack: { day: '', bought: 0 }, orPass: 0, look: {}, odo: {}, odo0: 0 };
+  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: {}, fuel: {}, cars: [FIRST_CAR], stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0, nearMiss: 0, carefulStops: 0, bestSteady: 0, bestClean: 0, crashes: 0, packs: 0 }, inv: {}, boost: { xp: 0, money: 0 }, pack: { day: '', bought: 0 }, orPass: 0, look: {}, odo: {}, odo0: 0, days: {} };
   let c = null;
   try { c = JSON.parse(localStorage.getItem(CAREER_KEY) || 'null'); } catch { c = null; }
   if (!c || c.v !== 1) return d;
@@ -16475,7 +16523,7 @@ const career = (() => {
     setTimeout(() => { cs.dirty = true; careerSave(true); }, 0);
   }
   c.cars = [...new Set([FIRST_CAR, ...c.cars.filter((id) => Object.hasOwn(CAR_SPECS, id))])];
-  odoLoad(c);
+  odoLoad(c); daysLoad(c);
   return Object.assign(d, c, { stats: Object.assign(d.stats, c.stats || {}), up: Object.assign({}, c.up || {}), skills: Object.assign({}, c.skills || {}), fuel: Object.assign({}, c.fuel || {}), inv: Object.assign({}, c.inv || {}), boost: Object.assign({ xp: 0, money: 0 }, c.boost || {}), pack: Object.assign({ day: '', bought: 0 }, c.pack || {}) });
 })();
 const cs = { saveAt: 0, dirty: false, repairLeft: 0, fuelling: 0, fuelPaid: 0, svc: null, svcKey: '', job: null, offer: null, offerT: 0, nextOfferAt: performance.now() + 15000, revealAt: 0, fillAt: 0, fillPending: false, streetKey: '', drift: null, kmAcc: 0, streets: null, helpNote: '' };
@@ -17483,7 +17531,10 @@ function idleBoot() {
 function idleCount() {
   const st = idleState(), now = Date.now(), gap = st.seen ? now - st.seen : 0;
   // also when the page stayed open on the main screen for a while
-  if (gap > 0 && (!IDLE.captured || gap >= IDLE_MIN_MS)) st.owed = Math.min(IDLE_MAX_MS, (st.owed || 0) + gap);
+  if (gap > 0 && (!IDLE.captured || gap >= IDLE_MIN_MS)) {
+    const had = st.owed || 0; st.owed = Math.min(IDLE_MAX_MS, had + gap);
+    if (st.owed > had) st.brk = [...(had && st.brk || []), [st.seen, st.owed - had]].slice(-40); // when he drives, for the km per day
+  }
   IDLE.captured = true; IDLE.seenAt = now; st.seen = now; cs.dirty = true;
 }
 function idleTick() {
@@ -17560,6 +17611,10 @@ function idlePay() {
   career.stats.idleKm = (career.stats.idleKm || 0) + km;
   st.odo = Object.assign({}, st.odo);
   res.crew.forEach((w, i) => { const n = team[i].n; st.odo[n] = (st.odo[n] || 0) + w.km; crew[i].odo = +st.odo[n].toFixed(1); });
+  const known = (st.brk || []).reduce((a, b) => a + b[1], 0) >= owed - 1000, brk = known ? st.brk : [[Date.now() - owed, owed]];
+  // hired later = he only had the last part of the time
+  res.crew.forEach((w, i) => dayAddDrive(team[i].n, w.km, brk, Math.max(0, owed - team[i].mins * 60000), Math.max(1, w.mins * 60000)));
+  delete st.brk;
   if (jobs) career.stats.idleJobs = (career.stats.idleJobs || 0) + jobs;
   try { localStorage.setItem(STREETS_KEY, JSON.stringify([...set].slice(-6000))); } catch { /* quota */ }
   st.runs = (st.runs || 0) + 1;
@@ -20430,7 +20485,7 @@ function updateCareer(dt) {
     if (fuelNow() > 0) setFuel(fuelNow() - use * (1 - 0.08 * skR('eco')));
   }
   career.stats.km += dist / 1000;
-  if (dist > 0) { const o = career.odo[carChoice] || (career.odo[carChoice] = {}); o[odoDev] = (o[odoDev] || 0) + dist / 1000; }
+  if (dist > 0) { const o = career.odo[carChoice] || (career.odo[carChoice] = {}); o[odoDev] = (o[odoDev] || 0) + dist / 1000; kmDayAdd(Date.now(), 'm', odoDev, dist / 1000); }
   cs.kmAcc += dist;
   if (cs.kmAcc >= 250) { cs.kmAcc -= 250; addXp(2, '', true); }
   // reveal around the street the car is on (never through gardens); timed on game time
@@ -21153,7 +21208,7 @@ function lookWire(el) {
 // test hook: read or set the look of the current car without paying ({ code, plate })
 window.__WD_CARLOOK = (o) => { if (o) { const l = CL.decode(o.code, o.plate); career.look = Object.assign({}, career.look, { [carChoice]: { c: CL.encode(l), n: l.n, t: Date.now() } }); applyCarChoice(); cs.dirty = true; careerSave(true); carMenuSync(); } const l = lookOf(carChoice); return { car: carChoice, code: CL.encode(l), plate: l.n, look: l }; };
 // Thirteen pages in five groups; a group opens on the page you used last
-const CR_GROUPS = { skills: ['skills'], drive: ['daily', 'jobs', 'explorers', 'races', 'lm'], garage: ['cars', 'garage', 'look'], cards: ['packs', 'inv'], driver: ['stats', 'board'] };
+const CR_GROUPS = { skills: ['skills'], drive: ['daily', 'jobs', 'explorers', 'races', 'lm'], garage: ['cars', 'garage', 'look'], cards: ['packs', 'inv'], driver: ['stats', 'days', 'board'] };
 const CR_DRIVING = ['jobs', 'lm', 'garage']; // need the world around the car, so not from the main menu
 const crLast = {};
 let crShown = '';
@@ -21236,6 +21291,45 @@ $('cr-explorers').addEventListener('change', (e) => {
   idleOrderSet(n, { at: g.home ? null : { g: g.id } }); // back to a garage is free
   renderExplorers(); document.querySelector('[data-xw="' + n + '"]').focus({ preventScroll: true });
 });
+// ---- Km per day: one stacked bar per day, own km at the bottom, every explorer on top in his own colour ----
+// Colours checked for colour-blind players on the window colour, always in this order.
+const KM_COL = ['#3987e5', '#d95926', '#199e70', '#c98500'], KM_WHO = ['You', 'Explorer 1', 'Explorer 2', 'Explorer 3'];
+const kmView = { n: 7, page: 0, pick: '' };
+function kmOfDay(k) { const d = career.days[k] || {}, x = d.x || {}; return [odoSum(d.m), +x[1] || 0, +x[2] || 0, +x[3] || 0]; }
+function renderDays() {
+  const V = kmView, now = new Date(), first = Object.keys(career.days).sort()[0] || dayKey();
+  const at = (i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - V.page * V.n - (V.n - 1) + i);
+  const days = Array.from({ length: V.n }, (_, i) => { const d = at(i), k = dayKey(+d), km = kmOfDay(k); return { d, k, km, sum: km.reduce((a, v) => a + v, 0) }; });
+  if (!days.some((q) => q.k === V.pick)) V.pick = days[V.n - 1].k;
+  const total = days.reduce((a, q) => a + q.sum, 0), hired = idleCrewList().map((w) => w.n);
+  const who = [0, 1, 2, 3].filter((w) => !w || hired.includes(w) || days.some((q) => q.km[w] > 0));
+  // axis: 2 to 4 round steps above the longest day
+  const top = Math.max(1, ...days.map((q) => q.sum)), raw = top / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find((v) => v * p10 >= raw) * p10, max = Math.ceil(top / step - 1e-9) * step;
+  const long = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+  const num = (v) => v.toLocaleString('en', { maximumFractionDigits: v < 100 ? 1 : 0 }), pick = days.find((q) => q.k === V.pick), week = V.n === 7;
+  let h = '<div class="km-top"><div class="seg" role="group" aria-label="Period">' + [7, 30].map((n) => '<button type="button" data-kmn="' + n + '"' + (V.n === n ? ' class="on"' : '') + ' aria-pressed="' + (V.n === n) + '">' + n + ' days</button>').join('') + '</div>' +
+    '<div class="km-nav"><button type="button" data-kmp="1" aria-label="Earlier days"' + (days[0].k <= first ? ' disabled' : '') + '>‹</button><span>' + long(days[0].d) + ' to ' + (V.page ? long(days[V.n - 1].d) : 'today') + '</span><button type="button" data-kmp="-1" aria-label="Later days"' + (V.page ? '' : ' disabled') + '>›</button></div></div>';
+  h += '<div class="km-day" aria-live="polite"><b>' + (pick.k === dayKey() ? 'Today' : long(pick.d)) + '</b><b>' + fmtKm(pick.sum) + '</b></div><ul class="km-leg">' +
+    who.map((w) => '<li><i style="background:' + KM_COL[w] + '"></i>' + KM_WHO[w] + '<b>' + fmtKm(pick.km[w]) + '</b></li>').join('') + '</ul>';
+  h += '<div class="km-plot' + (week ? ' week' : '') + '"><div class="km-grid" aria-hidden="true">' + Array.from({ length: Math.round(max / step) + 1 }, (_, i) => '<i style="bottom:' + i * step / max * 100 + '%"><span>' + num(i * step) + (i * step === max ? ' km' : '') + '</span></i>').join('') + '</div><div class="km-bars">' +
+    days.map((q, i) => '<button type="button" data-kmd="' + q.k + '" class="' + (q.k === V.pick ? 'on' : '') + '" aria-pressed="' + (q.k === V.pick) + '" aria-label="' + long(q.d) + ': ' + fmtKm(q.sum) + who.map((w) => ', ' + KM_WHO[w] + ' ' + fmtKm(q.km[w])).join('') + '"><span class="km-bar" style="height:' + q.sum / max * 100 + '%">' +
+      (week && q.sum >= 0.05 ? '<em>' + num(q.sum) + '</em>' : '') + who.filter((w) => q.km[w] > 0).reverse().map((w) => '<i style="flex-grow:' + q.km[w].toFixed(3) + ';background:' + KM_COL[w] + '"></i>').join('') + '</span>' +
+      '<small>' + (week ? q.d.toLocaleDateString('en-GB', { weekday: 'short' }) + '<br>' + q.d.getDate() : (V.n - 1 - i) % 7 === 0 ? q.d.getDate() : '') + '</small></button>').join('') + '</div></div>';
+  h += '<p class="cr-note">' + V.n + ' days together: ' + fmtKm(total) + '. Tap a day to see who drove how far.' + (first >= days[0].k ? ' Daily km are counted since ' + long(new Date(first + 'T12:00')) + '; for the days before, the game only kept totals.' : '') + '</p>';
+  $('cr-days').innerHTML = h;
+}
+$('cr-days').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const { kmn, kmp, kmd } = b.dataset, V = kmView;
+  if (kmn) { V.n = +kmn; V.page = 0; V.pick = ''; } else if (kmp) { V.page = Math.max(0, V.page + +kmp); V.pick = ''; } else V.pick = kmd;
+  renderDays();
+  const same = $('cr-days').querySelector(kmn ? '[data-kmn="' + kmn + '"]' : kmp ? '[data-kmp="' + kmp + '"]' : '[data-kmd="' + kmd + '"]');
+  (same.disabled ? $('cr-days').querySelector('.km-nav button:not(:disabled)') || same : same).focus({ preventScroll: true });
+});
+$('cr-days').addEventListener('pointerover', (e) => { // a mouse shows the day without a click
+  const b = e.pointerType === 'mouse' && e.target.closest('button[data-kmd]');
+  if (b && b.dataset.kmd !== kmView.pick) { kmView.pick = b.dataset.kmd; renderDays(); }
+});
 function renderSkills() {
   const rows = skillRows();
   if (!rows.some((q) => q.s.id === skillPick)) skillPick = (rows.find((q) => !q.locked && q.r < q.s.max) || rows[0]).s.id;
@@ -21283,6 +21377,7 @@ function renderCareer() {
   if (careerTab === 'inv') { renderInv(); return; }
   if (careerTab === 'jobs') { renderJobs(); return; }
   if (careerTab === 'explorers') { renderExplorers(); return; }
+  if (careerTab === 'days') { renderDays(); return; }
   if (careerTab === 'cars') { renderCars(); return; }
   if (careerTab === 'look') { renderLook(); return; }
   if (careerTab === 'races') { renderRaces(); return; }
