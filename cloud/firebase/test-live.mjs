@@ -17,11 +17,11 @@ async function device(name) {
   return { ctx, page };
 }
 const A = await device('A'), B = await device('B');
-await A.page.waitForFunction(() => window.WDLive.online().length === 2, null, { timeout: 15000 });
+await A.page.waitForFunction(() => window.WDLive.state.online === 2, null, { timeout: 60000 });
 console.log('menu line A:', (await A.page.textContent('#live-online')).trim());
 // B "drives" 40 m north of A's spot, A drives in the same cell
 const ll = { lat: 48.2024, lon: 16.3695 };
-await A.page.evaluate((ll) => window.WDLive.update({ ...ll, h: 0, v: 0, a: 230, car: 'starter', mode: 'career', place: 'Mitte' }), ll);
+await A.page.evaluate((ll) => window.WDLive.update({ ...ll, h: 0, v: 0, a: 230, car: 'hop36', mode: 'career', place: 'Mitte' }), ll);
 for (let i = 0; i < 12; i++) {
   await B.page.evaluate(([ll, i]) => window.WDLive.update({ lat: ll.lat + 0.00036 + i * 0.00002, lon: ll.lon, h: 0, v: 8, a: 231, car: 'super', mode: 'open', place: 'Nord' }), [ll, i]);
   await B.page.waitForTimeout(260);
@@ -31,13 +31,14 @@ console.log('A remotes:', JSON.stringify(await A.page.evaluate(() => window.WDLi
 console.log('A state:', JSON.stringify(await A.page.evaluate(() => window.WDLive.state)));
 await A.page.waitForTimeout(1500);
 console.log('menu line A:', (await A.page.textContent('#live-online')).trim());
-console.log('groups:', JSON.stringify(await A.page.evaluate(() => window.WDLive.groups())));
+console.log('towns:', JSON.stringify(await A.page.evaluate(() => window.WDLive.state.towns)));
 // rules: writing another player's row must fail
 console.log('foreign write:', await B.page.evaluate(async () => { try { const m = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js'); const app = (await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js')).getApp('wd-live'); await m.set(m.ref(m.getDatabase(app, 'https://demo-world-drive-default-rtdb.firebaseio.com'), 'online/someoneelse'), { n: 'x', p: 'y', m: 'menu', t: 1 }); return 'ALLOWED (bad)'; } catch (e) { return 'denied: ' + (e.code || e.message); } }));
 console.log('bad field:', await B.page.evaluate(async () => { const m = await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js'); const app = (await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js')).getApp('wd-live'); try { await m.set(m.ref(m.getDatabase(app, 'https://demo-world-drive-default-rtdb.firebaseio.com'), 'cells/4821_1630/' + window.WDLive.uid), { x: 1, y: 2, h: 0, t: 1, evil: 'x' }); return 'ALLOWED (bad)'; } catch (e) { return 'denied: ' + (e.code || e.message); } }));
-// B closes the tab → disappears from A
+// B closes the tab → disappears from A (A goes back to the menu: only open menus follow the count)
+await A.page.evaluate(() => window.WDLive.idle());
 await B.ctx.close();
-await A.page.waitForFunction(() => window.WDLive.online().length === 1, null, { timeout: 15000 });
+await A.page.waitForFunction(() => window.WDLive.state.online === 1, null, { timeout: 60000 });
 await A.page.waitForTimeout(500);
-console.log('after B left: online', await A.page.evaluate(() => window.WDLive.online().length), 'remotes', await A.page.evaluate(() => window.WDLive.remotes().length));
+console.log('after B left: online', await A.page.evaluate(() => window.WDLive.state.online), 'remotes', await A.page.evaluate(() => window.WDLive.remotes().length));
 await browser.close();

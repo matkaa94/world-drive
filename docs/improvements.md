@@ -875,3 +875,12 @@ Matej: rework the page with web design skills, categorise and highlight the main
 - [x] The car picker uses the game's own pictures (`../assets/cars/orvan-*-hero.webp`). Names, speeds and prices are copied from `CAR_SPECS`: change both. The course outlines are drawn from `WORLD_COURSES`.
 - [x] Font Overpass (from road sign lettering, OFL), served from `site/fonts/`; the site no longer loads anything from Google Fonts.
 - [ ] Seen while taking pictures: San Francisco's cable car slots show as open trenches in Hyde Street; mountain roads above Hallstatt break up on the steep slope; street level at Shibuya crossing.
+
+## Invite a player and player counts (Matej 2026-12-24)
+- [x] Main screen: a line under the logo with players online, players near your car and the three busiest towns. It replaces the small line at the bottom. Technique and cost: docs/cloud-saves.md "Player counts".
+- [x] "Invite" in the main menu row: share (the phone's own share window) or copy the link. "Meet near my car" is off every time the window opens; only when switched on does the link carry a place, rounded to 0.01 degrees (about 1 km), behind the # so no server sees it.
+- [x] Whoever opens such a link gets "Start near your friend" (new players, becomes the home garage) or "Travel to your friend" (needs a travel ticket). Both open the map there and the player picks the street.
+
+## Release notes (2026-12-24, Matej: "keep track of release notes ... for all versions you can")
+- [x] `docs/release-notes.md` = one section per version, 0.01 to now, traced from the deploy logs and commits of each run. Shown at `/about/releases.html`.
+- Every push adds a `## Next · Title` section on top. `.github/scripts/stamp-notes.mjs` gives it the version and date in the published copy, and warns in the deploy log when it is missing. The next change replaces that heading with the real one, copied from the live `/about/release-notes.md`.

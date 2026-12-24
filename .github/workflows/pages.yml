@@ -57,6 +57,8 @@ jobs:
           cp -r assets _site/
           cp -r site _site/about
           cp docs/roadmap.md _site/about/roadmap.md
+          # "## Next" in the release notes gets this version's number and date (only in the published copy)
+          node .github/scripts/stamp-notes.mjs "$VER" "${BUILT% *}" > _site/about/release-notes.md
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
