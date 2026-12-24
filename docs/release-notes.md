@@ -10,7 +10,10 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · To-do list brought up to date
+## Next · Internal
+- Two lines taken off the to-do list, no change in the game.
+
+## 1.85 · 2026-12-24 · To-do list brought up to date
 - The list of done and planned things on the website was checked line by line: finished things moved to Done, missing ones added.
 
 ## 1.84 · 2026-12-24 · Easier start, more feedback

@@ -211,8 +211,6 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Broken ground in three places — the crossing in Shibuya, the cable car street in San Francisco and the mountain roads above Hallstatt
 - [ ] Ready for many players — bigger limits on the servers for maps, online play and saves
 - [ ] More exact ground heights — laser-measured height data where it is free; tested, not in the game
-- [ ] Fairer drift XP — drifting on the same spot again and again counts less each time
-- [ ] Guaranteed legendary card — at the latest after a fixed number of packs
 
 ### Behind the scenes
 - [ ] Multi-AI workspace — one shared place where several AI assistants work on the game together; LibreChat is the main candidate, Open WebUI and AnythingLLM are the alternatives

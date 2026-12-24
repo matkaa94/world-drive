@@ -691,8 +691,8 @@ Skills added to `.claude/skills/` (pinned in `skills-lock.json`): `rpg-systems`,
 - [x] Clean run (`career.jobRun`, `runMul`): on time and 4+ stars = +10 % pay and XP on the next job, max +50 %. Rushing for the speed bonus now risks something.
 - [x] No goals for new players: `GOAL_START` (7 basics) then `GOAL_LOOP` (6 repeating). Saved in `career.goal`. Line under the street name, hidden during jobs and GPS routes. Hook `__WD_GOAL('skip'|'tick')`.
 - Landmarks: the full Landmark hunt is built in its own thread; goals pick it up by themselves when `LM_TIER` exists and it counts `career.stats.landmarks`.
-- [ ] Matej to decide: XP for drifting in circles. A x4 chain has no limit, so donuts could give up to ~50,000 XP per hour. Idea: drifts on the same spot count less each time.
-- [ ] Matej to decide: pity rule for packs. Half of players need more than 40 packs for a golden ticket, 1 in 10 more than ~130. Idea: guaranteed legendary at the latest every 20 packs, shown in the "i" panel.
+- Not chosen by Matej (2026-12-23), do not build: XP for drifting in circles. A x4 chain has no limit, so donuts could give up to ~50,000 XP per hour. Idea: drifts on the same spot count less each time.
+- Not chosen by Matej (2026-12-23), do not build: pity rule for packs. Half of players need more than 40 packs for a golden ticket, 1 in 10 more than ~130. Idea: guaranteed legendary at the latest every 20 packs, shown in the "i" panel.
 - [x] Main screen: on a phone held sideways the sign-in box pushed the start buttons below the fold; same on small laptops (1280×720). Wide, low windows (max 1000 px high) now use two columns: logo, car, account left, `.menu-go` (mode, start buttons, settings) right. Portrait and tall windows unchanged.
 - [x] Time trials (Matej picked this on 2026-12-23), see "Time trials" below.
 - 1.26 reads and keeps the new career fields (checked with the frozen build).
