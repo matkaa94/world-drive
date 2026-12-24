@@ -243,7 +243,7 @@
     .wd-car-icon { background: none !important; border: none !important; }
     .wd-svc-icon { background: none !important; border: none !important; }
     .wd-svc { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; border: 2px solid #eef4ff; box-shadow: 0 2px 6px rgba(0,0,0,.5); background: #2e9b5a; cursor: pointer; }
-    .wd-svc.cam { width: 24px; height: 24px; font-size: 13px; background: #c4372c; cursor: default; } .wd-svc.repair { background: #2f6db5; } .wd-svc.garage { background: #d4783c; }
+    .wd-svc.cam { width: 24px; height: 24px; font-size: 13px; background: #c4372c; cursor: default; } .wd-svc.player { width: 26px; height: 26px; font-size: 14px; background: #35e0ff; border-color: #06222c; } .wd-svc.repair { background: #2f6db5; } .wd-svc.garage { background: #d4783c; }
     .wd-car-mark { position: relative; transform-origin: 50% 50%; }
     .wd-tri-ring { position: absolute; left: 0; top: 0; animation: wd-tri-pulse 1.25s ease-in-out infinite; }
     @keyframes wd-tri-pulse { 0%, 100% { transform: scale(0.88); } 50% { transform: scale(1.12); } }
@@ -559,7 +559,7 @@
     #map-filter .mf-i[aria-pressed=false] { background: none; border-color: rgba(255,255,255,.12); color: #8d93a0; text-decoration: line-through; } #map-filter .mf-i[aria-pressed=false] i { filter: grayscale(1); opacity: .45; }
     #map-filter .mf-i i { flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--c); color: var(--k, #fff); display: grid; place-items: center; font: 900 13px/1 InterVar, system-ui, sans-serif; } #map-filter .mf-i i .ic { width: 14px; height: 14px; stroke-width: 2.4; }
     #map-filter .mf-h { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 6px; } #map-filter .mf-h h2 { margin: 0; } #map-filter .mf-h button { min-height: 32px; padding: 2px 12px; font-size: 12px; }
-    #map-filter .mf-i.bp i { border-radius: 6px; } #map-filter .mf-i.bp[aria-pressed=false] { text-decoration: none; }
+    #map-filter .mf-i.sq i { border-radius: 6px; } #map-filter .mf-i.opt[aria-pressed=false] { text-decoration: none; }
     .wd-bp { width: 22px; height: 22px; box-sizing: border-box; border-radius: 6px; background: var(--c); border: 1px solid rgba(5,7,14,.8); color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.45); } .wd-bp .ic { width: 14px; height: 14px; stroke-width: 2.4; }
     #bp-note { position: absolute; z-index: 700; left: 50%; bottom: 26px; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: rgba(8,13,28,.9); border: 1px solid var(--line); color: var(--ink); font-size: 12px; white-space: nowrap; pointer-events: none; }
     #map-filter .mf-i small { margin-left: auto; color: var(--muted); font-size: 11px; }
@@ -1025,7 +1025,8 @@
     .wd-job-pin { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; border: 3px solid #fff; box-shadow: 0 0 0 0 rgba(255,154,60,.7); animation: wdJobPulse 1.4s ease-out infinite; }
     .wd-job-pin.pick { background: #ff9a3c; } .wd-job-pin.drop { background: #2a8fbf; box-shadow: 0 0 0 0 rgba(90,208,255,.7); }
     @keyframes wdJobPulse { to { box-shadow: 0 0 0 18px rgba(255,154,60,0); } }
-    .wd-job-tip { font-weight: 700; }
+    .wd-svc.player .ic { color: #06222c; }
+    .wd-job-tip { font-weight: 700; } .wd-player-tip { background: rgba(8,20,28,.86); border: none; color: #fff; font-weight: 700; padding: 2px 8px; border-radius: 8px; box-shadow: none; } .wd-player-tip::before { display: none; }
     .wd-map-tip { position: absolute; z-index: 800; pointer-events: none; transform: translate(-50%, calc(-100% - 14px)); padding: 4px 10px; border-radius: 10px; background: rgba(8,13,28,.92); border: 1px solid var(--line); color: var(--gold); font-weight: 700; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
     .wd-map-tip[hidden] { display: none; }
     .wd-info-pop { pointer-events: none !important; } .wd-info-pop * { pointer-events: none !important; }
@@ -11174,7 +11175,7 @@ function streamTick() {
 
 function applyStartOrigin() {
   if (customStart && Number.isFinite(customStart.lat) && Number.isFinite(customStart.lon)) {
-    bp.far.clear(); bp.bad.clear();
+    bp.far.clear(); bp.cams.clear(); bp.ver++; bp.bad.clear();
     ORIGIN.lat = customStart.lat;
     ORIGIN.lon = customStart.lon;
     const dlat = 0.018, dlon = 0.024;
@@ -16087,10 +16088,16 @@ const BP_CATS = [
   { k: 'work', name: 'Offices, industry', one: 'Company', icon: 'building-2', col: '#5b6577' }
 ];
 const BP_IX = Object.fromEntries(BP_CATS.map((c, i) => [c.k, i])), BP_EDGE = 'rgba(5,7,14,0.8)';
-const bp = { far: new Map(), ver: 0, near: null, layer: null, dots: null, busy: 0, bad: new Map(), key: '', t: 0 }; // far: places of squares that are not in chunkIndex
+const bp = { far: new Map(), cams: new Map(), ver: 0, near: null, layer: null, dots: null, busy: 0, bad: new Map(), key: '', t: 0 }; // far, cams: places and speed cameras of squares that are not in chunkIndex
 const bpAny = () => BP_CATS.some((c) => mfOn('b_' + c.k));
 function bpKeep(tiles) {
-  for (const k in tiles) if (tiles[k] && tiles[k].mp) { bp.far.delete(k); bp.far.set(k, tiles[k].mp); }
+  for (const k in tiles) {
+    const t = tiles[k]; if (!t) continue;
+    if (t.mp) { bp.far.delete(k); bp.far.set(k, t.mp); }
+    const c = (t.xo || []).filter((r) => r && r[2] === 13);
+    if (c.length) bp.cams.set(k, c);
+  }
+  if (bp.cams.size > 2000) for (const k of [...bp.cams.keys()].slice(0, bp.cams.size - 2000)) bp.cams.delete(k);
   if (bp.far.size > 4000) for (const k of [...bp.far.keys()].slice(0, bp.far.size - 4000)) bp.far.delete(k);
   bp.ver++;
 }
@@ -16155,12 +16162,17 @@ function syncDriveMapPlaces(force) {
     bp.note = document.createElement('div'); bp.note.id = 'bp-note'; bp.note.hidden = true; bp.note.setAttribute('role', 'status'); $('drive-map-el').appendChild(bp.note);
     m.on('moveend', () => syncDriveMapPlaces());
   }
-  const any = bpAny();
-  if (!any || !mapOpen || map3d.on) { if (!any) { bp.layer.clearLayers(); bp.key = ''; } bp.note.hidden = true; return; }
+  const any = bpAny(), cams = mfOn('cams');
+  if (!any) { bp.layer.clearLayers(); bp.key = ''; }
+  if (!cams) syncDriveMapCams();
+  if (!any && !cams || !mapOpen || map3d.on) { bp.note.hidden = true; return; }
   const c = m.getCenter(), w = latLonToWorld(c.lat, c.lng), ppm = mapPxPerMeter(m), sz = m.getSize(), hx = sz.x / 2 / ppm, hz = sz.y / 2 / ppm, z = m.getZoom();
   const more = bpLoad(w, hx, hz, z >= 16);
-  bp.note.textContent = z < 16 ? 'Zoom in to load more buildings' : 'Loading buildings…';
+  const what = !any ? 'speed cameras' : cams ? 'places' : 'buildings';
+  bp.note.textContent = z < 16 ? 'Zoom in to load more ' + what : 'Loading ' + what + '…';
   bp.note.hidden = !(z < 16 || more);
+  syncDriveMapCams();
+  if (!any) return;
   const key = [w.x | 0, w.z | 0, z, bp.ver, [...MF].sort()].join('|');
   if (key === bp.key && !force) return;
   bp.key = key; bp.layer.clearLayers();
@@ -16174,6 +16186,18 @@ function syncDriveMapPlaces(force) {
       : L.circleMarker([ll.lat, ll.lon], { renderer: bp.dots, radius: 3.5, stroke: false, fillColor: C.col, fillOpacity: 1, bubblingMouseEvents: false });
     k.on('click', (e) => { L.DomEvent.stopPropagation(e); bpPopup(p, ll); });
     bp.layer.addLayer(k);
+  }
+}
+let camLayer = null, camLayerKey = '';
+function syncDriveMapCams() {
+  const list = mfOn('cams') ? camSpots() : [], key = ORIGIN.lat + ',' + ORIGIN.lon + '|' + list.map((c) => c.x + ',' + c.z).join('|');
+  if (!camLayer) camLayer = L.layerGroup().addTo(driveLeaflet);
+  if (key === camLayerKey) return;
+  camLayerKey = key; camLayer.clearLayers();
+  for (const c of list) {
+    const ll = worldToLatLon(c.x, c.z);
+    camLayer.addLayer(L.marker([ll.lat, ll.lon], { icon: L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-svc cam">' + ico('camera') + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) })
+      .bindTooltip('Speed camera' + (c.lim ? ' · ' + c.lim + ' km/h' : ''), { direction: 'top', offset: [0, -12] }));
   }
 }
 function bpPopup(p, ll) { // not bound to the pin: loading more squares redraws the pins and would close it
@@ -16226,6 +16250,33 @@ function map3dPlaces() {
   }
   for (let i = n; i < o.bpPins.length; i++) o.bpPins[i].visible = false;
 }
+// 3D map: speed cameras in view, one picture for all; squares that load while the map is open add theirs
+function map3dCams() {
+  const o = map3d.objs, pins = o.camPins || (o.camPins = []), R = map3d.dist * 1.5 + 400, y0 = map3d.dist / 520 * 14;
+  const list = mfOn('cams') ? camSpots().filter((c) => Math.hypot(c.x - map3d.tx, c.z - map3d.tz) < R).slice(0, 150) : [];
+  if (list.length && !o.camMat) o.camMat = map3dIcon('camera', CAM_PIN).material;
+  while (pins.length < list.length) { const q = new THREE.Sprite(o.camMat); q.renderOrder = 7; o.grp.add(q); pins.push(q); }
+  pins.forEach((q, i) => { const c = list[i]; q.visible = !!c; if (c) q.position.set(c.x, mapY(c.x, c.z) + y0, c.z); });
+}
+// 3D map: other players move while the map is open; the name is the picture of the tag above their car
+function map3dPlayers(s) {
+  const o = map3d.objs, on = mfOn('players'), pins = o.players || (o.players = new Map());
+  for (const [id, p] of pins) if (!on || live.cars.get(id) !== p.car) { o.grp.remove(p.pin, p.tag); pins.delete(id); }
+  if (!on) return;
+  for (const [id, car] of live.cars) {
+    if (car.x == null) continue;
+    let p = pins.get(id);
+    if (!p) {
+      if (!o.playerMat) o.playerMat = map3dIcon('user', PIN_PLAYER).material;
+      if (!car.mapTag) { car.mapTag = car.tag.material.clone(); car.mapTag.toneMapped = false; }
+      p = { car, pin: new THREE.Sprite(o.playerMat), tag: new THREE.Sprite(car.mapTag) };
+      p.pin.renderOrder = 8; p.tag.renderOrder = 9; p.tag.center.set(0.5, -0.45);
+      o.grp.add(p.pin, p.tag); pins.set(id, p);
+    }
+    p.pin.position.set(car.x, mapY(car.x, car.z) + 14 * s, car.z); p.tag.position.copy(p.pin.position);
+    p.pin.scale.setScalar(24 * s); p.tag.scale.set(88 * s, 22 * s, 1);
+  }
+}
 const _bpV = new THREE.Vector3();
 function map3dPlaceAt(cx, cy) { // the building pin under a tap
   const o = map3d.objs, r = renderer.domElement.getBoundingClientRect(); let best = null, bd = phoneUi ? 24 : 16;
@@ -16242,14 +16293,16 @@ window.__WD_BP = (x, z, R) => { const l = bpAround(x == null ? drive.x : x, z ==
 
 // ---- Map filter (Matej 2026-12-23): one choice for the minimap, the M map and the 2D / 3D map.
 // Saved on the device as the list of groups changed from their default (wd-map-filter-v1): a new group starts visible,
-// one in a section with `off` (Buildings) starts hidden.
-// Always shown, whatever the filter: the car, route, destination, running job and other players.
+// one in a section with `off` (On the road, Buildings) starts hidden.
+// Always shown, whatever the filter: the car, route, destination and running job.
 // The floating "?" in the street is not a map and stays too.
 const MF_KEY = 'wd-map-filter-v1';
 const MF_GROUPS = [
   { h: 'Sights to find', career: true, items: [['t3', 'World-famous', '?'], ['t2', 'Famous', '?'], ['t1', 'Notable', '?'], ['t0', 'Local', '?']] },
-  { h: 'Places', items: [['found', 'Found sights', 'star', '#3a3320', '#ffc94d'], ['home', 'My garages', 'house', '#1d6fb0'], ['fuel', 'Fuel', 'fuel', SVC_COL.fuel], ['repair', 'Repair', 'wrench', SVC_COL.repair], ['dealer', 'Car dealers', 'car', SVC_COL.dealer], ['cam', 'Speed cameras', 'camera', '#c4372c'], ['works', 'Road works', 'triangle-alert', '#f08a1c', '#1b1308']] },
-  { h: 'Buildings', off: true, items: BP_CATS.map((c) => ['b_' + c.k, c.name, c.icon, c.col]) }
+  { h: 'Places', items: [['found', 'Found sights', 'star', '#3a3320', '#ffc94d'], ['home', 'My garages', 'house', '#1d6fb0'], ['fuel', 'Fuel', 'fuel', SVC_COL.fuel], ['repair', 'Repair', 'wrench', SVC_COL.repair], ['dealer', 'Car dealers', 'car', SVC_COL.dealer], ['works', 'Road works', 'triangle-alert', '#f08a1c', '#1b1308']] },
+  // "cams" was "cam" and shown at first (2.05 to 2.08): a new key, so whoever had hidden it does not get it switched on now
+  { h: 'On the road', off: true, items: [['players', 'Other players', 'user', '#35e0ff', '#06222c'], ['cams', 'Speed cameras', 'camera', '#c4372c']] },
+  { h: 'Buildings', off: true, sq: true, items: BP_CATS.map((c) => ['b_' + c.k, c.name, c.icon, c.col]) }
 ];
 const MF_CAREER = ['t0', 't1', 't2', 't3', 'found', 'home'], MF_BEST = ['t2', 't3'];
 const MF_ALL = MF_GROUPS.flatMap((g) => g.items.map((i) => i[0]));
@@ -16266,8 +16319,8 @@ function mfSet(changed) {
   miniLayer.at = -1e9; // the road works are part of the stored minimap picture
   driveMapServicesDirty = true; bp.near = null;
   if (mapOpen) {
-    syncDriveMapServices(); syncDriveMapPlaces();
-    if (map3d.on) map3dSyncIcons();
+    syncDriveMapServices(); syncDriveMapPlaces(); syncDriveMapPlayers();
+    if (map3d.on) { map3dSyncIcons(); map3dCams(); }
     if (works !== mfOn('works')) { if (mapVecLayer) mapVecLayer.redraw(); }
   }
   mfRender();
@@ -16281,9 +16334,9 @@ function mfRender() {
   for (const g of MF_GROUPS) {
     const items = g.items.filter((i) => use.includes(i[0])); if (!items.length) continue;
     const all = g.off && items.every((i) => mfOn(i[0])), head = '<h2>' + g.h + (g.career ? ' (within 25 km)' : '') + '</h2>';
-    h += (g.off ? '<div class="mf-h">' + head + '<button type="button" data-mfgrp="' + (all ? 0 : 1) + '">' + (all ? 'All off' : 'All on') + '</button></div>' : head) + '<div class="mf-grid">' + items.map(([k, name, icon, col, ink]) => {
+    h += (g.off ? '<div class="mf-h">' + head + '<button type="button" data-mfgrp="' + MF_GROUPS.indexOf(g) + '" data-on="' + (all ? 0 : 1) + '">' + (all ? 'All off' : 'All on') + '</button></div>' : head) + '<div class="mf-grid">' + items.map(([k, name, icon, col, ink]) => {
       const t = g.career ? +k[1] : -1;
-      return '<button type="button" class="mf-i' + (g.off ? ' bp' : '') + '" data-mf="' + k + '" aria-pressed="' + mfOn(k) + '" style="--c:' + (t >= 0 ? LM_TIER[t].col + ';--k:' + LM_INK : col + (ink ? ';--k:' + ink : '')) + '"><i aria-hidden="true">' + (icon === '?' ? icon : ico(icon)) + '</i>' + name + (t >= 0 ? '<small>' + n[t] + '</small>' : '') + '</button>';
+      return '<button type="button" class="mf-i' + (g.off ? ' opt' : '') + (g.sq ? ' sq' : '') + '" data-mf="' + k + '" aria-pressed="' + mfOn(k) + '" style="--c:' + (t >= 0 ? LM_TIER[t].col + ';--k:' + LM_INK : col + (ink ? ';--k:' + ink : '')) + '"><i aria-hidden="true">' + (icon === '?' ? icon : ico(icon)) + '</i>' + name + (t >= 0 || k === 'players' ? '<small>' + (t >= 0 ? n[t] : live.cars.size) + '</small>' : '') + '</button>';
     }).join('') + '</div>';
   }
   $('map-filter').innerHTML = h;
@@ -16310,9 +16363,9 @@ $('map-filter').addEventListener('click', (e) => {
   if ('mfx' in b.dataset) return mfOpen(null);
   if ('mfall' in b.dataset) mfSet(keep);
   else if ('mfbest' in b.dataset) mfSet(keep.concat(use.filter((q) => !MF_BEST.includes(q) && !MF_OFF.has(q))));
-  else if ('mfgrp' in b.dataset) mfSet([...MF].filter((q) => !MF_OFF.has(q)).concat(b.dataset.mfgrp === '1' ? [...MF_OFF] : []));
+  else if ('mfgrp' in b.dataset) { const grp = MF_GROUPS[b.dataset.mfgrp].items.map((i) => i[0]); mfSet([...MF].filter((q) => !grp.includes(q)).concat(b.dataset.on === '1' ? grp : [])); }
   else if (k) mfSet(MF.has(k) ? [...MF].filter((q) => q !== k) : [...MF, k]);
-  const again = mapOpen && [...$('map-filter').querySelectorAll('button')].find((q) => k ? q.dataset.mf === k : q.className === b.className && Object.keys(q.dataset)[0] === Object.keys(b.dataset)[0]);
+  const again = mapOpen && [...$('map-filter').querySelectorAll('button')].find((q) => k ? q.dataset.mf === k : 'mfgrp' in b.dataset ? q.dataset.mfgrp === b.dataset.mfgrp : q.className === b.className && Object.keys(q.dataset)[0] === Object.keys(b.dataset)[0]);
   if (again) again.focus({ preventScroll: true });
 });
 window.addEventListener('resize', () => { if (!$('map-filter').hidden) mfOpen($(mapOpen ? 'map-filter-btn' : 'big-filter')); });
@@ -16334,12 +16387,6 @@ function syncDriveMapServices() {
     m.bindTooltip(s.name + (s.kind === 'fuel' ? ' · fuel' : s.kind === 'garage' ? ' · fuel + repair' : s.kind === 'dealer' ? ' · car dealer' : ' · repair'), { direction: 'top', offset: [0, -14] });
     driveServiceLayer.addLayer(m);
   }
-  if (mfOn('cam')) for (const c of camSpots()) {
-    const ll = worldToLatLon(c.x, c.z);
-    const m = L.marker([ll.lat, ll.lon], { icon: L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-svc cam">' + ico('camera') + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }), interactive: true });
-    m.bindTooltip('Speed camera' + (c.lim ? ' · ' + c.lim + ' km/h' : ''), { direction: 'top', offset: [0, -12] });
-    driveServiceLayer.addLayer(m);
-  }
   const j = cs.job;
   if (j) {
     const at = j.phase === 'pickup' ? j.from : j.to, ll = worldToLatLon(at.x, at.z);
@@ -16355,7 +16402,7 @@ function syncDriveMapServices() {
 function drawMinimapServices(ctx, R, sc, hdg, bigMap) {
   const c = Math.cos(-hdg), s2 = Math.sin(-hdg);
   const lim = bigMap ? R * 0.96 : R - 2 - 8.5 * miniPin.k;
-  if (mfOn('cam')) for (const q of camSpots()) { // only those in view, no arrow at the rim
+  if (mfOn('cams')) for (const q of camSpots()) { // only those in view, no arrow at the rim
     const dx = (q.x - drive.x) * sc, dz = (q.z - drive.z) * sc, x = dx * c - dz * s2, y = dx * s2 + dz * c;
     if (Math.hypot(x, y) <= lim) drawPin(ctx, R + x, R + y, (bigMap ? 9 : 6.5) * miniPin.k, 'camera', CAM_PIN);
   }
@@ -20719,13 +20766,15 @@ function camFlash(c, kmh, lim) {
   sfxShutter(); buzz(40, 0.3);
 }
 const _camV = new THREE.Vector3();
-// Cameras for the maps: every loaded square of map data, read again every 2 s at most
-const camMap = { at: -1e9, list: [] };
+// Cameras for the maps: every loaded square of map data and those seen before, read again every 2 s at most
+const camMap = { at: -1e9, ver: -1, list: [] };
 function camSpots() {
   const now = performance.now();
-  if (now - camMap.at < 2000) return camMap.list;
-  camMap.at = now; camMap.list = [];
-  for (const d of chunkIndex.values()) for (const r of d.xo || []) if (r && r[2] === 13 && !camMap.list.some((q) => Math.hypot(q.x - r[0], q.z - r[1]) < 6)) camMap.list.push({ x: r[0], z: r[1], lim: r[3] | 0 });
+  if (now - camMap.at < 2000 && camMap.ver === bp.ver) return camMap.list;
+  camMap.at = now; camMap.ver = bp.ver; camMap.list = [];
+  const add = (r) => { if (r && r[2] === 13 && !camMap.list.some((q) => Math.hypot(q.x - r[0], q.z - r[1]) < 6)) camMap.list.push({ x: r[0], z: r[1], lim: r[3] | 0 }); };
+  for (const d of chunkIndex.values()) (d.xo || []).forEach(add);
+  for (const list of bp.cams.values()) list.forEach(add);
   return camMap.list;
 }
 const CAM_PIN = { col: '#c4372c' };
@@ -21887,7 +21936,7 @@ function drawMinimapGarages(ctx, R, sc, hdg, bigMap) {
   });
 }
 // ---- live multiplayer (Matej 2026-12-21): other players near you drive on your streets as ghost cars
-// (no collisions yet) with a name tag, and show as cyan dots on the minimap / M map. Network side:
+// (no collisions yet) with a name tag, and show on all maps when "Other players" is on in the map filter. Network side:
 // live.js (window.WDLive, Firebase Realtime Database). Remote cars use the same body as their car choice.
 const live = { cars: new Map(), wasPlaying: false, tagMat: new Map() };
 function liveTagSprite(name) {
@@ -21931,7 +21980,7 @@ function liveDrop(id) {
   const o = live.cars.get(id); if (!o) return;
   scene.remove(o.group);
   CL.disposeLook(o.body);
-  o.tag.material.map.dispose(); o.tag.material.dispose();
+  o.tag.material.map.dispose(); o.tag.material.dispose(); if (o.mapTag) o.mapTag.dispose();
   live.cars.delete(id);
 }
 function liveClear() { for (const id of [...live.cars.keys()]) liveDrop(id); }
@@ -21987,20 +22036,38 @@ function liveTick() {
     o.d = d; o.x = p.x; o.z = p.z; o.label = r.name;
   }
   for (const id of [...live.cars.keys()]) if (!seen.has(id)) liveDrop(id);
+  if (mapOpen && !map3d.on) syncDriveMapPlayers();
+}
+const PIN_PLAYER = { col: '#35e0ff', edge: '#06222c', ink: '#06222c' };
+// 2D map: the pins follow the cars while the map is open, a click sets the way to where the player is now
+const playerPins = new Map();
+function syncDriveMapPlayers() {
+  if (!driveLeaflet || !driveLeaflet._loaded) return;
+  const on = mfOn('players');
+  for (const [id, p] of playerPins) if (!on || live.cars.get(id) !== p.car) { p.m.remove(); playerPins.delete(id); }
+  if (!on) return;
+  for (const [id, car] of live.cars) {
+    if (car.x == null) continue;
+    const ll = worldToLatLon(car.x, car.z), p = playerPins.get(id);
+    if (p) { if (Math.hypot(car.x - p.x, car.z - p.z) > 0.5) { p.m.setLatLng([ll.lat, ll.lon]); p.x = car.x; p.z = car.z; } continue; }
+    const m = L.marker([ll.lat, ll.lon], { zIndexOffset: 900, icon: L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-svc player">' + ico('user') + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) });
+    m.bindTooltip(escHtml(car.name), { permanent: true, direction: 'top', offset: [0, -13], className: 'wd-player-tip' });
+    m.on('click', (e) => { L.DomEvent.stopPropagation(e); const at = m.getLatLng(); setGpsDest(at.lat, at.lng, car.name); });
+    m.addTo(driveLeaflet); playerPins.set(id, { car, m, x: car.x, z: car.z });
+  }
 }
 function drawMinimapLive(ctx, R, sc, hdg, bigMap) {
-  if (!live.cars.size) return;
-  const c = Math.cos(-hdg), s2 = Math.sin(-hdg), lim = bigMap ? R * 0.96 : R - 7;
+  if (!live.cars.size || !mfOn('players')) return;
+  const c = Math.cos(-hdg), s2 = Math.sin(-hdg), lim = bigMap ? R * 0.96 : R - 2 - 7.5 * miniPin.k;
   for (const o of live.cars.values()) {
     if (o.x == null) continue;
     const dx = (o.x - drive.x) * sc, dz = (o.z - drive.z) * sc;
     let x = dx * c - dz * s2, y = dx * s2 + dz * c;
     const d = Math.hypot(x, y), edge = d > lim;
     if (edge) { x *= lim / d; y *= lim / d; }
-    const r = bigMap ? 7 : 5;
+    const r = (bigMap ? 9 : 6.5) * miniPin.k;
     ctx.globalAlpha = edge ? 0.6 : 1;
-    ctx.fillStyle = '#35e0ff'; ctx.strokeStyle = '#06222c'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(R + x, R + y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    drawPin(ctx, R + x, R + y, r, 'user', PIN_PLAYER);
     if (bigMap) { ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(o.label, R + x, R + y - r - 2); }
     ctx.globalAlpha = 1;
   }
@@ -27051,12 +27118,6 @@ function map3dSyncIcons() {
     sp.position.set(s.x, mapY(s.x, s.z) + 40, s.z); sp.userData.base = 1;
     o.grp.add(sp); o.icons.push(sp);
   }
-  if (mfOn('cam')) for (const c of camSpots()) {
-    if (Math.hypot(c.x - drive.x, c.z - drive.z) > 1400) continue;
-    const sp = map3dIcon('camera', CAM_PIN);
-    sp.position.set(c.x, mapY(c.x, c.z) + 36, c.z); sp.userData.base = 0.8;
-    o.grp.add(sp); o.icons.push(sp);
-  }
   if (gameMode === 'career') for (const q of lm.near) {
     if (q.d > 1400 || o.icons.length > 60) break;
     if (!mfLm(q)) continue;
@@ -27150,7 +27211,7 @@ function updateMap3d(dt) {
   camera.lookAt(map3d.tx, gy, map3d.tz);
   if (camera.far !== map3d.dist * 6 + 3000) { camera.near = map3d.dist * 0.08; camera.far = map3d.dist * 6 + 3000; camera.updateProjectionMatrix(); mapScene.fog.near = map3d.dist * 1.7; mapScene.fog.far = map3d.dist * 3 + 800; }
   const now = performance.now();
-  if (now - map3d.cloudAt > 400) { map3d.cloudAt = now; map3dRoute(); map3dPlaces(); for (const ic of o.icons) ic.position.y = mapY(ic.position.x, ic.position.z) + 40; }
+  if (now - map3d.cloudAt > 400) { map3d.cloudAt = now; map3dRoute(); map3dPlaces(); map3dCams(); for (const ic of o.icons) ic.position.y = mapY(ic.position.x, ic.position.z) + 40; }
   m3Tick();
   map3dLabels();
   const s = map3d.dist / 520;
@@ -27160,6 +27221,8 @@ function updateMap3d(dt) {
   if (gps.dest) { o.beam.position.set(gps.dest.x, mapY(gps.dest.x, gps.dest.z), gps.dest.z); o.beam.scale.setScalar(Math.max(1, s * 0.7)); }
   for (const ic of o.icons) ic.scale.setScalar(26 * s * ic.userData.base);
   if (o.bpPins) for (const q of o.bpPins) if (q.visible) q.scale.setScalar(20 * s);
+  if (o.camPins) for (const q of o.camPins) q.scale.setScalar(21 * s);
+  map3dPlayers(s);
 }
 // street names for the 3D map: projected through the map camera onto a 2D canvas over the WebGL view;
 // only redrawn when the view changes
