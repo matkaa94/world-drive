@@ -15242,16 +15242,17 @@ function checkNewStreet(name) {
 // 8 h per absence and then stops, so he fills in gaps near home rather than finishing whole areas.
 // Away time = from the last moment the Main game was played (career.idle.seen, travels with the career save, so a
 // second device never runs the same break twice) to the next Main game drive. He uncovers fog (counts fully for
-// districts) and streets (half the normal street XP / money). Road data: one Overpass "around" call (OSM API
+// districts) and streets (half the normal street money, a quarter of the XP: IDLE_XP). Road data: one Overpass "around" call (OSM API
 // fallback), cached 30 days in IndexedDB.
 const IDLE_MAX_MS = 8 * 3600e3, IDLE_MIN_MS = 10 * 60e3, IDLE_CRASH_MIN = 20, IDLE_CRASH_EUR = 10, IDLE_LPKM = 0.95, IDLE_REVEAL = 20;
+const IDLE_XP = 0.5; // all XP of the explorers halved (Matej 2026-12-24); money is untouched
 const idleKmh = (r) => 8 + 2 * (r - 1);                         // average speed incl. lights and junctions
 const idleCrashKm = (r) => [0, 0.4, 0.3, 0.2, 0.12, 0.06][r] || 0.06; // crashes per km
 const idleSmart = (r) => 0.35 + 0.15 * (r - 1);                // how often he picks the unseen street at a junction
 const idleRadius = (r) => 1200 + 200 * (r - 1);                // m around the home garage
 // Jobs (Tycoon skill "Explorer jobs"): an explorer with job orders does deliveries and taxi rides instead of exploring,
 // better with every normal explorer level. He really drives to the pick-up and the drop-off and uncovers streets there. Pay = share of what the player gets
-// for the same job, XP = half of that share. A crash on a job halves both.
+// for the same job, XP = a quarter of that share (IDLE_XP). A crash on a job halves both.
 const idleJobGap = (r) => ([0, 25, 20, 16, 13, 10][r] || 10) / (1 + 0.25 * skR('rush')); // minutes parked until the next customer calls
 const idleJobPay = (r) => 0.4 + 0.1 * r;                       // share of the player's pay
 const IDLE_JOB_STOP = 4;                                       // minutes at the pick-up and at the door
@@ -15646,7 +15647,7 @@ function idlePay() {
   });
   st.owed = 0;
   const fuel = Math.round(sum('fuel')), rep = Math.round(sum('repair')), km = sum('km'), names = [...new Set(res.crew.flatMap((w) => w.names))].slice(0, 6);
-  const xp = Math.round(streets * 0.5 * (20 + 10 * skR('hunter')) * (1 + 0.15 * skR('carto')) + cells * 0.1 * (1 + 0.15 * skR('carto')) + sum('jobXp'));
+  const xp = Math.round(IDLE_XP * (streets * 0.5 * (20 + 10 * skR('hunter')) * (1 + 0.15 * skR('carto')) + cells * 0.1 * (1 + 0.15 * skR('carto')) + sum('jobXp')));
   const jobs = sum('jobs'), jobEur = sum('jobEur'), eur = Math.round(streets * 0.5 * (2 + 3 * skR('hunter'))) + jobEur;
   if (eur) addMoney(eur, '', true); // first the income: his job pay may have bought the fuel
   if (fuel + rep) addMoney(-(fuel + rep), '', true);
@@ -15658,7 +15659,7 @@ function idlePay() {
   try { localStorage.setItem(STREETS_KEY, JSON.stringify([...set].slice(-6000))); } catch { /* quota */ }
   st.runs = (st.runs || 0) + 1;
   const out = { at: Date.now(), away: owed, mins: Math.round(Math.max(...res.crew.map((w) => w.mins))), km: +km.toFixed(1), streets, cells, km2: +(res.crew.reduce((a, w, i) => a + w.cells * Math.cos(team[i].o.start.lat * Math.PI / 180), 0) * (FOG.dLat * 111320) * (FOG.dLon * 111320) / 1e6).toFixed(3), crashes: sum('crashes'), fuel, repair: rep, xp, eur, stop: res.crew[0].stop, from: places.length > 1 ? '' : places[0].start.label, names, crew };
-  if (team.some((w) => w.o.job)) Object.assign(out, { jobs, taxi: sum('taxi'), jobEur, jobXp: sum('jobXp') });
+  if (team.some((w) => w.o.job)) Object.assign(out, { jobs, taxi: sum('taxi'), jobEur, jobXp: Math.round(IDLE_XP * sum('jobXp')) });
   if (career.lvl > lvl0) out.lvl = career.lvl;
   st.last = out; IDLE.last = out;
   cs.dirty = true; careerSave(true); DS.cellsAt = -1;

@@ -217,7 +217,7 @@ Matej: jobs or exploration choosable per explorer, exploration by default; aroun
 - Measured, one run, 8 h, level 5 on jobs, level 3 sent to another city, level 1 at a second garage: 148 km, 577 streets, 12,626 XP, €1,915 income, €447 costs, 14 jobs.
 - Saves: orders in `career.idle.orders`; tickets in `wd-openroad-v1` `{v:1, uses:[ms], adds:[ms]}`, merge = union of both, so two devices cannot farm tickets.
 - Hooks: `__WD_GM('tickets', n)`, `__WD_GM('use')`, `__WD_PICK_PIN(lat, lon)`, `__WD_IDLE('crew', [5,3,1])`.
-- [ ] Open: a ticket puts explorers on fresh ground every time, so their XP no longer drops off after some days. Balance to be decided by Matej.
+- [x] Explorer XP halved (Matej 2026-12-24), because a ticket puts them on fresh ground every time and their XP no longer drops off after some days. `IDLE_XP` = 0.5 on everything they earn (streets, map cells, jobs); money is unchanged. XP numbers measured before this date are twice today's.
 
 ## Legal / IP readiness (Matej 2026-12-16, planning only, no code yet)
 Why: ODbL lets us use OSM data, and wrong OSM facts are not our liability, but trademarks are different. A brand owner sends a cease & desist to the game, not to the OSM volunteer; "fix it on OSM" does not stop that, and an OSM edit can take days. Industry practice (MSFS, truck sims, Pokémon GO): fictionalise commercial POIs, license prominent brands, and remove on complaint.
