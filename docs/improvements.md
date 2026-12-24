@@ -1053,3 +1053,9 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 ## Round pad for both hands (2026-12-24, Matej: "When changed pad it only shows one side, not left and right handed")
 - [x] All swap rules asked for `.ctl-split.steer-right`, so the round pad ignored "Steering side". They now ask for `.steer-right` only. New driving-screen parts that sit on a side need a `body.phone.steer-right` rule without `.ctl-split`.
 - Test: `/mnt/project-files/world-drive-tests/driving/hand.cjs` (both layouts, both hands, four phone sizes: overlaps and swapped sides).
+
+## Missing walls next to a neighbour (2026-12-24, Matej: "cracks in wall appear a lot now, analyze and fix the cause for all")
+- [x] Cause, in `bldMesher` since 1.52: three sample points decided for a whole edge that it was a party wall, and that wall was left out up to the neighbour's height minus 3 m. Any neighbour that covers only part of the edge, stands on lower ground or ends lower than its map row says left a hole. Pieces of one building (`kin`) had the same rule.
+- Now: an edge next to a neighbour always gets a plain wall from the ground to the roof start. Only pieces of one landmark (same id, same ground height, at least as high) stay out, cut exactly with `spans()`. Free stretches wider than about one window bay get the normal facade. Edges without eaves reach the roof start (there was a 4 to 6 cm slit).
+- Checked by sampling every wall against the houses really drawn next to it, with the real ground heights: houses with a hole before were San Francisco 46%, Paris 44%, Rome 39%, Lisbon 28%, New York 27%; after, 1 of 10,821 (2 m2, New York). Vertices +0.6 to +2.9%. Not measured on a real phone.
+- Pitfall: relief lines switch the buffer to the detail mesh (`A = D`), which far tiles hide. Anything that draws walls after them must set `A = B` first.

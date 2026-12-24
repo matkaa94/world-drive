@@ -26,6 +26,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Faster map loading — new areas come in about a second instead of half a minute; bigger map pieces were tested and turned out slower, so the small ones stay (December 2026)
 - [x] Buildings at real size — real footprints and heights, courtyards, landmarks like the Stephansdom from OSM building parts
 - [x] New building style — every house gets real-looking windows, doors, roofs, balconies and shopfronts in the style of its country, from New York brick to Mediterranean shutters; you can switch back to the old look in Settings (December 2026)
+- [x] Houses without holes — walls next to a lower, shorter or downhill neighbour are no longer missing, worldwide (December 2026)
 - [x] Buildings in the air — station halls and skyways over streets start at their real height, you drive underneath
 - [x] Open passages — drive through the gateways and arcades of big blocks (December 2026)
 - [x] Real terrain — hills and valleys from elevation data; the ground loads before anything is placed, nothing floats
