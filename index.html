@@ -472,7 +472,7 @@
     #cruise-hud i { font-style: normal; font-size: 11px; font-weight: 700; }
     #cruise-hud em { font-style: normal; font-size: 14px; font-weight: 800; color: #8fe0b0; }
     #cruise-hud.paused { opacity: .6; }
-    body.phone #cruise-hud { top: calc(16% + 46px); padding: 3px 9px; } body.phone #cruise-hud i { font-size: 9px; } body.phone #cruise-hud em { font-size: 12px; }
+    body.phone #cruise-hud { top: calc(16% + 46px); padding: 3px 9px; } body.phone #cruise-hud i { font-size: 11px; } body.phone #cruise-hud em { font-size: 12px; }
     #pop-layer { position: absolute; left: 50%; top: 34%; width: 0; height: 0; pointer-events: none; z-index: 8; }
     .wd-pop { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); white-space: nowrap; font-weight: 800; font-size: 20px; color: #fff; text-shadow: 0 2px 0 #3a2a08, 0 0 12px rgba(0,0,0,.6); animation: wdPop 1.9s cubic-bezier(.2,.8,.3,1) forwards; }
     .wd-pop small { display: block; text-align: center; font-size: 11px; font-weight: 600; color: var(--ink); }
@@ -591,7 +591,7 @@
     #job-line { margin-top: 4px; font-size: 12px; color: #fff; display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; }
     #job-line[hidden] { display: none !important; }
     #goal-line { margin-top: 4px; font-size: 12px; color: #cdeed8; }
-    body.phone #goal-line { font-size: 11px; }
+    body.phone #goal-line { font-size: 12px; }
     body.gm-open #goal-line { display: none !important; }
     #job-line .jt { font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 9px; background: rgba(8,13,28,.6); color: #9cf0a0; }
     #job-line .jt.late { color: #ffb09a; }
@@ -602,7 +602,7 @@
     body.phone.has-job #inc-hud { top: 116px; }
     body.has-goal #inc-hud { top: 128px; }
     body.phone.has-goal #inc-hud { top: 134px; }
-    body.phone #job-line { font-size: 10px; }
+    body.phone #job-line { font-size: 12px; }
     body.phone #svc-panel, body.phone #job-offer, body.phone #nofuel { bottom: max(8px, env(safe-area-inset-bottom)); min-width: 0; width: min(360px, 44vw); padding: 8px 10px 10px; }
     body.phone #job-offer { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 124px); }
     body.phone #jo-meta { margin-bottom: 6px; }
@@ -610,7 +610,7 @@
     body.phone .jo-btns button, body.phone #svc-btns button { min-height: 40px; }
     /* Job offer = compact banner at the TOP (Matej 2026-12-15: the centred card blocked the road on phone).
        One row: icon · job + route · pay · Accept/Skip; it covers the street name while shown, never the road or the controls. */
-    #job-offer { top: max(8px, env(safe-area-inset-top)); bottom: auto !important; min-width: 0; width: min(620px, calc(100vw - 32px)); max-width: none; padding: 6px 8px 0 10px; border-radius: 14px; text-align: left; overflow: hidden; animation: wdDrop .3s ease-out; }
+    #job-offer { top: max(8px, env(safe-area-inset-top)); bottom: auto !important; min-width: 0; width: clamp(420px, 100vw - 500px, 620px); max-width: none; padding: 6px 8px 0 10px; border-radius: 14px; text-align: left; overflow: hidden; animation: wdDrop .3s ease-out; }
     @keyframes wdDrop { from { opacity: 0; transform: translate(-50%, -24px); } to { opacity: 1; transform: translate(-50%, 0); } }
     .jo-row { display: flex; align-items: center; gap: 8px; }
     #jo-ico { font-size: 20px; flex: none; }
@@ -627,12 +627,24 @@
     /* phone landscape: sits between Pause/Map (left) and the level/money chip (right) */
     body.phone #job-offer { top: max(6px, env(safe-area-inset-top)); bottom: auto !important; --jl: max(186px, env(safe-area-inset-left) + 178px); --jr: max(206px, env(safe-area-inset-right) + 190px); left: calc(50% + (var(--jl) - var(--jr)) / 2); width: min(500px, calc(100vw - var(--jl) - var(--jr))); padding: 5px 6px 0 8px; }
     body.phone #jo-ico { font-size: 17px; }
-    body.phone #jo-kind { font-size: 12px; } body.phone #jo-route { font-size: 11px; } body.phone #jo-meta { font-size: 9px; }
+    body.phone #jo-kind { font-size: 13px; } body.phone #jo-route { font-size: 12px; } body.phone #jo-meta { font-size: 11px; }
     body.phone #jo-pay { font-size: 14px; }
     body.phone #job-offer .jo-btns button { min-height: 38px; padding: 4px 10px; font-size: 11px; }
     body.phone #jo-timer { margin: 5px -6px 0 -8px; }
     /* phone portrait: full-width strip just under the Pause/Map row */
     @media (orientation: portrait) { body.phone #job-offer { top: calc(max(6px, env(safe-area-inset-top)) + 72px); left: 50%; width: calc(100vw - 16px); } }
+    /* driving help: one short line at a time, over the road, never over the controls */
+    #coach { position: absolute; left: 50%; top: max(19%, 150px); transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--deep); border: 1px solid var(--blue); color: #eef4ff; font-size: 17px; animation: wdDrop .3s ease-out; }
+    #coach[hidden], body.career-open #coach { display: none; } body.has-banner #coach { visibility: hidden; } #coach b { font-weight: 600; } #coach kbd { display: inline-block; margin: 0 1px; font-size: 14px; }
+    #coach.ok { border-color: #6edc82; } #coach-ico { display: none; } #coach.ok #coach-ico { display: block; color: #6edc82; font-size: 20px; line-height: 0; }
+    #coach-btn { pointer-events: auto; min-height: 44px; padding: 4px 14px; font-size: 13px; } #coach.ok #coach-btn { visibility: hidden; }
+    body.phone #coach { top: 16%; font-size: 15px; } @media (orientation: portrait) { body.phone #coach { top: 172px; width: max-content; } } @media (orientation: landscape) { body.phone.coaching #loc { visibility: hidden; } }
+    body.coach-gas #touch-gas, body.coach-steer #touch-steer, body.coach-brake #touch-brake, body.coach-pad #touch-dpad { animation: wdCoach 1.1s ease-in-out infinite; }
+    @keyframes wdCoach { 50% { box-shadow: 0 0 0 7px rgba(63,180,255,.45), 0 0 26px rgba(63,180,255,.8); } }
+    @media (prefers-reduced-motion: reduce) { body.coach-gas #touch-gas, body.coach-steer #touch-steer, body.coach-brake #touch-brake, body.coach-pad #touch-dpad { animation: none; box-shadow: 0 0 0 5px var(--blue); } }
+    #lb-sub small { display: block; margin-top: 4px; font-size: 13px; opacity: .85; }
+    .car-it button small { display: block; font-size: 11px; font-weight: 500; }
+    body.pad-on :focus { outline: 3px solid #fff; outline-offset: 2px; }
     /* career screen */
     .cr-pane[hidden] { display: none !important; }
     .up-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
@@ -1286,6 +1298,7 @@
       </div>
       <div id="idle-report" hidden><div id="ir-title"><svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>Idle explorer report</div><div id="ir-body"></div><button type="button" id="ir-ok" class="primary">Nice</button></div>
       <div id="nofuel" hidden><b>Out of fuel</b><button type="button" id="btn-fuelcard" class="primary" hidden>Use fuel card</button><button type="button" id="btn-roadside">Call roadside help <kbd>H</kbd></button></div>
+      <div id="coach" role="status" hidden><span id="coach-ico"></span><b id="coach-txt"></b><button type="button" id="coach-btn"></button></div>
       <div id="stream-ind" hidden>Loading world…</div>
       <div id="touch-ui" hidden>
         <div id="touch-bar">
@@ -1376,11 +1389,14 @@
           <label class="setting phone-only"><span>Phone controls<small>Split: steer on one side, pedals on the other</small></span><select id="set-touch" data-seg><option value="split" selected>Split</option><option value="pad">Round pad</option></select></label>
           <label class="setting phone-only"><span>Steering side</span><select id="set-steer-side" data-seg><option value="left" selected>Left</option><option value="right">Right</option></select></label>
           <label class="setting phone-only"><span>Full screen when driving starts</span><select id="set-autofs" data-seg><option value="on" selected>On</option><option value="off">Off</option></select></label>
+          <div class="setting"><span>Driving help<small>The first steps: gas, steering, brake</small></span><button type="button" id="set-coach">Show again</button></div>
           <div class="setting fs-row"><button type="button" id="set-fs">Go fullscreen now</button><button type="button" id="set-install" hidden>Install as app (full screen)</button></div>
           <p class="muted" id="fs-note" hidden></p>
         </section>
         <section class="set-sec"><h3><svg class="ic" aria-hidden="true"><use href="#i-volume-2"/></svg>Sound</h3>
           <label class="setting"><span>Volume</span><input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.35" /></label>
+          <label class="setting"><span>Reward sounds<small>New streets, money, level-ups, race start</small></span><select id="set-sfx" data-seg><option value="on" selected>On</option><option value="off">Off</option></select></label>
+          <label class="setting"><span>Vibration<small>Crashes and level-ups, on phones and gamepads that can</small></span><select id="set-buzz" data-seg><option value="on" selected>On</option><option value="off">Off</option></select></label>
         </section>
       </div>
     </div></div>
@@ -1749,7 +1765,7 @@ function pressOnce(fn) {
 }
 const ico = (n, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const spIco = (n) => ico('sp') + (n == null ? '' : n); // skill points: gold road-sign diamond
-const UI_EMO = { '⛽': 'fuel', '🔧': 'wrench', '🛠': 'hammer', '🚗': 'car', '🏠': 'house', '👻': 'ghost', '⚡': 'zap', '⭐': 'sparkles', '💶': 'coins', '💰': 'banknote', '🎫': 'ticket', '🎟': 'ticket', '🧠': 'sp', '🎁': 'gift', '🃏': 'layers', '🟢': 'search', '🌙': 'moon',
+const UI_EMO = { '⛽': 'fuel', '🔧': 'wrench', '🛠': 'hammer', '🚗': 'car', '🏠': 'house', '👻': 'ghost', '🎮': 'gamepad-2', '⚡': 'zap', '⭐': 'sparkles', '💶': 'coins', '💰': 'banknote', '🎫': 'ticket', '🎟': 'ticket', '🧠': 'sp', '🎁': 'gift', '🃏': 'layers', '🟢': 'search', '🌙': 'moon',
   '📋': 'clipboard-list', '🎯': 'target', '🍕': 'pizza', '🚕': 'car-taxi-front', '🔥': 'flame', '🏁': 'flag', '🏆': 'trophy', '➕': 'plus', '↪': 'corner-up-right', '📍': 'map-pin', '🔒': 'lock', '✓': 'check', '✕': 'x', '🧭': 'compass',
   '🥇': 'medal e1', '🥈': 'medal e2', '🥉': 'medal e3' };
 const UI_EMO_RE = new RegExp('(' + Object.keys(UI_EMO).join('|') + ')\\uFE0F?', 'gu');
@@ -1805,11 +1821,13 @@ function loadTrafficSetting() {
 }
 
 const settings = {
-  graphics: 'Medium',
-  shadows: true,
+  graphics: (() => { try { const g = localStorage.getItem('wd-graphics'); return ['Low', 'Medium', 'High'].includes(g) ? g : 'Medium'; } catch { return 'Medium'; } })(),
+  shadows: (() => { try { return localStorage.getItem('wd-shadows') !== 'off'; } catch { return true; } })(),
   traffic: loadTrafficSetting(),
   cycle: 0,
-  volume: 0.35,
+  volume: (() => { try { const v = parseFloat(localStorage.getItem('wd-volume')); return v >= 0 && v <= 1 ? v : 0.35; } catch { return 0.35; } })(),
+  sfx: (() => { try { return localStorage.getItem('wd-sfx') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })(),
+  buzz: (() => { try { return localStorage.getItem('wd-buzz') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })(),
   sun: 'real',
   weather: 'real',
   damage: (() => { try { return localStorage.getItem('wd-damage') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })(),
@@ -1829,7 +1847,9 @@ let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 
 const keys = Object.create(null);
 const touchCtl = { steer: 0, fwd: false, back: false, hb: false };
+const pad = { on: false, dev: null, used: false, gas: false, back: false, hb: false, n2o: false, steer: 0, was: [], navAt: 0 }; // gamepad, see padPoll
 const PAUSE_HELP_DESKTOP = '<section><h3>Drive</h3><dl><div><dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Drive (or the arrow keys)</dd></div><div><dt><kbd>Space</kbd></dt><dd>Handbrake</dd></div><div><dt><kbd>C</kbd></dt><dd>Camera</dd></div><div><dt><kbd>L</kbd></dt><dd>Headlights</dd></div><div><dt><kbd>N</kbd></dt><dd>Day / night</dd></div><div><dt><kbd>R</kbd></dt><dd>Back on the road</dd></div><div><dt><kbd>W</kbd> <kbd>W</kbd></dt><dd>Nitro on / off (or hold <kbd>Shift</kbd>)</dd></div><div><dt><kbd>Q</kbd></dt><dd>Ghost run</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div></dl></section><section><h3>Map and jobs</h3><dl><div><dt><kbd>M</kbd></dt><dd>Big map</dd></div><div><dt><kbd>G</kbd></dt><dd>Map with destination</dd></div><div><dt><kbd>K</kbd></dt><dd>Career</dd></div><div><dt><kbd>J</kbd></dt><dd>Ask for a job</dd></div><div><dt><kbd>Y</kbd> <kbd>X</kbd></dt><dd>Accept / skip a job</dd></div><div><dt><kbd>F</kbd> <kbd>E</kbd> <kbd>U</kbd></dt><dd>Fuel, repair, upgrades</dd></div><div><dt><kbd>H</kbd></dt><dd>Roadside help</dd></div></dl></section><p>Click the fuel tank for the way to the nearest gas station. Drag to look around.</p>';
+const PAUSE_HELP_PAD = '<section><h3>Gamepad</h3><dl>' + [['RT', 'Gas'], ['LT', 'Brake, reverse'], ['A', 'Handbrake'], ['X', 'Nitro'], ['Y', 'Camera'], ['LB', 'Back on the road'], ['▲ ▼', 'Accept / skip a job'], ['◀', 'Ghost run'], ['▶', 'Refuel, repair'], ['View', 'Big map'], ['Menu', 'Pause']].map((q) => '<div><dt><kbd>' + q[0] + '</kbd></dt><dd>' + q[1] + '</dd></div>').join('') + '</dl></section>';
 const PAUSE_HELP_PHONE = '<p>Slide the steering wheel left and right, hold Gas or Brake (Brake also reverses). Roll your thumb from Gas onto Drift (the handbrake) in a bend to slide. With a nitro kit from a mechanic, tap Gas twice to boost and twice again to stop.</p><p>Tap the tank for the way to the nearest gas station. Stop at a gas station or mechanic to refuel, repair and upgrade.</p>';
 
 function detectPhone() {
@@ -1868,7 +1888,7 @@ function syncPhoneUi() {
   if (mode !== 'play' || (paused && !mapOpen)) mfOpen(null); // pause menu, Career, main menu
   const help = document.querySelector('#pause .help');
   if (help) {
-    help.innerHTML = phoneUi ? PAUSE_HELP_PHONE : PAUSE_HELP_DESKTOP;
+    help.innerHTML = (pad.on ? PAUSE_HELP_PAD : '') + (phoneUi ? PAUSE_HELP_PHONE : PAUSE_HELP_DESKTOP);
   }
   const tbtn = $('touch-traffic');
   if (tbtn) tbtn.textContent = settings.traffic === 'Off' ? 'Traffic off' : 'Traffic';
@@ -9974,6 +9994,7 @@ function applyStartOrigin() {
 // [text] or [text on a computer, text on a phone], then optionally a test: shown only when it is true.
 // Keep them true: when a rule or a key changes, change its hint here.
 const LOAD_HINTS = [
+  ['Drive with W A S D or the arrow keys. Press Esc to see all keys.', 'Hold Gas with your right thumb and slide the wheel with your left.', () => career.stats.km < 5],
   ['Tap Space in a corner to start a drift. Steer to hold it.', 'Roll your thumb from Gas onto the handbrake in a corner to start a drift. Steer to hold it.'],
   ['Link your drifts: start the next one within 2.5 seconds and the XP multiplier climbs up to x4.'],
   ['Press G, click the map and follow the route to any place you like.', 'Tap Map, then tap any place to get a route there.'],
@@ -10001,7 +10022,9 @@ const LOAD_HINTS = [
   ['Famous landmarks count when you drive up to them. The real ones stand where they do in the world.', null, () => gameMode !== 'open'],
   ['Any mechanic can repaint your car: colours, stripes, rims and your own number plate.', null, () => gameMode !== 'open'],
   ['Race your own ghost on famous streets around the world. Look under Career, Races.', null, () => gameMode !== 'open'],
-  ['Press C to change the camera.', '', () => !phoneUi]
+  ['Press C to change the camera.', '', () => !phoneUi],
+  ['Have a gamepad? Plug it in and press any button. The triggers are gas and brake.', '', () => !phoneUi],
+  ['Stuck? Press R and the car is back on the road.', 'Stuck? Keep holding Gas for a moment and a button puts you back on the road.']
 ];
 const HINT_MS = 8000, HINT_KEY = 'wd-hint';
 let hintTimer = 0;
@@ -10228,6 +10251,7 @@ async function startStreamMode() {
   if (IDLE.job) { setLoad(99, 'Your explorer is writing his report…'); await Promise.race([IDLE.job, sleepMs(4000)]); }
   mode = 'stream-ready';
   show(ui.streamReady);
+  $('btn-stream-drive').focus({ preventScroll: true }); // Enter or A on a gamepad starts
   if (EV) enterPlay(); // a trip to a race starts without another tap
 }
 
@@ -13833,11 +13857,11 @@ function updateDrive(dt) {
   if (drown.on) { updateDrown(dt); return; }
   const dry = careerNoFuel(), hold = ttHold(); // hold = countdown of a time trial
   const n2oHeld = nitroHeld(); // holding nitro is also full gas, so one thumb is enough on a phone
-  const fwd = (keys.KeyW || keys.ArrowUp || touchCtl.fwd || n2oHeld) && !dry && !hold;
-  const back = (keys.KeyS || keys.ArrowDown || touchCtl.back) && !hold;
+  const fwd = (keys.KeyW || keys.ArrowUp || touchCtl.fwd || pad.gas || n2oHeld) && !dry && !hold;
+  const back = (keys.KeyS || keys.ArrowDown || touchCtl.back || pad.back) && !hold;
   const left = keys.KeyA || keys.ArrowLeft;
   const right = keys.KeyD || keys.ArrowRight;
-  const hb = keys.Space || touchCtl.hb;
+  const hb = keys.Space || touchCtl.hb || pad.hb;
   const h0 = finite(drive.heading);
   const fx = Math.sin(h0), fz = -Math.cos(h0);
   const rx = Math.cos(h0), rz = Math.sin(h0);
@@ -13858,8 +13882,8 @@ function updateDrive(dt) {
   drive.braking = !!(back && s > 0.25);
   drive.handbrake = !!hb;
   let want = (left ? -1 : 0) + (right ? 1 : 0);
-  const analog = !want && touchCtl.steer !== 0;
-  if (analog) want = THREE.MathUtils.clamp(touchCtl.steer, -1, 1);
+  const an = touchCtl.steer || pad.steer, analog = !want && an !== 0;
+  if (analog) want = THREE.MathUtils.clamp(an, -1, 1);
   const as = Math.abs(s);
   drive.steerIn = steerInput(finite(drive.steerIn), want, analog, as, dt);
   // angle of the front wheels, for the picture only
@@ -14770,7 +14794,7 @@ const NITRO = { v: 1, on: false, latch: false, idle: 0, hint: false, k: 0, wait:
 const nitroSec = (r) => 3 + r;
 const nitroTop = () => Math.min(ARC.vmax * NITRO_TOP, NITRO_TOP_MAX);
 const nitroPush = () => 1.6 + ARC.a0 * 0.35; // m/s²: the small cars feel it most
-const nitroHeld = () => upL('nitro') > 0 && !!(keys.ShiftLeft || keys.ShiftRight);
+const nitroHeld = () => upL('nitro') > 0 && !!(keys.ShiftLeft || keys.ShiftRight || pad.n2o);
 // Double tap on the gas (pedal, pad or W): nitro on, the next double tap switches it off and keeps the rest. Both taps have
 // to be quick, so easing on and off the gas in a bend does not start it.
 const GAS = { down: -1e9, up: -1e9, quick: false };
@@ -14962,10 +14986,26 @@ function careerPop(text, sub, cls) {
   const el = document.createElement('div');
   el.className = 'wd-pop' + (cls ? ' ' + cls : '');
   putUi(el, text);
+  if (cls === 'minus') sfx('low');
   if (sub) { const s = document.createElement('small'); s.textContent = sub; el.appendChild(s); }
   el.style.marginTop = ((popN++ % 3) * 30) + 'px';
   layer.appendChild(el);
   setTimeout(() => el.remove(), 2000);
+}
+// The big banners (level up, landmark, district) take turns; a landmark that also brings a level used to print both on top of each other.
+const BAN = { q: [], el: null, t: 0 };
+function bannerShow(el, ms) {
+  if (BAN.el && BAN.el !== el) { if (!BAN.q.some((b) => b[0] === el)) BAN.q.push([el, ms]); return; }
+  BAN.el = el; el.hidden = true; void el.offsetWidth; el.hidden = false;
+  document.body.classList.add('has-banner');
+  clearTimeout(BAN.t); BAN.t = setTimeout(() => bannerDrop(el), ms);
+}
+function bannerDrop(el) {
+  BAN.q = BAN.q.filter((b) => b[0] !== el); el.hidden = true;
+  if (BAN.el !== el) return;
+  clearTimeout(BAN.t); BAN.el = null;
+  const n = BAN.q.shift();
+  if (n) bannerShow(n[0], n[1]); else document.body.classList.remove('has-banner');
 }
 // raw = card/pack rewards: never doubled by a 2× boost
 function addMoney(n, why, quiet, raw) {
@@ -14976,6 +15016,7 @@ function addMoney(n, why, quiet, raw) {
   if (n > 0) career.stats.earned += n; else career.stats.spent -= n;
   cs.dirty = true;
   if (!quiet) careerPop((n > 0 ? '+€' : '−€') + Math.abs(n), why, n > 0 ? 'money' : 'minus');
+  if (n >= 5) sfx('coin');
   careerHud(true);
 }
 function addXp(n, why, quiet, raw) {
@@ -14993,11 +15034,10 @@ function addXp(n, why, quiet, raw) {
     const b = $('lvl-banner');
     if (b) {
       $('lb-num').textContent = String(career.lvl);
-      $('lb-sub').innerHTML = '<b class="sp">' + spIco('+' + ups) + '</b> skill point' + (ups > 1 ? 's' : '') + ', €' + bonus + (career.lvl === 3 ? ', taxi jobs unlocked' : '');
-      b.hidden = true; void b.offsetWidth; b.hidden = false;
-      clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, 3300);
+      $('lb-sub').innerHTML = '<b class="sp">' + spIco('+' + ups) + '</b> skill point' + (ups > 1 ? 's' : '') + ', €' + bonus + (career.lvl === 3 ? ', taxi jobs unlocked' : '') + '<small>' + (phoneUi ? 'Tap your level to spend it' : 'Press K to spend it') + '</small>';
+      bannerShow(b, 3300);
     }
-    coinBurst(26, 0xffd75a);
+    coinBurst(26, 0xffd75a); sfx('level'); buzz(60, 0.4);
     careerSave(true);
   }
   careerHud(true);
@@ -15335,7 +15375,7 @@ function checkNewStreet(name) {
   try { localStorage.setItem(STREETS_KEY, JSON.stringify([...set])); } catch { /* quota */ }
   career.stats.streets++;
   const xp = (20 + 10 * skR('hunter')) * (1 + 0.15 * skR('carto'));
-  addXp(xp, 'New street · ' + name);
+  addXp(xp, 'New street · ' + name); sfxStreet();
   const m = 2 + 3 * skR('hunter');
   if (m) setTimeout(() => addMoney(m, '', true), 300);
 }
@@ -15795,7 +15835,7 @@ function idleShowReport(p) {
     '<span>Reward</span><b class="g">+' + p.xp + ' XP' + (p.eur ? ' · +€' + p.eur : '') + '</b><span>Fuel + repairs</span><b class="r">−€' + (p.fuel + p.repair) + '</b>' + (p.lvl ? '<span>Level up</span><b class="g">You are now level ' + p.lvl + '</b>' : '') + '</div>' +
     (many ? '<table class="ir-crew"><tr><th>Who</th><th>Driven</th><th>New streets</th>' + (gig ? '<th>Jobs</th>' : '') + '<th>Crashes</th></tr>' + crew.map((w) => '<tr><td>Explorer ' + w.n + ' <i>level ' + w.r + '</i>' + (w.job || w.away ? '<small>' + [w.job ? 'Jobs' : '', w.away ? escHtml(w.at) : ''].filter(Boolean).join(', ') + '</small>' : '') + '</td><td>' + w.km.toLocaleString('en') + ' km</td><td>' + w.streets + '</td>' + col(w.jobs) + '<td>' + w.crashes + '</td></tr>').join('') + '<tr class="all"><td>Together</td><td>' + p.km.toLocaleString('en') + ' km</td><td>' + p.streets + '</td>' + col(p.jobs) + '<td>' + p.crashes + '</td></tr></table>' : '') +
     (p.names.length ? '<small>' + p.names.map(escHtml).join(' · ') + (p.streets > p.names.length ? ' …' : '') + '</small>' : '');
-  if (p.lvl) $('lvl-banner').hidden = true; // it would open right behind this card
+  if (p.lvl) bannerDrop($('lvl-banner')); // it would open right behind this card
   el.hidden = false;
 }
 $('ir-ok').addEventListener('click', (e) => { e.stopPropagation(); $('idle-report').hidden = true; DS.cellsAt = -1; });
@@ -16203,12 +16243,12 @@ function distFinish(id) {
   if (el) {
     $('db-name').textContent = d.n;
     $('db-sub').textContent = Math.round(distPct(d) * 100) + '% of ' + d.km.toFixed(1) + ' km streets · +' + b.xp.toLocaleString('en') + ' XP · +€' + b.money.toLocaleString('en');
-    el.hidden = true; void el.offsetWidth; el.hidden = false;
-    clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 5200);
+    bannerShow(el, 5200);
   }
   addMoney(b.money, 'District bonus', true);
   setTimeout(() => addXp(b.xp, 'District discovered · ' + d.n), 600);
   coinBurst(40, 0x7ec8a0);
+  sfx('big');
   distSave(); careerSave(true);
   distExpand(id); // its neighbours join the map
 }
@@ -16619,7 +16659,7 @@ function openPack(free) {
   const today = dayKey();
   if (free) career.pack.day = today;
   else { if (career.pack.bDay !== today) { career.pack.bDay = today; career.pack.bought = 0; } career.pack.bought++; }
-  const cards = rollPack();
+  const cards = rollPack(); sfx('find');
   for (const c of cards) grantCard(c);
   career.stats.packs = (career.stats.packs | 0) + 1;
   cs.dirty = true; careerSave(true); careerHud(true);
@@ -16960,9 +17000,9 @@ function offerJob(force) {
   const K = JOB_KIND[j.kind];
   putUi($('jo-ico'), K.ico); $('jo-kind').textContent = K.label; $('jo-pay').textContent = '€' + j.pay + '+';
   $('jo-route').textContent = j.from.label + '  →  ' + j.to.label;
-  $('jo-meta').textContent = j.km.toFixed(1) + ' km ride · ' + j.xp + ' XP · bonus if done in ' + fmtClock(j.par) + (runN() ? ' · ' + runTxt() : '');
+  $('jo-meta').textContent = j.km.toFixed(1) + ' km · ' + j.xp + ' XP · bonus under ' + fmtClock(j.par) + (runN() ? ' · ' + runTxt() : '');
   putUi($('jo-meta'), $('jo-meta').textContent);
-  $('job-offer').hidden = false; document.body.classList.add('has-offer');
+  $('job-offer').hidden = false; document.body.classList.add('has-offer'); sfx('offer');
 }
 function fmtClock(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 // route to where the running job goes next
@@ -16977,7 +17017,7 @@ function acceptOffer() {
   cs.job = j;
   jobMarker(j, j.from, true);
   jobGps(j);
-  document.body.classList.add('has-job');
+  document.body.classList.add('has-job'); sfx('ok');
   careerPop(JOB_KIND[j.kind].ico + ' Job accepted', j.kind === 'food' ? 'pick up at ' + j.from.label : 'pick up the passenger');
 }
 // Offer buttons: pointerdown so a tap works even while the other thumb holds gas/steer
@@ -17058,7 +17098,7 @@ function updateJobs(dt) {
     cs.offerT -= dt;
     const bar = document.querySelector('#jo-timer i'); if (bar) bar.style.transform = 'scaleX(' + Math.max(0, cs.offerT / 14).toFixed(3) + ')';
     if (cs.offerT <= 0) declineOffer();
-  } else if (!cs.job && now > cs.nextOfferAt && settings.jobs !== 'off' && !cs.svc && !TT.run) {
+  } else if (!cs.job && now > cs.nextOfferAt && settings.jobs !== 'off' && !cs.svc && !TT.run && !COACH.on && !BAN.el) {
     cs.nextOfferAt = now + (22000 + Math.random() * 16000) / (1 + 0.25 * skR('rush'));
     offerJob(false);
   }
@@ -17080,6 +17120,7 @@ function updateJobs(dt) {
   if (d < 4.2 && Math.abs(drive.speed) < 4) {
     if (j.phase === 'pickup') {
       j.phase = 'drop'; j.t0 = j.t;
+      sfx('ok');
       careerPop(j.kind === 'food' ? 'Order picked up' : 'Passenger on board', 'go to ' + j.to.label);
       coinBurst(5, JOB_KIND[j.kind].col);
       jobMarker(j, j.to, false);
@@ -17091,7 +17132,7 @@ function updateJobs(dt) {
   const line = $('job-line');
   if (line) {
     const K = JOB_KIND[j.kind];
-    const txt = (j.phase === 'pickup' ? (j.kind === 'food' ? 'Pick up · ' : 'Passenger · ') + j.from.label : 'Deliver · ' + j.to.label) + ' · ' + (d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km');
+    const txt = (j.phase === 'pickup' ? (j.kind === 'food' ? 'Pick up · ' : 'Passenger · ') + j.from.label : 'Deliver · ' + j.to.label) + ' · ' + (d < 30 ? 'stop in the ring' : d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km');
     const k = txt + '|' + Math.ceil(left);
     if (line._k !== k) {
       line._k = k;
@@ -17124,7 +17165,7 @@ function finishJob(j) {
   document.body.classList.remove('has-job'); $('job-line').hidden = true;
   career.stats.jobs++; if (j.kind === 'taxi') career.stats.taxi++;
   addMoney(pay, (j.kind === 'food' ? 'Delivered' : 'Ride done') + ' · ' + '★'.repeat(stars) + (note === 'fast' ? ' · speed bonus' : note === 'late' ? ' · late' : ''));
-  coinBurst(18, 0xffd75a);
+  coinBurst(18, 0xffd75a); sfx('goal');
   setTimeout(() => addXp(j.xp * (stars >= 4 ? 1.15 : 1), K.label), 450);
   cs.nextOfferAt = performance.now() + 6000;
   if (stars >= 4 && left >= 0) {
@@ -17184,7 +17225,7 @@ function goalTick(now, force) {
   const el = $('goal-line'), a = goalNow();
   if (!career.goal.off && a.have >= a.q.n) {
     goalNext(true);
-    careerPop('🎯 Goal done', a.t);
+    careerPop('🎯 Goal done', a.t); sfx('goal');
     setTimeout(() => { addXp(a.q.xp, 'Goal'); addMoney(a.q.eur, 'Goal'); }, 700);
     coinBurst(12, 0x9ce8b0);
     return;
@@ -17201,6 +17242,133 @@ function goalCard() {
     '<div class="jb-act">' + (off ? '' : '<button type="button" data-jb="gskip">Skip</button>') + '<button type="button" data-jb="goff">' + (off ? 'Turn on' : 'Turn off') + '</button></div></div>';
 }
 window.__WD_GOAL = (cmd) => { if (cmd === 'skip') goalNext(false); if (cmd === 'tick') goalTick(0, true); const a = goalNow(); return { t: a.t, have: a.have, n: a.q.n, g: career.goal, line: $('goal-line').textContent, shown: !$('goal-line').hidden }; };
+
+// ===================== Driving help: the first steps, learned by doing =====================
+// A new player gets one short line at a time (gas, steering, brake). Each goes away once the player has done it; nothing
+// stops the game. Later only one thing comes back by itself: a way out when the car is stuck. Settings → "Show again".
+const COACH_KEY = 'wd-coach-v1';
+const COACH = { on: false, i: 0, held: 0, okT: 0, key: '', stuckT: 0, sx: 0, sz: 0, stuckOn: false };
+const kb = (...k) => k.map((q) => '<kbd>' + q + '</kbd>').join(' ');
+const coachHow = () => (pad.used ? 0 : phoneUi ? (settings.touchLayout === 'pad' ? 2 : 1) : 3);
+const COACH_STEPS = [ // text for: gamepad, phone, phone with the round pad, keyboard
+  { id: 'gas', t: ['Pull ' + kb('RT') + ' to drive', 'Hold Gas to drive', 'Push the pad up to drive', 'Hold ' + kb('W') + ' or ' + kb('↑') + ' to drive'], done: () => drive.throttle && drive.speed > 4 },
+  { id: 'steer', t: ['Steer with the left stick', 'Slide the wheel to steer', 'Push the pad sideways to steer', kb('A', 'D') + ' or ' + kb('←', '→') + ' to steer'], done: () => Math.abs(drive.steerIn) > 0.35 && Math.abs(drive.speed) > 1.5 },
+  { id: 'brake', t: ['Pull ' + kb('LT') + ' to brake. Hold it to reverse', 'Brake to stop. Hold it to reverse', 'Pull the pad down to brake or reverse', kb('S') + ' or ' + kb('↓') + ' brakes. Hold it to reverse'], done: () => drive.braking || drive.speed < -0.5 }
+];
+const coachNew = () => { try { return !localStorage.getItem(COACH_KEY) && career.stats.km < 0.5 && career.lvl < 2 && !EV; } catch { return false; } };
+function coachStart() { COACH.on = true; COACH.i = 0; COACH.held = 0; COACH.okT = 0; COACH.key = ''; }
+function coachEnd() {
+  COACH.on = false;
+  try { localStorage.setItem(COACH_KEY, '1'); } catch { /* private mode */ }
+  cs.nextOfferAt = Math.max(cs.nextOfferAt, performance.now() + 15000);
+}
+function coachShow(key, html, btn, ok) { // key '' = hide
+  if (key === COACH.key) return;
+  COACH.key = key;
+  const el = $('coach');
+  for (const c of ['gas', 'steer', 'brake', 'pad']) document.body.classList.remove('coach-' + c);
+  el.hidden = !key; document.body.classList.toggle('coaching', !!key);
+  if (!key) return;
+  el.classList.toggle('ok', !!ok); $('coach-txt').innerHTML = html; $('coach-btn').innerHTML = btn || '';
+}
+function coachTick(dt) {
+  if (TT.run || EV || drown.on) { coachShow(''); COACH.stuckT = 0; return; }
+  if (COACH.on) {
+    if (COACH.okT > 0) {
+      COACH.okT -= dt;
+      if (COACH.okT > 0) return;
+      if (++COACH.i >= COACH_STEPS.length) {
+        coachEnd(); coachShow('');
+        sfx('goal');
+        careerPop('You can drive!', career.goal && career.goal.off ? 'Every new street earns XP and money' : 'First goal: ' + goalNow().t.toLowerCase());
+        return;
+      }
+      COACH.held = 0;
+    }
+    const q = COACH_STEPS[COACH.i], how = coachHow();
+    if (q.done()) COACH.held += dt;
+    if (COACH.held > 0.3) { COACH.okT = 0.8; sfx('ok'); coachShow('ok' + q.id, q.t[how], 'Skip', true); return; }
+    coachShow(q.id + how, q.t[how], 'Skip');
+    if (phoneUi) document.body.classList.add(how === 2 ? 'coach-pad' : 'coach-' + q.id);
+    return;
+  }
+  // Stuck: gas or brake held for 2.5 s and the car has moved less than a metre
+  const push = drive.throttle || keys.KeyS || keys.ArrowDown || touchCtl.back || pad.back;
+  const moved = Math.hypot(drive.x - COACH.sx, drive.z - COACH.sz);
+  if (moved > (COACH.stuckOn ? 5 : 1) || (!push && !COACH.stuckOn) || mapHold.on || careerNoFuel()) { COACH.stuckT = 0; COACH.stuckOn = false; COACH.sx = drive.x; COACH.sz = drive.z; }
+  else COACH.stuckT += dt;
+  if (COACH.stuckT > 2.5) COACH.stuckOn = true;
+  if (COACH.stuckT > 12) { COACH.stuckT = 0; COACH.stuckOn = false; }
+  coachShow(COACH.stuckOn ? 'stuck' : '', 'Stuck?', 'Back on the road ' + (pad.used ? kb('LB') : kb('R')));
+}
+{
+  $('coach-ico').innerHTML = ico('check');
+  const b = $('coach-btn'), act = () => {
+    if (COACH.on) { coachEnd(); coachShow(''); } else { COACH.stuckT = 0; COACH.stuckOn = false; coachShow(''); resetDrive(true); }
+  };
+  const fire = pressOnce(act);
+  b.addEventListener('pointerdown', (e) => { e.stopPropagation(); fire(e); });
+  b.addEventListener('click', fire);
+}
+window.__WD_COACH = (cmd) => { if (cmd === 'start') coachStart(); if (cmd === 'tick') coachTick(0.5); return { on: COACH.on, i: COACH.i, key: COACH.key, stuckT: COACH.stuckT, text: $('coach').hidden ? '' : $('coach-txt').textContent, jobs: !!cs.offer }; };
+
+// ===================== Gamepad (standard layout, e.g. Xbox or PlayStation) =====================
+// Read once per frame. Driving fills `pad`, which updateDrive reads next to keys and touch. Buttons that have a key press
+// that key, so both always do the same. In menus: D-pad or stick moves, A presses, B goes back.
+const PAD_KEYS = { 3: 'KeyC', 4: 'KeyR', 8: 'KeyM', 9: 'Escape', 14: 'KeyQ' };
+function padKey(code) { for (const t of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(t, { code })); }
+function padPoll(now) {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  let g = null;
+  for (const q of list) if (q && q.connected && q.mapping === 'standard') { g = q; break; }
+  if (!g) { if (pad.on) { Object.assign(pad, { on: false, dev: null, used: false, gas: false, back: false, hb: false, n2o: false, steer: 0 }); document.body.classList.remove('pad-on'); if (mode === 'play' && !paused) { paused = true; ui.pause.hidden = false; } syncPhoneUi(); } return; }
+  const down = (i) => !!g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.12), x = g.axes[0] || 0, y = g.axes[1] || 0;
+  pad.dev = g;
+  if (!pad.on) { pad.on = true; pad.was = g.buttons.map((_, i) => down(i)); document.body.classList.add('pad-on'); syncPhoneUi(); if (mode === 'play') careerPop('🎮 Gamepad connected', 'press Menu to see the buttons'); }
+  const hit = (i) => down(i) && !pad.was[i], was = pad.was;
+  const now1 = g.buttons.map((_, i) => down(i));
+  if (now1.some(Boolean) || Math.abs(x) > 0.4) pad.used = true;
+  const driving = mode === 'play' && !paused && !mapOpen, a = Math.abs(x);
+  pad.steer = driving && a > 0.12 ? Math.sign(x) * Math.pow(Math.min(1, (a - 0.12) / 0.86), 1.4) : 0;
+  pad.gas = driving && down(7); pad.back = driving && down(6); pad.hb = driving && down(0) && !pad.hold; pad.n2o = driving && down(2);
+  if (!down(0)) pad.hold = false; // the A that closed a menu is not a handbrake
+  if (driving) {
+    for (const i in PAD_KEYS) if (hit(+i)) padKey(PAD_KEYS[i]);
+    if (hit(12)) { if (cs.offer) acceptOffer(); else if (!$('tt-res').hidden) $('tt-r-again').click(); else if (!$('idle-report').hidden) $('ir-ok').click(); }
+    if (hit(13)) { if (cs.offer) declineOffer(); else if (!$('tt-res').hidden) $('tt-r-ok').click(); }
+    if (hit(15)) { const b = !$('nofuel').hidden ? $('btn-roadside') : $('svc-panel').hidden ? null : $('svc-btns').querySelector('button:not(:disabled)'); if (b) b.click(); }
+  } else {
+    if (hit(1) || (hit(9) && mode === 'play')) padKey('Escape');
+    else if (hit(0)) { pad.hold = true; const e = document.activeElement; if (e && e !== document.body && e.offsetParent) e.click(); else padMove(0, 0); }
+    const dx = down(15) || x > 0.6 ? 1 : down(14) || x < -0.6 ? -1 : 0, dy = down(13) || y > 0.6 ? 1 : down(12) || y < -0.6 ? -1 : 0;
+    if (!dx && !dy) pad.navAt = 0;
+    else if (now > pad.navAt) { const first = !pad.navAt; pad.navAt = now + (first ? 380 : 130); padMove(dx, dy); }
+  }
+  for (let i = 0; i < now1.length; i++) was[i] = now1[i];
+}
+// focus the nearest control in that direction inside the window on top; sliders and lists change with left / right
+function padMove(dx, dy) {
+  const top = [...document.querySelectorAll('.screen:not([hidden])')].pop(); if (!top) return;
+  const cur = top.contains(document.activeElement) && document.activeElement.offsetParent ? document.activeElement : null;
+  if (cur && dx && (cur.type === 'range' || cur.tagName === 'SELECT')) {
+    if (cur.tagName === 'SELECT') { const n = cur.selectedIndex + dx; if (n >= 0 && n < cur.options.length && !cur.options[n].disabled) { cur.selectedIndex = n; cur.dispatchEvent(new Event('change', { bubbles: true })); } }
+    else { cur.value = String(+cur.value + dx * (+cur.step || 1)); cur.dispatchEvent(new Event('input', { bubbles: true })); }
+    return;
+  }
+  const all = [...top.querySelectorAll('button, select, input, a[href], summary')].filter((e) => !e.disabled && e.offsetParent && getComputedStyle(e).visibility !== 'hidden');
+  if (!cur || (!dx && !dy)) { const e = all.find((q) => q.classList.contains('primary')) || all[0]; if (e) e.focus(); return; }
+  const r = cur.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+  let best = null, bd = 1e9;
+  for (const e of all) {
+    if (e === cur) continue;
+    const q = e.getBoundingClientRect(), side = dx ? Math.max(0, q.top - r.bottom, r.top - q.bottom) : Math.max(0, q.left - r.right, r.left - q.right);
+    const go = dx ? ((q.left + q.right) / 2 - cx) * dx : ((q.top + q.bottom) / 2 - cy) * dy;
+    if (go < 4) continue;
+    const d = go + side * 3 + Math.abs(dx ? (q.top + q.bottom) / 2 - cy : (q.left + q.right) / 2 - cx) * 0.2;
+    if (d < bd) { bd = d; best = e; }
+  }
+  if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); }
+}
 
 // ---- main per-frame update ----
 // ===================== Landmark hunt (Matej 2026-12-23) =====================
@@ -17238,7 +17406,7 @@ function lmLoad(lat, lon) {
   if (now - lm.failAt < 30000) return;
   const fail = () => { lm.failAt = performance.now(); lm.err = true; };
   if (!lm.idx) {
-    if (!lm.idxBusy) { lm.idxBusy = true; lmJson('index').then((j) => { lm.idx = j; lm.err = false; }).catch(fail).finally(() => { lm.idxBusy = false; }); }
+    if (!lm.idxBusy) { lm.idxBusy = true; lmJson('index').then((j) => { lm.idx = j; lm.err = false; if (!$('cr-lm').hidden && !$('career').hidden) renderLandmarks(); }).catch(fail).finally(() => { lm.idxBusy = false; }); }
     return;
   }
   const da = LM_NEAR / 111320, dn = da / Math.max(0.1, Math.cos(lat * Math.PI / 180));
@@ -17251,7 +17419,7 @@ function lmLoad(lat, lon) {
   for (const k of want) {
     if (lm.tiles.has(k) || !lm.idx.tiles[k]) continue;
     lm.tiles.set(k, []);
-    lmJson(k).then((rows) => { if (lm.tiles.has(k)) { lm.tiles.set(k, rows); lm.at = null; lm.err = false; } }).catch(() => { lm.tiles.delete(k); fail(); });
+    lmJson(k).then((rows) => { if (lm.tiles.has(k)) { lm.tiles.set(k, rows); lm.at = null; lm.err = false; if (!$('cr-lm').hidden && !$('career').hidden) renderLandmarks(); } }).catch(() => { lm.tiles.delete(k); fail(); });
   }
 }
 function lmLocal() { // the sights within LM_NEAR in world metres, rebuilt every 1.5 km / after a load / after a jump
@@ -17302,8 +17470,8 @@ function lmFind(q) {
   $('lmb-top').textContent = T.name + ' ' + lmKind(q.kind).toLowerCase() + ' found';
   $('lmb-name').textContent = q.name;
   $('lmb-sub').textContent = '+' + (xp * (boostOn('xp') ? 2 : 1)) + ' XP · +€' + (T.money * (boostOn('money') ? 2 : 1)) + ' · landmark no. ' + career.stats.landmarks;
-  el.hidden = true; void el.offsetWidth; el.hidden = false;
-  clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 5200);
+  bannerShow(el, 5200);
+  sfx('find', q.tier * 2);
   coinBurst(10 + q.tier * 10, parseInt(T.col.slice(1), 16));
   addMoney(T.money, 'Landmark', true);
   addXp(xp, 'Landmark found', true);
@@ -17384,7 +17552,7 @@ function syncDriveMapLandmarks(layer) {
 }
 // career screen → Landmarks tab
 function renderLandmarks() {
-  if (lm.near.length) lmDist();
+  if (mode === 'play') { const ll = worldToLatLon(drive.x, drive.z); lmLoad(ll.lat, ll.lon); lmLocal(); lmDist(); } // the page pauses the game, so the driving tick does not do it
   const got = Object.values(LM.f), dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   let h = '<div class="pf lm-pf">' + LM_TIER.slice().reverse().map((T, i) => '<div class="pf-card" style="--c:' + T.col + '"><span>' + T.name + '</span><b style="color:' + T.col + '">' + got.filter((g) => g[2] === 3 - i).length + '</b><small>+' + T.xp + ' XP · €' + T.money + ' each</small></div>').join('') + '</div>' +
     '<p class="cr-note">Real sights are hidden as a <b class="lm-q">?</b> on your maps and in the streets; the color shows how famous they are, as above. Drive up to one to find out what it is. ' + (lm.idx ? got.length.toLocaleString('en') + ' of ' + lm.idx.n.toLocaleString('en') + ' found worldwide.' : '') + '</p><div class="cr-h">Nearest to find</div><div class="gr-list">';
@@ -17395,7 +17563,7 @@ function renderLandmarks() {
     h += '<div class="gr-row lm-row" style="--c:' + LM_TIER[q.tier].col + '"><span class="gi"><b class="lm-q">?</b></span><div class="gt"><b>' + escHtml(lmLabel(q)) + '</b><p>' + (q.d < 1000 ? Math.round(q.d / 10) * 10 + ' m ' : (q.d / 1000).toFixed(1) + ' km ') + dir + ' · +' + LM_TIER[q.tier].xp + ' XP, +€' + LM_TIER[q.tier].money + '</p></div><button type="button" data-lmroute="' + q.id + '">Route</button></div>';
   }
   h += '</div><div class="cr-h">Your collection · ' + got.length + '</div><div class="gr-list">';
-  if (!got.length) h += '<p class="cr-note">Nothing found yet.</p>';
+  if (!got.length) h += '<p class="cr-note">Nothing found yet. Pick one from the list and follow the route.</p>';
   got.sort((a, b) => b[3] - a[3]);
   for (const g of got.slice(0, 60)) h += '<div class="gr-row lm-row got" style="--c:' + LM_TIER[g[2]].col + '"><span class="gi">★</span><div class="gt"><b>' + escHtml(g[0]) + '</b><p>' + LM_TIER[g[2]].name + ' ' + lmKind(g[1]).toLowerCase() + ' · ' + new Date(g[3]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '</p></div></div>';
   if (got.length > 60) h += '<p class="cr-note">… and ' + (got.length - 60) + ' more.</p>';
@@ -17740,10 +17908,10 @@ function ttTick(dt) {
     if (!r.on && !worldReadyAt(drive.x, drive.z)) return;
     r.cd = r.on ? (r.on.T - WDLive.now()) / 1000 : r.cd - dt;
     const n = Math.ceil(r.cd);
-    if (n !== r.cdN) { r.cdN = n; if (n >= 1 && n <= 3) { cd.textContent = n; cd.hidden = true; void cd.offsetWidth; cd.hidden = false; if (typeof audioUi === 'function') audioUi(); } ttArches(); }
+    if (n !== r.cdN) { r.cdN = n; if (n >= 1 && n <= 3) { cd.textContent = n; cd.hidden = true; void cd.offsetWidth; cd.hidden = false; audioUi(); } ttArches(); }
     if (r.cd > 0) return;
     r.cd = 0; cd.textContent = 'GO'; cd.hidden = true; void cd.offsetWidth; cd.hidden = false; r.goT = 0.9;
-    if (typeof audioUi === 'function') audioUi();
+    sfx('go');
     r.px = drive.x; r.pz = drive.z; ttArches();
     return;
   }
@@ -17768,7 +17936,7 @@ function ttTick(dt) {
       if (r.best) { const d = at - r.best.s[r.i]; el.textContent = (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2); el.className = d <= 0 ? 'up' : 'down'; }
       r.i++;
       if (r.i >= r.gates.length) { if (r.on) evFinish(at); else ttFinish(at); return; }
-      if (typeof audioUi === 'function') audioUi();
+      sfx('ok');
       ttRouteLine(r.gates[r.i - 1].d); ttArches();
     } else if (r.i + 1 < r.gates.length - 1 && r.t - r.missAt > 4 && cross(r.gates[r.i + 1]) >= 0) { r.missAt = r.t; careerPop('Checkpoint missed', 'go back through it or restart', 'minus'); }
   }
@@ -17808,6 +17976,7 @@ function ttFinish(t) {
   ttEnd(true);
   addXp(xp, 'Time trial'); if (eur) addMoney(eur, 'Time trial');
   if (better || m === 3) coinBurst(20, 0xffd75a);
+  sfx(better ? 'level' : 'goal');
   careerSave(true);
   const nx = m < 3 ? TT_MEDAL[m + 1].name + ' needs ' + ttFmt(tg[m + 1]) : 'Gold time beaten';
   putUi($('tt-r-head'), (m ? TT_MEDAL[m].ico + ' ' + TT_MEDAL[m].name : '🏁 Finished') + ' · ' + ttFmt(t));
@@ -18163,6 +18332,7 @@ function driftBank() {
   const ch = cs.chain; cs.chain = null;
   if (!ch || ch.n < 1) return;
   if (ch.n > (career.stats.bestChain || 0)) career.stats.bestChain = ch.n;
+  sfx('coin', Math.min(ch.n, 5) * 2);
   addXp(ch.xp, ch.n > 1 ? 'Drift chain x' + ch.n + ' · ' + ch.t.toFixed(1) + ' s' : 'Drift ' + ch.t.toFixed(1) + ' s');
 }
 // Crash rule (Matej 2026-12-17): only a hit with a car (NPC car, tram) or the 3rd light post / sign post
@@ -18270,6 +18440,7 @@ function nearMissEnd(ai, sp) {
   const base = m.g < 0.35 ? 30 : m.g < 0.6 ? 20 : 12;
   const xp = base * Math.min(2, Math.max(1, m.v * 3.6 / 50));
   career.stats.nearMiss = (career.stats.nearMiss || 0) + 1;
+  sfxWhoosh();
   addXp(xp, 'Near miss · ' + Math.max(0.1, m.g).toFixed(1) + ' m');
 }
 // Careful driver: come to a full stop (≥ 1 s) at a red / amber light or a STOP sign you drove up to.
@@ -18423,6 +18594,7 @@ function buyPart(id) {
     career.money -= price; career.stats.spent += price;
     career.up[carChoice] = Object.assign({}, career.up[carChoice], { [id]: l + 1 });
     cs.dirty = true; applyCarSpec(); careerSave(true); careerHud(true);
+    sfx('goal');
     partMsg = { text: '✓ ' + u.name + (u.price.length > 1 ? ' stage ' + (l + 1) : '') + ' fitted for €' + price.toLocaleString('en') + ': ' + before + ' → ' + partFigure(id, l + 1), cls: 'ok' };
     if (id === 'nitro') NITRO.hint = true;
     coinBurst(10, 0x9ad0ff);
@@ -18447,21 +18619,28 @@ function buyCar(id) {
   else {
     career.money -= price; career.stats.spent += price; career.cars = [...career.cars, id];
     career.fuel[id] = TANK_BASE; // sold with a normal tank of fuel
-    swapCar(id); coinBurst(16, 0xffd66a);
+    swapCar(id); coinBurst(16, 0xffd66a); sfx('big');
     carMsg = { text: '✓ The ' + sp.label + ' is yours for €' + price.toLocaleString('en') + '. You are sitting in it.', cls: 'ok' };
   }
   renderCareer(); const m = $('car-msg'); if (m) m.scrollIntoView({ block: 'nearest' });
 }
+// "Next car: …" for the message at the top: the cheapest car the player does not own
+function nextCar() {
+  const id = Object.keys(CAR_SPECS).filter((q) => !ownsCar(q)).sort((a, b) => carPrice(a) - carPrice(b))[0];
+  if (!id) return '';
+  const miss = carPrice(id) - career.money;
+  return '<b>' + (miss > 0 ? 'Next car: ' + CAR_SPECS[id].label + ', €' + miss.toLocaleString('en') + ' to go. ' : 'You can afford the ' + CAR_SPECS[id].label + '! ') + '</b>';
+}
 function renderCars() {
   const at = cs.svc && cs.svc.dealer, swap = canSwapCar(), bar = (v, lo, hi) => '<i style="--v:' + Math.round(Math.max(0.06, Math.min(1, (v - lo) / (hi - lo))) * 100) + '%"></i>';
   const dl = at ? null : nearestDealer(drive.x, drive.z), far = dl && (dl.d < 1000 ? Math.max(10, Math.round(dl.d / 10) * 10) + ' m' : (dl.d / 1000).toFixed(1) + ' km');
-  let h = '<div class="up-msg' + (carMsg ? ' ' + carMsg.cls : '') + '" id="car-msg"><span>' + (carMsg ? escHtml(carMsg.text) : at ? 'At ' + escHtml(cs.svc.name) + ': pick a car.' : 'Buy cars at a car dealer (🚗 on the map). Change cars at a dealer, in your garages or in the main menu.') + '</span>' +
+  let h = '<div class="up-msg' + (carMsg ? ' ' + carMsg.cls : '') + '" id="car-msg"><span>' + (carMsg ? escHtml(carMsg.text) : at ? 'At ' + escHtml(cs.svc.name) + ': pick a car.' : nextCar() + 'Buy cars at a car dealer (🚗 on the map). Change cars at a dealer, in your garages or in the main menu.') + '</span>' +
     (dl && !cs.job ? '<button type="button" class="primary" data-carroute="1">Route to dealer · ' + far + '</button>' : '') + '</div><div class="cars">';
   for (const id in CAR_SPECS) {
     const c = CAR_SPECS[id], own = ownsCar(id), cur = id === carChoice, price = carPrice(id), can = at && career.money >= price;
     h += '<div class="car-it' + (cur ? ' cur' : own ? ' own' : '') + '"><img src="' + c.img + '" alt="" loading="lazy" width="480" height="240"><b>' + c.label + '</b><p>' + c.note + '</p>' +
       '<div class="cst"><span>Speed</span>' + bar(c.vmax * 3.6, 130, 342) + '<em>' + Math.round(c.vmax * 3.6) + ' km/h</em><span>0–100</span>' + bar(1 / carSprint(c), 0.05, 0.42) + '<em>' + carSprint(c).toFixed(1) + ' s</em><span>Grip</span>' + bar(c.aLat, 8.6, 14.6) + '<em>' + (c.aLat / 9.81).toFixed(2) + ' g</em><span>Body</span>' + bar(1.25 - c.fragile, 0.05, 0.7) + '<em>' + (c.fragile < 0.75 ? 'tough' : c.fragile < 0.95 ? 'solid' : 'normal') + '</em></div>' +
-      (cur ? '<button type="button" disabled>You drive this one</button>' : own ? '<button type="button" data-cardrive="' + id + '"' + (swap ? ' class="primary"' : ' class="off"') + '>Drive it</button>' : '<button type="button" data-carbuy="' + id + '"' + (can ? ' class="primary"' : ' class="off"') + '>Buy · €' + price.toLocaleString('en') + '</button>') + '</div>';
+      (cur ? '<button type="button" disabled>You drive this one</button>' : own ? '<button type="button" data-cardrive="' + id + '"' + (swap ? ' class="primary"' : ' class="off"') + '>Drive it</button>' : '<button type="button" data-carbuy="' + id + '"' + (can ? ' class="primary"' : ' class="off"') + '>Buy · €' + price.toLocaleString('en') + (price > career.money ? '<small>€' + (price - career.money).toLocaleString('en') + ' to go</small>' : '') + '</button>') + '</div>';
   }
   $('cr-cars').innerHTML = uiEmo(h + '</div>');
 }
@@ -18907,7 +19086,7 @@ $('career').addEventListener('click', (e) => {
     if (!def || career.sp < 1 || skR(id) >= def.max) return;
     if (id === 'crew') idleHired(skR('crew') + 2);
     if (id === 'gigs') idleHired('jobs');
-    career.skills[id] = skR(id) + 1; career.sp--; cs.dirty = true;
+    career.skills[id] = skR(id) + 1; career.sp--; cs.dirty = true; sfx('goal');
     applyCarSpec(); careerSave(true); renderCareer();
     if (id === 'garage') gmGarageUnlocked();
     if (skillPick === 'crew' && id !== 'crew') { const b = document.querySelector('.sk-crew button[data-skill="' + id + '"]'); if (b) (b.disabled ? document.querySelector('.sk[data-sk="crew"]') : b).focus({ preventScroll: true }); return; }
@@ -22493,7 +22672,7 @@ function gpsArrive() {
   }
   if (!gps.arrived && !gpsRoadEnd()) return;
   routeEnd();
-  careerPop('🏁 You have arrived', d.label);
+  careerPop('🏁 You have arrived', d.label); sfx('ok');
 }
 
 function setGpsDest(lat, lon, label, fuel) {
@@ -22672,6 +22851,7 @@ function startAudio() {
     comp.threshold.value = -16; comp.ratio.value = 3.5; comp.attack.value = 0.005; comp.release.value = 0.2;
     master.connect(comp);
     comp.connect(ctx.destination);
+    const uiBus = ctx.createGain(); uiBus.connect(comp);
     const nbuf = noiseBuffer(ctx, 2.0);
     const noise = (type, f, q, g0) => {
       const src = ctx.createBufferSource();
@@ -22717,7 +22897,7 @@ function startAudio() {
     // brake pad hiss at low speed
     const n2o = noise('bandpass', 1500, 0.7, 0); // nitro: rushing gas
     const pad = noise('bandpass', 5200, 1.2, 0);
-    audio = { ctx, master, engG, engLp, engSub, engA, engB, engC, intake, road, wind, squeal, sqO, sqG, skid, pad, n2o,
+    audio = { ctx, master, ui: uiBus, engG, engLp, engSub, engA, engB, engC, intake, road, wind, squeal, sqO, sqG, skid, pad, n2o,
       gear: 1, rpm: 850, shiftT: 0, hbWas: false, lastT: 0 };
     ctx.resume().catch(() => {});
   } catch { /* no audio */ }
@@ -22730,8 +22910,56 @@ function audioClick(t, f, dur, gain) {
   o.connect(g); g.connect(audio.master); o.start(t); o.stop(t + dur + 0.02);
 }
 
+// ---- Reward sounds: short notes for things the player earned (settings.sfx). They have their own way to the speakers,
+// so they also play over a menu. [importance, wave, loudness, seconds between notes, note length, semitones from A4…]
+const SFX = {
+  tick: [1, 'square', 0.05, 0, 0.07, 3], go: [3, 'square', 0.07, 0, 0.4, 15], low: [1, 'sine', 0.16, 0.09, 0.14, -9, -14],
+  street: [1, 'triangle', 0.16, 0.06, 0.22, 0, 7], coin: [1, 'triangle', 0.12, 0.07, 0.16, 14, 19], ok: [2, 'triangle', 0.16, 0.08, 0.18, 3, 10],
+  offer: [2, 'sine', 0.2, 0.13, 0.24, 7, 12], goal: [3, 'triangle', 0.19, 0.085, 0.3, 3, 7, 10, 15], find: [4, 'triangle', 0.2, 0.1, 0.5, 0, 7, 12, 16, 19],
+  level: [5, 'triangle', 0.22, 0.11, 0.42, 3, 7, 10, 15, 10, 15], big: [6, 'triangle', 0.22, 0.13, 0.7, -5, 0, 4, 7, 12, 16, 19]
+};
+const sfxS = { at: 0, p: 0, seq: 0, seqAt: -1e9 };
+function sfx(name, up) {
+  if (!audio || settings.sfx === 'off' || !(settings.volume > 0) || document.hidden) return;
+  const q = SFX[name], ctx = audio.ctx, now = performance.now();
+  if (now - sfxS.at < 350 && sfxS.p >= q[0] && name !== 'tick') return; // several rewards at once: only the biggest is heard
+  sfxS.at = now; sfxS.p = q[0];
+  audio.ui.gain.value = settings.volume;
+  for (let i = 5; i < q.length; i++) {
+    const t = ctx.currentTime + 0.01 + (i - 5) * q[3], o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = q[1]; o.frequency.value = 440 * Math.pow(2, (q[i] + (up || 0)) / 12);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(q[2], t + 0.008); g.gain.exponentialRampToValueAtTime(0.0005, t + q[4]);
+    o.connect(g); g.connect(audio.ui); o.start(t); o.stop(t + q[4] + 0.02);
+  }
+}
+const audioUi = () => sfx('tick');
+// new streets in a row climb a scale: the next side street sounds a little better than the last
+function sfxStreet() {
+  const now = performance.now();
+  sfxS.seq = now - sfxS.seqAt < 30000 ? Math.min(sfxS.seq + 1, 7) : 0; sfxS.seqAt = now;
+  sfx('street', [0, 2, 4, 7, 9, 12, 14, 16][sfxS.seq]);
+}
+// a car passing close by: a short rush of air
+function sfxWhoosh() {
+  if (!audio || settings.sfx === 'off') return;
+  const ctx = audio.ctx, t = ctx.currentTime, n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  if (!audio.crashBuf) audio.crashBuf = noiseBuffer(ctx, 1.2);
+  n.buffer = audio.crashBuf; f.type = 'bandpass'; f.Q.value = 1.4;
+  f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(2400, t + 0.13); f.frequency.exponentialRampToValueAtTime(380, t + 0.42);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.4, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.45);
+  audio.ui.gain.value = settings.volume;
+  n.connect(f); f.connect(g); g.connect(audio.ui); n.start(t); n.stop(t + 0.5);
+}
+function buzz(ms, k) {
+  if (settings.buzz === 'off') return;
+  const a = pad.on && pad.dev && pad.dev.vibrationActuator;
+  if (a && a.playEffect) a.playEffect('dual-rumble', { duration: ms * 3, strongMagnitude: k || 0.5, weakMagnitude: k || 0.5 }).catch(() => {});
+  else if (phoneUi && navigator.vibrate) navigator.vibrate(ms);
+}
+
 // Crash: low thump + metal crunch (filtered noise burst) + glass tinkle on hard hits.
 function audioCrash(sev, kind) {
+  if (mode === 'play') buzz(20 + Math.round(sev * 60), 0.3 + sev * 0.7);
   if (!audio || mode !== 'play') return;
   const ctx = audio.ctx, t = ctx.currentTime;
   if (!audio.crashBuf) audio.crashBuf = noiseBuffer(ctx, 1.2);
@@ -22863,6 +23091,8 @@ function enterPlay() {
   refreshColliders();
   resetDrive(false);
   syncPhoneUi();
+  cs.nextOfferAt = Math.max(cs.nextOfferAt, performance.now() + 15000); // first look around, then the first job offer
+  if (coachNew()) coachStart();
   idleDeliver();
 }
 
@@ -23047,6 +23277,7 @@ const perfAcc = { _n: 0, pump: 0, sim: 0, traffic: 0, stream: 0, render: 0 };
 function loop() {
   requestAnimationFrame(loop);
   const loopT0 = performance.now();
+  padPoll(loopT0);
   perfAcc._n++;
   renderer.info.reset();
   const pumpT0 = performance.now();
@@ -23103,6 +23334,7 @@ function loop() {
         });
       }
     }
+    coachTick(dt);
     updateHUD(dt);
     updateAudio();
     perfAcc.sim += performance.now() - simT0;
@@ -23207,6 +23439,14 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => { if (typingInField(e)) return; if (e.code === 'KeyW' || e.code === 'ArrowUp') gasTap(false, e.timeStamp); keys[e.code] = false; });
+// Another window in front: the key release never arrives here, so let go of everything (the car used to keep driving).
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; clearTouchCtl(); });
+// Another tab or app: no engine noise from the background, and the game waits. Online races go on without waiting.
+document.addEventListener('visibilitychange', () => {
+  if (audio) (document.hidden ? audio.ctx.suspend() : audio.ctx.resume()).catch(() => {});
+  if (!document.hidden || mode !== 'play' || paused || mapOpen || (TT.run && TT.run.on) || (EV && EV.on)) return;
+  paused = true; ui.pause.hidden = false; syncPhoneUi(); careerSave(true);
+});
 
 function bootPlay(fn) {
   const demo = scene.getObjectByName('demo');
@@ -24651,8 +24891,10 @@ if ($('btn-load-anyway')) $('btn-load-anyway').onclick = () => {
 };
 $('set-buildings').value = settings.newBuildings ? 'new' : 'old';
 $('set-buildings').onchange = (e) => setNewBuildings(e.target.value === 'new');
-$('set-graphics').onchange = (e) => { settings.graphics = e.target.value; applyGraphics(); };
-$('car-sel').onchange = (e) => { setCarChoice(e.target.value); if (typeof audioUi === 'function') audioUi(); };
+const keepSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
+$('set-graphics').value = settings.graphics;
+$('set-graphics').onchange = (e) => { settings.graphics = e.target.value; keepSet('wd-graphics', settings.graphics); applyGraphics(); };
+$('car-sel').onchange = (e) => { setCarChoice(e.target.value); audioUi(); };
 setCarChoice(carChoice);
 $('set-damage').value = settings.damage;
 $('set-damage').onchange = (e) => {
@@ -24670,12 +24912,20 @@ $('set-incidents').onchange = (e) => {
 };
 setPerfHud(settings.perfHud);
 $('set-perf').onchange = (e) => setPerfHud(e.target.checked);
-$('set-shadows').onchange = (e) => { settings.shadows = e.target.value === 'on'; applyGraphics(); };
+$('set-shadows').value = settings.shadows ? 'on' : 'off';
+$('set-shadows').onchange = (e) => { settings.shadows = e.target.value === 'on'; keepSet('wd-shadows', e.target.value); applyGraphics(); };
 $('set-traffic').onchange = (e) => setTrafficMode(e.target.value);
 $('btn-pause-traffic').onclick = () => setTrafficMode(settings.traffic === 'Off' ? trafficOnMode : 'Off');
 setTrafficMode(settings.traffic);
 $('set-cycle').oninput = (e) => { settings.cycle = parseFloat(e.target.value); };
-$('set-vol').oninput = (e) => { settings.volume = parseFloat(e.target.value); };
+$('set-vol').value = String(settings.volume);
+$('set-vol').oninput = (e) => { settings.volume = parseFloat(e.target.value); keepSet('wd-volume', e.target.value); };
+$('set-vol').onchange = () => sfx('coin'); // hear the new volume
+$('set-sfx').value = settings.sfx;
+$('set-sfx').onchange = (e) => { settings.sfx = e.target.value; keepSet('wd-sfx', settings.sfx); sfx('goal'); };
+$('set-buzz').value = settings.buzz;
+$('set-buzz').onchange = (e) => { settings.buzz = e.target.value; keepSet('wd-buzz', settings.buzz); buzz(40); };
+$('set-coach').onclick = () => { coachStart(); if (settingsFrom === 'pause') { ui.settings.hidden = true; paused = false; syncPhoneUi(); } else $('set-coach').textContent = 'Shown on your next drive'; };
 function syncSunWeatherUi() {
   const wrap = $('wrap-tod');
   if (wrap) wrap.style.opacity = settings.sun === 'real' ? 0.4 : 1;
