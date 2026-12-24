@@ -6560,9 +6560,9 @@ function* meshPrefabs(group, rows) {
   if (!rows || !rows.length) return;
   const lots = [];
   const roads = group.userData && group.userData.osm && group.userData.osm.r;
-  const D = { pos: [], nor: [], col: [] };
+  const D = { pos: [], nor: [], col: [], parts: [] }; // parts: pieces a car can knock loose, [pole, first vertex, count]
   // shopfronts, props and terrace chairs: own mesh, hidden for far tiles like the other street details
-  const S = { pos: [], nor: [], col: [], g: { pos: [], nor: [], col: [] }, g2: { pos: [], nor: [], col: [] } };
+  const S = { pos: [], nor: [], col: [], parts: [], g: { pos: [], nor: [], col: [] }, g2: { pos: [], nor: [], col: [] } };
   const styleRows = [];
   const cafeM = [];
   const spots = group.userData.shopSpots = [];
@@ -6592,10 +6592,13 @@ function* meshPrefabs(group, rows) {
         if (carriageGap(sx, sz, null) < 0.5) continue;
         const w = pedWallFree(sx, sz, 0.35);
         if (Math.hypot(w.x - sx, w.z - sz) > 0.02) continue;
+        const n0 = S.pos.length / 3, seat = { x: sx, z: sz, h: Math.atan2(-ux, uz) };
         poiBox(S, sx, 0.45, sz, -uz, ux, ux, uz, 0.21, 0.03, 0.21, chairCol);
         poiBox(S, sx + ux * 0.19, 0.72, sz + uz * 0.19, -uz, ux, ux, uz, 0.21, 0.25, 0.025, chairCol);
         poiBox(S, sx, 0.21, sz, -uz, ux, ux, uz, 0.03, 0.21, 0.03, 0x2a2c30);
-        seats.push({ x: sx, z: sz, h: Math.atan2(-ux, uz) });
+        seats.push(seat);
+        const chair = { x: sx, z: sz, r: 0.2, kind: 'chair', toss: TOSS.chair, seat };
+        S.parts.push([chair, n0, S.pos.length / 3 - n0]); addPole(group, chair);
       }
     }
   };
@@ -6610,10 +6613,12 @@ function* meshPrefabs(group, rows) {
       const at = placeAabbOffRoads(p.cx, p.cz, 0.4, 0.3, roads);
       if (!at) continue;
       const fr = roads ? poiFrontEdgeDir(at.x, at.z, roads) : { ex: 1, ez: 0, nx: 0, nz: 1 };
+      const n0 = D.pos.length / 3;
       poiBox(D, at.x, 0.75, at.z, fr.ex, fr.ez, fr.nx, fr.nz, 0.22, 0.75, 0.14, 0x2e9b5a);
       poiBox(D, at.x, 1.62, at.z, fr.ex, fr.ez, fr.nx, fr.nz, 0.24, 0.12, 0.16, 0xe8eaee);
       poiBox(D, at.x + fr.nx * 0.15, 1.15, at.z + fr.nz * 0.15, fr.ex, fr.ez, fr.nx, fr.nz, 0.13, 0.16, 0.01, 0x1a2430);
-      addPole(group, { x: at.x, z: at.z, r: 0.3, kind: 'ev', solid: true });
+      const post = { x: at.x, z: at.z, r: 0.3, kind: 'ev', toss: TOSS.ev };
+      D.parts.push([post, n0, D.pos.length / 3 - n0]); addPole(group, post);
       continue;
     }
     const st = POI_STYLE[p.k] || POI_STYLE.shop;
@@ -6720,8 +6725,8 @@ function* meshPrefabs(group, rows) {
   }
   if (cafeM.length) {
     const a = cafeM.filter((_, i) => i % 2 === 0), b2 = cafeM.filter((_, i) => i % 2 === 1);
-    instancedProp(group, KIT.props.parasol, a, { r: 0.9, kind: 'fence' });
-    instancedProp(group, KIT.props.parasol2 || KIT.props.parasol, b2, { r: 0.9, kind: 'fence' });
+    instancedProp(group, KIT.props.parasol, a, { r: 0.45, kind: 'fence', toss: TOSS.parasol });
+    instancedProp(group, KIT.props.parasol2 || KIT.props.parasol, b2, { r: 0.45, kind: 'fence', toss: TOSS.parasol });
   }
   yield;
   if (styleRows.length && !newB) addBuildingMeshes(group, bldArrays(styleRows, true, []));
@@ -6736,6 +6741,7 @@ function* meshPrefabs(group, rows) {
     m.castShadow = true;
     m.receiveShadow = true;
     m.userData.poiDetail = true;
+    for (const [q, start, count] of A.parts) q.part = { mesh: m, start, count };
     group.add(m);
     if (far) (group.userData.farHide || (group.userData.farHide = [])).push(m);
   }
@@ -12952,12 +12958,13 @@ function* meshOsmExtrasB(group, data) {
 
 // OSM street objects: recycling points (amenity=recycling) -> a row of containers at the kerb;
 // construction sites (landuse=construction) -> site fence panels along the outline with warning lights.
-// Instanced per tile, hidden on far tiles, containers solid, fence panels knock over.
+// Instanced per tile, hidden on far tiles; site containers are solid, everything else gives way (TOSS).
 function instancedProp(group, proto, mats, pole) {
   if (!proto || !mats.length) return;
   const made = instanceKit(group, proto, mats.map((m) => m.m)) || [];
   for (const im of made) { im.userData.skipDrape = true; if (pole && pole.inc) im.userData.inc = true; (group.userData.farHide || (group.userData.farHide = [])).push(im); }
-  if (pole) mats.forEach((m, k) => addPole(group, { x: m.x, z: m.z, r: pole.r, kind: pole.kind, solid: !!pole.solid, inc: !!pole.inc, inst: made, idx: k }));
+  if (!pole) return;
+  return mats.map((m, k) => { const p = { x: m.x, z: m.z, r: pole.r, kind: pole.kind, solid: !!pole.solid, toss: pole.toss, inc: !!pole.inc, inst: made, idx: k }; addPole(group, p); return p; });
 }
 function meshStreetObjects(group, rows, roads, data) {
   const P = KIT.props, O = ownProps();
@@ -13035,7 +13042,7 @@ function meshStreetObjects(group, rows, roads, data) {
       }
     }
   }
-  for (const k of RECY) instancedProp(group, O[k], bins[k], { r: 0.75, kind: 'bin', solid: true });
+  for (const k of RECY) instancedProp(group, O[k], bins[k], { r: 0.75, kind: 'bin', toss: TOSS.recy });
   if (boxes.length) {
     const byKind = { 'container-a': [], 'container-b': [], 'container-c': [] };
     for (const b of boxes) {
@@ -13052,13 +13059,13 @@ function meshStreetObjects(group, rows, roads, data) {
     for (const k in byKind) instancedProp(group, X[k], byKind[k], { r: 1.25, kind: 'bin', solid: true });
     group.userData.siteBoxes = boxes.length;
   }
-  instancedProp(group, O.siteFence, bins.cfence, { r: 0.7, kind: 'fence' });
-  instancedProp(group, O.siteBeacon, bins.clight, { r: 0.25, kind: 'fence' });
+  instancedProp(group, O.siteFence, bins.cfence, { r: 0.7, kind: 'fence', toss: TOSS.siteFence });
+  instancedProp(group, O.siteBeacon, bins.clight, { r: 0.25, kind: 'fence', toss: TOSS.siteBeacon });
   // incident scene parts: remembered per tile so the setting can hide them (and their collisions)
   const before = group.children.length;
-  instancedProp(group, P.tcone, bins.tcone, { r: 0.3, kind: 'cone', inc: true });
-  instancedProp(group, O.siteBarrier, inc.barrier, { r: 0.55, kind: 'barrier', solid: true, inc: true });
-  instancedProp(group, O.siteBeacon, inc.clight, { r: 0.25, kind: 'fence', inc: true });
+  instancedProp(group, P.tcone, bins.tcone, { r: 0.3, kind: 'cone', toss: TOSS.tcone, inc: true });
+  instancedProp(group, O.siteBarrier, inc.barrier, { r: 0.55, kind: 'barrier', toss: TOSS.siteBarrier, inc: true });
+  instancedProp(group, O.siteBeacon, inc.clight, { r: 0.25, kind: 'fence', toss: TOSS.siteBeacon, inc: true });
   if (bins.worker.length) instancedProp(group, workerProto(), bins.worker, { r: 0.35, kind: 'worker', solid: true, inc: true });
   const incObjs = group.children.slice(before);
   if (incObjs.length) {
@@ -13965,7 +13972,11 @@ function placeTreesAndBushes(group, data, streetCand) {
   for (const [proto, list] of byProto) {
     const made = instanceKit(group, proto, list.map((e) => e.m)) || [];
     if (!proto.lodGeo) for (const im of made) (group.userData.farHide || (group.userData.farHide = [])).push(im);
-    list.forEach((e, i) => { e.rec.d = { x: e.rec.x, z: e.rec.z, ims: made, i }; decor.push(e.rec.d); });
+    list.forEach((e, i) => {
+      const d = e.rec.d = { x: e.rec.x, z: e.rec.z, ims: made, i };
+      decor.push(d);
+      if (!proto.lodGeo && made.length) addPole(group, d.pole = { x: d.x, z: d.z, r: 0.25, kind: 'bush', inst: made, idx: i }); // shrubs get flattened
+    });
   }
   const hits = (group.userData.treeHits || []);
   for (const t of trees) hits.push({ x: t.x, z: t.z, r: 1.0, d: t.d, wear: 0 });
@@ -14013,7 +14024,7 @@ function repoleForRoads(rows) {
     if (!P || !P.length) continue;
     let rebuildSignals = false;
     for (const p of P) {
-      if (p.down || p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
+      if (p.down || p.moved || p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
       if (carriageGap(p.x, p.z, drv) >= 0.3) continue;
       n++;
       if (p.kind === 'signal') { rebuildSignals = true; continue; }
@@ -14124,8 +14135,8 @@ function placeStreetFurniture(group, data) {
   const own = (data.r || []).filter(isDriveRow), drive = own.every((r) => roadIndexed.has(r)) ? null : own; // null: the road grid has them all
   const polys = chunkBuildingPolys(data);
   const hits = group.userData.treeHits || [];
-  const out = new Map(), placed = [];
-  for (const q of group.userData.poles || []) if (!q.down) placed.push({ x: q.x, z: q.z, r: q.r }); // signs, signals, containers
+  const out = new Map(), placed = [], ends = [];
+  for (const q of group.userData.poles || []) if (!q.down && q.kind !== 'bush') placed.push({ x: q.x, z: q.z, r: q.r }); // signs, signals, containers
   const dummy = new THREE.Object3D();
   const stand = (k, x, z, yaw, scale, room) => {
     dummy.position.set(x, groundY(x, z) + paveLift(group, x, z), z);
@@ -14190,7 +14201,7 @@ function placeStreetFurniture(group, data) {
     const ux = Math.cos(yaw), uz = -Math.sin(yaw);
     for (const o of [0, -1.25, 1.25]) if (blocked(x + ux * o, z + uz * o, 0.7, false)) return false;
     stand('busShelter', x, z, yaw, 1, 1.0);
-    for (const o of [-1.25, 1.25]) { placed.push({ x: x + ux * o, z: z + uz * o, r: 0.8 }); addPole(group, { x: x + ux * o, z: z + uz * o, r: 0.6, kind: 'bin', solid: true }); }
+    for (const o of [-1.25, 1.25]) { placed.push({ x: x + ux * o, z: z + uz * o, r: 0.8 }); ends.push({ x: x + ux * o, z: z + uz * o, r: 0.6, kind: 'bin' }); }
     stat.placed[3]++;
     return true;
   };
@@ -14273,7 +14284,11 @@ function placeStreetFurniture(group, data) {
   }
   stat.guessed = n;
   const POLE = { bench: [0.7, 'fence'], benchFlat: [0.7, 'fence'], planter: [0.55, 'bin'], busShelter: [0.6, 'bin'], busStop: [0.1, 'fence'] };
-  for (const [f, list] of out) { const [r, kind] = POLE[f] || [0.3, 'fence']; instancedProp(group, P[f], list, { r, kind, solid: kind === 'bin' }); }
+  for (const [f, list] of out) {
+    const [r, kind] = POLE[f] || [0.3, 'fence'], made = instancedProp(group, P[f], list, { r, kind, toss: TOSS[f] });
+    // a shelter is 3.4 m long: two more points toward its ends, they all give way together
+    if (f === 'busShelter' && made) for (const m of made) { m.ends = ends.splice(0, 2); for (const e of m.ends) { e.main = m; addPole(group, e); } }
+  }
 }
 // mapped / placed benches, bins, stop posts, shelters in the loaded tiles, and how many objects were guessed
 window.__WD_FURNITURE = () => { const o = { tiles: 0, mapped: [0, 0, 0, 0], placed: [0, 0, 0, 0], guessed: 0 }; for (const g of chunks.values()) { const f = g.userData.furniture; if (!f) continue; o.tiles++; o.guessed += f.guessed; for (let i = 0; i < 4; i++) { o.mapped[i] += f.mapped[i]; o.placed[i] += f.placed[i]; } } return o; };
@@ -14632,7 +14647,8 @@ function collideKinematic(nx, nz, dt) {
       }
     }
   }
-  // poles: traffic lights / sign posts / EV chargers are solid; lamp posts and speed signs snap off
+  // posts: traffic-light masts and site containers are solid, lamp posts and signs snap off, bushes are flattened, and all
+  // other street objects are shoved or thrown (TOSS)
   let knocked = false;
   if (!ghost) {
     for (const p of polesNear(nx, nz)) {
@@ -14643,11 +14659,15 @@ function collideKinematic(nx, nz, dt) {
       const rad = p.r + CR;
       if (d >= rad || d < 0.02) continue;
       const ux = (c.qx - p.x) / d, uz = (c.qz - p.z) / d;
-      if (p.solid) {
+      if (p.kind === 'bush') { flattenBush(p); drive.vx *= 0.97; drive.vz *= 0.97; continue; }
+      const q = p.main || p, into = -(drive.vx * ux + drive.vz * uz);
+      if (q.toss && into >= q.toss[1]) {
+        if (into > 0.05) { tossPole(q, into, ux, uz); knocked = true; }
+      } else if (p.solid || q.toss) {
         nx += ux * (rad - d); nz += uz * (rad - d);
-        const into = slideAlong(ux, uz, 0.15);
+        slideAlong(ux, uz, 0.15);
         carYawKick(c.off, ux, uz, into);
-        if (into > 1.5) postHit(p);
+        if (into > 1.5 && p.solid) postHit(p);
         hit = true; hitKind = 'pole';
       } else {
         knockPole(p, drive.vx, drive.vz);
@@ -14909,7 +14929,7 @@ function knockPole(p, vx, vz) {
   p.down = true;
   if (p.g) { unbatchTile(p.g); wakeTile(p.g, 240); }
   if (p.bake && p.obj) unbakeSign(p);
-  postHit(p);
+  if (/^(lamp|sign|signal)$/.test(p.kind)) postHit(p); // only light and sign posts count toward a crash
   const v = Math.hypot(vx, vz) || 1;
   const f = { p, t: 0, dx: vx / v, dz: vz / v, base: [] };
   if (p.inst) for (const m of p.inst) { const M = new THREE.Matrix4(); m.getMatrixAt(p.idx, M); f.base.push(M); }
@@ -15137,6 +15157,189 @@ function clearFelling() {
 }
 window.__WD_FELLWAIT = () => traffic.filter((a) => a.why === 'tree').length;
 window.__WD_FELL = () => ({ n: FELL.n, gone: FELL.gone.length, stumps: FELL.stumps ? FELL.stumps.count : 0, lying: FELL.lying.length, loose: FELL.loose.map((f) => ({ x: f.x, z: f.z, state: f.state, h: +f.h.toFixed(1), ang: +f.ang.toFixed(2), rest: +f.rest.toFixed(2), wall: !!f.wall, wear: +f.hit.wear.toFixed(2), t: +f.t.toFixed(1) })) });
+// ---- Street objects that give way ----
+// [kg, m/s needed to move it, spin that makes it fall over]. Light things fly, heavy ones are shoved along; below the speed they stand like a post.
+const TOSS = {
+  bench: [90, 0], benchFlat: [150, 0], binPost: [35, 0], binBox: [60, 0], planter: [260, 0], hydrant: [80, 2], busStop: [60, 0], busShelter: [600, 8, 3.2],
+  recy: [220, 0], parasol: [45, 0], chair: [6, 0], ev: [160, 3], siteFence: [60, 0], siteBeacon: [18, 0], siteBarrier: [30, 0], tcone: [4, 0]
+};
+const tossed = [], TOSS_MAX = 24;
+const _tq = new THREE.Quaternion(), _tv = new THREE.Vector3(), _ta = new THREE.Vector3(), _tu = new THREE.Vector3(0, 1, 0), _tb = new THREE.Box3();
+// One loose thing = a box around its meshes: c centre, v speed, w spin, h half size, o centre seen from the model's origin.
+function tossBody(b, g, kg) {
+  _tb.makeEmpty();
+  for (const m of g.children) { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); _tb.union(m.geometry.boundingBox); }
+  b.g = g; b.kg = kg; b.h = _tb.getSize(new THREE.Vector3()).multiply(g.scale).multiplyScalar(0.5); b.o = _tb.getCenter(new THREE.Vector3()).multiply(g.scale);
+  b.c = new THREE.Vector3(); b.v = new THREE.Vector3(); b.w = new THREE.Vector3();
+  b.r = Math.max(0.12, (b.h.x + b.h.z) * 0.45); b.rest = false; b.lift = 0; b.lx = 1e9; b.room = 1e9; b.gone = 0; b.free = 0; b.tip = 0;
+  return b;
+}
+function tossRow(q) { // world height of the box's three axes
+  const { x, y, z, w } = q;
+  return [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)];
+}
+// The way it goes: how far until a house wall?
+function tossAim(b) {
+  const v = Math.hypot(b.v.x, b.v.z);
+  b.gone = 0; b.room = 1e9; b.aimT = 0.15;
+  if (v < 0.5) return;
+  const max = Math.min(25, 1.5 + v * 1.6), s = fellRoom(b.c.x, b.c.z, b.v.x / v, b.v.z / v, max);
+  if (s < max) b.room = Math.max(0, s - b.r);
+}
+function tossKick(b, into, ux, uz, rel) { // into = the car's speed toward it, rel = how much faster than the object
+  const M = (CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR]).mass || 1300, k = M / (M + b.kg), light = THREE.MathUtils.clamp(60 / b.kg, 0.15, 1);
+  // out of the way at the car's speed, a little faster and higher the lighter it is
+  const along = -(b.v.x * ux + b.v.z * uz), want = into * k * (1 + 0.25 * light);
+  if (along < want) { b.v.x -= ux * (want - along); b.v.z -= uz * (want - along); }
+  if (rel > 2) {
+    b.v.y = Math.max(b.v.y, Math.min(5, (rel - 2) * 0.22 * (0.4 + light)));
+    const spin = Math.min(9, rel * 0.4 / Math.max(0.5, b.h.y * 2)) * (0.6 + 0.6 * light);
+    b.w.set(-uz * spin, (Math.random() - 0.5) * spin, ux * spin);
+  }
+  if (rel > 0) { drive.vx += ux * rel * (1 - k); drive.vz += uz * rel * (1 - k); }
+  b.rest = false; b.still = 0;
+  if (!(b.aimT > 0)) tossAim(b);
+}
+function tossStep(b, dt, sink) {
+  if (b.free > 0) b.free -= dt;
+  if (b.aimT > 0) b.aimT -= dt;
+  if (b.tip > 0) b.tip -= dt;
+  const g = b.g;
+  // the car keeps pushing whatever lies in front of it
+  if (!(b.free > 0) && !GHOST.on && !sink && Math.abs(b.c.x - drive.x) < 6 && Math.abs(b.c.z - drive.z) < 6 && Math.abs(b.c.y - drive.y) < 1.6) {
+    const D = carDims(), CR = D.hw + 0.04, c = capsuleClosest(drive.x, drive.z, { x: Math.sin(drive.heading), z: -Math.cos(drive.heading) }, D.hl - CR, b.c.x, b.c.z), rad = CR + b.r;
+    if (c.d < rad && c.d > 0.02) {
+      const ux = (c.qx - b.c.x) / c.d, uz = (c.qz - b.c.z) / c.d, into = -((drive.vx - b.v.x) * ux + (drive.vz - b.v.z) * uz);
+      if (into > 0.05) tossKick(b, -(drive.vx * ux + drive.vz * uz), ux, uz, into);
+      if (!b.rest) { b.c.x -= ux * (rad - c.d); b.c.z -= uz * (rad - c.d); }
+    }
+  }
+  if (!b.rest) {
+    b.v.y -= 9.81 * dt;
+    b.c.addScaledVector(b.v, dt);
+    b.gone += Math.hypot(b.v.x, b.v.z) * dt;
+    if (b.gone > b.room) { b.v.x *= -0.25; b.v.z *= -0.25; b.w.multiplyScalar(0.5); b.gone = 0; b.room = 1e9; } // off the house wall
+    const w = b.w.length();
+    if (w > 0.01) g.quaternion.premultiply(_tq.setFromAxisAngle(_ta.copy(b.w).divideScalar(w), w * dt)).normalize();
+    if (Math.abs(b.c.x - b.lx) + Math.abs(b.c.z - b.lz) > 0.6) {
+      b.lx = b.c.x; b.lz = b.c.z;
+      b.lift = paveLift(chunks.get(Math.floor(b.c.x / CHUNK) + ',' + Math.floor(b.c.z / CHUNK)), b.c.x, b.c.z);
+    }
+    let R = tossRow(g.quaternion);
+    const gy = groundY(b.c.x, b.c.z) + b.lift, ext = () => Math.abs(R[0]) * b.h.x + Math.abs(R[1]) * b.h.y + Math.abs(R[2]) * b.h.z;
+    if (b.c.y - ext() < gy + 0.02) {
+      if (b.v.y < 0) b.v.y = b.v.y < -1.2 ? b.v.y * -0.25 : 0;
+      const v = Math.hypot(b.v.x, b.v.z), k = v > 0 ? Math.max(0, 1 - 6.5 * dt / v) : 0;
+      b.v.x *= k; b.v.z *= k; if (!(b.tip > 0)) b.w.multiplyScalar(Math.exp(-3.5 * dt));
+      // it comes to lie on a side: a flat side is preferred, standing on an edge is not
+      let left = 0;
+      if (w < 3.5 && !(b.tip > 0)) {
+        const s = [Math.abs(R[0]) / b.h.x, Math.abs(R[1]) / b.h.y, Math.abs(R[2]) / b.h.z], i = s[0] > s[1] ? (s[0] > s[2] ? 0 : 2) : s[1] > s[2] ? 1 : 2;
+        _tv.set(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0).multiplyScalar(R[i] < 0 ? -1 : 1).applyQuaternion(g.quaternion);
+        left = Math.acos(THREE.MathUtils.clamp(_tv.y, -1, 1));
+        if (left > 0.002) { _ta.crossVectors(_tv, _tu).normalize(); g.quaternion.premultiply(_tq.setFromAxisAngle(_ta, Math.min(left, (1.2 + left * 5) * dt))).normalize(); R = tossRow(g.quaternion); }
+        b.w.multiplyScalar(Math.exp(-6 * dt));
+      }
+      b.c.y = Math.max(b.c.y, gy + ext());
+      if (v < 0.2 && b.v.y === 0 && left < 0.01 && w < 0.3) { b.still = (b.still || 0) + dt; if (b.still > 0.15) { b.rest = true; b.c.y = gy + ext(); b.v.set(0, 0, 0); b.w.set(0, 0, 0); } } else b.still = 0;
+    }
+  } else if (!sink) return;
+  g.position.copy(b.o).applyQuaternion(g.quaternion).negate().add(b.c);
+  if (sink) g.position.y -= sink;
+}
+// A standing object is hit: it leaves its tile and becomes a loose one.
+function tossPole(p, into, ux, uz) {
+  const g = new THREE.Group();
+  if (p.inst) {
+    if (!p.inst.length) return;
+    p.inst[0].getMatrixAt(p.idx, _fm);
+    _fm.decompose(g.position, g.quaternion, g.scale);
+    if (!(g.scale.y > 0)) { p.down = true; return; }
+    for (const im of p.inst) g.add(new THREE.Mesh(im.geometry, im.material));
+    unbatchTile(p.g);
+    treeSetInstance({ ims: p.inst, i: p.idx }, _fm.makeScale(0, 0, 0));
+  } else if (p.part) {
+    const geo = unbakePart(p); if (!geo) return;
+    g.add(new THREE.Mesh(geo, p.part.mesh.material));
+    g.position.set(p.x, groundY(p.x, p.z), p.z);
+    p.part = null;
+  } else return;
+  for (const m of g.children) { m.castShadow = m.receiveShadow = true; m.userData.skipDrape = true; }
+  scene.add(g);
+  p.down = true;
+  for (const e of p.ends || []) e.down = true;
+  if (p.seat) { // the guest gets up
+    const ud = p.g.userData; ud.seats = (ud.seats || []).filter((s) => s !== p.seat);
+    const i = idlers.findIndex((d) => Math.hypot(d.x - p.x, d.z - p.z) < 0.5); if (i >= 0) idlers.splice(i, 1);
+    p.seat = null;
+  }
+  const b = tossBody({ p, t: 0 }, g, p.toss[0]);
+  b.c.copy(b.o).applyQuaternion(g.quaternion).add(g.position);
+  tossed.push(b);
+  if (into > 1.2) {
+    audioCrash(Math.min(0.45, 0.06 + into * Math.sqrt(b.kg) * 0.0016), 'pole');
+    if (p.kind === 'ev' || (b.kg > 30 && into > 7)) crashSparks(p.x + ux * 0.3, p.z + uz * 0.3, ux, uz, Math.min(8, 2 + Math.round(into * 0.3)));
+  }
+  tossKick(b, into, ux, uz, into);
+  if (p.toss[2]) { // long and tall: whatever side is hit, it falls over its narrow one, away from the car
+    _tv.set(1, 0, 0).applyQuaternion(g.quaternion);
+    b.w.copy(_tv).multiplyScalar(_tv.x * -uz + _tv.z * ux < 0 ? -p.toss[2] : p.toss[2]);
+    b.tip = 0.33; b.free = 0.4;
+  }
+}
+// Cuts a piece out of the tile's merged shopfront mesh: its vertices collapse there, a copy around (p.x, ground, p.z) comes back.
+function unbakePart(p) {
+  const { mesh, start, count } = p.part, src = mesh.geometry, geo = new THREE.BufferGeometry(), y = groundY(p.x, p.z), by = src.userData.baseY;
+  if (!src.attributes.position) return null;
+  unbatchTile(p.g);
+  for (const k of ['position', 'normal', 'color']) geo.setAttribute(k, new THREE.BufferAttribute(src.attributes[k].array.slice(start * 3, (start + count) * 3), 3));
+  geo.translate(-p.x, -y, -p.z);
+  const pos = src.attributes.position;
+  for (let i = start; i < start + count; i++) { pos.setXYZ(i, p.x, y - 1, p.z); if (by) by[i] = -1; }
+  pos.needsUpdate = true;
+  return geo;
+}
+function dropTossed(i) {
+  const b = tossed[i];
+  scene.remove(b.g);
+  if (!b.p.inst) for (const m of b.g.children) m.geometry.dispose();
+  tossed.splice(i, 1);
+}
+function updateTossed(dt) {
+  for (let i = tossed.length - 1; i >= 0; i--) {
+    const b = tossed[i], p = b.p;
+    if (!p.g.parent && Math.hypot(b.c.x - drive.x, b.c.z - drive.z) > 150) { dropTossed(i); continue; }
+    if (b.rest) b.t += dt; else b.t = Math.min(b.t, 0);
+    // the oldest ones go when there are too many; what lies on the road is cleared after 20 s
+    const over = tossed.length - i > TOSS_MAX || (b.onRoad && b.t > 20);
+    if (b.sinkT || over) { b.sinkT = (b.sinkT || 0) + dt; if (b.sinkT > 1.5) { dropTossed(i); continue; } }
+    tossStep(b, dt, b.sinkT ? b.sinkT * b.sinkT * 1.1 : 0);
+    if (!b.rest || b.settled || b.t < 0.5 || b.sinkT) { if (!b.rest) b.settled = false; continue; }
+    b.settled = true;
+    b.onRoad = carriageGap(b.c.x, b.c.z, null) < 0.3;
+    if (b.onRoad || !p.inst || !p.g.parent) continue;
+    // beside the road: back into its tile where it lies now, so it costs nothing and can be hit again
+    b.g.updateMatrix(); unbatchTile(p.g);
+    treeSetInstance({ ims: p.inst, i: p.idx }, b.g.matrix);
+    for (const im of p.inst) { if (im.userData.gOff) im.userData.gOff[p.idx] = b.g.position.y - groundY(b.g.position.x, b.g.position.z); im.computeBoundingSphere(); }
+    const cells = poleCellMap(), key = (x, z) => Math.floor(x / 40) + ',' + Math.floor(z / 40), k0 = key(p.x, p.z), k1 = key(b.c.x, b.c.z);
+    p.x = b.c.x; p.z = b.c.z; p.r = b.r; p.down = false; p.moved = true;
+    if (k0 !== k1) { const c = cells.get(k0), j = c ? c.indexOf(p) : -1; if (j >= 0) c.splice(j, 1); if (!cells.has(k1)) cells.set(k1, []); cells.get(k1).push(p); }
+    dropTossed(i);
+  }
+}
+function clearTossed() { for (let i = tossed.length - 1; i >= 0; i--) dropTossed(i); }
+function flattenBush(p) {
+  p.down = true;
+  if (!p.inst.length) return;
+  unbatchTile(p.g);
+  p.inst[0].getMatrixAt(p.idx, _fm);
+  _fm.multiply(new THREE.Matrix4().makeScale(1.25, 0.22, 1.25));
+  treeSetInstance({ ims: p.inst, i: p.idx }, _fm);
+  leafPuff({ x: p.x, z: p.z, y: groundY(p.x, p.z), h: 1.2, crown: 0.9, ang: 0, dx: 0, dz: 0, mesh: {} }, 6);
+}
+window.__WD_TOSS = () => ({ loose: tossed.map((b) => ({ kind: b.p.kind, kg: b.kg, x: +b.c.x.toFixed(1), y: +(b.c.y - groundY(b.c.x, b.c.z)).toFixed(2), z: +b.c.z.toFixed(1), v: +b.v.length().toFixed(1), rest: b.rest, onRoad: !!b.onRoad })) });
+window.__WD_PROPS_NEAR = (r) => { const out = []; for (const g of chunks.values()) for (const p of g.userData.poles || []) { const d = Math.hypot(p.x - drive.x, p.z - drive.z); if (d < r && !p.main) out.push({ kind: p.kind, kg: p.toss ? p.toss[0] : 0, solid: !!p.solid, down: !!p.down, moved: !!p.moved, x: p.x, z: p.z, d: +d.toFixed(1) }); } return out.sort((a, b) => a.d - b.d); };
 window.__WD_POLE_NEAR = () => { let best = null, bd = 1e9; for (const g of chunks.values()) for (const p of (g.userData.poles || [])) { if (p.solid || p.down) continue; const d = Math.hypot(p.x - drive.x, p.z - drive.z); if (d < bd) { bd = d; best = { x: p.x, z: p.z, kind: p.kind, d: Math.round(d) }; } } return best; };
 window.__WD_SHADOWS = () => { const out = []; scene.traverse((o) => { if (o.isLight && o.castShadow) out.push(o.type + (o.intensity ? '' : '(off)')); }); return out; };
 window.__WD_POLE_DBG = () => { const p = __WD_POLE_NEAR(); let owner = null; for (const [k, g] of chunks) if ((g.userData.poles || []).some((q) => q.x === p.x && q.z === p.z)) owner = { k, pos: g.position.toArray() }; return { p, owner, around: chunkKeysAround(p.x, p.z, 30) }; };
@@ -15474,6 +15677,7 @@ function updateDrive(dt) {
   updateFelling(dt);
   tyreSmoke(dt);
   updateFx(dt);
+  updateTossed(dt);
   updateDebris(dt);
   updateIncidentHud(dt);
   updateSmoke(dt);
@@ -15541,13 +15745,14 @@ function spawnDebris(lx, lf, dv) {
     e.g.scale.setScalar(1.15);
     e.g.visible = true;
     if (!e.g.parent) scene.add(e.g);
-    const sp = 1.5 + Math.random() * 3.5;
-    const a = Math.random() * Math.PI * 2;
-    e.x = px + (Math.random() - 0.5) * 0.8; e.z = pz + (Math.random() - 0.5) * 0.8; e.y = groundY(e.x, e.z) + 0.6 + Math.random() * 0.5;
-    e.vx = drive.vx * 0.55 + Math.cos(a) * sp; e.vz = drive.vz * 0.55 + Math.sin(a) * sp; e.vy = 2 + Math.random() * (2 + dv * 0.12);
-    e.ax = (Math.random() - 0.5) * 14; e.ay = (Math.random() - 0.5) * 10; e.az = (Math.random() - 0.5) * 14;
-    e.t = 0; e.life = 14 + Math.random() * 6; e.rest = false;
-    e.g.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+    const sp = 1.5 + Math.random() * 3.5, a = Math.random() * Math.PI * 2;
+    tossBody(e, e.g, 12);
+    e.g.quaternion.setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6));
+    const x = px + (Math.random() - 0.5) * 0.8, z = pz + (Math.random() - 0.5) * 0.8;
+    e.c.set(x, groundY(x, z) + 0.6 + Math.random() * 0.5, z);
+    e.v.set(drive.vx * 0.55 + Math.cos(a) * sp, 2 + Math.random() * (2 + dv * 0.12), drive.vz * 0.55 + Math.sin(a) * sp);
+    e.w.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 14);
+    e.t = 0; e.life = 14 + Math.random() * 6; e.free = 0.4; // just torn off: the car does not kick it yet
     debris.list.push(e);
   }
 }
@@ -15555,31 +15760,10 @@ function updateDebris(dt) {
   for (let i = debris.list.length - 1; i >= 0; i--) {
     const e = debris.list[i];
     e.t += dt;
-    if (e.t > e.life || Math.hypot(e.x - drive.x, e.z - drive.z) > 400) {
+    if (e.t > e.life || Math.hypot(e.c.x - drive.x, e.c.z - drive.z) > 400) {
       e.g.visible = false; debris.list.splice(i, 1); debris.pool.push(e); continue;
     }
-    const gy = groundY(e.x, e.z);
-    if (!e.rest) {
-      e.vy -= 9.81 * dt;
-      e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt;
-      e.g.rotation.x += e.ax * dt; e.g.rotation.y += e.ay * dt; e.g.rotation.z += e.az * dt;
-      if (e.y < gy + 0.04) {
-        e.y = gy + 0.04;
-        e.vy = -e.vy * 0.28; e.vx *= 0.62; e.vz *= 0.62; e.ax *= 0.5; e.ay *= 0.5; e.az *= 0.5;
-        if (Math.abs(e.vy) < 0.6 && Math.hypot(e.vx, e.vz) < 0.5) {
-          e.rest = true; e.vy = 0;
-          // settle flat: keep the yaw, drop the tumble
-          e.g.rotation.x = Math.round(e.g.rotation.x / Math.PI) * Math.PI; e.g.rotation.z = Math.round(e.g.rotation.z / Math.PI) * Math.PI;
-        }
-      }
-    } else {
-      // the player can kick resting pieces along
-      const dx = e.x - drive.x, dz = e.z - drive.z, d = Math.hypot(dx, dz);
-      const sp = Math.hypot(drive.vx, drive.vz);
-      if (d < 1.6 && sp > 2) { e.rest = false; e.vx = drive.vx * 0.8 + dx / (d || 1) * 2; e.vz = drive.vz * 0.8 + dz / (d || 1) * 2; e.vy = 1.5 + sp * 0.06; e.ax = (Math.random() - 0.5) * 12; e.az = (Math.random() - 0.5) * 12; }
-    }
-    const sink = e.t > e.life - 1.2 ? (e.t - (e.life - 1.2)) * 0.35 : 0; // last second: sink into the road
-    e.g.position.set(e.x, e.y - sink, e.z);
+    tossStep(e, dt, e.t > e.life - 1.2 ? (e.t - (e.life - 1.2)) * 0.35 : 0); // last second: sink into the road
   }
 }
 window.__WD_DEBRIS = (dv) => { if (dv) spawnDebris(0, 1, dv); return { active: debris.list.length, pooled: debris.pool.length, kit: (KIT.debris || []).length }; };
@@ -25023,6 +25207,7 @@ function applyGraphics() {
 
 function clearWorldMeshes() {
   clearFelling();
+  clearTossed();
   for (const k of [...chunks.keys()]) disposeChunk(k);
   clearTraffic();
   if (physWorld) {

@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Drift on after a crash
+## Next · Street objects give way
+- Planters, recycling containers, road-work barriers, charging posts and bus shelters are no longer unbreakable. Cars shove them, tip them over or send them flying, depending on weight and speed.
+- Benches, bins, fences and café tables and chairs now get thrown too, instead of only tipping over. Bushes are flattened.
+- What lands beside the road stays there and can be hit again. What lands on the road is cleared after a while.
+- Car doors and other parts lie flat after a crash, and you can push them around.
+- Only light and sign posts count toward the "3rd post" that ends a drift, no longer benches or bins.
+
+## 2.00 · 2026-12-24 · Drift on after a crash
 - Hit a car, or a third post, in the middle of a drift and keep sliding: a new drift now starts counting from zero half a second later. Before, nothing counted until the car had stopped sliding.
 - The crash still costs you the drift and the chain you had.
 

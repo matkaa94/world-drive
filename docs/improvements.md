@@ -990,3 +990,11 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - Device cache key p16.
 - [ ] Bridges that cross without a joint can sit at nearly the same height: OSM `layer` is not used for the deck height yet.
 - [ ] Phone FPS in tunnels not measured.
+
+## Street objects give way (2026-12-24, Matej: "this little objects are indestructible, change it")
+- [x] `TOSS` = weight and the speed needed per object. A new street object needs a line there and `toss: TOSS.name` in its pole, else it only tips over like a lamp. Still solid on purpose: big traffic-light masts, site containers, road workers.
+- `tossPole` takes the object out of its tile (instance, or a cut-out piece of the merged shopfront mesh, `unbakePart`), `tossStep` moves it as a box: gravity, sliding, house walls (`fellRoom`), comes to lie on a flat side. At rest beside the road it goes back into its tile where it lies; on a road it is cleared after 20 s. At most 24 loose ones.
+- Crash parts (`debris`) use the same `tossStep`, so doors lie flat and the car's nose pushes them.
+- `postHit` now only for lamp, sign and signal posts (the rule of 2026-12-17; benches and bins had been counted too).
+- Weights are a first guess. Traffic drives through things on the road. Not saved, not shared with other players online.
+- Tests: `__WD_TOSS()`, `__WD_PROPS_NEAR(r)`; scripts in /mnt/project-files/world-drive-tests/street-objects/.
