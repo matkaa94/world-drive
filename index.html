@@ -20177,7 +20177,7 @@ function updateCareer(dt) {
 }
 
 // ---- drift chains ----
-const DRIFT_CHAIN = { gap: 2.5, minT: 0.8, step: 0.5, max: 4 };
+const DRIFT_CHAIN = { gap: 2.5, minT: 0.8, step: 0.5, max: 4, settle: 0.5 };
 function driftMult(n) { return Math.min(DRIFT_CHAIN.max, 1 + DRIFT_CHAIN.step * (n - 1)); }
 function driftBank() {
   const ch = cs.chain; cs.chain = null;
@@ -20209,18 +20209,20 @@ function careerCrash(kind) {
 }
 window.__WD_POSTHIT = () => { postHit(null); return { posts: (cs.posts || []).length, chain: !!cs.chain, drift: !!cs.drift }; };
 function driftContact(why) {
-  cs.driftBlock = true; // the slide that follows a hit is no drift
+  // The knock itself is no drift: counting starts again `settle` s after the last contact, from zero and also in the
+  // middle of a slide. It used to wait for the slide to end, so staying in the drift after a crash earned nothing.
+  cs.driftHold = DRIFT_CHAIN.settle;
   if (!cs.drift && !cs.chain) return;
   const n = (cs.chain ? cs.chain.n : 0) + (cs.drift && cs.drift.t > DRIFT_CHAIN.minT ? 1 : 0);
   cs.drift = null; cs.chain = null;
   careerPop(n > 1 ? 'Chain x' + n + ' lost' : 'Drift failed', why || 'crash', 'minus');
   driftHud();
 }
-function driftReset() { cs.drift = null; cs.chain = null; cs.driftBlock = false; driftHud(); }
+function driftReset() { cs.drift = null; cs.chain = null; cs.driftHold = 0; driftHud(); }
 function driftTick(dt, sp) {
   // drift XP: clean drifts chain (next one within DRIFT_CHAIN.gap s), a crash (car / 3rd post) voids drift + chain
-  if (!drive.drift) cs.driftBlock = false;
-  if (drive.drift && !cs.drift && !cs.driftBlock) cs.drift = { t: 0, v: 0 };
+  if (cs.driftHold > 0) cs.driftHold -= dt;
+  else if (drive.drift && !cs.drift) cs.drift = { t: 0, v: 0 };
   if (cs.drift) {
     if (drive.drift) { cs.drift.t += dt; cs.drift.v = Math.max(cs.drift.v, sp); }
     else {
@@ -21667,7 +21669,7 @@ window.__WD_DRIFT = (seq) => {
     for (let i = 0; i < n; i++) { drive.drift = st[0]; driftTick(1 / 30, 15); }
   }
   drive.drift = false;
-  return { chain: cs.chain && { n: cs.chain.n, xp: Math.round(cs.chain.xp) }, drift: !!cs.drift, block: !!cs.driftBlock, xp: career.xp, lvl: career.lvl, gained: career.xp - xp0, bestChain: career.stats.bestChain, hud: !$('drift-hud').hidden && $('drift-hud').textContent };
+  return { chain: cs.chain && { n: cs.chain.n, xp: Math.round(cs.chain.xp) }, drift: !!cs.drift, block: cs.driftHold > 0, xp: career.xp, lvl: career.lvl, gained: career.xp - xp0, bestChain: career.stats.bestChain, hud: !$('drift-hud').hidden && $('drift-hud').textContent };
 };
 window.__WD_STEP = (n, dt) => { for (let i = 0; i < (n | 0); i++) updateDrive(dt || 1 / 60); return drive; };
 window.__WD_CRASH = (dv, dvx, dvz, kind) => { crashImpact(dv, dvx, dvz, kind); return window.__WD_DMG(); };

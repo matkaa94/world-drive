@@ -10,7 +10,11 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Smooth day and night
+## Next · Drift on after a crash
+- Hit a car, or a third post, in the middle of a drift and keep sliding: a new drift now starts counting from zero half a second later. Before, nothing counted until the car had stopped sliding.
+- The crash still costs you the drift and the chain you had.
+
+## 1.99 · 2026-12-24 · Smooth day and night
 - Changing between day and night no longer freezes the game, in Settings and when it really gets dark.
 - The N key for day and night is gone. The time of day is in Settings.
 - Fewer small hitches in the first minute of a drive: more is prepared on the loading screen.
