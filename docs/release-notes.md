@@ -16,6 +16,12 @@ Never write anything here that is not true of the live game.
 - The handbrake locks the rear wheels, and the wheels of other players' cars turn as well.
 - Cars lean a little less in bends, so the body no longer covers the tyres.
 
+## 1.91 · 2026-12-24 · New look for card packs
+- Opening a pack is now a little show: the pack drops in and shakes, tears open with a flash, and the five cards are dealt face down. Tap the pack to open it sooner.
+- Cards look like road signs in the game's colours. Rarity shows in the colour, in the badge shape (circle, square, hexagon, star) and in one to four diamonds, so you can tell them apart even without colour.
+- Epic and legendary cards shimmer before you turn them. Turning a card plays a note that climbs with each card. Rare and better cards glow, and a legendary one sends out golden rays.
+- "Turn all" turns the cards one after another. Afterwards one line sums up what went to your wallet, skill points, tickets and inventory.
+
 ## 1.90 · 2026-12-24 · Job offers no longer hide the street name
 - A job offer now opens under the street name and goal line. Both stay visible the whole time.
 - The offer shows the full route, from pickup to drop-off, in larger text.

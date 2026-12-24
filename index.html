@@ -722,20 +722,84 @@
     .pk-odds p { margin: 0 0 6px; line-height: 1.35; } .pk-odds b { color: #fff; }
     .pk-otab { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; } .pk-otab h4 { margin: 4px 0; font-size: 11px; color: #fff; }
     .pk-otab > div > div { display: flex; gap: 6px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.05); } .pk-otab > div > div span { width: 66px; flex: none; } .pk-otab > div > div b { margin-left: auto; font-weight: 700; }
-    .pk-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px; perspective: 900px; }
-    .pk-card { position: relative; aspect-ratio: 5 / 7; padding: 0; min-height: 0; border: 0; background: none; cursor: pointer; animation: wdPkIn .45s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: var(--d); }
-    .pk-in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.3,.7,.3,1); }
+    /* ---- card packs (1.89 redesign): road-sign cards, rarity told by colour AND badge shape + pips ---- */
+    .pk-stage { position: relative; margin-top: 14px; min-height: 280px; display: grid; place-items: center; }
+    .pk-pack { position: relative; width: clamp(130px, 24vh, 190px); aspect-ratio: 5 / 7.2; border-radius: 14px; cursor: pointer; padding: 0; border: 0;
+      background: linear-gradient(160deg, #16315e, #0a1122 55%, #0d1d3c); box-shadow: 0 0 0 1.5px var(--blue), 0 0 26px rgba(63,180,255,.35), inset 0 0 30px rgba(63,180,255,.12);
+      animation: pkDrop .45s cubic-bezier(.2,1.3,.4,1) both, pkShake 1.1s .5s ease-in-out infinite; overflow: visible; }
+    .pk-pack::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.16) 47%, transparent 58%) no-repeat; background-size: 250% 100%; animation: pkFoil 2.2s linear infinite; pointer-events: none; }
+    .pk-pack img { position: absolute; left: 50%; top: 46%; width: 54%; transform: translate(-50%, -50%); filter: drop-shadow(0 0 10px rgba(63,180,255,.6)); }
+    .pk-pack .pk-lane { position: absolute; left: 50%; top: 66%; bottom: 8%; width: 3px; transform: translateX(-50%); background: repeating-linear-gradient(#f2c14e 0 8px, transparent 8px 15px); opacity: .7; }
+    .pk-pack b { position: absolute; left: 0; right: 0; top: 74%; font: 900 13px Orbitron, Inter, sans-serif; color: #eef4ff; text-shadow: 0 0 8px rgba(63,180,255,.8); }
+    .pk-pack small { position: absolute; left: 0; right: 0; top: 84%; font-size: 11px; color: var(--muted); }
+    .pk-strip { position: absolute; left: 0; right: 0; top: 0; height: 15%; border-radius: 14px 14px 0 0; background: linear-gradient(180deg, #2a5fa8, #173866); box-shadow: inset 0 -2px 0 rgba(63,180,255,.6);
+      clip-path: polygon(0 0, 100% 0, 100% 80%, 95% 100%, 90% 80%, 85% 100%, 80% 80%, 75% 100%, 70% 80%, 65% 100%, 60% 80%, 55% 100%, 50% 80%, 45% 100%, 40% 80%, 35% 100%, 30% 80%, 25% 100%, 20% 80%, 15% 100%, 10% 80%, 5% 100%, 0 80%); }
+    .pk-tap { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .pk-pack.torn { animation: pkOpen .55s ease-in forwards; }
+    .pk-pack.torn .pk-strip { animation: pkStrip .45s ease-out forwards; }
+    .pk-pack.torn::after { content: ''; position: absolute; left: 50%; top: 10%; width: 260%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(.1); border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,.95), rgba(63,180,255,.55) 30%, transparent 62%); animation: pkFlash .55s ease-out forwards; pointer-events: none; }
+    @keyframes pkDrop { from { transform: translateY(-60px) scale(.7) rotate(-6deg); opacity: 0; } }
+    @keyframes pkShake { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-3deg); } 80% { transform: rotate(3deg); } 90% { transform: rotate(-2deg); } }
+    @keyframes pkFoil { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+    @keyframes pkStrip { to { transform: translate(40px, -90px) rotate(24deg); opacity: 0; } }
+    @keyframes pkOpen { 30% { transform: scale(1.08); } to { transform: scale(.85) translateY(20px); opacity: 0; } }
+    @keyframes pkFlash { 40% { opacity: 1; } to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+
+    .pk-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-top: 16px; perspective: 1000px; max-width: 860px; margin-left: auto; margin-right: auto; }
+    .pk-card { --rc: #a9b6cc; position: relative; aspect-ratio: 5 / 7.2; padding: 0; min-height: 0; border: 0; background: none; cursor: pointer; border-radius: 12px;
+      animation: pkDeal .55s cubic-bezier(.2,.9,.25,1.15) both; animation-delay: calc(var(--i) * 90ms); }
+    .pk-row.still .pk-card:not(.pop) { animation: none; }
+    .pk-in { position: absolute; inset: 0; z-index: 1; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3,1.4,.4,1); border-radius: 12px; }
     .pk-card.up .pk-in { transform: rotateY(180deg); } .pk-card.up { cursor: default; }
-    .pk-back, .pk-face { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
-    .pk-back { background: repeating-linear-gradient(45deg, #1c2a3a 0 8px, #16222f 8px 16px); border: 2px solid #3d5872; }
-    .pk-back b { font-size: 30px; color: var(--gold); font-family: Georgia, serif; } .pk-back i { font-style: normal; font-size: 9px; color: #8fb0cc; }
-    .pk-card:not(.up):hover .pk-back { border-color: var(--gold); }
-    .pk-face { transform: rotateY(180deg); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rc) 30%, #141922), #0f131a 75%); border: 2px solid var(--rc); padding: 6px; text-align: center; }
-    .pk-face em { font-style: normal; font-size: 9px; font-weight: 800; color: var(--rc); }
-    .pk-ico { font-size: 34px; line-height: 1.1; } .pk-face b { font-size: 13px; color: #fff; line-height: 1.15; } .pk-face small { font-size: 9.5px; color: var(--muted); line-height: 1.2; }
-    .pk-card.up.r-epic .pk-face { box-shadow: 0 0 16px rgba(180,108,255,.55); } .pk-card.up.r-legendary .pk-face { box-shadow: 0 0 22px rgba(242,193,78,.8); animation: wdPkGlow 1.6s ease-in-out infinite; }
-    @keyframes wdPkIn { from { opacity: 0; transform: translateY(30px) scale(.8); } }
-    @keyframes wdPkGlow { 50% { box-shadow: 0 0 34px rgba(242,193,78,1); } }
+    .pk-card:not(.up):hover .pk-in { transform: translateY(-4px) rotateY(-6deg); }
+    .pk-back, .pk-face { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+    .pk-back { background: linear-gradient(160deg, #16315e, #0a1122 60%); box-shadow: inset 0 0 0 1.5px rgba(63,180,255,.55), inset 0 0 22px rgba(63,180,255,.15); display: grid; place-items: center; }
+    .pk-back::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; transform: translateX(-50%); background: repeating-linear-gradient(rgba(242,193,78,.5) 0 9px, transparent 9px 18px); }
+    .pk-back img { position: relative; width: 56%; filter: drop-shadow(0 0 8px rgba(63,180,255,.55)); }
+    .pk-back i { position: absolute; bottom: 9%; left: 0; right: 0; text-align: center; font-style: normal; font-size: 11px; font-weight: 600; color: #a9c9ee; }
+    /* anticipation: epic and legendary backs already shimmer in their colour before the flip */
+    .pk-card.tell .pk-back { box-shadow: inset 0 0 0 2px var(--rc), inset 0 0 22px color-mix(in srgb, var(--rc) 40%, transparent); }
+    .pk-card.tell .pk-back::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 42px color-mix(in srgb, var(--rc) 80%, transparent); opacity: 0; animation: pkTell 1.2s ease-in-out infinite; }
+    @keyframes pkTell { 50% { opacity: 1; } }
+    .pk-face { transform: rotateY(180deg); display: flex; flex-direction: column; align-items: center; text-align: center; padding: 9% 7% 0;
+      background: repeating-linear-gradient(transparent 0 10px, transparent 10px 20px) , linear-gradient(165deg, color-mix(in srgb, var(--rc) 26%, #111b34), #0a1122 62%);
+      box-shadow: inset 0 0 0 1.5px var(--rc); }
+    .pk-rar { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 11px; font-weight: 700; color: var(--rc); }
+    .pk-pips { display: flex; gap: 2px; } .pk-pips i { width: 7px; height: 7px; transform: rotate(45deg); border: 1.5px solid var(--rc); border-radius: 1px; } .pk-pips i.on { background: var(--rc); }
+    .pk-badge { position: relative; width: 52%; height: 0; padding-bottom: 52%; flex: none; margin: 9% 0 7%; color: #0a1122; font-size: 0; }
+    .pk-badge::before { content: ''; position: absolute; inset: 0; background: var(--rc); box-shadow: 0 0 18px color-mix(in srgb, var(--rc) 60%, transparent); }
+    .pk-badge .ic { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 50%; height: 50%; stroke-width: 2.2; --sp-star: var(--rc); }
+    .r-common .pk-badge::before { border-radius: 50%; }
+    .r-rare .pk-badge::before { border-radius: 22%; }
+    .r-epic .pk-badge::before { clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+    .r-legendary .pk-badge::before { clip-path: polygon(50% 0, 61% 26%, 90% 10%, 74% 39%, 100% 50%, 74% 61%, 90% 90%, 61% 74%, 50% 100%, 39% 74%, 10% 90%, 26% 61%, 0 50%, 26% 39%, 10% 10%, 39% 26%); }
+    .r-legendary .pk-badge .ic { width: 40%; height: 40%; }
+    .pk-val { position: relative; font-size: 19px; font-weight: 800; color: #eef4ff; line-height: 1.1; }
+    .pk-name { position: relative; font-size: 12px; color: #d4def0; line-height: 1.2; margin-top: 2px; }
+    .pk-to { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 4px; font-size: 10.5px; color: var(--muted); background: rgba(5,7,14,.55); border-top: 1px solid color-mix(in srgb, var(--rc) 35%, transparent); }
+    .pk-card.up.r-legendary .pk-face::after, .pk-card.up.r-epic .pk-face::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.28) 48%, transparent 60%) no-repeat; background-size: 250% 100%; animation: pkFoil 1.6s .5s linear 1; background-position: 120% 0; }
+    .pk-card.up.r-legendary .pk-face::after { animation-iteration-count: 3; }
+    .pk-card.up.r-rare .pk-face, .pk-card.up.r-epic .pk-face, .pk-card.up.r-legendary .pk-face { box-shadow: inset 0 0 0 1.5px var(--rc), inset 0 0 24px color-mix(in srgb, var(--rc) 35%, transparent); }
+    .pk-card.up.r-rare, .pk-card.up.r-epic, .pk-card.up.r-legendary { box-shadow: 0 0 16px color-mix(in srgb, var(--rc) 50%, transparent); }
+    /* flip burst: ring in the rarity colour; legendary adds rays */
+    .pk-fx { position: absolute; left: 50%; top: 45%; width: 150%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(.3); border-radius: 50%; pointer-events: none; border: 3px solid var(--rc); opacity: 0; z-index: 0; }
+    .pk-card.pop .pk-fx { animation: pkRing .6s ease-out; }
+    .pk-card.pop.r-legendary .pk-fx { border: 0; background: repeating-conic-gradient(color-mix(in srgb, var(--rc) 70%, transparent) 0 8deg, transparent 8deg 24deg);
+      -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%); mask: radial-gradient(circle, #000 20%, transparent 68%); width: 220%; animation: pkRays 2.2s ease-out; }
+    .pk-card.pop { animation: pkPop .45s ease-out; z-index: 3; }
+    @keyframes pkDeal { from { transform: translate(calc((2 - var(--i)) * 108%), 30px) rotate(calc((2 - var(--i)) * 6deg)) scale(.55); opacity: 0; } 35% { opacity: 1; } }
+    @keyframes pkRing { 15% { opacity: 1; } to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+    @keyframes pkRays { 15% { opacity: 1; } 70% { opacity: .8; } to { transform: translate(-50%, -50%) scale(1) rotate(60deg); opacity: 0; } }
+    @keyframes pkPop { 40% { transform: scale(1.1); } }
+    .pk-sum { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 13px; color: #d4def0; animation: pkDrop .35s ease-out both; }
+    .pk-sum b { color: #eef4ff; } .pk-sum .ic { width: 15px; height: 15px; vertical-align: -3px; color: var(--blue); }
+    .pk-mini { position: relative; width: 38px; height: 52px; flex: none; border-radius: 6px; background: linear-gradient(160deg, #16315e, #0a1122 60%); box-shadow: 0 0 0 1.5px var(--blue), 0 0 10px rgba(63,180,255,.3); display: grid; place-items: center; }
+    .pk-mini img { width: 66%; } .pk-mini.gold { box-shadow: 0 0 0 1.5px var(--gold), 0 0 12px rgba(242,193,78,.4); }
+    .pk-box.ready .pk-mini { animation: pkShake 1.4s ease-in-out infinite; }
+    body.phone .pk-stage { min-height: 190px; margin-top: 8px; } body.phone .pk-row { gap: 6px; margin-top: 8px; max-width: 470px; }
+    body.phone .pk-val { font-size: 13px; } body.phone .pk-name { font-size: 10px; } body.phone .pk-to { font-size: 9px; padding: 3px 2px; } body.phone .pk-rar { font-size: 9px; } body.phone .pk-pips i { width: 5px; height: 5px; }
+    body.phone .pk-back i { font-size: 9px; } body.phone .pk-mini { width: 28px; height: 38px; }
     .pk-act { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); }
     .pk-hint { margin-top: 12px; }
     .inv-act { font-size: 12px; color: #ffe08a; border: 1px solid rgba(242,193,78,.35); background: rgba(242,193,78,.07); border-radius: 10px; padding: 6px 10px; margin-bottom: 8px; }
@@ -744,9 +808,7 @@
     .inv-ico { font-size: 26px; } .inv-it .ui { flex: 1; min-width: 0; } .inv-it b { font-size: 13px; } .inv-it b em { font-style: normal; color: var(--gold); } .inv-it p { margin: 1px 0 0; font-size: 11px; color: var(--muted); }
     .inv-it button { min-width: 74px; max-width: 120px; min-height: 36px; flex: none; font-size: 11px; padding: 6px 10px; white-space: normal; line-height: 1.15; }
     body.phone .pk-box { padding: 6px 8px; gap: 6px; } body.phone .pk-art { font-size: 22px; } body.phone .pk-box p { display: none; } body.phone .pk-box button { min-width: 0; font-size: 11px; }
-    body.phone .pk-row { gap: 6px; margin-top: 8px; } body.phone .pk-ico { font-size: 22px; } body.phone .pk-face b { font-size: 10px; } body.phone .pk-face small { display: none; }
     body.phone .inv-grid { grid-template-columns: 1fr; } body.phone .pk-otab { grid-template-columns: 1fr; }
-    @media (orientation: landscape) and (max-height: 500px) { body.phone .pk-row { width: min(100%, 430px); margin-left: auto; margin-right: auto; } }
     @media (orientation: portrait) { body.phone .jb-card { flex-wrap: wrap; } body.phone .jb-act { margin-left: auto; } body.phone .jb-duty button { font-size: 12px; padding: 6px 4px; } }
     @media (orientation: landscape) and (max-height: 500px) {
       body.phone #car-status { width: 72px; bottom: 148px; }
@@ -16943,10 +17005,10 @@ $('btn-roadside').onclick = roadsideHelp;
 //   career.orPass  ms timestamp until which travel needs no tickets
 const PACK = { cards: 5, price: 400 };
 const RAR = [
-  { id: 'common', label: 'Common', w: 60, col: '#b9c2cc' },
-  { id: 'rare', label: 'Rare', w: 27, col: '#4fa3ff' },
+  { id: 'common', label: 'Common', w: 60, col: '#a9b6cc' },
+  { id: 'rare', label: 'Rare', w: 27, col: '#3fb4ff' },
   { id: 'epic', label: 'Epic', w: 10, col: '#b46cff' },
-  { id: 'legendary', label: 'Legendary', w: 3, col: '#ffc53d' }
+  { id: 'legendary', label: 'Legendary', w: 3, col: '#f2c14e' }
 ];
 // per rarity index: value of each reward type
 const CARD_FUEL = [10, 20, 30, 40];
@@ -17010,7 +17072,7 @@ function openPack(free) {
   const today = dayKey();
   if (free) career.pack.day = today;
   else { if (career.pack.bDay !== today) { career.pack.bDay = today; career.pack.bought = 0; } career.pack.bought++; }
-  const cards = rollPack(); sfx('find');
+  const cards = rollPack();
   for (const c of cards) grantCard(c);
   career.stats.packs = (career.stats.packs | 0) + 1;
   cs.dirty = true; careerSave(true); careerHud(true);
@@ -17026,19 +17088,68 @@ function packOdds() {
   });
   return { rar, rows };
 }
-const pk = { cards: null, shown: 0, info: false };
+const pk = { cards: null, shown: 0, info: false, phase: '', t: [], dealtAt: 0 };
 const pctTxt = (p) => (p * 100 >= 10 ? (p * 100).toFixed(1) : (p * 100).toFixed(2)).replace(/\.?0+$/, '') + ' %';
+// what the card face says: big value, name, and where the reward goes
+const CARD_FACE = {
+  fuel: (c) => [c.v + ' L', 'Fuel refill', 'fuel', 'Inventory'],
+  money: (c) => ['€' + c.v.toLocaleString('en'), 'Cash', 'banknote', 'Wallet'],
+  repair: (c) => [c.v + '×', 'Free repair', 'wrench', 'Inventory'],
+  xp2: () => ['2× XP', null, 'sparkles', 'Inventory'],
+  money2: () => ['2× money', null, 'coins', 'Inventory'],
+  sp: (c) => ['+' + c.v, 'Skill point' + (c.v > 1 ? 's' : ''), 'sp', 'Skill tree'],
+  orticket: (c) => [String(c.v), 'Travel ticket' + (c.v > 1 ? 's' : ''), 'ticket', 'Your tickets'],
+  orpass: () => ['24 h', 'Golden ticket', 'ticket', 'Inventory']
+};
+const CARD_SFX = ['tick', 'ok', 'goal', 'big'];
+const PK_LOGO = 'assets/ui/globe-256.webp', PK_LOGO_S = 'assets/ui/globe-128.webp';
 function cardHtml(c, i, up) {
-  const R = RAR[c.r];
-  return '<button type="button" class="pk-card' + (up ? ' up' : '') + ' r-' + R.id + '" data-pkc="' + i + '" style="--rc:' + R.col + ';--d:' + (i * 0.06) + 's"><span class="pk-in"><span class="pk-back"><b>W</b><i>' + (i === 0 ? 'FUEL' : 'CARD') + '</i></span>' +
-    '<span class="pk-face"><em>' + R.label + '</em><span class="pk-ico">' + c.ico + '</span><b>' + escHtml(c.title) + '</b><small>' + escHtml(c.sub) + '</small></span></span></button>';
+  const R = RAR[c.r], f = CARD_FACE[c.type](c);
+  const name = f[1] == null ? CARD_BOOST_MIN[c.r] + ' min boost' : f[1];
+  let pips = ''; for (let k = 0; k < 4; k++) pips += '<i' + (k <= c.r ? ' class="on"' : '') + '></i>';
+  return '<button type="button" class="pk-card' + (up ? ' up' : c.r >= 2 ? ' tell' : '') + ' r-' + R.id + '" data-pkc="' + i + '" style="--rc:' + R.col + ';--i:' + i + '" aria-label="' + (up ? escHtml(R.label + ': ' + f[0] + ' ' + name) : 'Card ' + (i + 1) + ', tap to turn') + '">' +
+    '<span class="pk-fx"></span><span class="pk-in"><span class="pk-back"><img src="' + PK_LOGO_S + '" alt=""><i>' + (i === 0 ? 'Fuel' : 'Tap to turn') + '</i></span>' +
+    '<span class="pk-face"><span class="pk-rar">' + R.label + '<span class="pk-pips">' + pips + '</span></span><span class="pk-badge">' + ico(f[2]) + '</span>' +
+    '<b class="pk-val">' + escHtml(f[0]) + '</b><span class="pk-name">' + escHtml(name) + '</span><span class="pk-to">→ ' + f[3] + '</span></span></span></button>';
+}
+function packSummary() {
+  let cash = 0, sp = 0, tk = 0, items = 0;
+  for (const c of pk.cards) { if (c.type === 'money') cash += c.v; else if (c.type === 'sp') sp += c.v; else if (c.type === 'orticket') tk += c.v; else items += c.n || 1; }
+  const p = [];
+  if (cash) p.push(ico('banknote') + ' <b>+€' + cash.toLocaleString('en') + '</b> in your wallet');
+  if (sp) p.push(spIco() + ' <b>+' + sp + '</b> skill point' + (sp > 1 ? 's' : ''));
+  if (tk) p.push(ico('ticket') + ' <b>+' + tk + '</b> travel ticket' + (tk > 1 ? 's' : ''));
+  if (items) p.push(ico('backpack') + ' <b>' + items + '</b> item' + (items > 1 ? 's' : '') + ' in your inventory');
+  return '<div class="pk-sum">' + p.join('') + '</div>';
+}
+function pkClear() { for (const t of pk.t) clearTimeout(t); pk.t = []; }
+function pkLater(ms, fn) { pk.t.push(setTimeout(fn, ms)); }
+// opening: the pack drops in and shakes → tears open with a flash → the cards are dealt face down
+function pkTear() {
+  if (pk.phase !== 'pack') return;
+  pkClear(); pk.phase = 'tear';
+  const p = document.querySelector('.pk-pack'); if (p) p.classList.add('torn');
+  sfx('find');
+  pkLater(480, () => { pk.phase = 'deal'; pk.dealtAt = performance.now(); renderPacks(); });
+}
+function pkFlip(btn) {
+  const i = +btn.dataset.pkc, c = pk.cards && pk.cards[i];
+  if (!c || btn.classList.contains('up')) return;
+  const row = btn.closest('.pk-row'); if (row) row.classList.add('still'); // removing .pop later must not replay the deal
+  btn.classList.remove('tell'); btn.classList.add('up', 'pop');
+  setTimeout(() => btn.classList.remove('pop'), c.r === 3 ? 2300 : 650);
+  btn.setAttribute('aria-label', RAR[c.r].label + ': ' + btn.querySelector('.pk-val').textContent + ' ' + btn.querySelector('.pk-name').textContent);
+  pk.shown++;
+  sfx(CARD_SFX[c.r], i);
+  if (c.r >= 2) { buzz(c.r === 3 ? 60 : 25); coinBurst(c.r === 3 ? 24 : 12, c.r === 3 ? 0xffd75a : 0xc890ff); }
+  if (pk.shown >= pk.cards.length) renderPackAct();
 }
 function renderPacks() {
   const el = $('cr-packs');
   const free = packFreeReady(), price = PACK.price, can = career.money >= price;
-  let h = '<div class="pk-top"><div class="pk-box' + (free ? ' ready' : '') + '"><div class="pk-art">🎁</div><div><b>Daily pack</b><p>' + PACK.cards + ' cards · one is always a fuel refill (10–40 L)</p></div>' +
+  let h = '<div class="pk-top"><div class="pk-box' + (free ? ' ready' : '') + '"><div class="pk-mini' + (free ? ' gold' : '') + '"><img src="' + PK_LOGO_S + '" alt=""></div><div><b>Daily pack</b><p>' + PACK.cards + ' cards · one is always a fuel refill (10–40 L)</p></div>' +
     '<button type="button" id="pk-free"' + (free ? ' class="primary"' : ' disabled') + '>' + (free ? 'Open free pack' : 'Next in ' + fmtWait(new Date(new Date().setHours(24, 0, 0, 0)) - Date.now())) + '</button></div>' +
-    '<div class="pk-box"><div class="pk-art">🃏</div><div><b>Extra pack</b><p>Same cards and chances · in-game money only</p></div><button type="button" id="pk-buy"' + (can ? '' : ' disabled') + '>Buy · €' + price + '</button></div>' +
+    '<div class="pk-box"><div class="pk-mini"><img src="' + PK_LOGO_S + '" alt=""></div><div><b>Extra pack</b><p>Same cards and chances · in-game money only</p></div><button type="button" id="pk-buy"' + (can ? '' : ' disabled') + '>Buy · €' + price + '</button></div>' +
     '<button type="button" id="pk-i" class="pk-i" title="Exact chances">i</button></div>';
   if (pk.info) {
     const o = packOdds();
@@ -17047,9 +17158,12 @@ function renderPacks() {
       '<div class="pk-otab"><div><h4>Card 1 · fuel</h4>' + o.rows.filter((r) => r.slot === 1).map((r) => '<div><span style="color:' + RAR[r.ri].col + '">' + RAR[r.ri].label + '</span> ' + escHtml(r.label) + '<b>' + pctTxt(r.p) + '</b></div>').join('') + '</div>' +
       '<div><h4>Cards 2–5 · each</h4>' + o.rows.filter((r) => r.slot === 2).map((r) => '<div><span style="color:' + RAR[r.ri].col + '">' + RAR[r.ri].label + '</span> ' + escHtml(r.label) + '<b>' + pctTxt(r.p) + '</b></div>').join('') + '</div></div></div>';
   }
-  if (pk.cards) {
-    h += '<div class="pk-row">' + pk.cards.map((c, i) => cardHtml(c, i, i < pk.shown)).join('') + '</div>' +
-      '<div class="pk-act">' + (pk.shown < pk.cards.length ? '<span>Tap a card to turn it</span><button type="button" id="pk-all">Reveal all</button>' : '<span>All cards are yours · items are in your Inventory</span><button type="button" id="pk-inv">Inventory</button>') + '</div>';
+  if (pk.cards && (pk.phase === 'pack' || pk.phase === 'tear')) {
+    h += '<div class="pk-stage"><button type="button" class="pk-pack' + (pk.phase === 'tear' ? ' torn' : '') + '" aria-label="Open the pack"><span class="pk-strip"></span><img src="' + PK_LOGO + '" alt=""><b>WORLD DRIVE</b><small>' + PACK.cards + ' cards</small><span class="pk-tap">Tap to open</span></button></div>';
+  } else if (pk.cards) {
+    const still = performance.now() - pk.dealtAt > 1200;
+    h += '<div class="pk-row' + (still ? ' still' : '') + '">' + pk.cards.map((c, i) => cardHtml(c, i, i < pk.shown)).join('') + '</div>' +
+      (pk.shown < pk.cards.length ? '<div class="pk-act"><span>Tap a card to turn it</span><button type="button" id="pk-all">Turn all</button></div>' : packSummary() + '<div class="pk-act"><span></span><button type="button" id="pk-inv">Inventory</button></div>');
   } else h += '<p class="cr-note pk-hint">Packs opened so far: ' + (career.stats.packs | 0) + '. Money, skill points and travel tickets are added at once; fuel, repairs, boosts and golden tickets wait in your Inventory until you use them.</p>';
   el.innerHTML = uiEmo(h);
 }
@@ -17105,23 +17219,26 @@ $('cr-packs').addEventListener('click', (e) => {
   if (t.closest('#pk-free') || t.closest('#pk-buy')) {
     const cards = openPack(!!t.closest('#pk-free'));
     if (!cards) return;
-    pk.cards = cards; pk.shown = 0; pk.info = false;
+    pkClear();
+    pk.cards = cards; pk.shown = 0; pk.info = false; pk.phase = 'pack';
     renderCareer();
+    pkLater(1500, pkTear); // tears open by itself if the player doesn't tap
     return;
   }
-  if (t.closest('#pk-all')) { pk.shown = pk.cards.length; for (const b of document.querySelectorAll('.pk-card')) b.classList.add('up'); renderPackAct(); return; }
-  if (t.closest('#pk-inv')) { careerTab = 'inv'; pk.cards = null; renderCareer(); return; }
-  const c = t.closest('.pk-card');
-  if (c && pk.cards && !c.classList.contains('up')) {
-    c.classList.add('up'); pk.shown++;
-    if (pk.cards[+c.dataset.pkc].r >= 2) coinBurst(pk.cards[+c.dataset.pkc].r === 3 ? 24 : 12, pk.cards[+c.dataset.pkc].r === 3 ? 0xffd75a : 0xc890ff);
-    if (pk.shown >= pk.cards.length) renderPackAct();
+  if (t.closest('.pk-pack')) { pkTear(); return; }
+  if (t.closest('#pk-all')) {
+    t.closest('#pk-all').disabled = true;
+    [...document.querySelectorAll('.pk-card:not(.up)')].forEach((b, k) => pkLater(k * 380, () => pkFlip(b)));
+    return;
   }
+  if (t.closest('#pk-inv')) { pkClear(); careerTab = 'inv'; pk.cards = null; pk.phase = ''; renderCareer(); return; }
+  const c = t.closest('.pk-card');
+  if (c && pk.cards) pkFlip(c);
 });
 // only the line under the cards changes, so the flip animation keeps running
 function renderPackAct() {
   const a = document.querySelector('.pk-act');
-  if (a) a.innerHTML = '<span>All cards are yours · items are in your Inventory</span><button type="button" id="pk-inv">Inventory</button>';
+  if (a) { a.insertAdjacentHTML('beforebegin', packSummary()); a.innerHTML = '<span></span><button type="button" id="pk-inv">Inventory</button>'; }
   $('cr-money').textContent = '€' + career.money.toLocaleString('en');
   $('cr-sp').innerHTML = '<b class="sp">' + spIco(career.sp) + '</b><span>skill point' + (career.sp === 1 ? '' : 's') + '</span>';
 }
