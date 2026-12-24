@@ -54,6 +54,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Drift chains — link drifts for a growing multiplier up to x4; hitting a car (or a 3rd light post) loses the drift and the chain, benches, bushes and other props don't (December 2026)
 - [x] Driving bonuses — XP for near misses with traffic, for stopping at red lights and STOP signs, and a steady-driving streak for keeping within 10 km/h below the limit (December 2026)
 - [x] First own car: Orvan Quartermile 48V8 — V8 muscle car with its own look, spinning and steering wheels, brake lights and dents; pick your car from a dropdown on the main screen (Dec 2026)
+- [x] Nitro — buy a nitro kit for your car at a mechanic and tap Gas twice for a strong push, twice again to stop; a ring around Gas shows what is left, it refills slowly, and the Racer skill "Longer nitro" makes each boost last longer (December 2026)
+- [x] New touch controls — a steering wheel that turns with your thumb, round pedals within easy reach and a Drift button (December 2026)
 - [x] Car stats — top speed, 0–100 km/h, grip and body strength shown for every car in Career → Cars (Dec 2026)
 - [x] Paint and style — new colours, finishes, a second colour, stripes, rims, window tint and your own number plate at any mechanic; other players see your car the way you built it (Dec 2026)
 - [x] First new car set — all 16 concept cars built; the old starter hatch and supercar are gone (Dec 2026)

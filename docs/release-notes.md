@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Invite a player, see who is online
+## Next · Nitro and new touch controls
+- New part at every mechanic: the nitro kit, a strong push and a higher top speed. Tap Gas twice to start it, twice again to stop and keep the rest. On a PC tap W twice, or hold Shift.
+- A ring around Gas (on a PC around the speedometer) shows how much is left. It refills slowly while you are not using it.
+- New Racer skill "Longer nitro": each level makes the nitro last 1 second longer, from 3 up to 8 seconds.
+- Every race starts with full nitro.
+- New touch controls: a steering wheel that turns with your thumb, round pedals within easy reach, and a Drift button (the handbrake). The round pad has the Drift button now too.
+
+## 1.80 · 2026-12-24 · Invite a player, see who is online
 - New Invite button on the main screen: share or copy a link to the game. If you want, your friend can start near your car; otherwise the link does not say where you are.
 - The main screen now shows how many players are online, how many are driving near you and the three busiest towns.
 
