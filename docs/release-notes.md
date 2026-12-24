@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Internal
+## Next · New badge symbols
+- The badge symbols are small pictures now, and bigger. A drift is a car with curved tyre marks, a crash is a car, a tree and a big boom.
+- Hitting a light or a sign has its own picture: a car, a boom and a bent sign.
+- When a streak is over, its badge shows the crash that ended it.
+- New pictures as well for crash-free, steady driving, near miss and careful stop.
+
+## 2.18 · 2026-12-24 · Internal
 - The release notes page shows the right version number again.
 
 ## 2.17 · 2026-12-24 · Badges for your streaks
