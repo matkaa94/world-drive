@@ -39,6 +39,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Road works — roads under construction in OSM are closed with barriers, cones and workers
 - [x] Road numbers — unnamed roads show their real number (B1, A23) instead of nothing
 - [x] Repaired ground and roads — roads, rails and paths lie exactly on the ground worldwide, mountain roads are level from side to side, underground passages are off the street
+- [x] Real road tunnels — drive through the hill, with portals, walls and lamps; city underpasses go below the street (December 2026)
+- [x] Elevated motorways — they stay up where they split or join, and cars above or below you are on their own level (December 2026)
 
 ### Sky and weather
 - [x] Real sun — sun position, day and night from your real time and place, stars and clouds
@@ -134,6 +136,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Shared map cache — every map area is downloaded from OpenStreetMap only once and then shared with all players, so areas others already visited load faster and the public map servers are spared (December 2026)
 - [x] Cleaner streets — roadside billboards removed (December 2026)
 - [x] Invite a player — share or copy a link to the game from the main screen; if you want, the link lets your friend start near your car (December 2026)
+- [x] Ready for more players — your car sends far less when nobody is near, crowds show the nearest cars only, and the game asks the public map servers much less (December 2026)
 - [x] Player counts — the main screen shows how many players are online and how many are driving near you (December 2026)
 - [x] Leaderboards — most km driven, most districts, longest drift, most earnings and most streets discovered; signed-in players under a nickname they choose (December 2026)
 
@@ -143,8 +146,6 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Multiplayer — see other players who are online and driving near you, live on the street and on the map. It is switched on; we are still testing it with more players
 
 ### Looks and speed
-- [ ] Road tunnels — drive through the hill instead of over it
-- [ ] Elevated motorways — no dips to the ground where two of them split or join
 - [ ] Every OSM object in the game — more shops, amenities and points of interest get their own look
 - [ ] Smooth 60 FPS — more speed-ups, checked on real phones and PCs
 - [ ] Game balance — prices, pay and XP tuned from play tests
@@ -160,7 +161,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### World details
 - [ ] Famous landmarks — own models for the best-known sights; some still look plain or are missing
-- [ ] Real tunnels — roads that run underground are still drawn on the surface
+- [ ] Bridges that cross each other without a link — keep one clearly above the other at every motorway junction
 - [ ] People on pavements stand a little too low
 - [ ] More street objects — post boxes, bicycle stands and bollards; new parasols at cafés
 - [ ] House numbers on the doors
@@ -211,7 +212,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Billboards with real ads — billboards return to the streets, this time showing real advertising; how it will work is still to be decided
 
 ### Waiting for a decision
-- [ ] Ready for many players — bigger limits on the servers for maps, online play and saves
+- [ ] Bigger server limits — more room for maps, online play and saves; the game itself is prepared
 - [ ] More exact ground heights — laser-measured height data where it is free; tested, not in the game
 
 ### Behind the scenes

@@ -3754,7 +3754,7 @@ function surfaceY(x, z, refY) {
 const TUN_GRADE = 0.1, TUN_H = 5.2, TUN_COVER = TUN_H + 0.5, TUN_REF = -1e4; // refY = height + TUN_REF: surely below ground
 const tunRows = new Map();
 let tunDirty = false, tunVer = -1, tunChains = [], tunGrid = new Map(), tunSig = '', tunMesh = null, tunAt = 0;
-const TUN_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.FrontSide });
+const TUN_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
 TUN_MAT.userData.noWx = true;
 const isTunnel = (row) => !!row && row._tun === 2 && !row._br;
 function noteTunnelRows(rows) {
@@ -3923,7 +3923,11 @@ function meshTunnels() {
         const o = hw + 0.3, h = TUN_H + 0.35, dn = Math.min(-1, Math.min(a.g - a.y, b.g - b.y) - 2);
         quad(a.at(o, h), b.at(o, h), b.at(-o, h), a.at(-o, h), TUN_C.cap); quad(a.at(o, dn), b.at(o, dn), b.at(o, h), a.at(o, h), TUN_C.wall); quad(b.at(-o, dn), a.at(-o, dn), a.at(-o, h), b.at(-o, h), TUN_C.wall);
       }
-      if (!cov || bare) cuts.push(a.x, a.z, b.x, b.z, hw + 0.2);
+      if (!cov || bare) { // a little longer at a portal, so the ground does not show through its face
+        const l = Math.hypot(b.x - a.x, b.z - a.z) || 1, ex = (b.x - a.x) / l * 0.35, ez = (b.z - a.z) / l * 0.35, ea = a.cov ? 1 : 0, eb = b.cov ? 1 : 0;
+        cuts.push(a.x - ex * ea, a.z - ez * ea, b.x + ex * eb, b.z + ez * eb, hw + 0.2);
+      }
+      for (const [q, on] of [[a, i === 1 && c.ends[0].gnd], [b, i === R.length - 1 && c.ends[1].gnd]]) if (on) quad(q.at(-hw - 0.3, -2), q.at(hw + 0.3, -2), q.at(hw + 0.3, 0.17), q.at(-hw - 0.3, 0.17), TUN_C.side); // closes the step where the ground falls away
       if (a.cov !== b.cov || (a.cov && i === 1 && !c.ends[0].j) || (b.cov && i === R.length - 1 && !c.ends[1].j)) { // portal face above the mouth
         const q = b.cov && !a.cov ? b : a.cov && !b.cov ? a : null;
         if (q) { const top = Math.max(q.gl, q.gr, q.g) - q.y + 0.8, m = hw + 0.3, z = [q.at(-m, TUN_H), q.at(m, TUN_H), q.at(m, top), q.at(-m, top)]; quad(z[0], z[1], z[2], z[3], TUN_C.cap); quad(z[1], z[0], z[3], z[2], TUN_C.cap); }
@@ -5384,6 +5388,24 @@ async function fetchOsmJson(bbox) {
       }
     }
   }
+}
+
+// The full map squares of the start area from the stream worker, joined to one start map. null after 7 s or without a cache.
+let startWait = null;
+function startSquares(keys) {
+  if (!TILE_CACHE_URL) return Promise.resolve(null);
+  return new Promise((res) => {
+    const need = new Set(keys), tiles = [];
+    const end = (v) => { clearTimeout(t); startWait = null; res(v); };
+    const t = setTimeout(() => end(null), 7000);
+    startWait = (got) => {
+      for (const k of Object.keys(got)) { if (got[k] && need.delete(k)) tiles.push(got[k]); }
+      if (need.size) return;
+      const c = { b: [], r: [], w: [], p: [], t: [], tr: [], fu: [], squares: true };
+      for (const q of tiles) for (const kind of Object.keys(q)) if (Array.isArray(q[kind])) c[kind] = (c[kind] || []).concat(q[kind]);
+      end(c.r.length ? c : null);
+    };
+  });
 }
 
 async function fetchPinOsm(keys) {
@@ -7685,7 +7707,7 @@ function classify(tags, pts, b,r,w,p,tr, osmId){
       row._id=osmId; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb;
       roadExtra(row, tags);
       if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') row._br=1; // same marks as the stream worker: the street index mixes both
-      if (tags.tunnel && tags.tunnel!=='no') row._tun=(tags.tunnel==='building_passage' || tags.tunnel==='covered' || tags.covered==='yes' || tags.covered==='arcade' || tags.tunnel==='avalanche_protector') ? 1 : 2;
+      if (tags.tunnel && tags.tunnel!=='no') row._tun=(tags.tunnel==='building_passage' || tags.tunnel==='covered' || tags.covered==='yes' || tags.covered==='arcade' || tags.tunnel==='avalanche_protector' || tags.highway==='raceway') ? 1 : 2;
       var sv=String(tags.service||'');
       if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
       r.push(row);
@@ -8338,7 +8360,7 @@ function fetchOsmMap(bbox, depth){
 // elements are merged (same way/relation only once) and trimmed to the block. Any cache failure, or a
 // cache built for another version of overpassQ (HTTP 409), falls back to Overpass as before.
 // overpassQ changed? Run: node cloud/tile-cache/sync-query.mjs, then redeploy the worker.
-var TC = { off: 0, err5: 0, memo: {}, order: [], hash: '', active: 0, q: [], stat: { ok: 0, hit: 0, miss: 0, stale: 0, fail: 0 } };
+var TC = { off: 0, many: 4, bad: 0, err5: 0, memo: {}, order: [], hash: '', active: 0, q: [], stat: { ok: 0, hit: 0, miss: 0, stale: 0, fail: 0 } };
 function tcHash(){
   if (!TC.hash) {
     var s=overpassQ({s:'{{s}}',w:'{{w}}',n:'{{n}}',e:'{{e}}'}, false), h=0x811c9dc5;
@@ -8362,15 +8384,59 @@ function tcSlot(fn){
     if (TC.active<3) TC.q.shift()();
   });
 }
-function tcGet(k){
+// Several stored squares in one request (/v1/tiles): a quarter of the requests, and the free plan counts requests.
+// Answer: 4 bytes length, JSON {max, t: [[key, state, 'b64'|'gz', bytes], ...]}, then the bodies one after another.
+// A square that is not stored yet is missing in the answer and asked on its own, which makes the cache fetch it.
+function tcBundle(ks){
+  return tcSlot(function(){
+    var ctrl=new AbortController(), t=setTimeout(function(){ ctrl.abort(); }, 45000);
+    return fetch(TILE_CACHE.replace(/[/]+$/,'')+'/v1/tiles/16?h='+tcHash()+'&k='+ks.join(','), {signal:ctrl.signal}).then(function(res){
+      if (res.status===404) TC.many=0;
+      if (!res.ok) throw new Error('tile bundle HTTP '+res.status);
+      return res.arrayBuffer();
+    }).then(function(buf){
+      clearTimeout(t);
+      var n=new DataView(buf).getUint32(0), head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))), at=4+n, out={}, jobs=[];
+      if (head.max>=2) TC.many=Math.min(16, head.max);
+      head.t.forEach(function(r){
+        var part=new Uint8Array(buf, at, r[3]); at+=r[3];
+        var bytes=part;
+        if (r[2]==='b64') { var s=atob(new TextDecoder().decode(part)); bytes=new Uint8Array(s.length); for (var i=0;i<s.length;i++) bytes[i]=s.charCodeAt(i); }
+        jobs.push(new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(function(x){ out[r[0]]=x; if (TC.stat[r[1]]!==undefined) TC.stat[r[1]]++; }));
+      });
+      return Promise.all(jobs).then(function(){ TC.bad=0; TC.stat.bundles=(TC.stat.bundles||0)+1; return out; });
+    }).catch(function(e){ clearTimeout(t); if (TC.many && ++TC.bad>=3) TC.many=0; return {}; });
+  });
+}
+function tcMany(ks){
+  return courseList().then(function(l){
+    var need=ks.filter(function(k){ return !TC.memo[k] && !(l.sq && l.sq[k]); }); // race squares come with the game
+    if (TILE_CACHE && !(Date.now()<TC.off) && typeof DecompressionStream!=='undefined') while (TC.many>=2 && need.length>=2) {
+      (function(part){ var b=tcBundle(part); part.forEach(function(k){ tcGet(k, b); }); })(need.splice(0, TC.many));
+    }
+    return Promise.all(ks.map(function(k){ return tcGet(k); }));
+  });
+}
+function tcGet(k, bundle){
   if (TC.memo[k]) return TC.memo[k];
-  var p = courseList().then(function(l){ return l.sq && l.sq[k] ? courseGet(k, l).catch(function(){ return tcNet(k); }) : tcNet(k); });
+  var p = courseList().then(function(l){
+    if (l.sq && l.sq[k]) return courseGet(k, l).catch(function(){ return tcNet(k); });
+    return bundle ? bundle.then(function(got){ return got[k] ? tcParse(got[k]) : tcNet(k); }) : tcNet(k);
+  });
   p.catch(function(){ TC.stat.fail++; if (TC.memo[k]===p) delete TC.memo[k]; });
   TC.memo[k]=p; TC.order.push(k);
   while (TC.order.length>(COURSES ? 60 : 18)) { var old=TC.order.shift(); if (TC.order.indexOf(old)<0) delete TC.memo[old]; }
   return p;
 }
-function tcNet(k){
+function tcParse(t){
+  // Overpass JSON, or OSM API XML when the cache had to use the OSM API (starts with '<')
+  var j = t.charCodeAt(0)===60 ? osmXmlToJson(t) : JSON.parse(t);
+  if (!j || !j.elements || (t.charCodeAt(0)===60 && t.indexOf('</osm>')<0)) throw new Error('tile cache: bad data');
+  if (t.charCodeAt(0)!==60) j._noMore=true; // the worker's Overpass question has no benches, bins and stops
+  TC.stat.ok++; return j;
+}
+function tcNet(k){ return tcOne(k).then(tcParse); }
+function tcOne(k){
   if (!TILE_CACHE || Date.now()<TC.off) return Promise.reject(new Error('tile cache off'));
   return tcSlot(function(){
     return fetchTextT(TILE_CACHE.replace(/[/]+$/,'')+'/v1/tile/16/'+k+'?h='+tcHash(), {}, 45000).then(function(r){
@@ -8382,12 +8448,6 @@ function tcNet(k){
       TC.err5=0;
       var st=res.headers.get('X-WD-Cache'); if (TC.stat[st]!==undefined) TC.stat[st]++;
       return r.text;
-    }).then(function(t){
-      // Overpass JSON, or OSM API XML when the cache had to use the OSM API (starts with '<')
-      var j = t.charCodeAt(0)===60 ? osmXmlToJson(t) : JSON.parse(t);
-      if (!j || !j.elements || (t.charCodeAt(0)===60 && t.indexOf('</osm>')<0)) throw new Error('tile cache: bad data');
-      if (t.charCodeAt(0)!==60) j._noMore=true; // the worker's Overpass question has no benches, bins and stops
-      TC.stat.ok++; return j;
     });
   });
 }
@@ -8422,7 +8482,7 @@ function tcMerge(list, b){
 function fetchTile(bbox){
   if (COURSES || TILE_CACHE && !(Date.now()<TC.off)) {
     var ks=tcTiles(bbox);
-    if (ks.length<=16) return Promise.all(ks.map(tcGet)).then(function(list){ return tcMerge(list, bbox); }).catch(function(){ return fetchTileDirect(bbox); });
+    if (ks.length<=16) return tcMany(ks).then(function(list){ return tcMerge(list, bbox); }).catch(function(){ return fetchTileDirect(bbox); });
   }
   return fetchTileDirect(bbox);
 }
@@ -9145,7 +9205,7 @@ function fromOverpass(json){
         row._id=el.id; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb;
         roadExtra(row, tags);
         if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') row._br=1;
-        if (tags.tunnel && tags.tunnel!=='no') row._tun=isPassage(tags)||tags.tunnel==='avalanche_protector' ? 1 : 2; // 2 = a real road tunnel
+        if (tags.tunnel && tags.tunnel!=='no') row._tun=isPassage(tags)||tags.tunnel==='avalanche_protector'||tags.highway==='raceway' ? 1 : 2; // 2 = a real road tunnel (race tracks have their own underpasses, see buildDips)
         if (isPassage(tags)) passW.push({ pts: sp, w: m.w, mh: parseFloat(tags.maxheight) });
         var sv=String(tags.service||'');
         if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
@@ -10387,6 +10447,7 @@ function onGeoMessage(ev) {
   }
   if (msg.type === 'tc-stat') { const r = tcStatWait; tcStatWait = null; if (r) r(msg); return; }
   if (msg.type === 'block' && msg.tiles) {
+    if (startWait) startWait(msg.tiles);
     const keep = [];
     for (const k of Object.keys(msg.tiles)) {
       workerHasTile.add(k);
@@ -10888,7 +10949,6 @@ function trimFarData(force) {
   if (wKeys.length && geoWorker) geoWorker.postMessage({ type: 'trim', keys: wKeys });
   trimStats.tiles += drop.length; trimStats.urban += urban;
   trimStats.bridges += trimFarBridges(); trimFarTunnels();
-  if (districtCache.size > 400) districtCache.clear();
 }
 // Safety net: a square asked for long ago with no answer (worker lost the request, a download outlived
 // every limit) is marked failed, so the normal retry below asks for it again instead of waiting forever.
@@ -11113,8 +11173,11 @@ async function startStreamMode() {
     // Resume: the 1×1 km around the car comes from the on-device tile cache in the stream loop below. Race visit: from the shipped map.
     if (customStart.resume || EV) compact = { b: [], r: [], w: [], p: [], t: [], tr: [], fu: [], stats: { buildings: 0, roadKm: 0 } };
     else {
-      ensureGeoWorker().postMessage({ type: 'prefetch', keys: preKeys }); // the full map loads alongside the quick answer
-      compact = await fetchPinOsm(preKeys);
+      const got = startSquares(preKeys);
+      ensureGeoWorker().postMessage({ type: 'prefetch', keys: preKeys });
+      // The shared map cache usually has the streets in a second or two. Only when it does not, the public servers are
+      // asked for a quick answer (roads and buildings); before, every single start asked them.
+      compact = await got || await fetchPinOsm(preKeys);
     }
     fallbackUsed = 'live OSM (' + ((compact.b && compact.b.length) || 0) + ' buildings)';
   } catch (err) {
@@ -11124,7 +11187,8 @@ async function startStreamMode() {
   }
   worldData = compact;
   setLoad(32, 'Laying tram rails…');
-  compact.tr = EV ? [] : await fetchTramRails(compact);
+  // the squares bring their tram rails along; only the quick answer has none
+  if (!EV && !customStart.resume && !compact.squares) compact.tr = await fetchTramRails(compact);
   indexChunks(compact);
   // not saved on the device: this quick answer has roads and buildings only (see osmCacheSetMany)
   if (customStart.resume) {
@@ -11218,9 +11282,7 @@ async function startStreamMode() {
   metrics.startupS = dt;
   if (customStart) {
     districtLabel = (customStart.label || '').split('·')[0].trim() || districtLabel;
-    districtKey = '';
-    districtCache.clear();
-    refreshDistrict(true);
+    refreshDistrict();
     const c0 = customStart.resume || { x: 0, z: 0 };
     let snap = nearestRoad(c0.x, c0.z);
     if (!(snap && snap.d < 220 && snap.row && isThroughRoad(snap.row))) {
@@ -17032,7 +17094,8 @@ const OVERPASS = ${JSON.stringify(OVERPASS)}, OSM_MAP = ${JSON.stringify(OSM_MAP
 const IDLE_CRASH_MIN = ${IDLE_CRASH_MIN}, IDLE_REVEAL = ${IDLE_REVEAL}, IDLE_JOB_STOP = ${IDLE_JOB_STOP};
 const FOG = { dLat: ${FOG.dLat}, dLon: ${FOG.dLon}, blocks: new Map(), dirty: new Set(), encDirty: new Set() };
 let cells = [];
-${[overpassPartial, distOverpass, fetchTextT, osmXmlToJson, idleFetchWays, fogGet, fogRevealLL, idleGraph, idleSegUnseen, idleNearest, idleWaysWithin, idleRoute, idleDriver, idleSimulate, ringsHas, distRoadWays, distCellsFromWays].join('\n')}
+const TILE_CACHE_URL = ${JSON.stringify(TILE_CACHE_URL)}; let placeOff = 0;
+${[overpassPartial, distOverpass, placeGet, fetchTextT, osmXmlToJson, idleFetchWays, fogGet, fogRevealLL, idleGraph, idleSegUnseen, idleNearest, idleWaysWithin, idleRoute, idleDriver, idleSimulate, ringsHas, distRoadWays, distCellsFromWays].join('\n')}
 const distWayOk = ${distWayOk}, relNum = ${relNum};
 const fogMark = ${fogSet};
 const fogSet = (c, r, v) => { if (!fogMark(c, r, v)) return false; cells.push(c, r); return true; };
@@ -17339,10 +17402,25 @@ async function osmApiJson(path) {
   if (!r.ok) throw new Error('osm api ' + r.status);
   return r.json();
 }
+// Place answers from our own cache (cloud/tile-cache, /v1/place/...): asked from OpenStreetMap once for all players.
+// null = not to be had there (older worker, no data): ask OpenStreetMap directly as before. Throws while the cache
+// is waiting for its turn at OpenStreetMap: the callers try again later, asking directly would only add to the queue.
+let placeOff = 0;
+async function placeGet(path, ms) {
+  if (!TILE_CACHE_URL || Date.now() < placeOff) return null;
+  let r;
+  try { r = await fetchTextT(TILE_CACHE_URL.replace(/\/+$/, '') + '/v1/place/' + path, { headers: { Accept: 'application/json' } }, ms || 25000); } catch { placeOff = Date.now() + 120000; return null; }
+  if (r.status === 404) { placeOff = Infinity; return null; } // worker without places: not deployed yet
+  if (r.status === 503) { let j = null; try { j = JSON.parse(r.text); } catch { /* */ } if (j && j.busy) throw new Error('places busy'); return null; }
+  if (!r.ok) { placeOff = Date.now() + 120000; return null; }
+  try { return JSON.parse(r.text); } catch { return null; }
+}
 const relNum = (id) => Number(String(id).slice(1));
 const admName = (t) => (t && (t.name || t['name:de'] || t['name:en'])) || '?';
 // admin relations containing a point: [{id:'r123', l:9, n:'Mitte'}], deepest last
 async function distHierarchy(lat, lon) {
+  const shared = await placeGet('near/' + lat.toFixed(3) + '/' + lon.toFixed(3));
+  if (shared && Array.isArray(shared.h) && shared.h.length) return shared.h;
   try {
     const j = await distOverpass('[out:json][timeout:25];is_in(' + lat.toFixed(6) + ',' + lon.toFixed(6) + ')->.a;rel(pivot.a)[boundary=administrative][admin_level];out tags;', 30000);
     const h = j.elements.filter((e) => e.type === 'relation' && e.tags).map((e) => ({ id: 'r' + e.id, l: parseInt(e.tags.admin_level, 10), n: admName(e.tags) })).filter((x) => x.l > 0);
@@ -17372,7 +17450,8 @@ async function distFetchGeo(ids, thr) {
   const need = ids.filter((id) => !DGEO[id]);
   for (let i = 0; i < need.length; i += 40) {
     const part = need.slice(i, i + 40);
-    const j = await nomiJson('lookup?format=jsonv2&polygon_geojson=1&polygon_threshold=' + thr + '&osm_ids=' + part.map((id) => 'R' + relNum(id)).join(','));
+    const list = part.map(relNum).sort((a, b) => a - b).join(',');
+    const j = await placeGet('outline/' + thr + '/' + list, 40000) || await nomiJson('lookup?format=jsonv2&polygon_geojson=1&polygon_threshold=' + thr + '&osm_ids=' + part.map((id) => 'R' + relNum(id)).join(','));
     for (const x of j || []) {
       const { rings, km2 } = geoJsonRings(x.geojson);
       if (!rings.length) continue;
@@ -17437,7 +17516,7 @@ const distWayOk = (t) => t && DIST_HW_RX.test(t.highway || '') && !/^(private|no
 // Runs in the idle worker (idleWorkerSrc): reading a whole district's streets froze the picture for ~0.2 s per download.
 async function distRoadWays(id, g) {
   try {
-    const j = await distOverpass('[out:json][timeout:120];way(area:' + (3600000000 + relNum(id)) + ')[highway~"' + DIST_HW + '"][access!~"^(private|no)$"][area!=yes];out skel geom qt;', 130000);
+    const j = await placeGet('roads/' + relNum(id), 40000).catch(() => null) || await distOverpass('[out:json][timeout:120];way(area:' + (3600000000 + relNum(id)) + ')[highway~"' + DIST_HW + '"][access!~"^(private|no)$"][area!=yes];out skel geom qt;', 130000);
     const ways = j.elements.filter((e) => e.type === 'way' && e.geometry && e.geometry.length > 1).map((e) => e.geometry);
     if (ways.length) return ways;
   } catch { /* fall back to OSM API map tiles */ }
@@ -17496,7 +17575,7 @@ async function distLoadRoads(id) {
 // ---- neighbours ----
 async function distNeighbourCands(id) {
   try {
-    const j = await distOverpass('[out:json][timeout:60];rel(' + relNum(id) + ');way(r);rel(bw)[boundary=administrative][admin_level];out tags;', 70000);
+    const j = await placeGet('beside/' + relNum(id), 40000).catch(() => null) || await distOverpass('[out:json][timeout:60];rel(' + relNum(id) + ');way(r);rel(bw)[boundary=administrative][admin_level];out tags;', 70000);
     const c = j.elements.filter((e) => e.type === 'relation' && e.tags).map((e) => ({ id: 'r' + e.id, l: parseInt(e.tags.admin_level, 10), n: admName(e.tags) }));
     if (c.length) return c;
   } catch { /* fall back to the OSM API: relations that use the boundary's ways */ }
@@ -21284,10 +21363,16 @@ function liveTick() {
   W.update({ lat: ll.lat, lon: ll.lon, h: finite(drive.heading), v: finite(drive.speed), a: finite(drive.y) - 1.05 + terrainBase,
     p: finite(drive.pitch), r: finite(drive.roll), car: carChoice, look: liveLook().c, plate: liveLook().n, mode: gameMode === 'open' ? 'open' : 'career', place: EV ? '🏁 ' + EV.tr.name : livePlace() });
   const seen = new Set();
+  // In a crowd only the nearest cars are drawn. One already on screen counts as 30 m closer, so two at the same
+  // distance do not swap places all the time.
+  const near = [];
   for (const r of W.remotes()) {
-    const p = latLonToWorld(r.lat, r.lon);
-    const d = Math.hypot(p.x - drive.x, p.z - drive.z);
-    if (d > 2500) continue;
+    const p = latLonToWorld(r.lat, r.lon), d = Math.hypot(p.x - drive.x, p.z - drive.z);
+    if (d <= 2500) near.push({ r, p, d, o: d - (live.cars.has(r.id) ? 30 : 0) });
+  }
+  const most = phoneUi ? 10 : 20;
+  if (near.length > most) { near.sort((a, b) => a.o - b.o); near.length = most; }
+  for (const { r, p, d } of near) {
     seen.add(r.id);
     const o = liveCarFor(r);
     if (!o.wait && o.lk !== r.look + '|' + r.plate) { o.lk = r.look + '|' + r.plate; CL.applyLook(o.body, o.kind, CL.decode(r.look, r.plate)); }
@@ -21992,11 +22077,11 @@ function weatherFromObs(code, rain, snow) {
 }
 async function fetchWeather(lat, lon) {
   try {
-    const base = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(4) + '&longitude=' + lon.toFixed(4)
+    const base = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(2) + '&longitude=' + lon.toFixed(2)
       + '&current=weather_code,precipitation,cloud_cover,visibility,snowfall,rain,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms';
     // snow depth on the ground, air temperature and the last 3 h of precipitation (wet streets after rain)
     let res = await fetch(base + ',snow_depth,temperature_2m&hourly=precipitation&past_hours=3&forecast_hours=1&timezone=UTC');
-    if (!res.ok) res = await fetch(base);
+    if (!res.ok && res.status !== 429) res = await fetch(base);
     if (!res.ok) throw new Error('wx ' + res.status);
     const j = await res.json();
     const c = j.current || {};
@@ -22236,7 +22321,7 @@ function updateDayNight(dt) {
   } else {
     if (settings.cycle > 0 && mode === 'play' && !paused) timeOfDay = (timeOfDay + settings.cycle * dt * 0.12) % 24;
   }
-  if (settings.weather === 'real' && performance.now() - wxFetchAt > 120000) {
+  if (settings.weather === 'real' && performance.now() - wxFetchAt > 600000) {
     wxFetchAt = performance.now();
     fetchWeather(ll.lat, ll.lon);
   }
@@ -24553,52 +24638,16 @@ const BEZIRK_N = {
   innere: 1, leopoldstadt: 2, landstraße: 3, landstrasse: 3, wieden: 4,
   margareten: 5, mariahilf: 6, neubau: 7
 };
-const districtCache = new Map();
 let districtLabel = '';
-let districtAt = 0;
-let districtKey = '';
 
-function formatDistrict(addr) {
-  if (!addr) return '';
-  let sub = String(addr.suburb || addr.city_district || addr.neighbourhood || addr.quarter || addr.city || addr.town || '').trim();
-  sub = sub.replace(/^Katastralgemeinde\s+/i, '').replace(/^KG\s+/i, '');
-  sub = sub.replace(/\s*\d+\.\s*Bezirk/i, '').trim();
-  const city = String(addr.city || addr.town || addr.village || addr.municipality || '').trim();
-  let n = 0;
-  const m = /(\d{1,2})\.\s*Bezirk/i.exec(addr.city_district || addr.suburb || addr.display_name || '');
-  if (m) n = m[1] | 0;
-  const slug = sub.toLowerCase().replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ä/g, 'a').replace(/ß/g, 'ss');
-  if (!n) n = BEZIRK_N[slug] || 0;
-  if (sub && n) return sub + ' / ' + n;
-  if (sub) return sub;
-  if (city) return city;
-  return '';
-}
-
-function refreshDistrict(force) {
-  const ck = Math.floor(drive.x / CHUNK) + ',' + Math.floor(drive.z / CHUNK);
-  if (!force && ck === districtKey && districtCache.has(ck)) {
-    districtLabel = districtCache.get(ck);
-    return;
-  }
-  if (districtCache.has(ck)) {
-    districtKey = ck;
-    districtLabel = districtCache.get(ck);
-    return;
-  }
-  const now = performance.now();
-  if (!force && now - districtAt < 1200) return;
-  districtAt = now;
-  districtKey = ck;
-  const ll = worldToLatLon(finite(drive.x), finite(drive.z));
-  fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&addressdetails=1&accept-language=de,en&lat=' + ll.lat.toFixed(5) + '&lon=' + ll.lon.toFixed(5), { headers: { Accept: 'application/json' } })
-    .then((r) => r.ok ? r.json() : null)
-    .then((j) => {
-      const lab = formatDistrict(j && j.address) || districtLabel;
-      districtCache.set(ck, lab);
-      districtLabel = lab;
-    })
-    .catch(() => {});
+// Area name under the speed: from the district outlines the game has anyway (distTick), so no server is asked.
+// It used to ask OpenStreetMap's address server every 200 m, which allows one request a second for all players together.
+function refreshDistrict() {
+  const d = DS.cur && DIST.d[DS.cur]; if (!d) return; // not located yet: keep the last name
+  const sub = String(d.n || '').replace(/^(Katastralgemeinde|KG)\s+/i, '').replace(/\s*\d+\.\s*Bezirk/i, '').trim();
+  const n = BEZIRK_N[sub.toLowerCase().replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ä/g, 'a').replace(/ß/g, 'ss')] || BEZIRK_N[sub.toLowerCase()];
+  const t = d.t && DIST.a[d.t], vienna = t && /^(Wien|Vienna)$/.test(t.n);
+  if (sub) districtLabel = vienna && n ? sub + ' / ' + n : sub;
 }
 
 let hiSlow = 0;
@@ -24644,7 +24693,7 @@ function updateHUD(dt) {
     updateHUD._street = nearestStreetName(drive.x, drive.z);
   }
   hudText('street-name', updateHUD._street);
-  refreshDistrict(false);
+  refreshDistrict();
   hudText('loc-area', districtLabel || '—');
   const ll = worldToLatLon(finite(drive.x), finite(drive.z));
   const deg = ((finite(drive.heading) * 180 / Math.PI) % 360 + 360) % 360;
@@ -25139,7 +25188,7 @@ window.__WD_LEAKPROBE = () => {
     colliders: colliders.length, roadIndex: roadIndex.length, roadGrid: roadGrid.size, lampSpots: lampSpots.length, lightsPool: lightsPool.length,
     traffic: traffic.length, peds: peds.length, idlers: idlers.length, fallingPoles: fallingPoles.length, debris: debris.list.length,
     meshJobQ: meshJobQ.length, workerHasTile: workerHasTile.size, kitVarMats: kitVarMats.size, bldMatCache: bldMatCache.size,
-    speedSignMats: speedSignMats.size, aerialColourCache: aerialColourCache.size, districtCache: districtCache.size,
+    speedSignMats: speedSignMats.size, aerialColourCache: aerialColourCache.size,
     resLog: resLog.length, prefabLog: prefabLog.length,
     fogCulledTiles: fogCullStats.tiles, fogCulledTerrain: fogCullStats.terrain, poleCells: addPole.cells ? addPole.cells.size : 0, chunkRetryAt: chunkRetryAt.size, arterialCache: sz(arterialCache), addrCache: _addrCache.size, lblW: _lblW.size,
   };
@@ -25439,9 +25488,13 @@ async function searchPlace(q) {
   if (query.length < 2) { box.hidden = true; return; }
   let hits = [];
   try {
-    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&accept-language=en&q=' + encodeURIComponent(query);
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (res.ok) hits = await res.json();
+    const shared = await placeGet('search?q=' + encodeURIComponent(query.toLowerCase()));
+    if (shared) hits = shared;
+    else {
+      const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&addressdetails=1&accept-language=en&q=' + encodeURIComponent(query);
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (res.ok) hits = await res.json();
+    }
   } catch { /* try photon */ }
   if (!hits.length) {
     try {
@@ -25617,8 +25670,8 @@ function mapAddress(lat, lon, local, cb) {
   cb({ street: local || '', num: '', area: '' }, false);
   const go = () => {
     _addrAt = performance.now();
-    fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=' + lat.toFixed(6) + '&lon=' + lon.toFixed(6), { headers: { Accept: 'application/json' } })
-      .then((r) => r.ok ? r.json() : null)
+    placeGet('addr/' + lat.toFixed(4) + '/' + lon.toFixed(4))
+      .then((j) => j || fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=' + lat.toFixed(6) + '&lon=' + lon.toFixed(6), { headers: { Accept: 'application/json' } }).then((r) => r.ok ? r.json() : null))
       .then((j) => {
         const ad = (j && j.address) || {};
         const res = { street: local || ad.road || ad.pedestrian || ad.square || ad.footway || (j && j.name) || '', num: ad.house_number || '', area: ad.city_district || ad.suburb || ad.city || ad.town || ad.village || '', town: ad.city || ad.town || ad.village || ad.municipality || '' };
@@ -27093,7 +27146,7 @@ window.__WD_LOOKAHEAD = function () {
   return { cur, keys: look.keys, n: look.keys.length, di: look.di, dj: look.dj, kmh: +look.kmh.toFixed(1) };
 };
 window.__WD_DISTRICT = function () {
-  return { label: districtLabel, key: districtKey, coords: $('loc-coords') && $('loc-coords').textContent, area: $('loc-area') && $('loc-area').textContent };
+  return { label: districtLabel, key: DS.cur, coords: $('loc-coords') && $('loc-coords').textContent, area: $('loc-area') && $('loc-area').textContent };
 };
 
 window.__WD_GOTO_STREET = function (q) {

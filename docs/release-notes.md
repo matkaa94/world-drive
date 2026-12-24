@@ -10,7 +10,21 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Repaired ground and roads
+## Next · Real tunnels and elevated motorways
+- Road tunnels are real now: you drive in through a portal and through the hill, with walls, a roof and lamps, instead of over the mountain on a painted strip. City underpasses go down a ramp under the street.
+- Traffic uses the tunnels too, and it does not rain or snow inside.
+- Elevated motorways stay up where they split or join. They used to dive to the street and climb again at every slip road.
+- No railings or loose slabs across the lanes at motorway forks, and no bridge pillars standing in the street below.
+- Cars on a bridge above you or in a tunnel below you no longer hit you, brake for you or count as a near miss.
+- Traffic on bridges drives on the bridge. Near the place where you start, many cars drove at street level below it.
+
+## 1.97 · 2026-12-24 · Ready for more players
+- The game asks the public map servers for much less: area names come from the map you already have, the weather is asked every 10 minutes instead of every 2, and a new start no longer sends extra questions.
+- Other drivers near you move as smoothly as before. When nobody is near, your car sends its position only now and then.
+- In a crowd you see the 20 nearest players on PC and the 10 nearest on phones.
+- A game left in a background tab for a minute no longer counts as online. It is back as soon as you return.
+
+## 1.95 · 2026-12-24 · Repaired ground and roads
 - Roads, paths, rails and the ground now share exactly the same surface everywhere in the world. Hills no longer come through the asphalt, and nothing hangs above a slope.
 - Mountain and hillside roads are level from side to side: the hill is cut away above them and filled up below, as in real life.
 - Shibuya crossing in Tokyo, and every other place above an underground station: tunnels, stairs and platforms below the street are no longer drawn on top of it.

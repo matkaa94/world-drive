@@ -10,7 +10,7 @@
 //   online/{uid} = { n: name, p: town ("Vienna") or "Main menu", never the district or a position,
 //                    m: 'career'|'open'|'menu', c: car, t: server time }    every 60 s + when the place changes
 //   cells/{cell}/{uid} = { x: lat, y: lon, h: heading, v: m/s, a: height MSL, p: pitch, r: roll, c: car,
-//                    n: name, t: server time }                             4×/s while moving, every 3 s parked
+//                    n: name, t: server time }                             how often: see sendEvery()
 //   cells/90003_{0..3}/{uid} = the shared player count, cells/{20000+}_{lon}/{uid} = drivers per area (see "player counts")
 //   cells/90002_0/{uid} = look of that player's car while driving (see "car looks" below)
 //   cells/90001_{course}/{uid} = race room of a famous course (see "race rooms" below): the same row, other meaning
@@ -24,14 +24,17 @@
   const FB = CONF.firebase && CONF.firebase.apiKey && CONF.firebase.databaseURL ? CONF.firebase : null;
   const SDK = (CONF.firebaseSdk || 'https://www.gstatic.com/firebasejs/13.5.1/').replace(/\/?$/, '/');
   const CELL = 0.01;
-  const SEND_MOVING_MS = 250, SEND_PARKED_MS = 3000, PRESENCE_MS = 60000;
-  const CAR_STALE_MS = 20000, ONLINE_STALE_MS = 3 * 60000, INTERP_DELAY_MS = 300, EXTRAP_MAX_MS = 1200;
+  const SEND_NEAR_MS = 250, SEND_FAR_MS = 1000, SEND_PARKED_MS = 3000, SEND_ALONE_MS = 5000, SEND_ALONE_PARKED_MS = 10000, PRESENCE_MS = 60000;
+  const FAR_M = 400;       // nobody closer than this: one position a second is enough
+  const CROWD_PER_S = 60;  // positions a player receives per second at most: in a crowd everyone sends less often
+  const HEAR_OWN = 40, HEAR_NEXT = 12; // cars followed in my own cell and in each of the 8 around it
+  const CAR_STALE_MS = 20000, ONLINE_STALE_MS = 3 * 60000, INTERP_DELAY_MS = 300, INTERP_DELAY_MAX_MS = 1500, EXTRAP_MAX_MS = 1200;
   const RETRY_MS = 60000;
   const START_DELAY_MS = 1500; // let the game boot first; the database SDK is ~70 KB gzipped
 
   const st = { mods: null, sdk: null, app: null, auth: null, db: null, uid: '', err: '', ready: null,
     cell: '', subs: new Map(), remotes: new Map(),
-    failAt: 0, offset: 0, lastSend: 0, lastSent: null, lastPres: 0, pres: null, connected: false };
+    failAt: 0, offset: 0, sends: 0, lastSend: 0, lastSent: null, lastPres: 0, pres: null, connected: false };
   const now = () => Date.now() + st.offset; // server clock estimate (for stale checks only)
   const cellOf = (lat, lon) => Math.floor(lat / CELL) + '_' + Math.floor(lon / CELL);
   const near9 = (cell) => {
@@ -100,6 +103,7 @@
     const t = Date.now();
     if (!force && st.pres && st.pres._k === key && t - st.lastPres < PRESENCE_MS) return;
     st.pres = Object.assign({}, p, { _k: key }); st.lastPres = t;
+    if (!st.connected) return; // sent when the connection is there
     const { D } = st.mods;
     const row = { n: myName(), p: String(p.p || '').slice(0, 60), m: p.m || 'menu', t: D.serverTimestamp() };
     if (p.c) row.c = String(p.c).slice(0, 12);
@@ -236,11 +240,26 @@
   }
 
   // ---------------------------------------------------------------- my car → my cell
+  // The database takes about 1,000 writes a second for all players together, and most of the time nobody is near who
+  // could see a car move. So a lone car only says "still here"; the moment another one shows up in the 3 × 3 cells,
+  // both send at once and keep the full rate while they are close.
+  function sendEvery(s, moving) {
+    let n = 0, near = Infinity;
+    const kLon = 111320 * Math.cos(s.lat * Math.PI / 180), t = Date.now();
+    for (const r of st.remotes.values()) {
+      if (t - r.seen > CAR_STALE_MS) continue;
+      const b = r.buf[r.buf.length - 1]; if (!b) continue;
+      n++; near = Math.min(near, Math.hypot((b.lat - s.lat) * 111320, (b.lon - s.lon) * kLon));
+    }
+    if (!n) return moving ? SEND_ALONE_MS : SEND_ALONE_PARKED_MS;
+    return Math.max(!moving ? SEND_PARKED_MS : near < FAR_M ? SEND_NEAR_MS : SEND_FAR_MS, n * 1000 / CROWD_PER_S);
+  }
   // s = { lat, lon, h, v, a, p, r, car, mode, place }; call every frame while driving (throttled here)
   function update(s) {
     if (!FB) return;
     if (!st.ready) { start(); return; }
     if (!st.db || !st.uid || !Number.isFinite(s.lat) || !Number.isFinite(s.lon)) return;
+    if (!st.connected) return; // no connection (or refused, the plan's limit is reached): the SDK would queue every write
     const { D } = st.mods;
     if (!cnt.driving) { cnt.driving = true; menuSync(); if (cnt.mine) countWrite(null); }
     areaSync(s.lat, s.lon);
@@ -255,8 +274,9 @@
     }
     const t = Date.now();
     const moving = Math.abs(s.v || 0) > 0.3 || !st.lastSent || Math.abs((s.h || 0) - st.lastSent.h) > 0.02;
-    if (t - st.lastSend < (moving ? SEND_MOVING_MS : SEND_PARKED_MS)) return;
-    st.lastSend = t;
+    if (t - st.lastSend < SEND_NEAR_MS) return;
+    if (st.lastSent && t - st.lastSend < sendEvery(s, moving)) return;
+    st.lastSend = t; st.sends++;
     const row = { x: r6(s.lat), y: r6(s.lon), h: r3(s.h || 0), v: Math.round((s.v || 0) * 10) / 10, a: Math.round((s.a || 0) * 10) / 10,
       p: r3(s.p || 0), r: r3(s.r || 0), c: String(s.car || 'hop36').slice(0, 12), n: myName(), t: D.serverTimestamp() };
     st.lastSent = row;
@@ -312,33 +332,40 @@
       for (const [id, r] of st.remotes) if (r.cell === c) st.remotes.delete(id);
     }
     for (const c of want) {
-      if (st.subs.has(c)) continue;
-      const ref = D.ref(st.db, 'cells/' + c);
+      const max = c === cell ? HEAR_OWN : HEAR_NEXT, was = st.subs.get(c);
+      if (was && was.max === max) continue;
+      if (was) was();
+      const ref = D.query(D.ref(st.db, 'cells/' + c), D.orderByKey(), D.limitToFirst(max));
       const put = (s) => { if (s.key !== st.uid) sample(s.key, c, s.val()); };
       const drop = (s) => { const r = st.remotes.get(s.key); if (r && r.cell === c) st.remotes.delete(s.key); };
       const offs = [D.onChildAdded(ref, put, () => {}), D.onChildChanged(ref, put, () => {}), D.onChildRemoved(ref, drop, () => {})];
-      st.subs.set(c, () => offs.forEach((f) => f()));
+      const off = () => offs.forEach((f) => f()); off.max = max;
+      st.subs.set(c, off);
     }
   }
   function sample(id, cell, v) {
     if (!v || !Number.isFinite(+v.x) || !Number.isFinite(+v.y)) return;
     if (+v.t && now() - v.t > CAR_STALE_MS) return;
     let r = st.remotes.get(id);
-    if (!r) { r = { id, buf: [] }; st.remotes.set(id, r); }
+    if (!r) { r = { id, buf: [], delay: INTERP_DELAY_MS }; st.remotes.set(id, r); }
     r.cell = cell; r.name = String(v.n || 'Driver').slice(0, 20); r.car = /^[a-z0-9]{1,12}$/.test(v.c || '') ? v.c : 'hop36'; // the game draws unknown cars as the smallest one
     const s = { rt: performance.now(), lat: +v.x, lon: +v.y, h: +v.h || 0, v: +v.v || 0, a: +v.a || 0, p: +v.p || 0, r: +v.r || 0 };
     const last = r.buf[r.buf.length - 1];
     // a jump of > 300 m (fast travel, respawn) snaps instead of sliding across the city
     if (last && Math.hypot((s.lat - last.lat) * 111320, (s.lon - last.lon) * 111320 * Math.cos(s.lat * Math.PI / 180)) > 300) r.buf.length = 0;
+    // cars that send less often are drawn further in the past, so there are still two positions to blend
+    const gap = last ? s.rt - last.rt : 0;
+    if (gap > 0 && gap < 3000) r.delay += (Math.min(INTERP_DELAY_MAX_MS, Math.max(INTERP_DELAY_MS, gap * 1.15)) - r.delay) * 0.25;
     r.buf.push(s);
     if (r.buf.length > 12) r.buf.shift();
     r.seen = Date.now();
   }
   const lerpA = (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
-  // interpolated poses, drawn INTERP_DELAY_MS in the past so there are always two samples to blend
+  // interpolated poses, drawn a little in the past (r.delay) so there are always two samples to blend
   function remotes() {
-    const t = performance.now() - INTERP_DELAY_MS, out = [];
+    const now0 = performance.now(), out = [];
     for (const [id, r] of st.remotes) {
+      const t = now0 - r.delay;
       if (Date.now() - r.seen > CAR_STALE_MS) { st.remotes.delete(id); continue; }
       const b = r.buf; if (!b.length) continue;
       let pose;
@@ -433,7 +460,7 @@
     start, update, idle, remotes, now,
     room: { join: roomJoin, set: roomSet, list: roomList, leave: roomLeave, peek: roomPeek, get on() { return !!room.me; }, get me() { return room.me; } },
     get uid() { return st.uid; },
-    get state() { return { uid: st.uid, connected: st.connected, cell: st.cell, err: st.err, cells: [...st.subs.keys()], remotes: st.remotes.size, online: cnt.sum ? cnt.sum.n : 0, driving: cnt.sum ? cnt.sum.driving : 0, near: area.near, towns: townList(), area: area.key, counter: cnt.mine }; },
+    get state() { return { uid: st.uid, connected: st.connected, cell: st.cell, err: st.err, cells: [...st.subs.keys()], remotes: st.remotes.size, sends: st.sends, online: cnt.sum ? cnt.sum.n : 0, driving: cnt.sum ? cnt.sum.driving : 0, near: area.near, towns: townList(), area: area.key, counter: cnt.mine }; },
     around,
     // tests only: feed a fake remote sample without a database
     _inject(id, v, cell) { sample(id, cell || cellOf(+v.x, +v.y), Object.assign({ t: 0 }, v)); },
@@ -441,6 +468,13 @@
   };
   if (FB) {
     document.addEventListener('visibilitychange', menuSync);
+    // A tab nobody looks at gives its connection back after a minute (the free plan has 100), except in an online race.
+    let away = 0;
+    document.addEventListener('visibilitychange', () => {
+      clearTimeout(away);
+      if (!st.db) return;
+      if (visible()) { if (st.away) { st.away = false; st.mods.D.goOnline(st.db); } } else away = setTimeout(() => { if (!room.me && !visible()) { st.away = true; st.mods.D.goOffline(st.db); } }, 60000);
+    });
     const go = () => setTimeout(() => start(), START_DELAY_MS);
     if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
   }

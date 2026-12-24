@@ -3,7 +3,7 @@
 A Cloudflare Worker between the game and Overpass. The world is cut into fixed squares (slippy-map
 zoom 16, ~400 m in Vienna, ~600 m at the equator). The first player who needs a square makes the worker
 ask Overpass once; the compressed answer is stored in D1 and every later player gets it from there in
-milliseconds. Squares older than 21 days are still served and refreshed in the background, so OSM
+milliseconds. Squares older than 45 days are still served and refreshed in the background, so OSM
 edits show up. If the worker is down, over quota, or built for another query version, the game goes
 straight to Overpass like before.
 
@@ -30,6 +30,7 @@ Overpass does not answer the worker usefully from Cloudflare, so misses are fill
 HTTP 400 there → 503 → the game asks Overpass itself. Redeploy after a change: `git pull` + `npx wrangler deploy` in this folder.
 
 ## API
+- `GET /v1/tiles/16?h={queryHash}&k=x/y,x/y` → several stored squares in one answer; `GET /v1/place/…` → see `src/places.js`
 - `GET /v1/tile/16/{x}/{y}?h={queryHash}` → Overpass JSON (gzip). Header `X-WD-Cache: hit|miss|stale`.
 - `POST /v1/refresh/16/{x}/{y}` → refetch on next request (only for squares older than 1 h); for a later "I fixed the map here" button.
 - `GET /v1/stats`, `GET /` (attribution, query hash).
@@ -39,11 +40,22 @@ HTTP 400 there → 503 → the game asks Overpass itself. Redeploy after a chang
 - 100k requests/day; one request per square, and the game keeps squares in memory during a session.
 - D1 database 500 MB: a dense Vienna square is ~250 KB compressed (~330 KB stored), a rural one a few KB.
   Above `MAX_DB_MB` (380) the least-used squares are dropped and fetched again when someone drives there.
-  More room later: enable R2 (10 GB free, needs a card on file) and uncomment `[[r2_buckets]]`.
-- `REFRESH_DAYS` (21): age after which a square is refreshed in the background.
+  More room: see "Bigger storage".
+- `REFRESH_DAYS` (45): age after which a square is refreshed in the background.
 - `ALLOW_ORIGIN`: `*` or the game's address only.
 
+## Bigger storage (R2: 10 GB free, needs a card on file)
+1. Cloudflare dashboard → Storage & databases → R2 → switch it on.
+2. In this folder: `npx wrangler r2 bucket create world-drive-tiles`
+3. In `wrangler.toml` remove the `# ` in front of the three `[[r2_buckets]]` lines, then `npx wrangler deploy`.
+Squares already stored in D1 move over when someone drives there. Going back: put the `# ` back and deploy; squares that live in R2 only are fetched again.
+
+## Own map server later
+Set `OVERPASS` to the address of an own (or paid) Overpass server: it is then asked first for squares, places and district streets, and the public OpenStreetMap servers only when it fails.
+
 ## Test
+`npm run test:many`: load test on this machine with made-up servers (200 players at once, places, switch to R2).
+
 `npm test` runs the worker locally (wrangler dev, local D1) against a stand-in Overpass that serves real
 OSM data from the OSM API: miss → stored → hit without Overpass call, query mismatch 409, partial answers
 not stored, stale served when Overpass is down, background refresh, stats.
