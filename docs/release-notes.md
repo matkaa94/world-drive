@@ -18,6 +18,16 @@ Never write anything here that is not true of the live game.
 - When the frame rate drops, a computer now lowers the picture sharpness a little and raises it again later, as phones already did. Very large screens start at a sensible sharpness.
 - High quality: one short hiccup no longer turns the shadows off.
 
+## 1.93 · 2026-12-24 · Real race tracks, and races load completely first
+- Eight real race tracks in their true shape, with hills and kerbs: Nürburg (20.8 km), Stavelot, Monza, Silverstone, Suzuka, Spielberg, Monterey and São Paulo. Drive a time trial or race other players online.
+- The race list has two groups now: race tracks and street races.
+- The whole course is loaded before you can start, with a progress bar. Nothing has to load during the race any more.
+- The maps of all 16 courses come with the game, so races load faster and no longer depend on the map servers.
+- After a race, or when you quit, you are back where you were. The car only moves during the race itself.
+- Checkpoints: one driven through while the map was loading did not count. Fixed. When you miss one, the game says so, and "Go back" (R) puts you at the last one that counted. If you leave the course, you are put back too.
+- The mechanic's window no longer stays open when the car is moved away, and never shows during a race.
+- Road works are cleared from race courses.
+
 ## 1.92 · 2026-12-24 · Wheels stay round
 - Fixed: after a crash the wheels were bent too, wobbled while turning and stuck out of the body. Now only the body dents, and the wings stay over the wheels.
 - Fixed: at speed, and when the game lagged, the spokes seemed to stand still or turn backwards. Now they blur, as on a real car.

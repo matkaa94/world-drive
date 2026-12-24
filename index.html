@@ -983,6 +983,7 @@
     body.racing:not(.phone) #gps-hud { top: 128px; } body.racing #inc-hud { top: 128px; }
     #tt-cd { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); font-size: 110px; font-weight: 900; color: #fff; text-shadow: 0 4px 0 #7a5810, 0 0 30px rgba(130,185,255,.8); pointer-events: none; animation: ttPop .35s ease-out; z-index: 6; }
     body.phone #tt-cd { font-size: 76px; }
+    #tt-back.primary { background: var(--gold); border-color: var(--gold); color: #1a1204; } body.tt-missed #tt-gate { color: #ffb4a6; font-weight: 700; } body.tt-missed #gps-hud { display: none !important; }
     @keyframes ttPop { from { opacity: 0; transform: translate(-50%, -50%) scale(1.8); } }
     #tt-res { top: 20%; width: min(400px, 80vw); padding: 14px 16px; z-index: 9; background: rgba(8,13,28,.92); }
     #tt-r-head { font-size: 22px; color: #fff; font-variant-numeric: tabular-nums; } #tt-r-sub { margin: 6px 0 12px; font-size: 13px; color: var(--muted); }
@@ -990,10 +991,12 @@
     .tt-act { flex-direction: column; } .jb-card .tt-best { color: #fff; }
     /* famous courses: venue card, online field, results */
     .ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; margin-bottom: 14px; } .ev-grid .jb-card { margin: 0; }
+    .ev-seg { display: flex; width: 100%; max-width: 440px; margin: 0 0 10px; } .ev-seg button { flex: 1; white-space: nowrap; }
     .ev-on { color: #7ff0a0 !important; font-weight: 700; }
     body.ev #loc { display: none !important; }
     #ev-card { position: absolute; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); width: min(430px, 62vw); padding: 10px 14px 12px; z-index: 8; text-align: center; pointer-events: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; background: rgba(8,13,28,.88); border: 1px solid var(--line); border-radius: 14px; }
     #ev-card b { font-size: 18px; color: #fff; } #ev-card p { margin: 4px 0 8px; font-size: 13px; color: var(--muted); } #ev-card p strong { color: #fff; font-variant-numeric: tabular-nums; }
+    .ev-load { height: 8px; margin: 2px 0 10px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; } .ev-load i { display: block; height: 100%; background: var(--gold); border-radius: 4px; }
     #ev-card[hidden], #ev-rank[hidden] { display: none !important; }
     .ev-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 0 0 9px; } .ev-names span { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: rgba(53,224,255,.14); } .ev-names .me { background: rgba(130,185,255,.25); }
     #ev-rank { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 14px; min-width: 150px; max-width: 220px; padding: 7px 10px; z-index: 5; pointer-events: none; font-size: 13px; background: rgba(8,13,28,.7); border-radius: 12px; }
@@ -1271,7 +1274,7 @@
       <p>Hills, sun and weather match the real place. Explore districts, find landmarks, take jobs, race on famous streets and earn new cars.</p>
       <div id="credits">
         <h2>Credits</h2>
-        <p><b>Map data</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License</a>. Routes: OSRM. Place search: Nominatim.</p>
+        <p><b>Map data</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License</a>. Routes: OSRM. Place search: Nominatim. The maps around the race courses come with the game (same data, same licence).</p>
         <p><b>Weather</b> by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p>
         <p><b>Models, textures, fonts.</b> Buildings, cars and street furniture: our own. Other props: Kenney, KayKit and Quaternius (CC0). Textures: ambientCG and Poly Haven (CC0). Country shapes: Natural Earth. Landmark facts: Wikidata (CC0). Fonts: Orbitron and Inter (OFL). Icons: Lucide (ISC).</p>
         <details><summary>Terrain heights: Terrain Tiles by Mapzen and others, on AWS</summary>
@@ -1351,7 +1354,7 @@
         <div id="job-line" hidden></div>
         <div id="goal-line" hidden></div>
       </div>
-      <div id="tt-hud" hidden><div id="tt-time">0:00.00</div><div class="tt-row"><span id="tt-gate"></span><b id="tt-delta"></b></div><div class="tt-row"><button type="button" id="tt-again">Restart<kbd>T</kbd></button><button type="button" id="tt-quit">Quit</button></div></div>
+      <div id="tt-hud" hidden><div id="tt-time">0:00.00</div><div class="tt-row"><span id="tt-gate"></span><b id="tt-delta"></b></div><div class="tt-row"><button type="button" id="tt-again">Restart<kbd>T</kbd></button><button type="button" id="tt-back" title="Back to the last checkpoint, the clock keeps running">Go back<kbd>R</kbd></button><button type="button" id="tt-quit">Quit</button></div></div>
       <div id="tt-cd" hidden></div>
       <div id="ev-card" hidden></div>
       <div id="ev-rank" hidden></div>
@@ -1526,8 +1529,8 @@ const DROP_R = 1600;
 const CACHE_MAX = 140;
 const ROAD_PTS = 5;
 const BLD_PTS = 3;
-const HW_OK = { motorway:1, motorway_link:1, trunk:1, trunk_link:1, primary:1, primary_link:1, secondary:1, secondary_link:1, tertiary:1, tertiary_link:1, residential:1, unclassified:1, living_street:1 };
-const LANE_W = { motorway:3.5, motorway_link:3.3, trunk:3.5, trunk_link:3.3, primary:3.4, primary_link:3.3, secondary:3.35, secondary_link:3.25, tertiary:3.3, tertiary_link:3.2, residential:3.25, unclassified:3.25, living_street:3.05, service:2.75 };
+const HW_OK = { motorway:1, motorway_link:1, trunk:1, trunk_link:1, primary:1, primary_link:1, secondary:1, secondary_link:1, tertiary:1, tertiary_link:1, residential:1, unclassified:1, living_street:1, raceway:1 };
+const LANE_W = { motorway:3.5, motorway_link:3.3, trunk:3.5, trunk_link:3.3, primary:3.4, primary_link:3.3, secondary:3.35, secondary_link:3.25, tertiary:3.3, tertiary_link:3.2, residential:3.25, unclassified:3.25, living_street:3.05, service:2.75, raceway:12 };
 const GOLF = { mass: 1200, wheelbase: 2.51, vmax: 185 / 3.6, a0: 3.15, brake: 8.5, reverse: 3.2 };
 // Tram: OSM railway=tram (gauge 1435) drawn as two rails.
 // LATER: POIs (shop, amenity) as signs
@@ -1721,7 +1724,8 @@ function addRoadRows(rows, any) {
   for (const row of rows || []) {
     if (!row || (!any && !isDriveRow(row)) || roadIndexed.has(row)) continue;
     roadIndexed.add(row); roadIndex.push(row); n++;
-    if (FOG_ROADS_ON && isDriveRow(row)) fogRoadRows([row]);
+    if (row._hw === 'raceway' && bridgeRows.size) bridgeDirty = true; // may pass under one: buildDips
+    if (FOG_ROADS_ON && isThroughRoad(row)) fogRoadRows([row]);
   }
   if (n) roadGridN = -1;
   return n;
@@ -1787,6 +1791,7 @@ function roadMeta(tags) {
     if (ow) lanes = ({ motorway: 2, trunk: 2, primary: 2, secondary: 1, tertiary: 1, residential: 1, unclassified: 1, living_street: 1, service: 1, motorway_link: 1, trunk_link: 1, primary_link: 1, secondary_link: 1, tertiary_link: 1 })[hw] || 1;
     else lanes = ({ motorway: 4, trunk: 4, primary: 2, secondary: 2, tertiary: 2, residential: 2, unclassified: 2, living_street: 2, service: 1 })[hw] || 2;
   }
+  if (hw === 'raceway') lanes = 1; // one wide strip of tarmac, no lane lines
   let w = parseFloat(String(tags.width || '').replace(',', '.').split(';')[0]);
   if (!(w >= 2 && w <= 30)) w = +(lanes * (LANE_W[hw] || 3.2)).toFixed(2);
   let ms = parseInt(String(tags.maxspeed || '').replace(/[^0-9]/g, ''), 10);
@@ -1802,9 +1807,10 @@ function roadPts(row) { return row.slice(ROAD_PTS); }
 // Street name for people (HUD, maps, GPS, discoveries). Row slot 4 holds the OSM name or, for an unnamed
 // way, its highway type ("tertiary", "residential"), which several systems use as the road class. An
 // unnamed road shows its ref number (B1, L2045, A23) instead, else nothing (HUD: "Unnamed road").
-const HW_TYPE_NAME = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|track|road|busway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|parking_aisle|parking|driveway)$/;
+const HW_TYPE_NAME = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|track|raceway|road|busway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|parking_aisle|parking|driveway)$/;
 function roadName(row) {
   if (!row) return '';
+  if (row._hw === 'raceway') return 'Race track';
   if (row._name) return String(row._name);
   const raw = String(row[4] || '');
   if (row._name === '' || HW_TYPE_NAME.test(raw)) return row._ref ? String(row._ref) : '';
@@ -2380,6 +2386,7 @@ const mats = {
   yard: new THREE.MeshStandardMaterial({ color: 0x5a8f48, roughness: 1, side: THREE.DoubleSide }),
   zebra: new THREE.MeshBasicMaterial({ color: 0xf4f1ea, side: THREE.DoubleSide, depthWrite: true }),
   mark: new THREE.MeshBasicMaterial({ color: 0xf3f3f3, side: THREE.DoubleSide, depthWrite: true }),
+  kerbRed: new THREE.MeshBasicMaterial({ color: 0xc8202a, side: THREE.DoubleSide, depthWrite: true }),
   rail: new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.78, roughness: 0.28, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   groove: new THREE.MeshLambertMaterial({ color: 0x1c1e22, side: THREE.DoubleSide }),
   // a park outline covers its lakes and paths too: grass stays under water, footpaths and cycleways at any distance
@@ -2706,8 +2713,9 @@ function groundBase(x, z) {
 }
 // Ground everything stands on: the cleaned height data, plus bridge approach fills (see abutFill).
 function groundY(x, z) {
-  const h = groundBase(x, z);
-  return (abutGrid.size || bridgeDirty) ? abutFill(x, z, h) : h;
+  let h = groundBase(x, z);
+  if (abutGrid.size || bridgeDirty) h = abutFill(x, z, h);
+  return dips.length ? dipCut(x, z, h) : h;
 }
 
 function requestTerrainTile(tx, ty) {
@@ -3182,7 +3190,7 @@ function dropFarTerrain(x, z) {
   for (const [key, mesh] of [...terrainChunks]) {
     const [ix, iz] = key.split(',').map(Number);
     const cx = (ix + 0.5) * CHUNK, cz = (iz + 0.5) * CHUNK;
-    if (Math.hypot(cx - x, cz - z) > DROP_R + 500) {
+    if (Math.hypot(cx - x, cz - z) > DROP_R + 500 && !evKeep(key)) {
       terrainRoot.remove(mesh);
       mesh.geometry.dispose();
       terrainChunks.delete(key);
@@ -3340,6 +3348,7 @@ function abutPath(P, ux, uz) {
 // Long sessions: bridges far behind the car leave the bridge list (they used to pile up, and every
 // rebuild walked all of them and re-draped decks of tiles that were already unloaded).
 function trimFarBridges() {
+  if (EV) return 0; // the whole course stays
   let n = 0;
   for (const [id, row] of bridgeRows) {
     let near = false;
@@ -3432,8 +3441,75 @@ function rebuildBridges() {
     }
   }
   abutGrid = ag;
+  buildDips(chains);
   // decks drawn before the rest of their bridge had loaded: redo them with the complete chain
   for (const g of [...bridgeGeos]) { if (!g.attributes || !g.attributes.position) { bridgeGeos.delete(g); continue; } enqueueMeshJob(() => drapeGeometry(g)); }
+}
+// Race tracks that pass under a bridge (the figure eight at Suzuka). The height tiles are too coarse for the cutting such a
+// track runs through, so track and deck lay at one level and the bridge parapet stood across the track. The ground
+// along the lower track is cut to DIP_ROOM below the deck and comes back to the data over DIP_LEN each way.
+const DIP_ROOM = 5.2, DIP_LEN = 90, DIP_FLAT = 9, DIP_SIDE = 5, DIP_FALL = 9;
+let dips = [];
+function dipPath(rows, row, i, x, z) { // the lower track as [x, z, s, ...], s = metres from the crossing, both ways
+  const out = [x, z, 0];
+  for (const dir of [1, -1]) {
+    let r = row, k = dir > 0 ? i + 2 : i, d = dir * 2, px = x, pz = z, s = 0, guard = 0;
+    while (s < DIP_LEN && guard++ < 400) {
+      if (k < 5 || k + 1 >= r.length) {
+        let nx = null;
+        for (const q of rows) {
+          if (q === r) continue;
+          const n = q.length;
+          if (Math.hypot(q[5] - px, q[6] - pz) < 1.2) { nx = [q, 7, 2]; if (q._id === r._id) break; }
+          else if (Math.hypot(q[n - 2] - px, q[n - 1] - pz) < 1.2) { nx = [q, n - 4, -2]; if (q._id === r._id) break; }
+        }
+        if (!nx) break;
+        [r, k, d] = nx; continue;
+      }
+      const L = Math.hypot(r[k] - px, r[k + 1] - pz);
+      if (L > 0.05) { s += L; px = r[k]; pz = r[k + 1]; if (dir > 0) out.push(px, pz, s); else out.unshift(px, pz, -s); }
+      k += d;
+    }
+  }
+  return out;
+}
+function buildDips(chains) {
+  const rows = chains.length ? roadIndex.filter((r) => r._hw === 'raceway' && !r._br && !r._tun) : [], out = [];
+  for (const c of rows.length ? chains : []) for (let j = 1; j < c.pts.length; j++) {
+    const [ax, az] = c.pts[j - 1], [bx, bz] = c.pts[j], ux = bx - ax, uz = bz - az;
+    for (const r of rows) for (let i = 5; i + 3 < r.length; i += 2) {
+      const vx = r[i + 2] - r[i], vz = r[i + 3] - r[i + 1], den = ux * vz - uz * vx;
+      if (Math.abs(den) < 1e-6) continue;
+      const wx = r[i] - ax, wz = r[i + 1] - az, t = (wx * vz - wz * vx) / den, q = (wx * uz - wz * ux) / den, at = c.cum[j - 1] + t * Math.hypot(ux, uz);
+      if (t < 0 || t > 1 || q < 0 || q > 1 || at < 4 || at > c.L - 4) continue; // tracks that join the bridge at its end do not cross it
+      const x = ax + ux * t, z = az + uz * t, p = dipPath(rows, r, i, x, z), hw = r[0] / 2 + DIP_SIDE, m = hw + DIP_FALL + 7;
+      if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 25)) continue;
+      const box = [1e9, -1e9, 1e9, -1e9];
+      for (let k = 0; k < p.length; k += 3) { box[0] = Math.min(box[0], p[k] - m); box[1] = Math.max(box[1], p[k] + m); box[2] = Math.min(box[2], p[k + 1] - m); box[3] = Math.max(box[3], p[k + 1] + m); }
+      out.push({ x, z, c, at, p, hw, box, id: x.toFixed(1) + ',' + z.toFixed(1) + ':' + Math.round(p[2]) + ':' + Math.round(p[p.length - 1]), y: 0, ver: -1 });
+    }
+  }
+  const old = new Set(dips.map((d) => d.id)), now = new Set(out.map((d) => d.id)), chg = [...out.filter((d) => !old.has(d.id)), ...dips.filter((d) => !now.has(d.id))];
+  dips = out;
+  for (const d of chg) noteGroundChange(d.box);
+  if (chg.length) { terrainArrivalAt = performance.now(); terrainDirty = true; }
+}
+function dipCut(x, z, h) {
+  for (const d of dips) {
+    const b = d.box; if (x < b[0] || x > b[1] || z < b[2] || z > b[3]) continue;
+    const p = d.p; let lat = 1e9, s = 0;
+    for (let i = 3; i < p.length; i += 3) {
+      const ex = p[i] - p[i - 3], ez = p[i + 1] - p[i - 2], t = Math.max(0, Math.min(1, ((x - p[i - 3]) * ex + (z - p[i - 2]) * ez) / (ex * ex + ez * ez || 1)));
+      const l = Math.hypot(x - p[i - 3] - ex * t, z - p[i - 2] - ez * t);
+      if (l < lat) { lat = l; s = Math.abs(p[i - 1] + (p[i + 2] - p[i - 1]) * t); }
+    }
+    if (lat > d.hw + DIP_FALL || s > DIP_LEN) continue;
+    if (d.ver !== terrainVer) { d.y = chainDeckY(d.c, d.at) - DIP_ROOM; d.ver = terrainVer; }
+    if (h <= d.y) continue;
+    const a = 1 - Math.max(0, s - DIP_FLAT) / (DIP_LEN - DIP_FLAT), u = 1 - Math.max(0, lat - d.hw) / DIP_FALL;
+    h -= (h - d.y) * a * a * (3 - 2 * a) * u * u * (3 - 2 * u);
+  }
+  return h;
 }
 function chainDeckY(c, s) {
   const a = c.pts[0], b = c.pts[c.pts.length - 1];
@@ -4762,6 +4838,23 @@ function streetObjRow(tags, x, z, isArea) {
   }
   if (a === 'waste_basket') return [x, z, 10];
   return [x, z, 11, tags.shelter === 'yes' ? 1 : 0, tags.bin === 'yes' ? 1 : 0];
+}
+// A shipped map square (assets/courses, format in tools/tracks/map.py) in the shape of osmXmlToJson. Runs in the worker.
+function courseJson(o) {
+  var T = o.t, geo = {}, out = [];
+  o.n.forEach(function (q) { out.push({ type: 'node', id: q[0], lat: q[2] / 1e6, lon: q[3] / 1e6, tags: Object.assign({}, T[q[1]]) }); });
+  o.w.forEach(function (q) {
+    var la = 0, lo = 0, g = [];
+    for (var i = 2; i + 1 < q.length; i += 2) { la += q[i]; lo += q[i + 1]; g.push({ lat: la / 1e6, lon: lo / 1e6 }); }
+    geo[q[0]] = g;
+    if (q[1] >= 0) out.push({ type: 'way', id: q[0], tags: Object.assign({}, T[q[1]]), geometry: g });
+  });
+  o.r.forEach(function (q) {
+    out.push({ type: 'relation', id: q[0], tags: Object.assign({}, T[q[1]]), members: q.slice(2).map(function (m) {
+      return m.length > 2 ? { type: 'node', ref: m[0], role: m[1], lat: m[2] / 1e6, lon: m[3] / 1e6 } : { type: 'way', ref: m[0], role: m[1], geometry: geo[m[0]] };
+    }) });
+  });
+  return { elements: out };
 }
 function osmXmlToJson(text) {
   var nodes = {}, wayGeom = {}, elements = [], m, tg;
@@ -6963,6 +7056,14 @@ function wallColour(tags){
   if(mat.indexOf('stone')>=0) return 0x9a8e7e;
   return fb;
 }
+// Race tracks (highway=raceway): sealed car circuits only; kart, motocross, running and dirt tracks stay out, as do paved areas.
+function raceTags(tags){
+  if (tags.highway!=='raceway') return tags;
+  var sp=String(tags.sport||''), su=String(tags.surface||'');
+  if (tags.area!=='yes' && (!sp||/(^|;)motor(;|$)/.test(sp)) && !/dirt|gravel|ground|grass|sand|earth|unpaved|mud|clay|compacted|snow|ice/.test(su)) return tags;
+  var o={}; for (var k in tags) if (k!=='highway') o[k]=tags[k];
+  return o;
+}
 function roadMeta(tags){
   var hw=tags.highway, ow=tags.oneway==='yes'||tags.oneway==='true'||tags.oneway==='1'||tags.oneway==='-1';
   var lanes=parseInt(String(tags.lanes||'').split(';')[0],10);
@@ -6970,6 +7071,7 @@ function roadMeta(tags){
     if(ow) lanes=({motorway:2,trunk:2,primary:2,secondary:1,tertiary:1,residential:1,unclassified:1,living_street:1,service:1,motorway_link:1,trunk_link:1,primary_link:1,secondary_link:1,tertiary_link:1})[hw]||1;
     else lanes=({motorway:4,trunk:4,primary:2,secondary:2,tertiary:2,residential:2,unclassified:2,living_street:2,service:1})[hw]||2;
   }
+  if(hw==='raceway') lanes=1;
   var w=parseFloat(String(tags.width||'').replace(',','.').split(';')[0]);
   if(!(w>=2&&w<=30)) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
   var ms=parseInt(String(tags.maxspeed||'').replace(/[^0-9]/g,''),10); if(!(ms>0)) ms=0;
@@ -7005,7 +7107,7 @@ function fromOverpass(json, o){
   var fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], xo=[];
   var els = (json && json.elements) || [];
   for (var i=0;i<els.length;i++){
-    var el=els[i], tags=el.tags||{};
+    var el=els[i], tags=raceTags(el.tags||{});
     if (el.type==='relation' && (tags.type==='restriction' || tags.restriction)){
       packRestriction(el, o, rs); continue;
     }
@@ -7097,6 +7199,7 @@ function packRestriction(el, o, rs){
 // Extra road facts for display and roadside dressing: type, ref number, rural/urban zone, sidewalk, lit.
 function roadExtra(row, tags){
   row._hw=String(tags.highway||'');
+  if (row._hw==='raceway'){ row[4]='raceway'; row._name=''; row[3]=0; row._zone=1; row._sw=0; row._lit=0; return; } // corner and track names in OSM are often sponsors
   if (tags.ref) row._ref=String(tags.ref).split(';')[0].trim().slice(0,16);
   var zn=String(tags['zone:traffic']||tags['zone:maxspeed']||tags['maxspeed:type']||tags['source:maxspeed']||'').toLowerCase();
   if (/rural|motorway|trunk/.test(zn)) row._zone=1; else if (/urban|zone|living_street|walk/.test(zn)) row._zone=2;
@@ -7283,6 +7386,21 @@ var ORIGIN = ${JSON.stringify(ORIGIN)};
 var OVERPASS = ${JSON.stringify(OVERPASS)};
 var OSM_MAP = ${JSON.stringify(OSM_MAP)};
 var TILE_CACHE = ${JSON.stringify(TILE_CACHE_URL)};
+// A race visit: the map around the course is shipped with the game (assets/courses, made by tools/tracks/map.py), so a race
+// does not wait for the map servers and does not load them. Squares that are not in the list come the normal way.
+var COURSES = ${JSON.stringify(EV ? new URL('assets/courses/', location.href).href : '')};
+var courseIdx = null;
+function courseList(){
+  if (!courseIdx) courseIdx = !COURSES ? Promise.resolve({}) : fetchTextT(COURSES+'index.json', {cache:'no-cache'}, 15000).then(function(r){
+    var o={v:0, sq:{}, rel:{}}; if (!r.ok) return o;
+    var j=JSON.parse(r.text); o.v=j.v; (j.rel||[]).forEach(function(i){ o.rel[i]=1; });
+    for (var x in j.sq) j.sq[x].forEach(function(y){ o.sq[x+'/'+y]=1; });
+    return o;
+  }).catch(function(){ courseIdx=null; return {}; });
+  return courseIdx;
+}
+function courseGet(path, l){ return fetchTextT(COURSES+path+'.json?v='+l.v, {}, 30000).then(function(r){ if (!r.ok) throw new Error('course map HTTP '+r.status); return courseJson(JSON.parse(r.text)); }); }
+${courseJson.toString()}
 var CIVIC_BLD = /^(public|government|civic|police|fire_station|school|hospital|church|chapel|cathedral|mosque|synagogue|temple|townhall)$/;
 var index = {};
 var buildQ=[], buildActive=0, BUILD_N=6;
@@ -7425,7 +7543,7 @@ function sliceHas(k){ var s=index[k]; return s && ((s.ov&&s.ov.length)||s.b.leng
 // Every tile of a fetched block is remembered (also empty ones), so an area is never requested twice.
 var BLOCK = 3;
 var blockPart = {}, blockDone = {}, blockInflight = {}, blockFail = {}, posted = {}, snapUpgrade = {};
-var netActive = 0, netQ = [], NET_MAX = 2, lastNetAt = 0, BLOCK_MS = 80000;
+var netActive = 0, netQ = [], NET_MAX = COURSES ? 6 : 2, lastNetAt = 0, BLOCK_MS = 80000;
 function blockOf(key){ var p=key.split(','); return Math.floor(+p[0]/BLOCK)+','+Math.floor(+p[1]/BLOCK); }
 function blockBBox(bk){
   var p=bk.split(','), bx=+p[0], bz=+p[1];
@@ -7457,8 +7575,29 @@ function promoteNet(tag){
     netQ.splice(k,0,j); return;
   }
 }
+// A road belongs to the map square of its middle. Race tracks are drawn as very long ways (up to 1.5 km), so a piece could be
+// missing in front of the car although its own square was there: cut into pieces of 220-380 m, at the straightest point.
+function raceCut(rows){
+  var out=[];
+  (rows||[]).forEach(function(row){
+    if (row[4]!=='raceway' || row._br) { out.push(row); return; }
+    var from=5, len=0, best=-1, bt=9, n=row.length;
+    function piece(a, b){ var r=row.slice(0,5).concat(row.slice(a,b)); for (var k in row) if (isNaN(k)) r[k]=row[k]; out.push(r); }
+    for (var i=7;i+3<n;i+=2){
+      var ax=row[i]-row[i-2], az=row[i+1]-row[i-1], bx=row[i+2]-row[i], bz=row[i+3]-row[i+1];
+      len+=Math.hypot(ax,az);
+      if (len<220) continue;
+      var t=Math.abs(Math.atan2(ax*bz-az*bx, ax*bx+az*bz));
+      if (t<bt){ bt=t; best=i; }
+      if (len>380){ piece(from, best+2); from=best; i=best; len=0; best=-1; bt=9; }
+    }
+    piece(from, n);
+  });
+  return out;
+}
 function splitIntoTiles(packed, bk){
   var tiles={};
+  packed.r=raceCut(packed.r);
   function own(k){ return blockOf(k)===bk; }
   function put(kind, row, k){ if(!own(k)) return; if(!tiles[k]) tiles[k]=emptySlice(); if(!tiles[k][kind]) tiles[k][kind]=[]; tiles[k][kind].push(row); }
   function cen(row, off){ var sx=0,sz=0,n=0; for(var i=off;i+1<row.length;i+=2){ sx+=row[i]; sz+=row[i+1]; n++; } return n? Math.floor(sx/n/CHUNK)+','+Math.floor(sz/n/CHUNK) : null; }
@@ -7666,7 +7805,15 @@ function tcSlot(fn){
 }
 function tcGet(k){
   if (TC.memo[k]) return TC.memo[k];
-  var p = tcSlot(function(){
+  var p = courseList().then(function(l){ return l.sq && l.sq[k] ? courseGet(k, l).catch(function(){ return tcNet(k); }) : tcNet(k); });
+  p.catch(function(){ TC.stat.fail++; if (TC.memo[k]===p) delete TC.memo[k]; });
+  TC.memo[k]=p; TC.order.push(k);
+  while (TC.order.length>(COURSES ? 60 : 18)) { var old=TC.order.shift(); if (TC.order.indexOf(old)<0) delete TC.memo[old]; }
+  return p;
+}
+function tcNet(k){
+  if (!TILE_CACHE || Date.now()<TC.off) return Promise.reject(new Error('tile cache off'));
+  return tcSlot(function(){
     return fetchTextT(TILE_CACHE.replace(/[/]+$/,'')+'/v1/tile/16/'+k+'?h='+tcHash(), {}, 45000).then(function(r){
       var res=r.res;
       if (res.status===409) { TC.off=Infinity; throw new Error('tile cache: other query version'); }
@@ -7684,10 +7831,6 @@ function tcGet(k){
       TC.stat.ok++; return j;
     });
   });
-  p.catch(function(){ TC.stat.fail++; if (TC.memo[k]===p) delete TC.memo[k]; });
-  TC.memo[k]=p; TC.order.push(k);
-  while (TC.order.length>18) { var old=TC.order.shift(); if (TC.order.indexOf(old)<0) delete TC.memo[old]; }
-  return p;
 }
 function tcBounds(el){
   var g=[]; if (el.geometry) g=el.geometry; else if (el.members) el.members.forEach(function(m){ if (m.geometry) g=g.concat(m.geometry); });
@@ -7718,7 +7861,7 @@ function tcMerge(list, b){
   return {elements: out, _cache: true, _noMore: list.some(function(j){ return j._noMore; })};
 }
 function fetchTile(bbox){
-  if (TILE_CACHE && !(Date.now()<TC.off)) {
+  if (COURSES || TILE_CACHE && !(Date.now()<TC.off)) {
     var ks=tcTiles(bbox);
     if (ks.length<=16) return Promise.all(ks.map(tcGet)).then(function(list){ return tcMerge(list, bbox); }).catch(function(){ return fetchTileDirect(bbox); });
   }
@@ -7794,6 +7937,14 @@ function wallColour(tags){
   if(mat.indexOf('stone')>=0) return 0x9a8e7e;
   return fb;
 }
+// Race tracks (highway=raceway): sealed car circuits only; kart, motocross, running and dirt tracks stay out, as do paved areas.
+function raceTags(tags){
+  if (tags.highway!=='raceway') return tags;
+  var sp=String(tags.sport||''), su=String(tags.surface||'');
+  if (tags.area!=='yes' && (!sp||/(^|;)motor(;|$)/.test(sp)) && !/dirt|gravel|ground|grass|sand|earth|unpaved|mud|clay|compacted|snow|ice/.test(su)) return tags;
+  var o={}; for (var k in tags) if (k!=='highway') o[k]=tags[k];
+  return o;
+}
 function roadMeta(tags){
   var hw=tags.highway, ow=tags.oneway==='yes'||tags.oneway==='true'||tags.oneway==='1'||tags.oneway==='-1';
   var lanes=parseInt(String(tags.lanes||'').split(';')[0],10);
@@ -7801,6 +7952,7 @@ function roadMeta(tags){
     if(ow) lanes=({motorway:2,trunk:2,primary:2,secondary:1,tertiary:1,residential:1,unclassified:1,living_street:1,service:1,motorway_link:1,trunk_link:1,primary_link:1,secondary_link:1,tertiary_link:1})[hw]||1;
     else lanes=({motorway:4,trunk:4,primary:2,secondary:2,tertiary:2,residential:2,unclassified:2,living_street:2,service:1})[hw]||2;
   }
+  if(hw==='raceway') lanes=1;
   var w=parseFloat(String(tags.width||'').replace(',','.').split(';')[0]);
   if(!(w>=2&&w<=30)) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
   var ms=parseInt(String(tags.maxspeed||'').replace(/[^0-9]/g,''),10); if(!(ms>0)) ms=0;
@@ -7869,12 +8021,16 @@ function ringsClose(el){
   return true;
 }
 function fullRelation(id){
-  if (!relFull[id]) relFull[id] = fetchTextT(OSM_MAP.replace('map?bbox=', 'relation/'+id+'/full'), {}, 25000).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text; }).then(function(t){
+  if (!relFull[id]) relFull[id] = courseList().then(function(l){ return l.rel && l.rel[id] ? courseGet('rel/'+id, l).then(function(j){ return j.elements[0]; }) : relationNet(id); })
+    .catch(function(){ setTimeout(function(){ delete relFull[id]; }, 15000); return null; });
+  return relFull[id];
+}
+function relationNet(id){
+  return fetchTextT(OSM_MAP.replace('map?bbox=', 'relation/'+id+'/full'), {}, 25000).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text; }).then(function(t){
     var j=osmXmlToJson(t), rel=null;
     j.elements.forEach(function(e){ if (e.type==='relation' && e.id===id) rel=e; });
     return rel;
-  }).catch(function(){ setTimeout(function(){ delete relFull[id]; }, 15000); return null; });
-  return relFull[id];
+  });
 }
 function completeWater(json){
   var els=(json&&json.elements)||[], jobs=[];
@@ -8228,6 +8384,7 @@ function railViaducts(list, roads, ov){
 // Extra road facts for display and roadside dressing: type, ref number, rural/urban zone, sidewalk, lit.
 function roadExtra(row, tags){
   row._hw=String(tags.highway||'');
+  if (row._hw==='raceway'){ row[4]='raceway'; row._name=''; row[3]=0; row._zone=1; row._sw=0; row._lit=0; return; } // corner and track names in OSM are often sponsors
   if (tags.ref) row._ref=String(tags.ref).split(';')[0].trim().slice(0,16);
   var zn=String(tags['zone:traffic']||tags['zone:maxspeed']||tags['maxspeed:type']||tags['source:maxspeed']||'').toLowerCase();
   if (/rural|motorway|trunk/.test(zn)) row._zone=1; else if (/urban|zone|living_street|walk/.test(zn)) row._zone=2;
@@ -8242,7 +8399,7 @@ function fromOverpass(json){
   var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], mp=[], bparts=[], upParts=[], xo=[], ov=[], railBr=[], passW=[], elevParts=[], wood=[], wHole=[], rivers=[], lakes=[], flows=[];
   var els=(json&&json.elements)||[];
   for (var i=0;i<els.length;i++){
-    var el=els[i], tags=el.tags||{};
+    var el=els[i], tags=raceTags(el.tags||{});
     var mr0=placeRow(el, tags, project); if (mr0) mp.push(mr0);
     if (el.type==='relation' && isWaterArea(tags)){
       var wr=mpRings(el, project);
@@ -8599,6 +8756,29 @@ function dashedOffset(pts, y, off, pos, idx){
       t+=step; acc+=step; on=Math.floor(acc/2.4)%2===0;
     }
   }
+}
+// Kerbs of a race track: 2 m blocks, red and white in turn, along both edges wherever the track bends (radius under ~180 m).
+function raceKerbs(pts, w, wp, wi, rp, ri){
+  var n=pts.length/2, i, on=[], a=w/2+0.1, b=w/2+1.2;
+  for (i=0;i<n;i++) on.push(false);
+  for (i=1;i<n-1;i++){
+    var ax=pts[i*2]-pts[i*2-2], az=pts[i*2+1]-pts[i*2-1], bx=pts[i*2+2]-pts[i*2], bz=pts[i*2+3]-pts[i*2+1];
+    var t=Math.abs(Math.atan2(ax*bz-az*bx, ax*bx+az*bz)), l=(Math.hypot(ax,az)+Math.hypot(bx,bz))/2;
+    if (t>l/180 && t>0.03){ if (Math.hypot(ax,az)<45) on[i-1]=true; if (Math.hypot(bx,bz)<45) on[i]=true; }
+  }
+  [[a,b],[-b,-a]].forEach(function(q){
+    var A=offsetLine(pts,q[0]), B=offsetLine(pts,q[1]), c=0;
+    for (var i=0;i<n-1;i++){
+      if (!on[i]) continue;
+      var L=Math.hypot(pts[i*2+2]-pts[i*2], pts[i*2+3]-pts[i*2+1]), k=Math.max(1,Math.round(L/2));
+      for (var j=0;j<k;j++,c++){
+        var f=j/k, g=(j+1)/k, P=c&1?rp:wp, I=c&1?ri:wi, v=P.length/3;
+        var X=function(O,h){ return O[i*2]+(O[i*2+2]-O[i*2])*h; }, Z=function(O,h){ return O[i*2+1]+(O[i*2+3]-O[i*2+1])*h; };
+        P.push(X(A,f),0.23,Z(A,f), X(B,f),0.23,Z(B,f), X(B,g),0.23,Z(B,g), X(A,g),0.23,Z(A,g));
+        I.push(v,v+1,v+2, v,v+2,v+3);
+      }
+    }
+  });
 }
 function arrows(pts, y, pos, idx, off){
   var acc=0; off=off||0;
@@ -9464,7 +9644,7 @@ function postChunk(key, data, source){
     transfer.push(bld.wall.pos.buffer, bld.wall.nor.buffer, bld.wall.uv.buffer, bld.wall.col.buffer, bld.wall.bid.buffer,
       bld.roof.pos.buffer, bld.roof.nor.buffer, bld.roof.col.buffer, bld.roof.bid.buffer);
   }
-  var rp=[], ri=[], pp=[], pi=[], mp=[], mi=[];
+  var rp=[], ri=[], pp=[], pi=[], mp=[], mi=[], kp=[], ki=[];
   var Brp=[], Bri=[], Bpp=[], Bpi=[], Bmp=[], Bmi=[], Bdp=[], Bdi=[], Bxp=[], Bxi=[];
   (data.r||[]).forEach(function(row){
     var pts=row.slice(5), w=row[0], lanes=row[1]|0, ow=row[2]|0;
@@ -9511,14 +9691,15 @@ function postChunk(key, data, source){
       var laneW=w/lanes;
       for (var li=1; li<lanes; li++) dashedOffset(pts, 0.24, -w/2 + li*laneW, mp, mi);
     }
-    if (ow) {
+    if (row._hw==='raceway') raceKerbs(pts, w, mp, mi, kp, ki);
+    else if (ow) {
       var nL=Math.max(1, lanes), laneW=w/nL;
       for (var li=0; li<nL; li++) arrows(pts, 0.26, mp, mi, -w/2 + (li+0.5)*laneW);
     }
   });
   // ground-level road surfaces follow the terrain grid (see conformTris); bridge parts follow the deck
-  var cR=conformTris(rp, ri), cP=conformTris(pp, pi), cM=conformTris(mp, mi);
-  addPart('road', cR.pos, cR.idx); addPart('pave', cP.pos, cP.idx); addPart('mark', cM.pos, cM.idx);
+  var cR=conformTris(rp, ri), cP=conformTris(pp, pi), cM=conformTris(mp, mi), cK=conformTris(kp, ki);
+  addPart('road', cR.pos, cR.idx); addPart('pave', cP.pos, cP.idx); addPart('mark', cM.pos, cM.idx); addPart('kerb_r', cK.pos, cK.idx);
   addPart('b_road', Brp, Bri); addPart('b_pave', Bpp, Bpi); addPart('b_mark', Bmp, Bmi); addPart('b_deck', Bdp, Bdi); addPart('b_rail', Bxp, Bxi);
   var railp=[], raili=[], grv=[], gri=[];
   (data.tr||[]).forEach(function(pts){
@@ -9541,7 +9722,7 @@ function postChunk(key, data, source){
   addPart('water_s', ws.pos, ws.idx, {flow: ws.sflow, shore: ws.shore, anc: ws.anc});
   var trees=[], lamps=[], coll=[];
   (data.r||[]).forEach(function(row){
-    if (row._br) return;
+    if (row._br || row._hw==='raceway') return;
     var accL=0, accT=0, w=row[0];
     for (var i=7;i<row.length;i+=2){
       var x0=row[i-2], z0=row[i-1], x1=row[i], z1=row[i+1];
@@ -9659,6 +9840,7 @@ function requestStreamChunk(key, force) {
   if (!chunks.has(key)) makePlaceholder(key);
   if (spawnGate.blocking && spawnGate.keys.includes(key)) setSpawnStatus(key, 'pending');
   const bbox = chunkBBox(key);
+  if (EV) { ensureGeoWorker().postMessage({ type: 'build', key, bbox }); return; } // the shipped map, never an older copy on this device
   // The worker already holds this tile (block download or prefetch): build at once, skip IndexedDB.
   if (workerHasTile.has(key)) { ensureGeoWorker().postMessage({ type: 'build', key, bbox }); return; }
   Promise.race([osmCacheGet(key), sleepMs(300).then(() => null)]).then((packed) => {
@@ -9676,7 +9858,7 @@ function requestStreamChunk(key, force) {
 }
 
 function applyWorkerParts(group, parts, skipBld) {
-  const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, park: mats.park, water: mats.water, water_s: mats.waterShore, rail: mats.rail, groove: mats.groove,
+  const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, kerb_r: mats.kerbRed, park: mats.park, water: mats.water, water_s: mats.waterShore, rail: mats.rail, groove: mats.groove,
     b_road: mats.road, b_pave: mats.pave, b_mark: mats.mark, b_deck: BRIDGE_DECK_MAT, b_rail: BRIDGE_RAIL_MAT };
   const bldCache = new Map();
   for (const part of parts || []) {
@@ -9744,7 +9926,7 @@ function injectStreamChunk(msg) {
     group.userData.osm = msg.data;
     chunkIndex.set(msg.key, msg.data);
     noteUrban(msg.key, msg.data);
-    if (msg.source !== 'snapshot') osmCacheSet(msg.key, msg.data);
+    if (msg.source !== 'snapshot' && !EV) osmCacheSet(msg.key, msg.data);
     if (msg.data.r) {
       noteBridgeRows(msg.data.r);
       for (const row of msg.data.r) if (row) delete row._inRoadIndex; // saved by versions up to 1.02
@@ -9923,7 +10105,7 @@ function lookaheadKeys() {
       addXZ(p.x, p.z);
     }
   }
-  const keys = [...set];
+  const keys = EV ? [...set].filter(evShipped) : [...set];
   const eta = (k) => {
     const [ix, iz] = k.split(',').map(Number);
     const dx = (ix + 0.5) * CHUNK - drive.x, dz = (iz + 0.5) * CHUNK - drive.z;
@@ -9960,6 +10142,7 @@ function prefetchRouteCorridor(pts) {
 // so by the time a tile has to be meshed its data is already here. Low priority in the worker queue.
 const ringPrefetch = { sent: new Set(), at: 0 };
 function pumpRingPrefetch() {
+  if (EV) return; // the loader of the race visit (evLoad) takes care of the whole course
   const now = performance.now();
   if (now - ringPrefetch.at < 700) return;
   ringPrefetch.at = now;
@@ -10148,12 +10331,12 @@ function streamTick() {
   for (const k of [...chunks.keys()]) {
     const [ix, iz] = k.split(',').map(Number);
     const cx = (ix + 0.5) * CHUNK, cz = (iz + 0.5) * CHUNK;
-    if (Math.hypot(cx - drive.x, cz - drive.z) > DROP_R && !needed.has(k)) disposeChunk(k);
+    if (Math.hypot(cx - drive.x, cz - drive.z) > DROP_R && !needed.has(k) && !evKeep(k)) disposeChunk(k);
   }
-  while (chunks.size > CACHE_MAX) {
+  while (chunks.size > CACHE_MAX + (EV ? EV.keys.length : 0)) {
     let far = null, farD = -1;
     for (const [k, g] of chunks) {
-      if (needed.has(k) && g.userData.ready) continue;
+      if (needed.has(k) && g.userData.ready || evKeep(k)) continue;
       const [ix, iz] = k.split(',').map(Number);
       const d = Math.hypot((ix + 0.5) * CHUNK - drive.x, (iz + 0.5) * CHUNK - drive.z);
       if (d > farD) { farD = d; far = k; }
@@ -10318,8 +10501,8 @@ async function startStreamMode() {
   const preKeys = [];
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) preKeys.push(dx + ',' + dz);
   try {
-    // Resume: the 1×1 km around the car comes from the on-device tile cache in the stream loop below.
-    if (customStart.resume) compact = { b: [], r: [], w: [], p: [], t: [], tr: [], fu: [], stats: { buildings: 0, roadKm: 0 } };
+    // Resume: the 1×1 km around the car comes from the on-device tile cache in the stream loop below. Race visit: from the shipped map.
+    if (customStart.resume || EV) compact = { b: [], r: [], w: [], p: [], t: [], tr: [], fu: [], stats: { buildings: 0, roadKm: 0 } };
     else {
       ensureGeoWorker().postMessage({ type: 'prefetch', keys: preKeys }); // the full map loads alongside the quick answer
       compact = await fetchPinOsm(preKeys);
@@ -10332,7 +10515,7 @@ async function startStreamMode() {
   }
   worldData = compact;
   setLoad(32, 'Laying tram rails…');
-  compact.tr = await fetchTramRails(compact);
+  compact.tr = EV ? [] : await fetchTramRails(compact);
   indexChunks(compact);
   // not saved on the device: this quick answer has roads and buildings only (see osmCacheSetMany)
   if (customStart.resume) {
@@ -10351,6 +10534,7 @@ async function startStreamMode() {
   const pre = [];
   // 1×1 km start area: 5×5 tiles, centre first.
   for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) pre.push((ix + dx) + ',' + (iz + dz));
+  if (EV) pre.splice(0, pre.length, ...pre.filter(evShipped));
   pre.sort((a, b) => {
     const [ax, az] = a.split(',').map(Number), [bx, bz] = b.split(',').map(Number);
     return Math.hypot(ax - ix, az - iz) - Math.hypot(bx - ix, bz - iz);
@@ -11387,7 +11571,7 @@ function addMerged(group, list, mat, cast, receive, order) {
       meshes.push(mesh);
       // thin ground layers (lane marks, zebras, kerbs, tram grooves/rails, cycle lanes) are sub-pixel
       // past a few hundred metres: hidden for far tiles by updateLod()
-      if (mat === mats.mark || mat === mats.zebra || mat === mats.kerb || mat === mats.groove || mat === mats.rail || mat === mats.cycle) (group.userData.farHide || (group.userData.farHide = [])).push(mesh);
+      if (mat === mats.mark || mat === mats.kerbRed || mat === mats.zebra || mat === mats.kerb || mat === mats.groove || mat === mats.rail || mat === mats.cycle) (group.userData.farHide || (group.userData.farHide = [])).push(mesh);
     };
     if (merged) {
       if (sub.length > 1) sub.forEach((g) => g.dispose());
@@ -12187,7 +12371,7 @@ function workerProto() {
 // Sources now: OSM highway=construction (everywhere). Regional open feeds plug into incidents.ext.
 const incidents = { ext: [], hudT: 0, near: null };
 function applyIncidentsVisible() {
-  const on = settings.incidents !== 'off';
+  const on = settings.incidents !== 'off' && !EV; // a race course is cleared
   for (const g of chunks.values()) {
     for (const o of g.userData.incObjs || []) o.visible = on && !(g.userData.farHidden && (g.userData.farHide || []).includes(o));
   }
@@ -12204,7 +12388,7 @@ function updateIncidentHud(dt) {
   if (incidents.hudT > 0) return;
   incidents.hudT = 0.5;
   const hud = $('inc-hud');
-  if (settings.incidents === 'off' || mode !== 'play') { hud.hidden = true; incidents.near = null; return; }
+  if (settings.incidents === 'off' || mode !== 'play' || EV) { hud.hidden = true; incidents.near = null; return; }
   let best = null, bd = 900;
   for (const e of allIncidents()) { const d = Math.hypot(e.x - drive.x, e.z - drive.z); if (d < bd) { bd = d; best = e; } }
   incidents.near = best;
@@ -12288,7 +12472,7 @@ function meshRoads(group, rows) {
         if (dash) markG.push(dash);
       }
     }
-    if (ow) {
+    if (ow && row._hw !== 'raceway') {
       const nL = Math.max(1, lanes), laneW = w / nL;
       for (let li = 0; li < nL; li++) {
         const arr = onewayArrows(pts, 0.26, -w / 2 + (li + 0.5) * laneW);
@@ -13371,7 +13555,7 @@ function scatterDecor(group, data) {
   const lampPos = [];
   const streetCand = [];
   for (const row of data.r) {
-    if (row._br) continue;
+    if (row._br || row._hw === 'raceway') continue;
     const w = row[0];
     // street lamps: every 30 m in town, every 60 m in villages, none on country roads (unless OSM
     // says lit=yes); lit=no means none. Mapped OSM lamp nodes are always placed.
@@ -14444,7 +14628,7 @@ function updateDrive(dt) {
   // car) is not on screen yet, brake to a stop at its edge and wait ("Loading map…"). The car used to
   // run on into the empty area at a guessed ground height and sit below the street once the tile and
   // its terrain arrived.
-  if (mapHoldAhead(s, dt)) s = s > 0 ? Math.max(0, s - 11 * dt) : Math.min(0, s + 11 * dt);
+  if (mapHoldAhead(s, dt) || hold) s = s > 0 ? Math.max(0, s - 11 * dt) : Math.min(0, s + 11 * dt);
   if (s > vmax) s -= (s - vmax) * (1 - Math.exp(-1.5 * dt)); // downhill or after damage: ease back to the top speed
   drive.yawRate = r;
   drive.heading = finite(h0 + r * dt);
@@ -14803,7 +14987,7 @@ function ensureServiceNear() {
   if (ready < 9) return;
   const cand = [];
   for (const row of roadIndex) {
-    if (!isDriveRow(row) || +row[3] >= 80 || row._br) continue;
+    if (!isThroughRoad(row) || +row[3] >= 80 || row._br) continue;
     for (let i = 5; i + 3 < row.length; i += 2) {
       const ax = row[i], az = row[i + 1], bx = row[i + 2], bz = row[i + 3];
       const L = Math.hypot(bx - ax, bz - az);
@@ -15877,7 +16061,7 @@ function fogStats() { let n = 0; for (const a of FOG.blocks.values()) for (let i
 // Leaflet layer for the G map
 let fogLeafLayer = null, fogLeafAt = 0;
 var FOG_ROADS_ON = true; // var: addRoadRows can run before this point during boot (reads undefined, skips)
-fogRoadRows(roadIndex.filter(isDriveRow));
+fogRoadRows(roadIndex.filter(isThroughRoad));
 function syncDriveMapFog() {
   if (!driveLeaflet || typeof L === 'undefined') return;
   fogDoneSync();
@@ -15911,7 +16095,7 @@ function streetsSet() {
   return cs.streets;
 }
 function checkNewStreet(name) {
-  if (!name || name === 'Off-road' || name === 'Unnamed road' || HW_TYPE_NAME.test(name) || name === 'Locating street…') return;
+  if (!name || name === 'Off-road' || name === 'Unnamed road' || name === 'Race track' || HW_TYPE_NAME.test(name) || name === 'Locating street…') return;
   const ll = worldToLatLon(drive.x, drive.z);
   const key = name + '|' + Math.round(ll.lat * 50) + '|' + Math.round(ll.lon * 30);
   if (key === cs.streetKey) return;
@@ -17044,7 +17228,10 @@ function svcPrices() {
   const repCost = Math.ceil(dmg.v * econ().repair * priceMul());
   return { fuelL, fuelCost, repCost };
 }
+// never in a race, and gone at once when the car is moved away
+function svcClose() { cs.svc = null; cs.fuelling = 0; const p = $('svc-panel'); p.hidden = true; p._k = ''; }
 function updateService(dt) {
+  if (TT.run || EV) { if (cs.svc || !$('svc-panel').hidden) svcClose(); return; }
   const panel = $('svc-panel');
   const slow = Math.abs(drive.speed) < 2;
   let s = null, sells = false;
@@ -17465,7 +17652,7 @@ const runTxt = () => runN() ? '🔥 clean run ' + runN() + ' · +' + Math.round(
 function runEnd(why) { if (runN() > 1) careerPop('Clean run of ' + runN() + ' over', why, 'minus'); career.jobRun = 0; cs.dirty = true; }
 function curbPoint(x, z) {
   const n = nearestRoad(x, z);
-  if (!n || !n.row || n.d > 70) return null;
+  if (!n || !n.row || n.d > 70 || !isThroughRoad(n.row)) return null;
   const w = n.w || 6.5;
   let ux = x - n.x, uz = z - n.z; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
   const off = Math.max(0, w / 2 - 1.6);
@@ -18107,7 +18294,7 @@ function coachTick(dt) {
 {
   $('coach-ico').innerHTML = ico('check');
   const b = $('coach-btn'), act = () => {
-    if (COACH.on) { coachEnd(); coachShow(''); } else { COACH.stuckT = 0; COACH.stuckOn = false; coachShow(''); resetDrive(true); }
+    if (COACH.on) { coachEnd(); coachShow(''); } else { COACH.stuckT = 0; COACH.stuckOn = false; coachShow(''); backOnRoad(); }
   };
   const fire = pressOnce(act);
   b.addEventListener('pointerdown', (e) => { e.stopPropagation(); fire(e); });
@@ -18386,7 +18573,9 @@ window.__WD_LM = (cmd, n) => {
 // count as usual; ghost run is locked; Restart puts the car back on the line. Main game only.
 // Save: wd-trials-v1 = {v:1, list:[{id, name, t, len, p:[lat,lon, dlat,dlon…] (1e-6°), g:[[dist, half width]…],
 //   md: best medal paid 0–3, best:{car:{t, at, s:[gate times], g:[ghost, 5 Hz: dlat,dlon (1e-7°), heading (0.01 rad)]}}}], rm:{id: removed at}}
-const TT_KEY = 'wd-trials-v1', TT_MAX = 8, TT_HZ = 5, TT_TIMEOUT = 900;
+const TT_KEY = 'wd-trials-v1', TT_MAX = 8, TT_HZ = 5;
+// the 20 km lap: ghost kept twice a second (small save), more time to finish, more pay
+const ttHz = (tr) => tr.len > 9000 ? 2 : TT_HZ, ttMaxMin = (tr) => tr.len > 9000 ? 40 : 15, ttPay = (tr) => tr.w ? Math.max(1, Math.round(tr.len / 6000)) : 1;
 const TT_MEDAL = [null, { ico: '🥉', name: 'Bronze', k: 1.65, xp: 30, eur: 15 }, { ico: '🥈', name: 'Silver', k: 1.35, xp: 50, eur: 25 }, { ico: '🥇', name: 'Gold', k: 1.15, xp: 80, eur: 40 }];
 const TT = { run: null, go: null, cand: [], ci: 0, arch: null, ghost: null, note: '' };
 let TTS = ttLoad();
@@ -18615,9 +18804,10 @@ function ttGhostRead(tr, b) {
 }
 function ttGhostTick(r) {
   const o = TT.ghost; if (!o) return;
-  const f = r.t * TT_HZ, i = Math.floor(f), a = r.gp[Math.min(i, r.gp.length - 1)], b = r.gp[Math.min(i + 1, r.gp.length - 1)], k = f - i;
+  const f = r.t * ttHz(r.tr), i = Math.floor(f), a = r.gp[Math.min(i, r.gp.length - 1)], b = r.gp[Math.min(i + 1, r.gp.length - 1)], k = f - i;
   const x = a.x + (b.x - a.x) * k, z = a.z + (b.z - a.z) * k, h = a.h + shortestAngle(a.h, b.h) * k;
-  const fx = Math.sin(h) * 2, fz = -Math.cos(h) * 2, y1 = surfaceY(x + fx, z + fz), y0 = surfaceY(x - fx, z - fz);
+  const fx = Math.sin(h) * 2, fz = -Math.cos(h) * 2, y = o.y == null ? drive.y : o.y, y1 = surfaceY(x + fx, z + fz, y), y0 = surfaceY(x - fx, z - fz, y); // y: under or on a bridge
+  o.y = (y0 + y1) / 2;
   o.grp.position.set(x, (y0 + y1) / 2, z);
   o.grp.rotation.set(Math.atan2(y1 - y0, 4), -h, 0, 'YXZ');
   // fades out right on top of the player, so it never hides the road
@@ -18625,7 +18815,7 @@ function ttGhostTick(r) {
 }
 
 // ---- running a trial ----
-const ttHold = () => !!(TT.run && TT.run.cd > 0);
+const ttHold = () => !!(TT.run ? TT.run.cd > 0 : EV); // before the start; on a race visit the car only moves during a race
 function ttPlace(tr) {
   const pts = ttPts(tr), s = ttSample(pts, 1);
   const at = (d, hw) => { const q = s[Math.max(0, Math.min(s.length - 1, Math.round(d)))]; return { x: q.x, z: q.z, h: q.h, hw, d }; };
@@ -18640,7 +18830,7 @@ function ttBlock() {
   return '';
 }
 function ttStart(tr, on) { // on = {T, slot}: online race with a shared start time
-  if (!on && EV && EV.on) return false; // in a lobby or online race
+  if (EV && (!EV.ready || !on && EV.on)) return false; // the course is still loading, or in a lobby or online race
   const why = ttBlock();
   if (why) { careerPop(why, '', 'minus'); return false; }
   ttEnd(true);
@@ -18653,11 +18843,11 @@ function ttStart(tr, on) { // on = {T, slot}: online race with a shared start ti
     ttArches();
     return true;
   }
-  declineOffer(); removeOffRace();
+  declineOffer(); removeOffRace(); svcClose();
   const kind = carChoice, best = tr.best[kind] || null;
   TT.run = { tr, kind, pts: c.pts, s: c.s, line: c.line, gates: c.gates, i: 0, t: 0, cd: 3.4, cdN: 0, rec: [], recN: 0, splits: [], best: on ? null : best, gp: best && !on ? ttGhostRead(tr, best) : null, px: 0, pz: 0, missAt: -9, on: on || null, wait: false, prog: 0 };
   const r = TT.run;
-  if (EV) { evRepair(); prefetchRouteCorridor(c.pts); }
+  if (EV) evRepair();
   ttGrid(r, on ? on.slot : 0);
   r.wait = !worldReadyAt(drive.x, drive.z);
   r.px = drive.x; r.pz = drive.z;
@@ -18691,7 +18881,7 @@ function ttEnd(quiet) {
   const r = TT.run;
   TT.run = null; if (TT.go) { TT.go = null; clearGps(); }
   ttGhostDrop();
-  if (r) { clearGps(); if (trams.group) trams.group.visible = !EV; document.body.classList.remove('racing'); $('tt-hud').hidden = true; $('tt-cd').hidden = true; cs.nextOfferAt = performance.now() + 20000; }
+  if (r) { clearGps(); if (trams.group) trams.group.visible = !EV; document.body.classList.remove('racing', 'tt-missed'); $('tt-back').classList.remove('primary'); $('tt-hud').hidden = true; $('tt-cd').hidden = true; cs.nextOfferAt = performance.now() + 20000; }
   if (r && r.on) evStopped(r);
   if (r && !quiet) careerPop(r.on ? 'You left the race' : 'Time trial stopped', r.tr.name, 'minus');
   ttArches();
@@ -18719,8 +18909,8 @@ function ttTick(dt) {
     return;
   }
   if (r.goT > 0) { r.goT -= dt; if (r.goT <= 0) cd.hidden = true; }
-  if (mapHold.on && !r.on) { r.px = drive.x; r.pz = drive.z; return; } // the map is still loading: the clock waits
-  if (r.recN <= r.t * TT_HZ) { r.recN++; r.rec.push(drive.x, drive.z, drive.heading); }
+  if (mapHold.on && !r.on) dt = 0; // the map is still loading: the clock waits, but a checkpoint driven through counts
+  if (r.recN <= r.t * ttHz(r.tr)) { r.recN++; r.rec.push(drive.x, drive.z, drive.heading); }
   const t0 = r.t; r.t = r.on ? Math.max(t0, (WDLive.now() - r.on.T) / 1000) : t0 + dt; // online: everyone on the same clock
   const ax = r.px, az = r.pz, jump = Math.hypot(drive.x - ax, drive.z - az) > 12;
   r.px = drive.x; r.pz = drive.z;
@@ -18737,25 +18927,51 @@ function ttTick(dt) {
       r.splits.push(+at.toFixed(2));
       const el = $('tt-delta');
       if (r.best) { const d = at - r.best.s[r.i]; el.textContent = (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2); el.className = d <= 0 ? 'up' : 'down'; }
-      r.i++;
+      r.i++; ttMissed(false);
       if (r.i >= r.gates.length) { if (r.on) evFinish(at); else ttFinish(at); return; }
       sfx('ok');
       ttRouteLine(r.gates[r.i - 1].d); ttArches();
-    } else if (r.i + 1 < r.gates.length - 1 && r.t - r.missAt > 4 && cross(r.gates[r.i + 1]) >= 0) { r.missAt = r.t; careerPop('Checkpoint missed', 'go back through it or restart', 'minus'); }
+    }
   }
-  if (r.on) { // metres along the course, for the order of the field
-    let bi = r.prog, bd = 1e9; const top = r.i < r.gates.length - 1 ? Math.min(r.s.length - 1, r.gates[r.i].d) : r.s.length - 1;
-    for (let k = Math.max(0, bi - 15); k <= Math.min(top, bi + 60); k++) { const q = Math.hypot(r.s[k].x - drive.x, r.s[k].z - drive.z); if (q < bd) { bd = q; bi = k; } }
-    if (bd < 40) r.prog = Math.max(bi, r.i ? Math.round(r.gates[r.i - 1].d) : 0);
+  // metres along the course (order of the field) and where the car is: next to the course behind a gate that did not count,
+  // or away from it
+  const last = r.i ? r.gates[r.i - 1].d : 0, next = r.gates[r.i].d, end = r.s.length - 1;
+  let bi = r.prog, bd = 1e9;
+  for (let k = Math.max(0, Math.round(last) - 40); k <= Math.min(end, Math.round(next) + 400); k++) { const q = Math.hypot(r.s[k].x - drive.x, r.s[k].z - drive.z); if (q < bd) { bd = q; bi = k; } }
+  if (bd < 40) r.prog = Math.max(r.prog, Math.round(last), Math.min(bi, Math.round(next)));
+  if (r.i < r.gates.length - 1) {
+    r.missT = bd < 30 && bi > next + 12 && bi < next + 390 ? (r.missT || 0) + dt : 0;
+    if (r.missT > 0.5) ttMissed(true);
   }
+  r.offT = bd > 120 ? (r.offT || 0) + dt : 0;
+  if (r.offT > 4) { ttBack(); careerPop('Back on the course', 'you had left it', 'minus'); }
   if (r.gp && TT.ghost) ttGhostTick(r);
-  if (r.t > TT_TIMEOUT && !r.on) { ttEnd(true); careerPop('Time trial over', 'no finish within 15 minutes', 'minus'); return; }
+  if (r.t > ttMaxMin(r.tr) * 60 && !r.on) { ttEnd(true); careerPop('Time trial over', 'no finish within ' + ttMaxMin(r.tr) + ' minutes', 'minus'); if (EV) evHome(); return; }
   ttHud();
 }
+// A checkpoint did not count: say so until it does, and offer the way back.
+function ttMissed(on) {
+  const r = TT.run; if (!r || !!r.missed === on) return;
+  r.missed = on;
+  document.body.classList.toggle('tt-missed', on);
+  $('tt-back').classList.toggle('primary', on);
+  if (on) sfx('low');
+}
+// Back to the last checkpoint that counted (or the start line), facing the right way; the clock keeps running.
+function ttBack() {
+  const r = TT.run; if (!r || r.cd > 0) return;
+  const q = r.i ? r.gates[r.i - 1] : r.line;
+  drive.x = q.x + Math.sin(q.h) * 2; drive.z = q.z - Math.cos(q.h) * 2; drive.heading = q.h;
+  resetDrive(false);
+  r.px = drive.x; r.pz = drive.z; r.offT = r.missT = 0; ttMissed(false);
+  ttRouteLine(r.i ? q.d : 0); ttArches();
+}
+// R, the pause menu and the gamepad: back on the road
+function backOnRoad() { if (TT.run) ttBack(); else if (!EV) resetDrive(true); }
 function ttHud() {
   const r = TT.run;
   $('tt-time').textContent = ttFmt(r.t);
-  const g = 'Checkpoint ' + r.i + ' / ' + (r.gates.length - 1); if (r.gk !== g) { r.gk = g; $('tt-gate').textContent = r.i === r.gates.length - 1 ? 'To the finish' : g; }
+  const g = r.missed ? 'Checkpoint ' + (r.i + 1) + ' missed' : 'Checkpoint ' + r.i + ' / ' + (r.gates.length - 1); if (r.gk !== g) { r.gk = g; $('tt-gate').textContent = !r.missed && r.i === r.gates.length - 1 ? 'To the finish' : g; }
 }
 function ttFinish(t) {
   const r = TT.run, tr = r.tr, old = r.best, first = !tr.t;
@@ -18772,6 +18988,7 @@ function ttFinish(t) {
   }
   let xp = first ? 40 : better ? 20 : 8, eur = first ? 10 : 0;
   for (let k = (tr.md | 0) + 1; k <= m; k++) { xp += TT_MEDAL[k].xp; eur += TT_MEDAL[k].eur; }
+  xp *= ttPay(tr); eur *= ttPay(tr);
   tr.md = Math.max(tr.md | 0, m);
   if (tr.w) (TTS.w || (TTS.w = {}))[tr.id] = { id: tr.id, t: tr.t, md: tr.md, best: tr.best };
   if (saved && !ttSave()) saved = false;
@@ -18785,9 +19002,10 @@ function ttFinish(t) {
   putUi($('tt-r-head'), (m ? TT_MEDAL[m].ico + ' ' + TT_MEDAL[m].name : '🏁 Finished') + ' · ' + ttFmt(t));
   $('tt-r-sub').textContent = (!old ? 'Your first time in this car' : better ? 'New best, ' + (old.t - t).toFixed(2) + ' s faster' : (t - old.t).toFixed(2) + ' s behind your best') + ' · ' + nx + (saved ? '' : ' · not saved: you have ' + TT_MAX + ' courses, remove one in Career → Races');
   TT.last = tr; $('tt-r-tab').innerHTML = ''; $('tt-r-again').firstChild.textContent = 'Race again';
-  $('tt-res').hidden = false;
+  ttOkLabel(); $('tt-res').hidden = false;
 }
-for (const [id, fn] of [['tt-again', () => { if (TT.run) ttStart(TT.run.tr); }], ['tt-quit', () => { const on = TT.run && TT.run.on; ttEnd(false); if (on) evResult('You left the race', EV.tr.name); }], ['tt-r-again', () => { if (EV && EV.on) evAgain(); else if (TT.last) ttStart(TT.last); }], ['tt-r-ok', () => { $('tt-res').hidden = true; if (EV && EV.on) evLeaveRoom(); }]]) {
+function ttOkLabel() { $('tt-r-ok').textContent = EV ? evBackLabel() : 'OK'; }
+for (const [id, fn] of [['tt-back', ttBack], ['tt-again', () => { if (TT.run) ttStart(TT.run.tr); }], ['tt-quit', () => { const on = TT.run && TT.run.on; ttEnd(false); if (on) evResult('You left the race', EV.tr.name); else if (EV) evHome(); }], ['tt-r-again', () => { if (EV && EV.on) evAgain(); else if (TT.last) ttStart(TT.last); }], ['tt-r-ok', () => { $('tt-res').hidden = true; if (EV) evHome(); }]]) {
   const b = $(id), fire = pressOnce(() => fn());
   b.addEventListener('pointerdown', fire); b.addEventListener('click', fire);
 }
@@ -18807,9 +19025,13 @@ function renderRaces() {
       (b ? '<p class="tt-best">' + (TT_MEDAL[ttMedal(tr, carChoice, b.t)] || { ico: '🏁' }).ico + ' Your best ' + ttFmt(b.t) + '</p>' : '') + '<p>🥇 ' + ttFmt(tg[3]).slice(0, -3) + ' · 🥈 ' + ttFmt(tg[2]).slice(0, -3) + ' · 🥉 ' + ttFmt(tg[1]).slice(0, -3) + '</p></div><div class="jb-act tt-act">' + btns + '</div></div>';
   };
   const off = why ? ' disabled' : '';
-  let h = '<p class="cr-note">Time trial: one lap on real streets, closed to traffic, against a ghost of your best lap. Times count per car. You drive the ' + escHtml(car) + '.</p>' + (why ? '<p class="cr-note"><b>' + why + '.</b></p>' : '');
-  h += '<div class="cr-h">Races around the world</div><p class="cr-note">Famous streets, closed for you. Drive a time trial or race other players online. Travel is free, and you come back to where you are now.</p><div class="ev-grid">';
-  for (const q of evCourses()) {
+  let h = '<p class="cr-note">Time trial: one lap without traffic, against a ghost of your best lap. Times count per car. You drive the ' + escHtml(car) + '.</p>' + (why ? '<p class="cr-note"><b>' + why + '.</b></p>' : '');
+  const all = evCourses(), track = TT.kind !== 'street', wait = (t) => { let n = 0; for (const c of all) if (!!c.track === t) n += (EVPEEK.map.get(c.n) || {}).wait | 0; return n ? ' · ' + n + ' waiting' : ''; };
+  const seg = (k, t, on) => '<button type="button" data-tt="kind" data-id="' + k + '" aria-pressed="' + on + '"' + (on ? ' class="on"' : '') + '>' + t + wait(k === 'track') + '</button>';
+  h += '<div class="seg ev-seg" role="group" aria-label="Kind of race">' + seg('track', 'Race tracks', track) + seg('street', 'Street races', !track) + '</div>';
+  h += '<p class="cr-note">' + (track ? 'Real race tracks around the world, in their true shape.' : 'Famous streets, closed for you.') + ' Drive a time trial or race other players online. Travel is free, and you come back to where you are now.</p><div class="ev-grid">';
+  for (const q of all) {
+    if (!!q.track !== track) continue;
     const b = q.best[carChoice], on = EVPEEK.map.get(q.n), n = on ? on.wait : 0;
     h += '<div class="jb-card">' + ttSvg(q) + '<div class="ui"><b>' + q.flag + ' ' + escHtml(q.name) + '</b><p>' + (q.len / 1000).toFixed(1) + ' km · 🥇 ' + ttFmt(ttTargets(q, carChoice)[3]).slice(0, -3) + '</p>' +
       (b ? '<p class="tt-best">' + (TT_MEDAL[ttMedal(q, carChoice, b.t)] || { ico: '🏁' }).ico + ' Your best ' + ttFmt(b.t) + '</p>' : '') +
@@ -18818,6 +19040,7 @@ function renderRaces() {
   }
   h += '</div>';
   evPeek();
+  if (track) { $('cr-races').innerHTML = uiEmo(h); return; }
   if (mode === 'menu') { $('cr-races').innerHTML = uiEmo(h + '<p class="cr-note">Start driving to find courses on the streets around you.</p>'); return; }
   h += '<div class="cr-h">Around here</div>';
   const c = TT.cand[TT.ci];
@@ -18833,6 +19056,7 @@ $('cr-races').addEventListener('click', (e) => {
   const w = b.dataset.tt, tr = TTS.list.find((q) => q.id === b.dataset.id), arm = TT.arm;
   TT.arm = ''; TT.note = '';
   if (w === 'ev') { evTravel(b.dataset.id); return; }
+  if (w === 'kind') { TT.kind = b.dataset.id; renderRaces(); const n = $('cr-races').querySelector('.ev-seg .on'); if (n) n.focus({ preventScroll: true }); return; }
   if (w === 'find') { TT.cand = ttFind(); TT.ci = 0; if (!TT.cand.length) TT.note = 'No round course fits here. Drive a few streets further and try again.'; }
   else if (w === 'other') TT.ci = (TT.ci + 1) % TT.cand.length;
   else if (w === 'race') { const c = TT.cand[TT.ci]; TT.cand = []; closeCareer(); ttStart(c); return; }
@@ -18888,7 +19112,38 @@ const WORLD_COURSES = [
     p: [48202406,16369456,35,-140,273,-1218,70,-425,724,-3229,42,-165,19,-48,23,-39,343,-461,2956,-3927,75,-76,48,-31,44,-18,90,-2,6243,1847,60,29,51,40,42,46,60,98,3778,8221,50,115,47,162,32,147,26,197,3,191,-14,163,-32,162,-46,132,-25,52,-72,112,-75,113,-172,231,-121,148,-341,373,-199,202,-363,338,-435,348,-132,96,-321,215,-824,523,-219,155,-417,355,-224,219,-281,310,-146,178,-144,191,-189,267,-185,293,-67,117,-122,238,-109,255,-121,328,-108,333,-242,835,-76,315,-111,580,-50,297,-34,235,-25,259,-10,169,-58,1785,-31,647,-34,512,-59,-21,-467,-78,-1818,-480,-122,-52,-78,-57,-6904,-7064,-75,-105,-28,-58,-50,-152,-214,-821,-61,-270,-9,-85,2,-96,14,-100,799,-3562,111,-394],
     g: [[170,11.9],[340,11.9],[510,11.9],[680,11.9],[850,11.9],[1020,11.9],[1190,11.9],[1360,11.9],[1530,11.9],[1700,13.5],[1870,11.9],[2040,11.9],[2210,11.9],[2380,11.9],[2550,13.5],[2720,13.5],[2890,16.8],[3060,13.5],[3230,13.5],[3400,15.1],[3570,15.1],[3740,11.9],[3910,11.9],[4080,11.9],[4250,11.9],[4420,11.9],[4590,11.9],[4760,11.9],[4932,13.5],[5100,11.9],[5270,11.9],[5371,13.5]] }
 ];
-const EV_MAX = 8, EV_LEAD = 20000, EV_GRID = 6000, EV_LIMIT = 90000;
+// Real race tracks: the true line from OpenStreetMap (highway=raceway), driven in the real direction from the real start
+// line. Named after the place, not the circuit: circuit names and logos are brands. A gate stands in every tight bend, so
+// a cut across it does not count. Same rules as above: never change a course under the same id. Made by tools/tracks/make.py.
+const TRACK_COURSES = [
+  { id: 't:nur', n: 9, flag: '🇩🇪', track: 1, name: 'Nürburg · North loop', len: 20765,
+    p: [50338097,6950181,171,-324,144,-237,112,-167,153,-211,96,-116,210,-244,202,-214,83,-105,23,-46,23,-55,8,-26,21,-94,6,-70,-5,-59,-5,-25,-32,-96,-20,-48,-21,-42,-71,-110,-72,-87,-74,-76,-783,-646,-84,-82,-86,-97,-92,-132,-130,-227,-93,-204,-93,-224,-46,-130,-157,-514,-111,-402,-30,-151,-15,-134,-10,-134,-1,-121,6,-140,14,-140,31,-175,47,-166,439,-1336,41,-137,59,-252,61,-341,34,-295,16,-236,65,-1241,1,-124,-6,-97,-12,-86,-23,-90,-107,-351,-38,-173,-12,-129,3,-115,13,-105,38,-152,44,-105,161,-286,95,-157,56,-76,106,-117,61,-54,67,-49,200,-126,120,-104,59,-75,49,-83,44,-95,181,-454,56,-124,39,-65,45,-61,68,-64,64,-44,78,-37,175,-71,83,-63,54,-66,36,-64,30,-71,23,-79,21,-110,188,-1819,22,-136,24,-86,37,-102,48,-86,28,-39,43,-52,45,-46,47,-38,50,-26,42,-13,65,-9,148,-10,148,-28,77,-28,40,-23,110,-86,65,-81,46,-72,45,-83,49,-105,810,-1826,372,-861,330,-741,97,-201,105,-193,115,-191,130,-191,162,-210,1890,-2399,84,-87,52,-45,66,-48,94,-44,93,-29,126,-10,604,-89,126,6,69,15,87,35,68,33,862,572,191,108,117,52,107,34,744,174,193,63,142,28,350,39,156,12,163,-9,693,-93,252,-49,207,-22,394,-98,205,-72,436,-181,353,-192,475,-317,956,-697,970,-610,600,-365,129,-85,240,-182,151,-140,179,-198,107,-137,108,-150,146,-232,209,-404,113,-285,62,-172,127,-423,400,-1385,35,-92,55,-114,59,-91,50,-58,50,-44,86,-51,72,-23,88,-8,112,20,69,33,68,49,67,66,62,87,66,119,48,129,46,154,424,1632,176,653,177,577,101,265,86,191,204,318,204,356,78,162,155,383,144,346,93,177,167,270,745,1098,214,344,158,289,154,313,204,386,150,250,266,377,165,206,262,258,199,142,697,441,373,247,58,33,67,27,75,17,53,1,835,-56,100,23,74,31,71,41,79,61,86,88,80,121,62,130,143,355,45,97,48,75,53,61,62,57,85,60,75,45,80,35,75,1,54,-23,57,-42,55,-66,114,-175,44,-54,64,-52,59,-27,69,-11,67,8,57,18,65,45,54,62,50,71,163,253,166,280,138,263,568,1188,71,130,83,138,169,239,523,703,183,280,369,612,585,950,81,114,77,97,676,748,101,99,83,66,65,41,89,49,91,33,82,24,93,12,73,2,78,-9,76,-15,141,-49,702,-278,147,-49,209,-94,49,-32,79,-77,35,-49,53,-100,41,-119,20,-76,14,-80,11,-89,1,-91,-19,-574,1,-102,8,-77,12,-83,15,-69,39,-126,30,-82,233,-621,84,-191,313,-655,68,-127,53,-73,42,-40,85,-52,38,-18,37,-6,35,-3,43,3,41,5,78,28,48,34,61,70,41,66,52,110,42,122,156,511,244,717,73,188,57,135,67,142,288,533,67,118,44,71,50,71,55,60,57,51,111,73,43,19,53,18,50,7,268,25,104,38,93,65,57,50,626,598,106,116,86,121,64,102,71,139,70,185,37,129,28,114,47,221,11,71,10,143,1,71,-7,134,-31,271,-35,269,-32,148,-34,122,-52,147,-247,622,-620,1382,-86,177,-47,71,-36,46,-57,51,-46,37,-237,131,-53,40,-54,61,-45,78,-21,56,-16,55,-17,86,-7,110,6,61,14,53,18,40,23,37,48,59,199,177,59,66,44,56,35,58,25,50,25,66,27,80,21,83,17,88,15,103,13,116,38,444,22,387,66,1989,3,180,-8,188,-19,177,-13,96,-231,1465,-6,87,-2,71,4,74,12,87,21,85,28,80,38,85,41,69,41,53,435,395,170,91,107,37,54,11,80,8,91,-1,260,-29,162,-13,87,10,55,20,51,36,38,41,42,64,46,90,39,107,78,248,61,203,87,317,125,497,132,563,153,721,77,407,81,475,40,274,368,2713,44,245,39,155,36,99,58,142,80,159,792,1663,125,302,29,91,20,91,17,116,9,84,11,218,-7,121,-9,69,-16,82,-30,85,-33,80,-43,78,-72,90,-55,49,-50,34,-150,63,-292,92,-118,17,-124,7,-945,-127,-284,-10,-231,12,-271,27,-551,46,-202,36,-177,45,-171,72,-387,204,-182,119,-126,99,-64,61,-67,70,-172,215,-192,270,-165,242,-83,142,-105,222,-325,775,-62,196,-577,2183,-66,266,-33,200,-21,215,-6,196,43,1923,-4,315,-35,537,-203,2751,-38,332,-154,871,-211,1143,-63,262,-41,140,-46,146,-63,176,-78,191,-70,153,-71,142,-267,484,-86,169,-85,179,-87,204,-82,218,-101,308,-309,1033,-96,357,-16,70,-13,68,-19,159,-4,100,0,103,18,284,55,495,37,186,72,236,81,244,304,869,137,343,142,301,443,902,236,423,126,204,139,248,97,244,54,197,33,178,56,476,148,1407,48,603,33,245,66,343,65,379,18,165,1,62,-3,64,-27,126,-21,67,-22,54,-32,63,-34,53,-39,47,-39,40,-60,40,-48,15,-108,9,-112,-23,-114,-46,-111,-80,-72,-82,-73,-119,-311,-585,-172,-370,-85,-198,-98,-190,-198,-310,-124,-227,-123,-298,-214,-432,-73,-184,-77,-228,-64,-176,-42,-90,-49,-63,-46,-41,-30,-20,-41,-16,-38,-9,-64,6,-43,13,-37,20,-30,26,-30,31,-36,50,-41,82,-25,90,-13,90,-2,90,6,80,16,77,20,66,40,84,36,51,30,31,31,25,229,133,110,85,60,58,87,123,88,156,227,449,71,148,37,92,40,135,37,146,436,2121,40,263,27,289,53,728,11,116,20,130,19,73,19,55,34,92,42,93,88,177,414,805,94,151,135,189,90,106,370,388,133,124,73,48,88,33,39,7,77,-4,95,-17,351,-110,99,-21,60,0,43,6,57,15,47,22,76,59,67,66,681,718,79,97,49,83,29,64,30,81,27,90,22,128,16,121,1,112,-12,150,-23,139,-22,82,-42,135,-203,607,-42,145,-25,125,-23,142,-90,686,-30,173,-195,994,-76,266,-48,117,-55,113,-70,124,-68,96,-60,75,-289,294,-91,105,-78,103,-58,103,-66,147,-50,150,-46,160,-43,162,-28,137,-10,68,-5,70,-12,449,-16,165,-27,150,-33,102,-38,86,-94,164,-662,911,-238,302,-78,74,-78,61,-71,42,-57,26,-56,17,-71,8,-89,1,-132,-26,-51,-16,-123,-71,-259,-207,-269,-191,-234,-127,-223,-114,-137,-67,-153,-56,-65,-9,-32,0,-49,5,-52,18,-43,19,-49,32,-99,109,-147,219,-124,194,-75,161,-82,223,-38,167,-21,117,-53,472,-38,285,-20,96,-27,99,-34,76,-35,67,-55,76,-62,61,-64,41,-60,23,-1279,204,-48,3,-52,-5,-65,-17,-49,-19,-42,-26,-107,-99,-47,-60,-57,-97,-48,-120,-35,-120,-22,-132,-12,-165,1,-233,25,-908,46,-699,42,-692,-5,-188,-14,-135,-28,-118,-22,-72,-30,-72,-35,-68,-37,-56,-93,-96,-56,-36,-181,-68,-194,-91,-74,-55,-67,-62,-152,-178,-648,-783,-70,-69,-58,-47,-303,-205,-314,-182,-157,-68,-88,-21,-109,-4,-67,9,-458,98,-165,27,-206,-4,-317,-33,-130,-3,-754,57,-129,-20,-51,-18,-31,-17,-49,-38,-40,-37,-53,-58,-270,-356,-88,-128,-86,-168,-50,-125,-44,-152,-44,-214,-81,-555,-74,-455,-41,-156,-51,-140,-57,-124,-63,-112,-768,-1159,-138,-185,-127,-144,-150,-136,-870,-644,-126,-96,-118,-101,-126,-134,-132,-170,-123,-188,-78,-138,-72,-140,-73,-160,-44,-121,-104,-375,-43,-133,-51,-136,-131,-260,-174,-329,-70,-138,-72,-168,-70,-219,-41,-163,-46,-219,-51,-377,-24,-231,-36,-274,-62,-381,-33,-187,-44,-210,-407,-1698,-40,-203,-35,-203,-55,-437,-21,-262,-10,-240,-4,-230,8,-158,14,-116,23,-115,37,-141,34,-105,48,-119,82,-164,354,-625,106,-224,57,-151,42,-163,27,-168,6,-76,-1,-82,-2,-61,-9,-79,-30,-162,-46,-162,-58,-165,-378,-878,-319,-727,-90,-178,-36,-54,-76,-83,-36,-30,-39,-24,-39,-16,-41,-10,-40,-3,-43,12,-87,43,-43,30,-48,47,-237,321,-139,207,-115,198,-91,204,-78,220,-89,307,-90,350,-208,897,-205,1024,-32,148,-34,107,-35,75,-35,62,-52,68,-57,65,-346,360,-116,93,-108,63,-540,239,-127,36,-136,17,-94,-2,-81,-12,-81,-18,-85,-23,-84,-32,-71,-39,-111,-71,-82,-66,-73,-71,-83,-90,-129,-177,-58,-93,-59,-109,-62,-132,-70,-178,-719,-2055,-3587,-9320,-1189,-3023,-4384,-10882,-118,-267,-113,-230,-127,-219,-90,-142,-100,-147,-631,-804,-1491,-1918,-131,-146,-201,-201,-114,-95,-289,-208,-189,-146,-99,-96,-108,-116,-71,-90,-104,-150,-654,-1064,-54,-78,-127,-140,-66,-58,-67,-52,-99,-67,-168,-93,-105,-90,-44,-63,-40,-88,-29,-107,-11,-111,5,-177,25,-190,20,-217,-3,-90,-11,-90,-28,-120,-33,-100,-194,-464,-124,-283,-19,-106,1,-44,7,-53,15,-72,25,-83,100,-224,237,-463],
+    g: [[192,11.5],[390,10.9],[588,10.9],[786,10.8],[986,10.8],[1228,10.8],[1284,10.8],[1484,10.8],[1718,10.8],[1952,10.9],[2188,10.9],[2422,10.9],[2658,10.9],[2892,10.9],[3126,11.0],[3362,11.0],[3596,11.0],[3832,11.2],[3888,11.2],[4106,11.0],[4326,11.0],[4546,11.0],[4764,11.0],[4984,11.2],[5204,11.2],[5272,11.2],[5498,11.0],[5726,11.0],[5954,11.0],[6182,11.0],[6328,11.0],[6474,11.0],[6706,12.0],[6940,11.0],[7174,11.0],[7408,11.0],[7576,11.0],[7744,11.0],[7912,11.5],[8120,11.0],[8326,11.0],[8532,11.0],[8738,11.0],[8944,10.7],[9184,10.7],[9424,10.6],[9664,10.6],[9904,10.6],[10144,11.0],[10386,11.0],[10626,11.0],[10866,11.0],[11106,11.5],[11346,11.5],[11588,11.5],[11784,11.5],[11980,12.5],[12030,12.5],[12076,12.5],[12310,11.3],[12544,11.3],[12778,11.3],[13014,11.3],[13256,11.0],[13500,11.3],[13744,11.5],[13988,11.5],[14202,12.0],[14432,12.0],[14570,12.0],[14708,12.0],[14952,11.0],[15198,11.0],[15444,11.0],[15690,10.9],[15934,11.3],[16180,11.3],[16426,11.0],[16672,11.0],[16918,12.0],[17158,11.5],[17398,11.5],[17638,11.5],[17878,13.0],[18118,13.0],[18358,13.0],[18598,13.0],[18840,13.0],[19080,13.0],[19320,13.0],[19560,13.0],[19800,13.0],[20040,11.0],[20280,10.5],[20522,10.5],[20594,10.5],[20684,11.5],[20764,11.5]] },
+  { id: 't:sta', n: 10, flag: '🇧🇪', track: 1, name: 'Stavelot · Ardennes', len: 7003,
+    p: [50444064,5965163,1929,-1723,119,-99,42,-2,44,21,25,23,23,37,15,118,-57,223,-174,610,-190,607,-158,431,-92,284,-115,301,-117,286,-172,368,-102,198,-184,339,-143,243,-213,313,-697,940,-1015,1343,-189,252,-97,138,-44,84,-89,200,-119,311,-78,184,-94,187,-50,77,-101,124,-125,113,-69,56,-94,59,-125,69,-121,44,-463,108,-53,20,-65,37,-69,47,-93,82,-134,128,-1371,1376,-400,424,-165,150,-170,135,-92,62,-176,105,-239,93,-5854,2617,-179,87,-290,133,-107,28,-48,1,-38,-6,-59,-23,-61,-34,-51,-48,-56,-68,-48,-79,-23,-57,-69,-201,-22,-51,-68,-118,-64,-74,-48,-41,-54,-34,-47,-23,-47,-9,-43,-1,-82,14,-91,28,-642,250,-122,41,-76,15,-68,-11,-89,-35,-76,-57,-41,-37,-65,-83,-30,-54,-82,-173,-96,-224,-1317,-2973,-61,-143,-31,-99,-14,-70,-11,-105,-1,-102,8,-99,16,-104,33,-114,36,-87,45,-76,58,-68,59,-53,59,-35,59,-19,62,-8,64,3,60,15,59,29,52,41,49,52,45,61,28,49,40,85,476,1190,84,220,56,126,44,73,55,66,60,51,62,34,70,21,57,5,58,-4,64,-26,582,-306,488,-243,265,-129,158,-69,120,-46,310,-86,1046,-307,803,-214,124,-41,114,-44,94,-63,89,-79,93,-109,79,-122,101,-196,58,-164,36,-134,21,-131,11,-112,43,-855,1,-128,-3,-117,-16,-188,-28,-189,-27,-142,-32,-130,-49,-164,-54,-147,-50,-121,-53,-103,-76,-128,-78,-116,-109,-135,-105,-96,-136,-105,-2420,-1541,-86,-50,-107,-71,-75,-65,-59,-60,-53,-67,-69,-113,-57,-119,-37,-116,-36,-153,-20,-164,-6,-103,5,-112,10,-106,19,-125,30,-127,41,-123,127,-301,55,-177,20,-96,13,-117,6,-137,-6,-169,-24,-156,-33,-140,-46,-129,-118,-214,-82,-91,-816,-828,-540,-530,-115,-119,-66,-108,-32,-73,-29,-76,-18,-73,-16,-82,-10,-121,3,-114,16,-139,40,-130,47,-110,606,-1307,44,-78,97,-136,77,-84,86,-74,62,-45,63,-36,65,-27,66,-19,127,-13,113,10,105,28,95,41,510,304,169,115,115,93,136,127,264,276,168,202,156,216,207,309,206,324,294,484,85,152,85,169,169,401,99,275,572,1721,156,462,75,211,160,366,95,177,141,233,161,236,114,137,195,204,102,91,243,189,706,496,381,262,85,58,107,60,97,38,81,21,98,12,69,1,90,-5,115,-23,120,-48,148,-84,1687,-1005,241,-109,216,-81,142,-40,408,-91,870,-106,476,-67,148,-12,31,13,27,19,20,23,19,31,17,46,9,63,-1,67,-9,128,-8,251,5,61,12,64,25,43,32,38,35,18,37,6,37,-4,35,-17,38,-33,135,-150,2130,-1909],
+    g: [[134,13.0],[268,13.0],[494,13.0],[720,13.0],[948,13.0],[1174,13.0],[1402,13.0],[1628,13.0],[1856,13.0],[2082,13.0],[2310,13.0],[2392,13.0],[2540,13.0],[2720,13.0],[2900,13.0],[2946,13.0],[3004,13.0],[3192,13.0],[3430,13.0],[3668,13.0],[3906,13.0],[4144,13.0],[4382,13.0],[4620,13.0],[4858,13.0],[5078,13.0],[5300,13.0],[5520,13.0],[5742,13.0],[5962,13.0],[6184,13.0],[6404,13.0],[6626,13.0],[6692,13.0],[6846,13.0],[7002,13.0]] },
+  { id: 't:mza', n: 11, flag: '🇮🇹', track: 1, name: 'Monza · Royal park', len: 5801,
+    p: [45618963,9281173,609,105,4877,616,43,8,22,12,19,18,26,63,4,38,-1,44,-7,37,-33,136,-5,38,1,36,6,32,9,27,15,27,16,20,23,20,26,14,25,6,23,1,49,-8,94,-31,647,-241,189,-57,156,-34,173,-20,222,-6,1185,134,90,15,250,65,138,53,176,87,232,142,210,160,192,183,137,158,128,164,117,172,106,175,112,211,95,195,85,194,107,284,123,390,77,329,59,297,44,266,41,327,40,477,114,2034,53,1042,54,1591,9,110,12,57,7,16,22,32,11,12,49,33,175,74,60,35,30,29,22,38,7,23,11,60,62,487,58,347,352,1519,285,1254,23,130,7,71,4,111,-2,42,-6,78,-11,80,-27,117,-28,89,-25,63,-38,82,-49,80,-35,47,-64,72,-59,53,-50,36,-52,30,-64,26,-54,16,-118,20,-2011,265,-51,2,-31,0,-36,-5,-32,-10,-59,-29,-29,-25,-35,-39,-46,-80,-48,-113,-1413,-3624,-106,-249,-91,-198,-78,-162,-110,-215,-110,-198,-72,-124,-3520,-5750,-67,-94,-41,-41,-42,-24,-76,-10,-39,2,-282,46,-99,6,-90,-1,-61,-9,-61,-14,-90,-31,-60,-30,-53,-30,-115,-87,-43,-41,-75,-86,-89,-128,-47,-80,-69,-135,-47,-83,-20,-30,-45,-50,-55,-39,-33,-16,-152,-37,-1762,-310,-6656,-988,-113,-19,-71,-26,-64,-37,-33,-26,-80,-72,-69,-77,-36,-48,-55,-97,-24,-48,-48,-121,-24,-77,-21,-82,-17,-84,-12,-88,-8,-108,0,-35,9,-155,11,-70,22,-116,35,-145,25,-88,19,-59,47,-121,74,-160,74,-131,41,-64,47,-66,102,-128,57,-62,152,-141,68,-55,75,-53,140,-84,137,-66,197,-75,134,-35,181,-33,129,-16,166,-10,164,2,875,-25,413,-3,385,13,274,30,282,36,2770,404],
+    g: [[204,13.0],[410,13.0],[616,13.0],[664,13.0],[898,13.0],[1132,13.0],[1366,13.0],[1600,13.0],[1836,13.0],[1882,13.0],[2114,13.0],[2346,13.0],[2578,13.0],[2792,13.0],[3006,13.0],[3220,13.0],[3434,13.0],[3648,13.0],[3850,13.0],[4092,13.0],[4336,13.0],[4580,13.0],[4824,13.0],[5068,13.0],[5312,13.0],[5556,13.0],[5800,13.0]] },
+  { id: 't:slv', n: 12, flag: '🇬🇧', track: 1, name: 'Silverstone · Old airfield', len: 5887,
+    p: [52069411,-1022060,1653,2057,80,106,53,80,31,71,16,47,28,100,28,162,22,233,8,151,0,98,-1,141,-9,157,-54,601,-78,802,-8,205,1,110,15,241,12,110,51,286,25,109,27,97,36,112,41,108,79,170,1009,2047,26,77,14,51,8,43,4,44,4,91,-2,36,-6,39,-24,82,-14,36,-35,66,-34,34,-187,104,-679,338,-48,38,-33,41,-20,29,-15,31,-27,71,-10,35,-9,83,4,75,20,76,18,45,27,46,27,36,116,112,144,101,129,83,94,51,180,82,195,73,96,26,107,21,178,23,133,5,52,-5,53,-13,48,-20,42,-25,61,-58,31,-45,87,-147,138,-251,189,-315,162,-286,2146,-3833,609,-1101,521,-955,40,-89,27,-67,18,-58,36,-138,22,-126,11,-87,4,-75,1,-150,-3,-74,-16,-147,-29,-141,-30,-100,-21,-58,-38,-73,-60,-85,-40,-40,-55,-37,-34,-14,-32,-7,-578,-89,-68,-19,-61,-31,-32,-25,-31,-30,-66,-76,-28,-39,-25,-47,-31,-60,-34,-80,-32,-116,-12,-54,-7,-49,-7,-97,-2,-59,5,-109,17,-103,28,-111,22,-69,43,-98,42,-70,62,-77,74,-67,92,-53,43,-14,50,-8,25,1,77,13,68,27,45,31,328,270,733,584,62,54,107,111,43,50,87,120,172,249,45,76,102,183,97,199,107,240,55,150,47,140,51,197,27,127,46,279,14,116,25,261,29,406,152,2568,126,2532,8,360,-4,138,-7,67,-19,111,-45,179,-31,102,-43,114,-66,135,-53,89,-39,57,-42,54,-43,46,-44,43,-51,43,-122,77,-228,132,-586,272,-274,107,-359,114,-217,56,-121,23,-296,43,-413,47,-274,26,-411,30,-408,21,-213,16,-118,21,-60,19,-70,25,-76,36,-161,107,-106,80,-91,86,-182,194,-45,39,-92,55,-80,23,-81,6,-34,-3,-49,-9,-62,-24,-122,-65,-161,-102,-393,-234,-85,-48,-27,-12,-97,-35,-113,-26,-54,-7,-58,-4,-109,12,-46,12,-58,23,-92,51,-49,35,-47,46,-75,88,-278,359,-62,68,-45,31,-52,30,-70,32,-102,20,-77,0,-39,-6,-51,-10,-43,-16,-46,-24,-42,-30,-104,-91,-34,-41,-78,-116,-59,-116,-53,-122,-204,-528,-102,-299,-87,-203,-34,-69,-56,-97,-59,-85,-66,-78,-98,-100,-1235,-1098,-965,-820,-1323,-1137,-667,-586,-214,-192,-281,-270,-325,-332,-404,-441,-280,-325,-149,-181,-78,-109,-54,-89,-27,-54,-57,-118,-22,-53,-42,-149,-15,-64,-24,-141,-9,-91,-8,-182,0,-71,6,-111,9,-82,28,-154,37,-153,29,-91,28,-72,49,-108,78,-135,62,-82,77,-83,35,-32,50,-39,127,-81,114,-80,201,-170,125,-116,80,-80,248,-263,160,-188,154,-198,47,-68,114,-166,43,-72,308,-472,229,-329,534,-733,28,-46,22,-53,13,-52,3,-65,-5,-63,-11,-58,-18,-57,-28,-57,-200,-323,-37,-84,-16,-75,-9,-101,1,-94,9,-69,16,-62,19,-58,33,-68,137,-216,85,-120,113,-144,80,-87,74,-67,99,-83,105,-74,109,-60,180,-74,161,-37,64,6,52,14,45,26,38,36,45,53,148,189,1567,1945],
+    g: [[130,13.0],[260,13.0],[506,13.0],[752,13.0],[906,13.0],[1100,13.0],[1290,14.5],[1482,14.5],[1672,14.5],[1864,14.5],[1968,14.5],[2018,14.5],[2072,14.5],[2118,14.5],[2358,13.0],[2600,13.0],[2842,13.0],[3084,13.0],[3326,13.0],[3568,13.0],[3792,13.0],[4018,13.0],[4244,13.0],[4470,13.0],[4696,13.0],[4922,13.0],[5148,13.0],[5374,13.0],[5446,13.0],[5628,13.0],[5756,13.0],[5886,13.0]] },
+  { id: 't:szk', n: 13, flag: '🇯🇵', track: 1, name: 'Suzuka · Figure eight', len: 5813,
+    p: [34843395,136540240,-860,863,-2037,2026,-108,103,-124,84,-96,48,-67,24,-54,14,-76,12,-54,2,-91,-8,-86,-19,-80,-25,-146,-54,-254,-106,-85,-59,-65,-54,-60,-85,-47,-97,-32,-105,-18,-110,-1,-112,14,-111,29,-107,44,-99,57,-88,78,-90,216,-159,897,-701,157,-137,74,-82,63,-93,50,-104,37,-113,23,-117,8,-121,4,-291,8,-110,21,-107,32,-103,44,-96,54,-88,64,-79,72,-66,78,-54,84,-41,89,-35,484,-157,93,-34,88,-49,82,-63,75,-75,65,-87,56,-97,44,-104,33,-112,20,-115,7,-118,10,-420,9,-154,33,-143,46,-125,62,-124,73,-109,97,-106,96,-81,106,-59,113,-35,116,-11,116,15,112,40,514,237,104,39,107,21,109,0,107,-18,104,-38,99,-55,91,-73,81,-88,70,-101,84,-173,84,-204,59,-160,88,-280,39,-203,16,-140,10,-118,4,-252,-14,-282,-23,-165,-48,-170,-130,-359,-69,-164,-86,-169,-85,-137,-62,-84,-94,-118,-125,-147,-1007,-1014,-52,-68,-22,-62,-103,-1428,-1,-114,15,-55,24,-49,33,-42,40,-31,44,-21,2433,-583,140,-20,113,2,116,24,176,69,198,113,469,251,69,23,71,-10,56,-31,45,-50,29,-67,10,-75,-9,-72,-27,-70,-45,-57,-52,-49,-405,-294,-325,-253,-275,-207,-222,-224,-127,-155,-64,-85,-53,-90,-131,-269,-66,-260,-31,-306,-15,-201,-7,-204,3,-150,14,-184,30,-270,76,-379,93,-338,103,-340,89,-237,110,-232,110,-198,151,-223,107,-127,104,-110,89,-89,109,-98,166,-121,178,-110,618,-324,563,-301,54,-38,42,-39,42,-49,41,-56,39,-67,28,-66,25,-76,18,-82,17,-171,-7,-222,-11,-142,-26,-161,-41,-193,-37,-114,-41,-107,-25,-53,-41,-59,-53,-52,-73,-56,-72,-38,-96,-33,-102,-7,-90,9,-102,31,-89,41,-112,75,-64,57,-177,191,-126,173,-124,181,-218,336,-139,230,-113,200,-255,476,-210,432,-179,408,-167,415,-99,272,-123,359,-1455,5004,-29,111,-13,72,-11,137,8,145,26,144,88,343,52,170,102,281,55,119,117,224,75,134,62,101,140,203,479,626,535,706,42,60,121,189,93,165,28,56,11,42,7,40,0,38,-7,36,-15,34,-184,255,-27,50,-15,56,-4,60,9,58,21,55,197,273,86,153,56,134,43,142,23,184,4,143,-5,140,-31,266,-12,63,-47,181,-39,123,-124,271,-131,224,-117,163,-134,172,-205,221,-296,305,-1554,1562],
+    g: [[198,14.5],[396,14.5],[596,14.0],[668,14.0],[904,12.5],[1140,12.5],[1378,12.5],[1604,12.5],[1830,12.5],[2058,12.5],[2226,12.5],[2458,12.5],[2690,13.5],[2902,13.0],[3114,13.0],[3326,13.0],[3538,14.0],[3750,14.0],[3984,14.0],[4220,14.0],[4456,14.0],[4690,14.0],[4926,13.5],[5162,12.5],[5220,12.5],[5416,13.5],[5614,14.5],[5813,14.5]] },
+  { id: 't:spb', n: 14, flag: '🇦🇹', track: 1, name: 'Spielberg · Styria', len: 4322,
+    p: [47220015,14765198,-754,-4101,-7,-58,1,-49,7,-38,21,-50,16,-26,21,-22,299,-245,74,-69,76,-76,1255,-1329,252,-263,238,-236,540,-437,604,-439,700,-479,216,145,80,22,52,-12,39,-27,724,-1064,62,-64,129,-159,814,-1170,419,-617,163,-231,25,-28,25,-21,26,-8,26,0,25,5,19,12,16,17,18,32,13,38,7,43,72,719,22,395,16,591,-4,600,-12,279,-24,387,-26,300,-218,1698,-209,1661,-49,479,-25,303,-18,264,-47,1421,-27,963,-5,92,-8,56,-14,54,-16,47,-20,41,-21,27,-30,26,-36,25,-31,14,-34,9,-53,1,-41,-6,-39,-14,-71,-44,-52,-38,-58,-56,-163,-177,-89,-105,-103,-141,-55,-91,-65,-121,-81,-171,-72,-182,-70,-207,-30,-102,-45,-191,-28,-172,-20,-147,-29,-343,-3,-166,8,-135,13,-161,88,-784,144,-1351,2,-81,-7,-169,-16,-91,-31,-137,-26,-74,-50,-123,-79,-131,-74,-105,-59,-66,-66,-57,-54,-34,-72,-38,-62,-18,-72,-10,-74,-1,-153,35,-69,29,-76,48,-576,465,-634,561,-71,89,-75,125,-63,151,-48,163,-24,183,-6,163,19,170,36,177,42,134,32,83,54,94,41,64,39,51,143,150,112,133,115,157,64,120,73,150,54,134,42,114,55,177,78,294,36,179,19,151,13,183,6,256,15,1628,1,486,25,1283,36,2200,-5,137,-13,83,-20,89,-35,103,-56,136,-100,150,-77,82,-73,60,-63,34,-1115,478,-177,72,-33,9,-37,-1,-38,-6,-31,-14,-62,-86,-31,-54,-94,-193,-69,-156,-73,-207,-54,-165,-103,-366,-76,-304,-47,-208,-164,-767,-532,-2894],
+    g: [[162,13.0],[324,13.0],[498,13.0],[674,13.0],[850,13.0],[896,13.0],[1090,13.0],[1284,13.0],[1490,13.0],[1696,13.0],[1902,13.0],[2108,13.0],[2328,13.0],[2550,13.0],[2772,13.0],[2992,13.0],[3214,13.0],[3436,13.0],[3658,13.0],[3882,13.0],[4102,13.0],[4322,13.0]] },
+  { id: 't:mry', n: 15, flag: '🇺🇸', track: 1, name: 'Monterey · Dry hills', len: 3605,
+    p: [36586125,-121756918,-1217,-684,-138,-64,-140,-52,-94,-28,-146,-21,-129,-8,-341,-3,-314,3,-800,40,-97,15,-64,30,-45,36,-40,42,-34,55,-27,68,-19,81,-3,94,12,98,22,91,27,77,38,63,46,46,46,36,53,22,54,16,52,3,50,-17,283,-115,91,-30,170,-45,139,-25,170,-17,170,-3,140,8,185,29,411,91,51,16,50,21,47,29,42,37,37,45,34,52,29,57,22,61,15,64,8,65,-1,66,-6,65,-399,2083,-36,134,-54,122,-58,89,-56,62,-50,45,-80,46,-66,28,-79,14,-1055,106,-125,7,-111,0,-196,-17,-156,-24,-170,-41,-226,-74,-1553,-550,-54,-10,-52,-5,-52,2,-52,11,-48,16,-49,23,-47,30,-45,36,-41,43,-36,50,-54,107,-21,56,-33,122,-12,64,-13,125,-3,136,10,136,40,392,167,1130,124,1032,99,694,22,170,14,48,18,45,25,40,31,31,339,226,249,155,81,46,141,61,96,34,75,22,167,38,183,30,205,14,204,4,478,1,482,35,203,5,191,-7,326,-25,128,-6,106,9,92,21,129,37,233,84,138,61,61,17,50,1,49,-12,46,-29,34,-50,17,-63,14,-183,11,-62,21,-56,33,-52,43,-40,48,-26,131,-35,180,-30,150,-13,159,4,142,26,122,15,129,-4,106,-15,159,-35,141,-49,94,-55,80,-66,80,-89,64,-85,54,-93,32,-72,22,-80,18,-100,5,-78,-11,-99,-113,-519,-358,-1456,-13,-62,-11,-67,-5,-65,4,-66,11,-65,17,-64,24,-58,28,-55,37,-50,37,-42,89,-68,1880,-1226,45,-38,18,-22,15,-30,10,-29,4,-36,-1,-36,-6,-32,-10,-29,-20,-30,-33,-38,-347,-287,-1917,-1752,-222,-179],
+    g: [[204,13.0],[410,13.0],[488,13.0],[620,13.0],[752,13.0],[878,13.0],[1006,13.0],[1252,13.0],[1500,13.0],[1702,13.0],[1904,13.0],[2074,13.0],[2246,13.0],[2418,13.0],[2464,13.0],[2590,13.0],[2718,13.0],[2950,13.0],[3098,13.0],[3246,13.0],[3424,13.0],[3604,13.0]] },
+  { id: 't:sao', n: 16, flag: '🇧🇷', track: 1, name: 'São Paulo · Interlagos', len: 4313,
+    p: [-23703747,-46699980,-2158,608,-110,44,-65,31,-66,39,-79,52,-67,56,-42,46,-44,57,-34,60,-27,75,-1,79,13,70,29,67,36,49,51,58,267,271,36,43,31,42,18,42,13,55,4,55,-5,59,-17,56,-29,65,-107,179,-115,254,-41,134,-21,134,-8,140,1,123,8,118,18,131,35,135,61,150,73,139,75,118,83,110,110,110,111,86,120,82,192,100,205,73,721,231,740,223,183,50,133,45,313,74,256,48,1168,340,786,232,791,244,112,30,75,9,58,0,60,-9,55,-18,50,-21,54,-35,34,-36,30,-37,37,-59,19,-45,20,-69,34,-166,66,-409,32,-215,16,-115,5,-91,-3,-97,-6,-93,-19,-102,-31,-113,-41,-108,-26,-59,-40,-71,-47,-75,-86,-109,-94,-101,-136,-124,-215,-176,-991,-778,-962,-766,-99,-79,-55,-51,-47,-52,-47,-59,-42,-68,-36,-85,-24,-84,-13,-67,-7,-103,0,-86,5,-100,13,-105,20,-88,29,-103,68,-174,46,-80,57,-81,55,-68,28,-25,95,-62,83,-32,91,-27,213,-50,563,-99,70,-8,118,-7,61,1,66,5,37,7,35,13,28,17,32,30,29,39,23,43,16,40,8,38,3,52,-2,40,-9,39,-16,43,-24,52,-36,64,-26,42,-95,135,-42,82,-14,36,-20,84,-4,52,0,40,4,45,19,75,27,68,36,56,42,49,40,35,37,26,72,34,34,11,80,8,33,0,62,-10,57,-20,48,-29,52,-41,63,-61,343,-379,139,-142,41,-38,76,-61,97,-63,55,-32,45,-19,81,-28,235,-67,229,-53,83,-5,43,2,34,7,25,11,22,14,26,20,19,21,25,39,19,33,14,34,8,30,4,26,-4,56,-9,31,-23,47,-84,104,-77,84,-172,167,-332,335,-75,99,-44,73,-34,67,-35,80,-28,89,-19,95,-12,87,-5,152,3,69,15,119,26,95,20,58,47,106,22,40,49,75,45,58,41,46,78,75,276,198,300,206,562,379,214,136,48,26,46,13,48,1,54,-6,21,-8,39,-22,58,-59,24,-33,24,-43,38,-83,85,-226,166,-498,40,-141,7,-46,2,-49,-10,-127,-27,-199,-79,-463,-27,-117,-31,-103,-71,-193,-96,-230,-106,-239,-55,-116,-70,-131,-41,-65,-58,-85,-68,-90,-83,-96,-99,-99,-91,-70,-102,-63,-113,-62,-102,-43,-112,-37,-437,-122,-1676,-437,-255,-43,-124,-12,-117,-6,-122,-2,-155,8,-134,17,-274,47,-179,41,-284,75,-1555,439],
+    g: [[164,13.0],[330,13.0],[432,13.0],[672,13.0],[912,13.0],[1152,13.0],[1394,13.0],[1624,13.0],[1854,13.0],[2084,13.0],[2316,13.0],[2400,13.0],[2454,13.0],[2500,13.0],[2744,13.0],[2990,13.0],[3238,13.0],[3452,13.0],[3666,13.0],[3882,13.0],[4096,13.0],[4312,13.0]] }
+];
+WORLD_COURSES.push(...TRACK_COURSES);
+const EV_MAX = 8, EV_LEAD = 20000, EV_GRID = 6000;
+const evLimit = (tr) => Math.max(90, Math.round(tr.len / 700) * 10); // seconds the race stays open after the winner
 let EV = null;
 function evCourses() {
   return WORLD_COURSES.map((c) => { const s = (TTS.w || {})[c.id]; c.w = 1; c.t = s ? s.t : 0; c.md = s ? s.md | 0 : 0; c.best = s && s.best || {}; return c; });
@@ -18914,12 +19169,50 @@ function evTravel(id) {
   if (!menu) { careerSave(true); lastSpotAt = -1e9; saveLastSpot(); declineOffer(); }
   if (!$('career').hidden) closeCareer();
   if (!menu) { resetDrive(true); returnToMenu(); }
-  EV = { tr, menu, gm: gameMode, dmg: dm, placed: false, t: 0, on: '', T: 0, slot: 0, field: new Map(), msg: '', uiAt: 0, netAt: 0, sendAt: 0, html: '', pay: '' };
+  EV = { tr, menu, gm: gameMode, dmg: dm, placed: false, t: 0, on: '', T: 0, slot: 0, field: new Map(), msg: '', uiAt: 0, netAt: 0, sendAt: 0, html: '', pay: '', keys: [], ready: false };
+  evPlan();
   gameMode = 'open'; document.body.classList.add('ev');
   const p = ttPtsLocal(tr);
   gmBoot({ lat: tr.p[0] / 1e6, lon: tr.p[1] / 1e6, label: tr.name }, gpsHeading(p[0].x, p[0].z, p[1].x, p[1].z));
   return true;
 }
+// Everything along the course is loaded and built before a race can start: the ground, streets, buildings and trees of every
+// map square on the course and beside it. All of it stays until the visit ends, so nothing has to load during the race.
+// EV.ok = the 600 m blocks that are shipped with the game (same rule in tools/tracks/map.py): nothing beyond them is asked for.
+const EV_REACH = 400; // metres around the course
+function evPlan() {
+  const s = ttSample(ttPtsLocal(EV.tr), 25), side = EV.tr.len > 9000 ? 90 : 200, on = new Set(), all = new Set();
+  EV.ok = new Set(); EV.fails = new Map();
+  const cell = (v) => Math.floor(v / CHUNK);
+  for (const q of s) {
+    on.add(cell(q.x) + ',' + cell(q.z));
+    for (let i = cell(q.x - side); i <= cell(q.x + side); i++) for (let j = cell(q.z - side); j <= cell(q.z + side); j++) all.add(i + ',' + j);
+    for (let i = cell(q.x - EV_REACH); i <= cell(q.x + EV_REACH); i++) for (let j = cell(q.z - EV_REACH); j <= cell(q.z + EV_REACH); j++) EV.ok.add(Math.floor(i / 3) + ',' + Math.floor(j / 3));
+  }
+  EV.line = on; EV.keys = [...all]; EV.keep = all; EV.got = 0; EV.gotAt = 0; EV.loadAt = 0;
+}
+function evShipped(k) { const c = k.indexOf(','); return EV.ok.has(Math.floor(+k.slice(0, c) / 3) + ',' + Math.floor(+k.slice(c + 1) / 3)); }
+const evKeep = (k) => !!EV && EV.keep.has(k);
+function evLoad() {
+  const now = performance.now(); if (EV.ready || now - EV.loadAt < 120) return;
+  EV.loadAt = now;
+  let got = 0, left = 0, open = 0;
+  for (const k of EV.keys) {
+    const g = chunks.get(k);
+    if (g && g.userData.ready && g.userData.shown) { got++; continue; }
+    if ((EV.fails.get(k) || 0) < 3 || EV.line.has(k)) left++;
+    if (inflightChunks.has(k) || g && g.userData.ready) { if (inflightChunks.has(k)) open++; continue; }
+    if (open >= 8) continue;
+    if (g && g.userData.fail) {
+      if (now - (chunkRetryAt.get(k) || 0) < chunkRetryWait(k)) continue;
+      EV.fails.set(k, (EV.fails.get(k) || 0) + 1); g.userData.fail = false;
+    }
+    requestStreamChunk(k, true); open++;
+  }
+  if (got > EV.got || !EV.gotAt) { EV.got = got; EV.gotAt = now; }
+  if (!left && !meshJobQ.length) { EV.ready = true; EV.uiAt = -1; applyIncidentsVisible(); sfx('goal'); }
+}
+const evBackLabel = () => EV.menu ? 'Main menu' : 'Back to my car';
 // the visit is over: back to the main game (called whenever the world is left)
 function evClear() {
   if (!EV) return;
@@ -18938,10 +19231,11 @@ function evTick(dt) {
     const c = ttPlace(EV.tr);
     if (!worldReadyAt(c.line.x, c.line.z) && EV.t < 20) return;
     EV.placed = true;
-    prefetchRouteCorridor(c.pts); removeOffRace(); evRepair();
+    removeOffRace(); evRepair();
     if (!TT.run) ttGrid(c, 2 + Math.floor(Math.random() * 6)); // a little behind the line, so arriving players do not all stand in one spot
-    TT.go = null;
+    TT.go = null; EV.gotAt = 0;
   }
+  evLoad();
   evCard();
 }
 // ---- the card at the start ----
@@ -18955,11 +19249,14 @@ function evCard() {
   const btn = (k, t, c) => '<button type="button" data-ev="' + k + '"' + (c ? ' class="primary"' : '') + '>' + t + '</button>';
   if (EV.on === 'lobby') {
     const rows = W.room.list(), lob = rows.filter((q) => q.state === 0), left = EV.T ? Math.max(0, Math.ceil((EV.T - W.now()) / 1000)) : 0, busy = rows.filter((q) => q.state === 1).length;
-    h += '<p>' + (left ? 'The race starts in <strong>' + left + ' s</strong>' : busy ? 'A race is running with ' + busy + (busy === 1 ? ' driver' : ' drivers') + '. You are in the next one.' : 'Waiting for another driver. You can drive around meanwhile.') + '</p>' +
+    h += '<p>' + (left ? 'The race starts in <strong>' + left + ' s</strong>' : busy ? 'A race is running with ' + busy + (busy === 1 ? ' driver' : ' drivers') + '. You are in the next one.' : 'Waiting for another driver.') + '</p>' +
       '<div class="ev-names">' + lob.slice(0, EV_MAX).map((q) => '<span' + (q.me ? ' class="me"' : '') + '>' + escHtml(q.me ? 'You' : q.name) + '</span>').join('') + '</div><div class="jo-btns">' + btn('out', 'Leave lobby') + '</div>';
+  } else if (!EV.ready) {
+    const pc = Math.min(99, Math.floor(EV.got / EV.keys.length * 100)), slow = EV.gotAt && performance.now() - EV.gotAt > 25000;
+    h += '<p>' + (slow ? 'The map is not coming in. Check your internet connection, it goes on by itself.' : 'Loading the whole course before you start · <strong>' + pc + ' %</strong>') + '</p><div class="ev-load" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc + '"><i style="width:' + pc + '%"></i></div><div class="jo-btns">' + btn('home', evBackLabel()) + '</div>';
   } else {
     h += '<p>' + (EV.msg ? escHtml(EV.msg) : (tr.len / 1000).toFixed(1) + ' km · 🥇 ' + ttFmt(ttTargets(tr, carChoice)[3]).slice(0, -3) + (b ? ' · your best ' + ttFmt(b.t) : '')) + '</p><div class="jo-btns">' +
-      btn('solo', 'Time trial', true) + (net ? btn('online', EV.on === 'join' ? 'Connecting…' : 'Race online', true) : '') + btn('home', EV.menu ? 'Main menu' : 'Back home') + '</div>';
+      btn('solo', 'Time trial', true) + (net ? btn('online', EV.on === 'join' ? 'Connecting…' : 'Race online', true) : '') + btn('home', evBackLabel()) + '</div>';
   }
   if (h !== EV.html) { EV.html = h; el.innerHTML = uiEmo(h); }
 }
@@ -18973,7 +19270,7 @@ function evCard() {
 }
 // ---- online race ----
 async function evJoin() {
-  const v = EV, tr = v.tr; if (v.on) return;
+  const v = EV, tr = v.tr; if (v.on || !v.ready) return;
   v.on = 'join'; v.T = 0; v.field.clear();
   let ok = false;
   try { ok = await WDLive.room.join(tr.n, { lat: tr.p[0] / 1e6, lon: tr.p[1] / 1e6, car: carChoice }); } catch (e) { /* offline */ }
@@ -19025,7 +19322,7 @@ function evNet() {
   evField(rows);
   const best = Math.min(...[...EV.field.values()].filter((q) => q.state === 2).map((q) => q.val));
   if (EV.on === 'race') {
-    if (now > EV.T + best + EV_LIMIT) { ttEnd(true); evResult('Time is up', 'The race closes 90 seconds after the winner.'); return; }
+    if (now > EV.T + best + evLimit(EV.tr) * 1000) { ttEnd(true); evResult('Time is up', 'The race closes ' + evLimit(EV.tr) + ' seconds after the winner.'); return; }
     if (performance.now() - EV.sendAt > 1000 && TT.run) { EV.sendAt = performance.now(); R.set({ val: TT.run.prog }); }
   } else R.set({}, true);
   evBoard();
@@ -19058,8 +19355,9 @@ function evFinish(t) {
   v.on = 'res'; ttEnd(true);
   const place = evOrder().findIndex((q) => q.me) + 1, beat = Math.max(0, v.field.size - place);
   career.stats.races = (career.stats.races | 0) + 1; if (place === 1 && beat) career.stats.wins = (career.stats.wins | 0) + 1;
+  const pay = ttPay(v.tr);
   dayEv('race', { place });
-  addXp(30 + beat * 10, 'Online race'); addMoney(10 + beat * 10, 'Online race');
+  addXp((30 + beat * 10) * pay, 'Online race'); addMoney((10 + beat * 10) * pay, 'Online race');
   careerSave(true);
   if (place === 1) coinBurst(20, 0xffd75a);
   evResult((place === 1 ? '🏆 ' : '🏁 ') + evNth(place) + ' place · ' + ttFmt(t), v.tr.name);
@@ -19072,7 +19370,7 @@ function evStopped() {
 }
 function evResult(head, sub) {
   putUi($('tt-r-head'), head); $('tt-r-sub').textContent = sub; $('tt-r-again').firstChild.textContent = 'Next race';
-  $('tt-res').hidden = false; evBoard();
+  ttOkLabel(); $('tt-res').hidden = false; evBoard();
 }
 
 function updateCareer(dt) {
@@ -19080,7 +19378,7 @@ function updateCareer(dt) {
   gmTick(dt);
   noFuelHud();
   if (gameMode !== 'open') idleTick();
-  if (gameMode === 'open') { if (cs.cruise) { cs.cruise = null; cruiseHud(); } boostHud(); if (EV) { evTick(dt); ttTick(dt); } return; } // race visit: no career progress, fuel, jobs or services
+  if (gameMode === 'open') { if (cs.cruise) { cs.cruise = null; cruiseHud(); } boostHud(); updateService(dt); if (EV) { evTick(dt); ttTick(dt); } return; } // race visit: no career progress, fuel, jobs or services
   boostTick(dt);
   const sp = Math.hypot(drive.vx || 0, drive.vz || 0);
   const dist = sp * dt;
@@ -21513,6 +21811,7 @@ function postedMs(row) {
   const ms = row && (row[3] | 0);
   if (ms > 0) return Math.max(20, Math.min(130, ms));
   const n = String((row && row[4]) || '').toLowerCase();
+  if (n === 'raceway') return 0; // no limit
   if (n === 'living_street' || n === 'service') return 20;
   if (n === 'residential' || n === 'unclassified') return 30;
   if (n === 'tertiary' || n === 'tertiary_link') return 40;
@@ -22306,7 +22605,7 @@ function pedPickPath() {
     const near = nearestRoad(x, z);
     if (!near || !near.row || near.d > 60) continue;
     const row = near.row;
-    if (+row[3] >= 70 || !isDriveRow(row)) continue;
+    if (+row[3] >= 70 || !isThroughRoad(row)) continue;
     if (Math.random() > 0.15 + 0.85 * urbanAt(near.x, near.z)) continue;
     const side = Math.random() < 0.5 ? -1 : 1;
     const off = side * ((+row[0] || 7) * 0.5 + 1.25);
@@ -23175,7 +23474,7 @@ function nearestStreetName(x, z) {
   return best;
 }
 
-const NAV_SKIP_NAME = { service: 1, parking_aisle: 1, parking: 1, driveway: 1 };
+const NAV_SKIP_NAME = { raceway: 1, service: 1, parking_aisle: 1, parking: 1, driveway: 1 };
 const GPS_COL = '#8ec4b8';
 const gps = { dest: null, path: [], at: null, remain: 0, instr: '', turnM: null, arrived: false, sign: 'straight' };
 let gpsRerouteAt = 0, gpsOsrmAt = 0;
@@ -23185,7 +23484,7 @@ function isThroughRoad(row) {
   if (!row || row.length < 9) return false;
   if (row._nav === 0) return false;
   const n = String(row[4] || '').toLowerCase();
-  if (NAV_SKIP_NAME[n]) return false;
+  if (NAV_SKIP_NAME[n]) return false; // a race track is drawn and driven on, but no traffic, routes, jobs or starts use it
   return true;
 }
 
@@ -23675,7 +23974,7 @@ function updateHUD(dt) {
     ui.dmg.last = dPct; ui.dmg.rep = dmg.repairing;
     ui.dmg.box.hidden = dPct <= 0;
     let hint = '';
-    if (dPct >= 25) { const n = nearestServiceCap(drive.x, drive.z, 'repair'); hint = n ? ' · mechanic ' + (n.d < 1000 ? Math.round(n.d / 10) * 10 + ' m' : (n.d / 1000).toFixed(1) + ' km') : ''; }
+    if (dPct >= 25 && !TT.run && !EV) { const n = nearestServiceCap(drive.x, drive.z, 'repair'); hint = n ? ' · mechanic ' + (n.d < 1000 ? Math.round(n.d / 10) * 10 + ' m' : (n.d / 1000).toFixed(1) + ' km') : ''; }
     ui.dmg.lbl.textContent = dmg.repairing ? 'Repairing… ' + dPct + '%' : 'Damage ' + dPct + '%' + hint;
     ui.dmg.fill.style.width = dPct + '%';
   }
@@ -24034,7 +24333,7 @@ function enterPlay() {
 
 function returnToMenu() {
   ttEnd(true); $('tt-res').hidden = true;
-  evClear();
+  evClear(); svcClose();
   ghostReset(); nitroOff();
   closeDriveMap();
   mode = 'menu';
@@ -24217,7 +24516,7 @@ function loop() {
   perfAcc._n++;
   renderer.info.reset();
   const pumpT0 = performance.now();
-  pumpMeshJobs(mode === 'play' ? meshJobBudget() : 14);
+  pumpMeshJobs(EV && EV.placed && !EV.ready ? 40 : mode === 'play' ? meshJobBudget() : 14);
   const pumpMs = performance.now() - pumpT0;
   perfAcc.pump += pumpMs;
   if (terrainDirty) { terrainDirty = false; refreshAllTerrain(terrainDirtyBoxes.splice(0)); }
@@ -24350,7 +24649,7 @@ window.addEventListener('keydown', (e) => {
     else if (mode === 'about') { mode = 'menu'; show(ui.menu); }
     else if (mode === 'settings') { ui.settings.hidden = true; show(settingsFrom === 'pause' ? ui.pause : ui.menu); mode = settingsFrom === 'pause' ? 'play' : 'menu'; if (mode === 'play') paused = true; syncPhoneUi(); }
   }
-  if (e.code === 'KeyR' && mode === 'play') { resetDrive(true); return; }
+  if (e.code === 'KeyR' && mode === 'play') { backOnRoad(); return; }
   if (e.code === 'KeyK' && mode === 'play' && (!paused || !$('career').hidden)) { if ($('career').hidden) openCareer(); else closeCareer(); return; }
   if (mode !== 'play' || paused) return;
   if (e.code === 'KeyF') { svcAction('fuel'); return; }
@@ -25817,7 +26116,7 @@ $('btn-settings-back').onclick = () => {
   syncPhoneUi();
 };
 $('btn-pause-x').onclick = $('btn-resume').onclick = () => { paused = false; ui.pause.hidden = true; syncPhoneUi(); };
-$('btn-reset').onclick = () => { resetDrive(true); paused = false; ui.pause.hidden = true; syncPhoneUi(); };
+$('btn-reset').onclick = () => { backOnRoad(); paused = false; ui.pause.hidden = true; syncPhoneUi(); };
 $('btn-menu').onclick = () => { ui.pause.hidden = true; resetDrive(true); returnToMenu(); demoBuildings(); };
 if ($('btn-load-retry')) $('btn-load-retry').onclick = () => {
   if (typeof spawnGate._userRetry === 'function') spawnGate._userRetry();
