@@ -214,6 +214,12 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - To find out then: how a ramp is won (card pack, goal, race), where one may stand (enough run-up, a clear landing, never blocking a street), air physics and landing damage, whether flown-over streets count as uncovered, and whether other players online see and use a placed ramp.
   - Related: "jumps over crests" was noted as not built in the steering pass, and needs the same air physics.
 
+## Choosing the start address (Matej 2026-12-24)
+- [x] "When address typed in, nothing happens": the search worked, but its result list was painted under the map since the one-design change. The window head got `z-index: 2`, which locked the list into that layer, while Leaflet's panes (400 and up) sat one level higher. The map box is now its own layer (`isolation: isolate` on `.map-win .win-b`). Same window, so travel and explorer orders are fixed too.
+- [x] The list says "Searching…", nothing found, or no answer; the phone keyboard closes so it does not cover the list; a later search or a closed window cancels an older one.
+- [x] `addressSearch(input, button, list, pick)` can be used for any other map window.
+- [x] "My location" on the map: asked on tap only. Blue dot = the real place, only on this screen, not stored; the car pin goes on a street 300-600 m away as with "Start near me". Any street can still be tapped.
+
 ## Real race tracks, course maps, race loading (Matej 2026-12-24)
 - Tracks: `TRACK_COURSES` (index.html), made by `tools/tracks/make.py` from OSM `highway=raceway`. Named after the place, not the circuit (circuit names and logos are brands); corner names are not shown. Never change a course under the same id.
 - `raceway` roads: sealed car circuits only (`raceTags`), no traffic, lamps, pavements, GPS or jobs on them; kerbs from `raceKerbs`; long ways are cut into 220-380 m pieces (`raceCut`), because a road belongs to the map square of its middle. Where a track passes under a track bridge the ground is lowered (`buildDips`, Suzuka).
@@ -932,6 +938,7 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - [x] Cars page: next car and money to go. Job line: "stop in the ring" under 30 m.
 - Tests: `__WD_COACH()`, `('start')`, `('tick')`; for a gamepad replace `navigator.getGamepads` by a stub. The driving bench gives the same numbers as before.
 - [x] Job offers (and banners, and the driving help on phones sideways) hid the street name and goal (Matej 2026-12-24: "job offers make street name and stuff disappear, fix it and take care of design"). The top middle is now one column, `hudStack()` + `HUD_STACK`: each thing hangs under what is above it, measured with a ResizeObserver, nothing per frame. New pop-up there = add its id, no fixed `top`. `--hud-y` = end of the column, for drift, cruise and reward texts.
+- [x] Level up covered the road (Matej 2026-12-24: "When driving and leveling up screen is so big you cant see road, fix it nice"). Level up, landmark, district and daily challenge now share one slim strip `.rw` (icon, name, one line of rewards) in the `HUD_STACK` column. `bannerShow` also waits while a job offer is open (`bannerNext` after accept or skip). `coinBurst` has half the coins, smaller.
 - [ ] Rain and city sounds.
 
 ## To-do list check (2026-12-24, Matej: "to do list seems not to be up to date")
