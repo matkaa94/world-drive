@@ -97,4 +97,6 @@ One look for everything the player reads or taps (CSS tokens in `:root` of `inde
 - **Settings:** add a `<select>` in a `.set-sec`. With `data-seg` an on/off list becomes a switch, a short list a row of buttons.
 - **Driving controls (phone):** round pedals (`.pedal`, size `--d`) placed around the thumb on Gas, positions from `--gas`, `--brk`, `--hbk` on `#touch-ui`; the other hand = `direction: rtl` on the pedal box. Cyan `--n2o` is only for nitro. An amount that belongs to a button is a ring around that button.
 - **Feedback:** every reward has a sound from `SFX`; big banners only through `bannerShow` (they take turns). Teach by doing: one short line (`#coach`), gone once it is done.
+- **Top middle of the driving screen:** street name and goal are always visible. Everything that pops up there hangs below them in one column (`HUD_STACK`), never over them.
 - **Touch:** at least 44 px for a button in a window; hover looks only for a real pointer.
+- **Rarity (cards):** common `#a9b6cc`, rare `#3fb4ff`, epic `#b46cff`, legendary `#f2c14e`. Never by colour alone: badge shape (circle, rounded square, hexagon, star) and 1–4 diamonds say it too. Card back = globe logo on a road lane. Animations only move or fade (transform/opacity), play once, and never put `filter` on the flipping element (it breaks the 3D flip).

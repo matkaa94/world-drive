@@ -604,6 +604,7 @@ Test (headless, network faults injected with Playwright routes): cache 503 + OSM
 - Saves: everything lives in `wd-career-v1` (`career.inv`, `career.boost`, `career.pack`, `career.orPass`, `stats.packs`), so it rides along with the cloud save (career record = the one with more XP; two devices opening the free pack on the same day before a sync could each get one).
 - Test hook: `__WD_PACK()` state, `('free')`, `('buy')`, `('reset')` (free pack ready again), `('use', key)`, `('odds')`, `('sim', n)`, `('fuel', L)`.
 - [ ] Later: car cards (new cars, legendary builds); the 16 cars are in the game since 1.38.
+- [x] New look + opening animation (Matej 2026-12-24 "make nice animation and cards nicer and use our design and skills"). Used docs/design-style.md "Game screens" plus the installed skills game-ui-ux, threejs-game-ui-designer and gamedev-craft-loot (rarity must read without colour: shape + label + pips; anticipation before the reveal). Pack drops in and shakes → tears open with a flash (auto after 1.5 s, tap = sooner) → cards dealt face down from the pack → flip with a rarity ring, legendary rays, rising notes (`CARD_SFX`, pitch +1 per card), buzz on epic+. Epic/legendary backs shimmer before the flip. Summary line after the last card. CSS only (transform/opacity), loops limited to the waiting pack and shimmering backs. Pitfalls: `filter` on `.pk-in` flattens the 3D flip (backs showed mirrored); removing `.pop` replayed the deal animation, so the row gets `.still` on the first flip. Globe art: assets/ui/globe-128/256.webp (from the logo export).
 
 ### GPS line only ahead of the car (Matej 2026-12-21)
 - [x] The blue line kept the whole route from where it was planned, so the driven part stayed on the maps and showed again after leaving and rejoining. The driven part is now dropped as you go (`locateOnRoute`, `gpsAhead`), on the minimap, big map, 2D and 3D map. Any new drawing of the route must use `gpsAhead()`, not `gps.path`.
@@ -920,6 +921,7 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - [x] Landmarks page asked for its data only while driving, and opening it pauses the game, so it could show "none within 25 km".
 - [x] Cars page: next car and money to go. Job line: "stop in the ring" under 30 m.
 - Tests: `__WD_COACH()`, `('start')`, `('tick')`; for a gamepad replace `navigator.getGamepads` by a stub. The driving bench gives the same numbers as before.
+- [x] Job offers (and banners, and the driving help on phones sideways) hid the street name and goal (Matej 2026-12-24: "job offers make street name and stuff disappear, fix it and take care of design"). The top middle is now one column, `hudStack()` + `HUD_STACK`: each thing hangs under what is above it, measured with a ResizeObserver, nothing per frame. New pop-up there = add its id, no fixed `top`. `--hud-y` = end of the column, for drift, cruise and reward texts.
 - [ ] Rain and city sounds.
 
 ## To-do list check (2026-12-24, Matej: "to do list seems not to be up to date")
@@ -935,3 +937,11 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - Goal line: starter goals first, then today's open challenges in turn, then the endless goals. Page: Career, Drive, Daily, also "Daily" on the main screen.
 - Not possible in a race visit: everything that needs the career, only finished courses and races count there.
 - Test hook `__WD_DAY(cmd, x, y)`: 'ev', 'set', 'swap', 'plan', 'new', 'letter'.
+
+## Trees fall (2026-12-24, Matej: "trees should fall off if hit multiple times or keeping driving into them")
+- [x] `FELL`, `treeBump`, `updateFelling`. Each hit adds `treeWear(speed into the trunk, tree height, car mass)`, pushing with the gas (or reverse) adds time; at 1 the tree breaks. Numbers (first guess, not confirmed by Matej): 9 m tree = 3 hits at 40 km/h, 2 at 80, 1 above about 110 km/h, or 2 s of pushing.
+- A touched tree leaves its tile's instances and is one loose mesh until it is calm again (back into the tile, still leaning) or cleared (14 s on the ground, then it sinks). Nothing runs while no tree is touched. Stumps: one instanced mesh, newest 48.
+- Falls away from the car, turned up to 60 degrees where a house stands; with no room it leans on the wall. Follows the slope.
+- Traffic and trams stop for a lying tree (`fellGap`); the player drives through the branches and is slowed.
+- Felled trees stay away for the visit (`FELL.gone`), not saved, not shared with other players online.
+- Tests: hook `__WD_FELL()`, scripts in /mnt/project-files/world-drive-tests/trees/.
