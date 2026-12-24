@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Daily challenges
+## Next · Job offers no longer hide the street name
+- A job offer now opens under the street name and goal line. Both stay visible the whole time.
+- The offer shows the full route, from pickup to drop-off, in larger text.
+- Road works warnings, driving help, big banners and the explorer report follow the same rule and line up below the street name.
+- The street name has a dark panel behind it, so you can read it in front of bright buildings and signs.
+- On PC the route arrow stands to the left of the street name, so the road stays clear.
+
+## 1.88 · 2026-12-24 · Daily challenges
 - Three new challenges every day: one for work and careful driving, one for exploring, one for thrills like drifts, near misses, races and speed. There are 30 different ones, and it takes days before one returns.
 - Each pays extra money and XP, more at higher levels. One of the three is golden and pays double.
 - Finish all three for a bonus and a stamp. Five stamps give a skill point, and a missed day never costs you a stamp.
