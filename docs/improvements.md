@@ -213,6 +213,14 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - To find out then: how a ramp is won (card pack, goal, race), where one may stand (enough run-up, a clear landing, never blocking a street), air physics and landing damage, whether flown-over streets count as uncovered, and whether other players online see and use a placed ramp.
   - Related: "jumps over crests" was noted as not built in the steering pass, and needs the same air physics.
 
+## Real race tracks, course maps, race loading (Matej 2026-12-24)
+- Tracks: `TRACK_COURSES` (index.html), made by `tools/tracks/make.py` from OSM `highway=raceway`. Named after the place, not the circuit (circuit names and logos are brands); corner names are not shown. Never change a course under the same id.
+- `raceway` roads: sealed car circuits only (`raceTags`), no traffic, lamps, pavements, GPS or jobs on them; kerbs from `raceKerbs`; long ways are cut into 220-380 m pieces (`raceCut`), because a road belongs to the map square of its middle. Where a track passes under a track bridge the ground is lowered (`buildDips`, Suzuka).
+- Course maps: `assets/courses` (913 squares, 55 MB, 15.6 MB compressed; one visit loads about 0.3 to 4 MB), made by `tools/tracks/map.py`. New course: add it, run the script, commit. The worker uses them on race visits only (`COURSES`, `courseGet`), then the shared tile cache, then OSM. Not from our side yet: height tiles (AWS open data).
+- Loading: `evPlan` lists every square on and beside the course (200 m, 90 m for courses over 9 km), `evLoad` builds them all and keeps them until the visit ends. No start, solo or online, before `EV.ready`. Test (software rendering): 22 to 94 s.
+- Checkpoint bug (New York, 14 of 25): while the map was still loading, the time trial skipped its whole step, also the checkpoint test, so a gate crossed in that moment was lost. Then nothing said so, and the turn sign pointed at the finish line. Now it counts; a missed one is reported (`ttMissed`) and R goes back (`ttBack`).
+- Tests: scripted lap with the real car physics on all 16 courses, every checkpoint counted. Not tested: real phones, two real players on the new tracks.
+
 ## Mileage per car and explorer (Matej 2026-12-24)
 Matej: mileage for each car, so the player can track the km with each one; explorers show theirs individually.
 - [x] Cars: `career.odo[car][device]` km, `carKm(id)` = sum over the devices. Every device counts only its own number (`wd-odo-dev-v1`, device only, new when there is no career on the device), so `mergeOdo` in cloud.js takes the higher one per device: nothing lost, nothing doubled.

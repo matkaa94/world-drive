@@ -1274,7 +1274,7 @@
       <p>Hills, sun and weather match the real place. Explore districts, find landmarks, take jobs, race on famous streets and earn new cars.</p>
       <div id="credits">
         <h2>Credits</h2>
-        <p><b>Map data</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License</a>. Routes: OSRM. Place search: Nominatim.</p>
+        <p><b>Map data</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License</a>. Routes: OSRM. Place search: Nominatim. The maps around the race courses come with the game (same data, same licence).</p>
         <p><b>Weather</b> by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p>
         <p><b>Models, textures, fonts.</b> Buildings, cars and street furniture: our own. Other props: Kenney, KayKit and Quaternius (CC0). Textures: ambientCG and Poly Haven (CC0). Country shapes: Natural Earth. Landmark facts: Wikidata (CC0). Fonts: Orbitron and Inter (OFL). Icons: Lucide (ISC).</p>
         <details><summary>Terrain heights: Terrain Tiles by Mapzen and others, on AWS</summary>
@@ -12255,7 +12255,7 @@ function workerProto() {
 // Sources now: OSM highway=construction (everywhere). Regional open feeds plug into incidents.ext.
 const incidents = { ext: [], hudT: 0, near: null };
 function applyIncidentsVisible() {
-  const on = settings.incidents !== 'off';
+  const on = settings.incidents !== 'off' && !EV; // a race course is cleared
   for (const g of chunks.values()) {
     for (const o of g.userData.incObjs || []) o.visible = on && !(g.userData.farHidden && (g.userData.farHide || []).includes(o));
   }
@@ -12272,7 +12272,7 @@ function updateIncidentHud(dt) {
   if (incidents.hudT > 0) return;
   incidents.hudT = 0.5;
   const hud = $('inc-hud');
-  if (settings.incidents === 'off' || mode !== 'play') { hud.hidden = true; incidents.near = null; return; }
+  if (settings.incidents === 'off' || mode !== 'play' || EV) { hud.hidden = true; incidents.near = null; return; }
   let best = null, bd = 900;
   for (const e of allIncidents()) { const d = Math.hypot(e.x - drive.x, e.z - drive.z); if (d < bd) { bd = d; best = e; } }
   incidents.near = best;
@@ -19056,7 +19056,7 @@ function evLoad() {
     requestStreamChunk(k, true); open++;
   }
   if (got > EV.got || !EV.gotAt) { EV.got = got; EV.gotAt = now; }
-  if (!left && !meshJobQ.length) { EV.ready = true; EV.uiAt = -1; sfx('goal'); }
+  if (!left && !meshJobQ.length) { EV.ready = true; EV.uiAt = -1; applyIncidentsVisible(); sfx('goal'); }
 }
 const evBackLabel = () => EV.menu ? 'Main menu' : 'Back to my car';
 // the visit is over: back to the main game (called whenever the world is left)

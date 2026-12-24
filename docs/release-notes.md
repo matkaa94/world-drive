@@ -10,7 +10,17 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · New look for card packs
+## Next · Real race tracks, and races load completely first
+- Eight real race tracks in their true shape, with hills and kerbs: Nürburg (20.8 km), Stavelot, Monza, Silverstone, Suzuka, Spielberg, Monterey and São Paulo. Drive a time trial or race other players online.
+- The race list has two groups now: race tracks and street races.
+- The whole course is loaded before you can start, with a progress bar. Nothing has to load during the race any more.
+- The maps of all 16 courses come with the game, so races load faster and no longer depend on the map servers.
+- After a race, or when you quit, you are back where you were. The car only moves during the race itself.
+- Checkpoints: one driven through while the map was loading did not count. Fixed. When you miss one, the game says so, and "Go back" (R) puts you at the last one that counted. If you leave the course, you are put back too.
+- The mechanic's window no longer stays open when the car is moved away, and never shows during a race.
+- Road works are cleared from race courses.
+
+## 1.91 · 2026-12-24 · New look for card packs
 - Opening a pack is now a little show: the pack drops in and shakes, tears open with a flash, and the five cards are dealt face down. Tap the pack to open it sooner.
 - Cards look like road signs in the game's colours. Rarity shows in the colour, in the badge shape (circle, square, hexagon, star) and in one to four diamonds, so you can tell them apart even without colour.
 - Epic and legendary cards shimmer before you turn them. Turning a card plays a note that climbs with each card. Rare and better cards glow, and a legendary one sends out golden rays.
