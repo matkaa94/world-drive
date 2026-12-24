@@ -61,6 +61,7 @@
     .car-it.own { border-color: rgba(110,220,130,.4); } .car-it.cur { border-color: var(--blue); background: rgba(130,185,255,.08); }
     .car-it img { width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: contain; }
     .car-it b { font-size: 14px; } .car-it p { margin: 2px 0 8px; font-size: 12px; color: var(--muted); flex: 1; }
+    .odo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; font-size: 13px; color: var(--muted); } .odo b { font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; } .xp-card .odo { margin: 0; }
     .cst { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; font-size: 11px; margin-bottom: 10px; }
     .cst span { color: var(--muted); } .cst em { font-style: normal; font-variant-numeric: tabular-nums; text-align: right; }
     .cst i { height: 5px; border-radius: 3px; background: linear-gradient(90deg, #6fc0ff var(--v), rgba(255,255,255,.12) var(--v)); }
@@ -13631,7 +13632,7 @@ function carMenuSync() {
     im.src = sp.img.replace('.webp', '-hero.webp');
     if (!CL.isStock(lk)) carPortrait(carChoice, lk).then((u) => { if (u && im._car === ck) im.src = u; });
   }
-  $('car-info').innerHTML = '<span><b>' + Math.round(sp.vmax * 3.6) + '</b> km/h</span><span><b>' + carSprint(sp).toFixed(1) + '</b> s to 100</span><p>' + sp.note + '</p>';
+  $('car-info').innerHTML = '<span><b>' + Math.round(sp.vmax * 3.6) + '</b> km/h</span><span><b>' + carSprint(sp).toFixed(1) + '</b> s to 100</span><span><b>' + fmtKm(carKm(carChoice)).replace(' km', '</b> km driven') + '</span><p>' + sp.note + '</p>';
 }
 function setCarChoice(c, force) {
   c = carId(c);
@@ -14706,8 +14707,35 @@ const UPGRADES = [
 const TANK_BASE = 20, TANK_STEP = 5;
 const CAR_ECON = Object.fromEntries(Object.entries(CAR_SPECS).map(([id, c]) => [id, { tank: TANK_BASE, lpkm: c.lpkm, repair: c.repair, upMul: c.upMul }]));
 const FUEL_PRICE = 1.69;
+// Mileage (Matej 2026-12-24). Cars: career.odo[car][device] = km; a car's mileage is the sum over the devices. Every device
+// counts only its own number, so the cloud merge (mergeOdo in cloud.js) takes the higher one per device and never loses or
+// doubles a km. Explorers: career.idle.odo[n] = km (one break is only ever paid once, so no device split).
+// Older saves have totals only. They are split where there is just one possible driver, otherwise the counters start at 0
+// and the rest (career.odo0) stays visible as "before the game kept mileage per car".
+const ODO_DEV_KEY = 'wd-odo-dev-v1';
+const odoDev = (() => {
+  let id = null;
+  // no career on this device (new player, signed out, reset) = a new counter: the old one may already be in an account
+  try { if (localStorage.getItem(CAREER_KEY)) id = localStorage.getItem(ODO_DEV_KEY); } catch { /* private mode */ }
+  if (!id) { id = Math.random().toString(36).slice(2, 10); try { localStorage.setItem(ODO_DEV_KEY, id); } catch { /* private mode */ } }
+  return id;
+})();
+const odoSum = (o) => Object.values(o || {}).reduce((a, v) => a + (+v || 0), 0);
+const odoAll = (odo) => Object.values(odo || {}).reduce((a, o) => a + odoSum(o), 0);
+function odoLoad(c) {
+  const st = c.stats = Object.assign({}, c.stats), km = +st.km || 0, ikm = +st.idleKm || 0;
+  if (!c.odo) c.odo = km > 0 && c.cars.length === 1 ? { [c.cars[0]]: { past: km } } : {};
+  if (!Number.isFinite(c.odo0)) c.odo0 = Math.max(0, km - odoAll(c.odo));
+  st.km = Math.max(km, c.odo0 + odoAll(c.odo)); // two devices merged: the cars together can have more than the total of one save
+  const idle = c.idle && typeof c.idle === 'object' ? c.idle : null;
+  if (idle && !idle.odo) idle.odo = ikm > 0 && !((c.skills || {}).crew > 0) ? { 1: ikm } : {};
+  if (idle) st.idleKm = Math.max(ikm, odoSum(idle.odo));
+}
+const carKm = (id) => odoSum(career.odo[id]);
+const explorerKm = (n) => +((idleState().odo || {})[n]) || 0;
+const fmtKm = (km) => km.toLocaleString('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km';
 const career = (() => {
-  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: {}, fuel: {}, cars: [FIRST_CAR], stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0, nearMiss: 0, carefulStops: 0, bestSteady: 0, crashes: 0, packs: 0 }, inv: {}, boost: { xp: 0, money: 0 }, pack: { day: '', bought: 0 }, orPass: 0, look: {} };
+  const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: {}, fuel: {}, cars: [FIRST_CAR], stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0, nearMiss: 0, carefulStops: 0, bestSteady: 0, crashes: 0, packs: 0 }, inv: {}, boost: { xp: 0, money: 0 }, pack: { day: '', bought: 0 }, orPass: 0, look: {}, odo: {}, odo0: 0 };
   let c = null;
   try { c = JSON.parse(localStorage.getItem(CAREER_KEY) || 'null'); } catch { c = null; }
   if (!c || c.v !== 1) return d;
@@ -14720,6 +14748,7 @@ const career = (() => {
     setTimeout(() => { cs.dirty = true; careerSave(true); }, 0);
   }
   c.cars = [...new Set([FIRST_CAR, ...c.cars.filter((id) => Object.hasOwn(CAR_SPECS, id))])];
+  odoLoad(c);
   return Object.assign(d, c, { stats: Object.assign(d.stats, c.stats || {}), up: Object.assign({}, c.up || {}), skills: Object.assign({}, c.skills || {}), fuel: Object.assign({}, c.fuel || {}), inv: Object.assign({}, c.inv || {}), boost: Object.assign({ xp: 0, money: 0 }, c.boost || {}), pack: Object.assign({ day: '', bought: 0 }, c.pack || {}) });
 })();
 const cs = { saveAt: 0, dirty: false, repairLeft: 0, fuelling: 0, fuelPaid: 0, svc: null, svcKey: '', job: null, offer: null, offerT: 0, nextOfferAt: performance.now() + 15000, revealAt: 0, fillAt: 0, fillPending: false, streetKey: '', drift: null, kmAcc: 0, streets: null, helpNote: '' };
@@ -15760,6 +15789,8 @@ function idlePay() {
   career.stats.streets += streets; career.stats.newCells += cells;
   career.stats.idleStreets = (career.stats.idleStreets || 0) + streets;
   career.stats.idleKm = (career.stats.idleKm || 0) + km;
+  st.odo = Object.assign({}, st.odo);
+  res.crew.forEach((w, i) => { const n = team[i].n; st.odo[n] = (st.odo[n] || 0) + w.km; crew[i].odo = +st.odo[n].toFixed(1); });
   if (jobs) career.stats.idleJobs = (career.stats.idleJobs || 0) + jobs;
   try { localStorage.setItem(STREETS_KEY, JSON.stringify([...set].slice(-6000))); } catch { /* quota */ }
   st.runs = (st.runs || 0) + 1;
@@ -15790,10 +15821,10 @@ function idleShowReport(p) {
   el.classList.toggle('many', many);
   $('ir-title').textContent = many ? '🧭 Idle explorers report' : '🧭 Idle explorer report';
   $('ir-body').innerHTML = 'While you were away (' + idleFmtMin(p.away / 60000) + '), your ' + (many ? crew.length + ' explorers set out' : 'explorer drove <b>' + p.km.toLocaleString('en') + ' km</b>') + (p.from ? ' from ' + escHtml(p.from) : '') + (many ? '. ' : ' in ' + idleFmtMin(p.mins) + '. ') + why +
-    '<div class="ir-grid">' + (many ? '' : '<span>New streets</span><b>' + p.streets + '</b>') + '<span>Map uncovered</span><b>' + (p.km2 || 0).toFixed(2) + ' km²</b>' + (many ? '' : '<span>Crashes</span><b>' + p.crashes + '</b>') +
+    '<div class="ir-grid">' + (many ? '' : '<span>New streets</span><b>' + p.streets + '</b>') + '<span>Map uncovered</span><b>' + (p.km2 || 0).toFixed(2) + ' km²</b>' + (many ? '' : '<span>Crashes</span><b>' + p.crashes + '</b>' + (crew[0] && crew[0].odo ? '<span>His mileage</span><b>' + fmtKm(crew[0].odo) + '</b>' : '')) +
     (gig ? '<span>Jobs done</span><b>' + p.jobs + (p.jobs ? ', €' + p.jobEur.toLocaleString('en') : '') + '</b>' : '') +
     '<span>Reward</span><b class="g">+' + p.xp + ' XP' + (p.eur ? ' · +€' + p.eur : '') + '</b><span>Fuel + repairs</span><b class="r">−€' + (p.fuel + p.repair) + '</b>' + (p.lvl ? '<span>Level up</span><b class="g">You are now level ' + p.lvl + '</b>' : '') + '</div>' +
-    (many ? '<table class="ir-crew"><tr><th>Who</th><th>Driven</th><th>New streets</th>' + (gig ? '<th>Jobs</th>' : '') + '<th>Crashes</th></tr>' + crew.map((w) => '<tr><td>Explorer ' + w.n + ' <i>level ' + w.r + '</i>' + (w.job || w.away ? '<small>' + [w.job ? 'Jobs' : '', w.away ? escHtml(w.at) : ''].filter(Boolean).join(', ') + '</small>' : '') + '</td><td>' + w.km.toLocaleString('en') + ' km</td><td>' + w.streets + '</td>' + col(w.jobs) + '<td>' + w.crashes + '</td></tr>').join('') + '<tr class="all"><td>Together</td><td>' + p.km.toLocaleString('en') + ' km</td><td>' + p.streets + '</td>' + col(p.jobs) + '<td>' + p.crashes + '</td></tr></table>' : '') +
+    (many ? '<table class="ir-crew"><tr><th>Who</th><th>Driven</th><th>New streets</th>' + (gig ? '<th>Jobs</th>' : '') + '<th>Crashes</th></tr>' + crew.map((w) => '<tr><td>Explorer ' + w.n + ' <i>level ' + w.r + '</i>' + (w.job || w.away ? '<small>' + [w.job ? 'Jobs' : '', w.away ? escHtml(w.at) : ''].filter(Boolean).join(', ') + '</small>' : '') + '</td><td>' + w.km.toLocaleString('en') + ' km' + (w.odo ? '<small>' + fmtKm(w.odo) + ' in total</small>' : '') + '</td><td>' + w.streets + '</td>' + col(w.jobs) + '<td>' + w.crashes + '</td></tr>').join('') + '<tr class="all"><td>Together</td><td>' + p.km.toLocaleString('en') + ' km</td><td>' + p.streets + '</td>' + col(p.jobs) + '<td>' + p.crashes + '</td></tr></table>' : '') +
     (p.names.length ? '<small>' + p.names.map(escHtml).join(' · ') + (p.streets > p.names.length ? ' …' : '') + '</small>' : '');
   if (p.lvl) $('lvl-banner').hidden = true; // it would open right behind this card
   el.hidden = false;
@@ -18117,6 +18148,7 @@ function updateCareer(dt) {
     if (fuelNow() > 0) setFuel(fuelNow() - use * (1 - 0.08 * skR('eco')));
   }
   career.stats.km += dist / 1000;
+  if (dist > 0) { const o = career.odo[carChoice] || (career.odo[carChoice] = {}); o[odoDev] = (o[odoDev] || 0) + dist / 1000; }
   cs.kmAcc += dist;
   if (cs.kmAcc >= 250) { cs.kmAcc -= 250; addXp(2, '', true); }
   // reveal around the street the car is on (never through gardens); timed on game time
@@ -18460,10 +18492,11 @@ function renderCars() {
   for (const id in CAR_SPECS) {
     const c = CAR_SPECS[id], own = ownsCar(id), cur = id === carChoice, price = carPrice(id), can = at && career.money >= price;
     h += '<div class="car-it' + (cur ? ' cur' : own ? ' own' : '') + '"><img src="' + c.img + '" alt="" loading="lazy" width="480" height="240"><b>' + c.label + '</b><p>' + c.note + '</p>' +
-      '<div class="cst"><span>Speed</span>' + bar(c.vmax * 3.6, 130, 342) + '<em>' + Math.round(c.vmax * 3.6) + ' km/h</em><span>0–100</span>' + bar(1 / carSprint(c), 0.05, 0.42) + '<em>' + carSprint(c).toFixed(1) + ' s</em><span>Grip</span>' + bar(c.aLat, 8.6, 14.6) + '<em>' + (c.aLat / 9.81).toFixed(2) + ' g</em><span>Body</span>' + bar(1.25 - c.fragile, 0.05, 0.7) + '<em>' + (c.fragile < 0.75 ? 'tough' : c.fragile < 0.95 ? 'solid' : 'normal') + '</em></div>' +
+      '<div class="cst"><span>Speed</span>' + bar(c.vmax * 3.6, 130, 342) + '<em>' + Math.round(c.vmax * 3.6) + ' km/h</em><span>0–100</span>' + bar(1 / carSprint(c), 0.05, 0.42) + '<em>' + carSprint(c).toFixed(1) + ' s</em><span>Grip</span>' + bar(c.aLat, 8.6, 14.6) + '<em>' + (c.aLat / 9.81).toFixed(2) + ' g</em><span>Body</span>' + bar(1.25 - c.fragile, 0.05, 0.7) + '<em>' + (c.fragile < 0.75 ? 'tough' : c.fragile < 0.95 ? 'solid' : 'normal') + '</em></div>' + (own ? '<div class="odo"><span>Mileage</span><b>' + fmtKm(carKm(id)) + '</b></div>' : '') +
       (cur ? '<button type="button" disabled>You drive this one</button>' : own ? '<button type="button" data-cardrive="' + id + '"' + (swap ? ' class="primary"' : ' class="off"') + '>Drive it</button>' : '<button type="button" data-carbuy="' + id + '"' + (can ? ' class="primary"' : ' class="off"') + '>Buy · €' + price.toLocaleString('en') + '</button>') + '</div>';
   }
-  $('cr-cars').innerHTML = uiEmo(h + '</div>');
+  const old = career.stats.km - odoAll(career.odo);
+  $('cr-cars').innerHTML = uiEmo(h + '</div>' + (old >= 0.1 ? '<p class="cr-note" style="margin-top:12px">You also drove ' + fmtKm(old) + ' before the game kept mileage per car. That distance is in your total, but it cannot be assigned to a car.</p>' : ''));
 }
 $('cr-cars').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -18732,12 +18765,15 @@ function renderExplorers() {
     h += '<div class="xp-card"><header>' + ico('bot') + '<b>Explorer ' + n + '</b><small>Level ' + r + ' of 5</small></header>' +
       '<div class="seg" role="group" aria-label="Task of explorer ' + n + '">' + task(0, 'compass', 'Explore') + task(1, jobs ? 'briefcase' : 'lock', 'Jobs') + '</div>' +
       '<p>' + (o.job ? 'Up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay.' : idleKmh(r) + ' km/h, up to ' + (idleRadius(r) / 1000).toFixed(1) + ' km from his start.') + '</p>' +
+      '<div class="odo"><span>Mileage</span><b>' + fmtKm(explorerKm(n)) + '</b></div>' +
       '<label><span>Where</span><select data-xw="' + n + '">' + (gl.length ? gl.map((g, i) => '<option value="' + gmEsc(g.id) + '"' + (!o.away && (o.g ? o.g === g.id : g.home) ? ' selected' : '') + '>' + garageName(g, i) + ', ' + gmEsc(g.label) + '</option>').join('') : '<option value="">Where you parked</option>') +
       (o.away ? '<option value="away" selected>' + gmEsc(o.start.label) + '</option>' : '') + '</select></label>' +
       '<button type="button" data-xs="' + n + '"' + (can ? '' : ' disabled') + '>' + ico('map-pin') + 'Send him anywhere<small>' + (tk.pass ? 'free' : '1 ticket') + '</small></button></div>';
   }
   if (crew.length) h = '<div class="xp-tk">' + ico('ticket') + '<b>' + (tk.pass ? 'Golden ticket' : orCount(tk.n)) + '</b><span>' + (tk.pass ? 'free until ' + passUntilText() : tk.next ? 'next in ' + fmtWait(tk.next - Date.now()) : 'New ones come only below 3') + '</span></div>' + h.replace('</p>', '</p><div class="xp-list">') + '</div>' +
     (jobs ? '' : '<p class="cr-note">Jobs need the skill "Explorer jobs" (Tycoon). <button type="button" class="xp-link" data-goto="skills" data-pick="gigs">Show it</button></p>');
+  const old = (career.stats.idleKm || 0) - odoSum(idleState().odo);
+  if (crew.length && old >= 0.1) h += '<p class="cr-note">Your explorers also drove ' + fmtKm(old) + ' together before the game kept mileage per explorer.</p>';
   $('cr-explorers').innerHTML = h;
 }
 $('cr-explorers').addEventListener('click', (e) => {
@@ -22879,7 +22915,7 @@ function returnToMenu() {
   clearWorldMeshes();
   show(ui.menu);
   gm.homeTried = false; gm.t = 0; gm.t0 = 0; gm.markAt = -1;
-  gmMenuSync();
+  gmMenuSync(); carMenuSync(); // new mileage
 }
 
 function demoBuildings() {

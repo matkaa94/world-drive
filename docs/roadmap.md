@@ -50,6 +50,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Better steering — the whole steering strip counts now, the car straightens faster when you let go, glancing off a wall no longer stops you dead, hills slow you down and speed you up, and one thumb can roll from gas to handbrake to drift (December 2026)
 - [x] 16 cars — our own Orvan range, from the small Hop 36 (160 km/h) to the Overdrive 48S (342 km/h) (Dec 2026)
 - [x] Car dealer — start with the slowest car and buy better ones with career money at real car dealers on the map (Dec 2026)
+- [x] Mileage — every car you own and every idle explorer keeps an own km count, added up across your devices (Dec 2026)
 - [x] Crashes — dents, sparks, debris, engine smoke; lamp posts and traffic signs snap, hit cars spin off (damage can be switched off)
 - [x] Drift chains — link drifts for a growing multiplier up to x4; hitting a car (or a 3rd light post) loses the drift and the chain, benches, bushes and other props don't (December 2026)
 - [x] Driving bonuses — XP for near misses with traffic, for stopping at red lights and STOP signs, and a steady-driving streak for keeping within 10 km/h below the limit (December 2026)

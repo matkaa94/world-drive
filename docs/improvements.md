@@ -211,6 +211,14 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - To find out then: how a ramp is won (card pack, goal, race), where one may stand (enough run-up, a clear landing, never blocking a street), air physics and landing damage, whether flown-over streets count as uncovered, and whether other players online see and use a placed ramp.
   - Related: "jumps over crests" was noted as not built in the steering pass, and needs the same air physics.
 
+## Mileage per car and explorer (Matej 2026-12-24)
+Matej: mileage for each car, so the player can track the km with each one; explorers show theirs individually.
+- [x] Cars: `career.odo[car][device]` km, `carKm(id)` = sum over the devices. Every device counts only its own number (`wd-odo-dev-v1`, device only, new when there is no career on the device), so `mergeOdo` in cloud.js takes the higher one per device: nothing lost, nothing doubled.
+- [x] Explorers: `career.idle.odo[n]`, `explorerKm(n)`, higher one wins in a merge (a break is paid once).
+- [x] Older saves: with one car (or no crew) all km go to it; else counters start at 0 and the rest is `career.odo0`, shown as a note. Race visits do not count, same as the total distance.
+- [x] Shown: Career → Garage → Cars, main screen, Career → Drive → Explorers, explorer report.
+- Test: `node cloud/firebase/test-mileage.cjs` (merge rules, no emulator needed).
+
 ## Travel tickets and explorer orders (Matej 2026-12-23)
 Matej: jobs or exploration choosable per explorer, exploration by default; around the homes by default, or sent to a chosen place for 1 of the 3 tickets; Open Road removed and its tickets moved into the main game; tickets also from cards; with 3 or more they only stash and no new one comes.
 - [x] Open Road mode removed (`gameMode` is `'open'` only in memory during a race visit).

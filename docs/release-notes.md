@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Nitro and new touch controls
+## Next · Mileage for every car and explorer
+- Every car you own now has its own mileage: see it in Career, Garage, Cars, and on the main screen for the car you have picked.
+- Every idle explorer has his own mileage too, on the Explorers page and in the report after a break.
+- Signed in, the km you drive on your phone and on your computer are added up per car.
+- Only one car or one explorer so far? They keep all their old km. Otherwise the new counters start at 0, and the km from before are shown below them.
+
+## 1.81 · 2026-12-24 · Nitro and new touch controls
 - New part at every mechanic: the nitro kit, a strong push and a higher top speed. Tap Gas twice to start it, twice again to stop and keep the rest. On a PC tap W twice, or hold Shift.
 - A ring around Gas (on a PC around the speedometer) shows how much is left. It refills slowly while you are not using it.
 - New Racer skill "Longer nitro": each level makes the nitro last 1 second longer, from 3 up to 8 seconds.

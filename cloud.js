@@ -38,8 +38,22 @@
   const byT = (a, b) => ((b && +b.t) || 0) > ((a && +a.t) || 0) ? b : a;
   // Garage parts of the save that lost the comparison: a part bought on one device disappeared when the
   // other device had more XP. Every part keeps its highest stage per car. Returns win itself if nothing is missing.
+  // Mileage: per car and device the higher counter (every device counts only its own km), per explorer the higher total
+  // (both devices can have paid the same breaks, adding them up would count twice). Returns win itself if nothing is missing.
+  function mergeOdo(win, lose) {
+    const odo = Object.assign({}, win.odo), idle = Object.assign({}, win.idle && win.idle.odo); let more = false, moreIdle = false;
+    for (const [car, o] of Object.entries((lose && lose.odo) || {})) for (const [dev, km] of Object.entries(o || {})) {
+      if ((+km || 0) > (+(odo[car] || {})[dev] || 0)) { odo[car] = Object.assign({}, odo[car], { [dev]: +km }); more = true; }
+    }
+    for (const [n, km] of Object.entries((lose && lose.idle && lose.idle.odo) || {})) if ((+km || 0) > (+idle[n] || 0)) { idle[n] = +km; moreIdle = true; }
+    if (more) win = Object.assign({}, win, { odo });
+    if ((+(lose && lose.odo0) || 0) > (+win.odo0 || 0)) win = Object.assign({}, win, { odo0: +lose.odo0 }); // km from before the counters
+    return moreIdle ? Object.assign({}, win, { idle: Object.assign({}, win.idle, { odo: idle }) }) : win;
+  }
   function keepParts(win, lose) {
-    const up = Object.assign({}, win.up); let more = false;
+    if (!win) return win;
+    const win0 = win; win = mergeOdo(win, lose);
+    const up = Object.assign({}, win.up); let more = win !== win0;
     for (const car of Object.keys((lose && lose.up) || {})) {
       const o = Object.assign({}, up[car]);
       for (const id of Object.keys(lose.up[car] || {})) if ((lose.up[car][id] | 0) > (o[id] | 0)) { o[id] = lose.up[car][id] | 0; more = true; }
