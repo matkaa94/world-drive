@@ -17436,6 +17436,32 @@ function syncDriveMapFog() {
 }
 
 // ---- streets discovered ----
+// The street that counts as driven: the one under the car, else the nearest one whose edge is at most STREET_NEAR metres away
+// (pavement, verge, a field beside the road). Only that one street counts, and only on the car's own level: not the bridge
+// overhead, the street below a bridge or the tunnel underneath. Returns { row, x, z } or null. (x, z) is where to uncover the map:
+// at the car on the street, on the street's middle line beside it, so driving beside a street never uncovers more than driving on it.
+const STREET_NEAR = 20, STREET_ON = 0.8, STREET_LEVEL = 2.5;
+function streetByCar() {
+  const y = drive.y - 1.05, up = y - groundY(drive.x, drive.z);
+  const onGround = Math.abs(up) <= STREET_LEVEL && !(drive.under > STREET_LEVEL);
+  const sameLevel = (row, x, z) => {
+    const deck = row._br ? bridgeDeckAt(x, z, 0) : isTunnel(row) ? tunnelAt(x, z, 1.5) : null;
+    if (!deck) return onGround;
+    return Math.abs(deck.y - y) <= STREET_LEVEL || (onGround && Math.abs(deck.y - groundY(x, z)) <= STREET_LEVEL);
+  };
+  let on = null, near = null;
+  eachDriveSeg(null, (row, x0, z0, x1, z1, w) => {
+    const p = distToSeg(drive.x, drive.z, x0, z0, x1, z1), gap = p.d - w / 2;
+    if (gap < STREET_ON) {
+      if ((!on || p.d < on.d) && sameLevel(row, p.x, p.z)) on = { row, x: drive.x, z: drive.z, d: p.d };
+    } else if (!on && gap <= STREET_NEAR) {
+      // a driveway or car park lane in between does not hide the street
+      const minor = !isThroughRoad(row);
+      if ((!near || (minor === near.minor ? gap < near.gap : near.minor)) && sameLevel(row, p.x, p.z)) near = { row, x: p.x, z: p.z, gap, minor };
+    }
+  }, drive.x, drive.z);
+  return on || near;
+}
 function streetsSet() {
   if (!cs.streets) { try { cs.streets = new Set(JSON.parse(localStorage.getItem(STREETS_KEY) || '[]')); } catch { cs.streets = new Set(); } }
   return cs.streets;
@@ -20793,13 +20819,15 @@ function updateCareer(dt) {
   if (dist > 0) { const o = career.odo[carChoice] || (career.odo[carChoice] = {}); o[odoDev] = (o[odoDev] || 0) + dist / 1000; kmDayAdd(Date.now(), 'm', odoDev, dist / 1000); }
   cs.kmAcc += dist;
   if (cs.kmAcc >= 250) { cs.kmAcc -= 250; addXp(2, '', true); }
-  // reveal around the street the car is on (never through gardens); timed on game time
+  // reveal around the street the car is on or close beside (see streetByCar); timed on game time
   cs.clock = (cs.clock || 0) + dt;
   const now = cs.clock * 1000;
   if (now - cs.revealAt > 150) {
     cs.revealAt = now;
-    if (carriageGap(drive.x, drive.z, null) < 0.8) {
-      const n = fogRevealAt(drive.x, drive.z, 30 * (1 + 0.2 * skR('eyes')));
+    const at = streetByCar();
+    cs.street = at ? roadName(at.row) : '';
+    if (at) {
+      const n = fogRevealAt(at.x, at.z, 30 * (1 + 0.2 * skR('eyes')));
       if (n) {
         career.stats.newCells += n; cs.fillPending = true;
         cs.xpAcc = (cs.xpAcc || 0) + n * 0.3 * (1 + 0.15 * skR('carto'));
@@ -20814,7 +20842,7 @@ function updateCareer(dt) {
     if (f.block) { career.stats.blocks++; dayEv('block'); addXp((15 + f.fresh * 0.1) * k, 'Block uncovered'); }
     else if (f.fresh) cs.xpAcc = (cs.xpAcc || 0) + f.fresh * 0.1 * k; // part of a block: paid with the next "Exploring"
   }
-  checkNewStreet(updateHUD._street);
+  checkNewStreet(cs.street);
   distTick();
   lmTick(dt);
   driftTick(dt, sp);

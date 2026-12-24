@@ -10,7 +10,11 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · New badge symbols
+## Next · Driving beside a street counts
+- Driving next to a street now uncovers the map as well: on the pavement, the grass or a field, up to 20 m from the edge of the street. Further away does not count.
+- Only the street nearest to you counts, and only on your level: a bridge above you or a tunnel below you no longer gives "New street".
+
+## 2.19 · 2026-12-24 · New badge symbols
 - The badge symbols are small pictures now, and bigger. A drift is a car with curved tyre marks, a crash is a car, a tree and a big boom.
 - Hitting a light or a sign has its own picture: a car, a boom and a bent sign.
 - When a streak is over, its badge shows the crash that ended it.

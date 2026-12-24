@@ -1080,3 +1080,9 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - The last garage can't be removed (no garage = first start = free start anywhere). Home removed: the oldest other garage becomes home; explorers sent to a removed garage go home.
 - Save: `rm` {id: ms}, `mv`, per garage `c` (built, once `t` has moved on) and `hs` (chosen as home). Write changes with `garagesPut`. Merge `mergeGarages` in cloud.js.
 - Hooks: `__WD_GM('move'|'remove'|'home', id)`.
+
+## Driving beside a street counts (2026-12-24, Matej: "Driving off road but close to street should also count for discovery", "Only when further away should not count")
+- [x] Cause: the map was only uncovered within 0.8 m of the carriageway, and streets got narrower in 2.15. "New street" had another rule (28 m from the middle line, on any level, so a bridge overhead counted).
+- Both use `streetByCar()` now: the street under the car, else the nearest within `STREET_NEAR` = 20 m of its edge (first guess, Matej to confirm), same level only (`STREET_LEVEL`). Beside a street the map is uncovered around the street's middle line, so a parallel street gets nothing extra.
+- Steady driving, careful stops and speed limits still need the car on the street (0.8 m).
+- Checked in Vienna, San Francisco, Brussels and Hallstatt: about 1,290 street pieces at 8 distances, 360 bridge pieces, 66 tunnel pieces.
