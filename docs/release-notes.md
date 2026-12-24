@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Street objects give way
+## Next · Level up without losing the road
+- The level-up message is now a slim strip under the street name instead of a big sign over the road. It goes away by itself, and your level badge pulses to show where to spend the skill point.
+- Landmarks, discovered districts and daily challenges use the same strip.
+- If a job offer is open, the message waits until you accept or skip it.
+- The coins that fly out for a reward are smaller and fewer.
+
+## 2.01 · 2026-12-24 · Street objects give way
 - Planters, recycling containers, road-work barriers, charging posts and bus shelters are no longer unbreakable. Cars shove them, tip them over or send them flying, depending on weight and speed.
 - Benches, bins, fences and café tables and chairs now get thrown too, instead of only tipping over. Bushes are flattened.
 - What lands beside the road stays there and can be hit again. What lands on the road is cleared after a while.

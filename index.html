@@ -482,8 +482,23 @@
     .wd-pop.big { font-size: 26px; }
     @keyframes wdPop { 0% { opacity: 0; transform: translate(-50%, 18px) scale(.6); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.12); } 22% { transform: translate(-50%, -4px) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -70px) scale(.95); } }
     body.phone .wd-pop { font-size: 16px; } body.phone .wd-pop.big { font-size: 20px; }
-    #lvl-banner { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; z-index: 9; padding: 14px 48px 16px; border-radius: 18px; background: radial-gradient(ellipse at center, rgba(40,30,8,.86), rgba(20,14,4,.6) 70%, transparent); animation: wdLvl 3.2s ease forwards; overflow: hidden; }
-    #lvl-banner[hidden] { display: none !important; }
+    /* Reward strips (level up, district, landmark, daily challenge): two slim lines under the street name, no tap needed.
+       They pay out while you drive, so they never reach down to the road (Matej 2026-12-24). */
+    .rw { --c: var(--blue); position: absolute; left: 50%; top: 150px; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 7px 18px 8px 10px; border: 1px solid var(--c); border-radius: 14px; background: var(--deep); box-shadow: 0 0 22px -6px var(--c); overflow: hidden; pointer-events: none; text-align: left; animation: rwIn .4s cubic-bezier(.2,.8,.3,1), rwOut .35s var(--ms, 3s) forwards; }
+    .rw[hidden], body.career-open .rw:not(#lvl-banner) { display: none !important; }
+    .rw::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,240,190,.4), transparent); animation: wdShine 1.1s .3s ease-out; }
+    .rw-ico { display: grid; place-items: center; flex: none; width: 38px; height: 38px; font-size: 26px; color: var(--c); animation: rwPop .6s .1s cubic-bezier(.3,1.6,.5,1) backwards; }
+    .rw-ico .lvl { font-size: 17px; }
+    .rw-t { min-width: 0; } .rw-t > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 18px; font-weight: 800; line-height: 1.2; color: #fff; overflow-wrap: anywhere; }
+    .rw-t > div { margin-top: 1px; font-size: 13px; line-height: 1.35; color: #dbe6f8; } #lb-sub .sp { vertical-align: -.2em; } .rw-t em { font-style: normal; font-weight: 600; color: var(--c); margin-right: 8px; }
+    #lvl-banner { --c: var(--gold); } #dist-banner { --c: #7ee0a8; } #lm-banner { --c: #c58bff; } #day-banner.gold { --c: var(--gold); }
+    body.phone .rw { gap: 10px; padding: 5px 14px 6px 8px; } body.phone .rw-ico { width: 32px; height: 32px; font-size: 22px; } body.phone .rw-ico .lvl { font-size: 15px; } body.phone .rw-t > b { font-size: 16px; }
+    @media (orientation: landscape) { body.phone .rw { max-width: min(520px, calc(100vw - 230px)); } body.phone .rw-t > b { -webkit-line-clamp: 1; } }
+    #hud:has(#lvl-banner:not([hidden])) #cc-lvl { animation: rwPop .7s ease-in-out 3; } /* this is where the new skill point is spent */
+    @keyframes rwIn { from { opacity: 0; transform: translate(-50%, -8px) scale(.92); } }
+    @keyframes rwOut { to { opacity: 0; transform: translate(-50%, -8px); } }
+    @keyframes rwPop { 0% { transform: scale(.6); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .rw, .rw::after, .rw-ico, #hud #cc-lvl { animation: none !important; } }
     #live-online { flex: none; align-self: flex-start; margin-bottom: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; max-width: 100%; padding: 8px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--deep); font-size: 14px; line-height: 1.35; color: #b9c6dc; }
     #live-online[hidden] { display: none; }
     #live-online b { color: #fff; font-weight: 700; } #live-online .near { color: #8fe9ff; }
@@ -493,15 +508,6 @@
     #live-online small em { font-style: normal; font-weight: 700; color: #35e0ff; }
     #dist-line { font-size: 11px; font-weight: 700; color: var(--gold); margin-top: 3px; }
     #dist-line[hidden] { display: none; }
-    #dist-banner { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; z-index: 10; padding: 16px 56px 18px; border-radius: 18px; background: radial-gradient(ellipse at center, rgba(8,40,24,.9), rgba(4,20,12,.6) 70%, transparent); animation: wdLvl 5s ease forwards; overflow: hidden; }
-    #dist-banner[hidden] { display: none !important; }
-    #dist-banner .lb-top { color: #9ee8bc; }
-    #dist-banner .db-name { font-size: 42px; font-weight: 900; line-height: 1.1; color: #eafff0; text-shadow: 0 3px 0 #0d4a28, 0 0 24px rgba(126,200,160,.8); white-space: nowrap; }
-    body.phone #dist-banner .db-name { font-size: 28px; }
-    #day-banner { --c: #9ad8ff; position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%); width: max-content; max-width: 92vw; box-sizing: border-box; text-align: center; pointer-events: none; z-index: 10; padding: 14px 44px 16px; border-radius: 18px; background: radial-gradient(ellipse at center, rgba(8,30,66,.92), rgba(5,12,28,.62) 70%, transparent); animation: wdLvl 4.2s ease forwards; }
-    #day-banner.gold { --c: var(--gold); } #day-banner[hidden], body.career-open #day-banner { display: none !important; } #day-banner .lb-top { color: var(--c); }
-    #day-banner .db-name { font-size: 30px; font-weight: 800; line-height: 1.15; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.5); text-wrap: balance; }
-    body.phone #day-banner { padding: 8px 26px 10px; top: 39%; } body.phone #day-banner .db-name { font-size: 20px; }
     /* daily challenges: three cards and the stamp card */
     .dy-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .dy { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #111b34; } .dy.gold { border-color: var(--gold); }
@@ -514,11 +520,6 @@
     .dy-st { display: flex; gap: 6px; } .dy-st i { display: grid; place-items: center; width: 34px; height: 34px; border: 1px dashed var(--line); border-radius: 50%; font-size: 16px; color: rgba(130,185,255,.35); } .dy-st i.on { border: 1px solid var(--gold); color: var(--gold); background: rgba(242,193,78,.12); }
     @media (orientation: portrait), (max-width: 640px) { .dy-list { grid-template-columns: minmax(0, 1fr); gap: 8px; } .dy { padding: 11px 12px; gap: 4px; } .dy-all { flex-wrap: wrap; } }
     @media (max-height: 500px) and (orientation: landscape) { .dy-list { gap: 8px; } .dy { padding: 9px 10px; gap: 3px; } .dy > b { font-size: 14px; } .dy > p { font-size: 12px; } .dy footer button { padding: 4px 8px; } .dy-all { margin-top: 8px; padding: 9px 12px; } }
-    #lm-banner { --c: #c58bff; position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%); width: max-content; max-width: 92vw; box-sizing: border-box; text-align: center; pointer-events: none; z-index: 10; padding: 14px 44px 16px; border-radius: 18px; background: radial-gradient(ellipse at center, rgba(34,16,58,.92), rgba(16,8,30,.66) 70%, transparent); animation: wdLvl 5s ease forwards; }
-    #lm-banner[hidden], body.career-open #lm-banner { display: none !important; }
-    #lm-banner .lb-top { color: var(--c); }
-    #lm-banner .db-name { font-size: 38px; font-weight: 900; line-height: 1.12; color: #fff; text-shadow: 0 3px 0 #2c1450, 0 0 22px var(--c); overflow-wrap: anywhere; }
-    body.phone #lm-banner { padding: 8px 26px 10px; top: 39%; } body.phone #lm-banner .db-name { font-size: 24px; }
     .wd-lm { --c: #c58bff; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 2px solid var(--c); color: #12151c; font: 900 17px/1 InterVar, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1.5px rgba(10,13,18,.85), 0 2px 6px rgba(0,0,0,.5); cursor: pointer; }
     .wd-lm.got { background: #3a3320; color: #ffc94d; font-size: 13px; }
     .lm-pf { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } .lm-pf small { display: block; font-size: 10px; color: var(--muted); margin-top: 3px; }
@@ -561,13 +562,7 @@
     .wd-dist-lbl b { display: block; font-size: 14px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
     .wd-dist-lbl span { font-size: 12px; font-weight: 700; color: var(--gold); text-shadow: 0 1px 3px #000; }
     .wd-dist-lbl.done b, .wd-dist-lbl.done span { color: #9ee8bc; }
-    #lvl-banner::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,240,190,.45), transparent); animation: wdShine 1.2s .3s ease-out; }
-    .lb-top { font-size: 13px; color: var(--gold); font-weight: 700; }
-    .lb-num { font-size: 64px; font-weight: 900; line-height: 1; color: #fff; text-shadow: 0 3px 0 #7a5810, 0 0 24px rgba(130,185,255,.8); }
-    .lb-sub { font-size: 13px; color: var(--ink); margin-top: 4px; }
-    @keyframes wdLvl { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 10% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); } 18% { transform: translate(-50%, -50%) scale(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -62%) scale(1); } }
     @keyframes wdShine { to { left: 120%; } }
-    body.phone .lb-num { font-size: 44px; }
     #svc-panel, #job-offer, #nofuel { position: absolute; left: 50%; transform: translateX(-50%); bottom: 22px; z-index: 8; background: rgba(8,13,28,.86); border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4); text-align: center; min-width: 280px; max-width: min(440px, 92vw); }
     #svc-panel[hidden], #job-offer[hidden], #nofuel[hidden] { display: none !important; }
     #idle-report { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 9; background: rgba(8,13,28,.9); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.45); width: min(420px, 92vw); pointer-events: auto; touch-action: manipulation; font-size: 13px; line-height: 1.4; animation: wdDrop .3s ease-out; }
@@ -663,7 +658,6 @@
     body.coach-gas #touch-gas, body.coach-steer #touch-steer, body.coach-brake #touch-brake, body.coach-pad #touch-dpad { animation: wdCoach 1.1s ease-in-out infinite; }
     @keyframes wdCoach { 50% { box-shadow: 0 0 0 7px rgba(63,180,255,.45), 0 0 26px rgba(63,180,255,.8); } }
     @media (prefers-reduced-motion: reduce) { body.coach-gas #touch-gas, body.coach-steer #touch-steer, body.coach-brake #touch-brake, body.coach-pad #touch-dpad { animation: none; box-shadow: 0 0 0 5px var(--blue); } }
-    #lb-sub small { display: block; margin-top: 4px; font-size: 13px; opacity: .85; }
     .car-it button small { display: block; font-size: 11px; font-weight: 500; }
     body.pad-on :focus { outline: 3px solid #fff; outline-offset: 2px; }
     /* career screen */
@@ -1115,7 +1109,6 @@
     #touch-bar button { min-width: 48px; width: 48px; padding: 0; display: inline-grid; place-items: center; font-size: 17px; background: rgba(8,13,28,.62); } body.phone #touch-bar .fs-btn { width: 48px; height: 48px; font-size: 17px; }
     #touch-dpad-knob { background: #dbe9ff; opacity: .85; } #touch-dpad .arm { color: #fff; }
     #ir-title { display: flex; align-items: center; } #svc-title, #ir-title { font-size: 16px; color: #fff; } #svc-panel, #job-offer, #nofuel, #idle-report, #tt-hud, #tt-res, #ev-card { background: var(--deep); border-radius: 14px; }
-    .lb-top { font-size: 15px; } .lb-num.lvl { display: grid; width: max-content; margin: 4px auto; min-width: 1.7em; height: 1.7em; font-size: 54px; text-shadow: none; } #lvl-banner { background: radial-gradient(ellipse at center, rgba(8,30,66,.92), rgba(5,12,28,.62) 70%, transparent); } body.phone .lb-num.lvl { font-size: 38px; }
     @media (max-height: 500px) and (orientation: landscape) { #career #cr-sp-dot.sp { top: 1px; right: 3px; font-size: 11px; gap: 1px; } }
     .wd-svc .ic, .wd-gar .ic, .wd-job-pin .ic { color: #fff; }
 
@@ -1371,10 +1364,10 @@
       <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud" role="button" tabindex="-1" aria-pressed="false"><span id="fuel-ico"><svg class="ic" aria-hidden="true"><use href="#i-fuel"/></svg></span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">20 / 20 L</span></div></div>
       <div id="pop-layer" aria-live="polite"></div>
       <div id="cruise-hud" hidden><span id="cr-hud-ico"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg></span><i id="cr-hud-label">Steady driving</i><em id="cr-hud-xp">+0 XP</em></div><div id="drift-hud" hidden><b id="dh-mult">x1</b><span><i id="dh-label">Drift</i><em id="dh-xp">+0 XP</em></span><u><s id="dh-bar"></s></u></div>
-      <div id="day-banner" hidden><div class="lb-top" id="dyb-top"></div><div class="db-name" id="dyb-name"></div><div class="lb-sub" id="dyb-sub"></div></div>
-      <div id="lm-banner" hidden><div class="lb-top" id="lmb-top"></div><div class="db-name" id="lmb-name"></div><div class="lb-sub" id="lmb-sub"></div></div>
-      <div id="dist-banner" hidden><div class="lb-top">District discovered</div><div class="db-name" id="db-name"></div><div class="lb-sub" id="db-sub"></div></div>
-      <div id="lvl-banner" hidden><div class="lb-top">Level up</div><div class="lb-num lvl" id="lb-num">2</div><div class="lb-sub" id="lb-sub">+1 skill point</div></div>
+      <div id="day-banner" class="rw" hidden><span class="rw-ico"><svg class="ic" aria-hidden="true"><use href="#i-calendar-check"/></svg></span><div class="rw-t"><b id="dyb-name"></b><div><em id="dyb-top"></em><span id="dyb-sub"></span></div></div></div>
+      <div id="lm-banner" class="rw" hidden><span class="rw-ico"><svg class="ic" aria-hidden="true"><use href="#i-landmark"/></svg></span><div class="rw-t"><b id="lmb-name"></b><div><em id="lmb-top"></em><span id="lmb-sub"></span></div></div></div>
+      <div id="dist-banner" class="rw" hidden><span class="rw-ico"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg></span><div class="rw-t"><b id="db-name"></b><div><em>District discovered</em><span id="db-sub"></span></div></div></div>
+      <div id="lvl-banner" class="rw" hidden><span class="rw-ico"><i class="lvl" id="lb-num">2</i></span><div class="rw-t"><b id="lb-name"></b><div><span id="lb-sub"></span></div></div></div>
       <div id="svc-panel" hidden><div id="svc-title">Fuel station</div><div id="svc-btns"></div><div id="svc-note"></div></div>
       <div id="job-offer" hidden>
         <div class="jo-row">
@@ -16617,22 +16610,22 @@ function careerPop(text, sub, cls) {
 // The big banners (level up, landmark, district) take turns; a landmark that also brings a level used to print both on top of each other.
 const BAN = { q: [], el: null, t: 0 };
 function bannerShow(el, ms) {
-  if (BAN.el && BAN.el !== el) { if (!BAN.q.some((b) => b[0] === el)) BAN.q.push([el, ms]); return; }
-  BAN.el = el; el.hidden = true; void el.offsetWidth; el.hidden = false;
+  // one at a time, and not together with a job offer: both at once would reach down to the road
+  if (cs.offer || (BAN.el && BAN.el !== el)) { if (!BAN.q.some((b) => b[0] === el)) BAN.q.push([el, ms]); return; }
+  BAN.el = el; el.hidden = true; void el.offsetWidth; el.style.setProperty('--ms', (ms - 350) + 'ms'); el.hidden = false;
   document.body.classList.add('has-banner');
   clearTimeout(BAN.t); BAN.t = setTimeout(() => bannerDrop(el), ms);
 }
 function bannerDrop(el) {
   BAN.q = BAN.q.filter((b) => b[0] !== el); el.hidden = true;
   if (BAN.el !== el) return;
-  clearTimeout(BAN.t); BAN.el = null;
-  const n = BAN.q.shift();
-  if (n) bannerShow(n[0], n[1]); else document.body.classList.remove('has-banner');
+  clearTimeout(BAN.t); BAN.el = null; document.body.classList.remove('has-banner');
+  bannerNext();
 }
+function bannerNext() { if (!BAN.el && !cs.offer && BAN.q.length) bannerShow(...BAN.q.shift()); }
 // Everything in the top middle of the driving screen hangs in one column: street name and goal first, then whatever pops up.
 // Nothing covers or hides anything above it, however many lines the street name block has. New pop-up there = add its id here.
 const HUD_STACK = ['tt-hud', 'ev-card', 'loc', 'gps-hud', 'inc-hud', 'job-offer', 'coach', 'lvl-banner', 'dist-banner', 'lm-banner', 'day-banner', 'idle-report'];
-const HUD_MID = /-banner$/; // banners are placed by their middle (their animation moves them by -50 %)
 function hudStack() {
   if (ui.hud.hidden) return;
   const side = phoneUi && innerWidth > innerHeight, els = HUD_STACK.map($), H = els.map((e) => e.offsetHeight), top = [];
@@ -16647,7 +16640,7 @@ function hudStack() {
     }
     if (i < 3) { y = Math.max(y, e.offsetTop + H[i] + 8); return; } // these keep their own place
     if (i > 4) y = Math.max(y, gpsLow + 8, side || innerWidth < 1000 ? $('top-right').offsetTop + $('top-right').offsetHeight + 6 : 0); // little width: below the clock
-    top.push([e, Math.round(HUD_MID.test(e.id) ? y + H[i] / 2 : y), y]); y += H[i] + 8;
+    top.push([e, Math.round(y), y]); y += H[i] + 8;
   });
   for (const [e, t, at] of top) { const v = t + 'px'; if (e.style.top !== v) { e.style.top = v; e.style.setProperty('--at', at + 'px'); } }
   const v = Math.round(y) + 'px'; if (hudStack.y !== v) { hudStack.y = v; ui.hud.style.setProperty('--hud-y', v); }
@@ -16679,8 +16672,8 @@ function addXp(n, why, quiet, raw) {
     career.money += bonus; career.stats.earned += bonus;
     const b = $('lvl-banner');
     if (b) {
-      $('lb-num').textContent = String(career.lvl);
-      $('lb-sub').innerHTML = '<b class="sp">' + spIco('+' + ups) + '</b> skill point' + (ups > 1 ? 's' : '') + ', €' + bonus + (career.lvl === 3 ? ', taxi jobs unlocked' : '') + '<small>' + (phoneUi ? 'Tap your level to spend it' : 'Press K to spend it') + '</small>';
+      $('lb-num').textContent = String(career.lvl); $('lb-name').textContent = 'Level ' + career.lvl + (career.lvl === 3 ? ': taxi jobs unlocked' : ' reached');
+      $('lb-sub').innerHTML = '<b class="sp">' + spIco('+' + ups) + '</b> skill point' + (ups > 1 ? 's' : '') + ' · +€' + bonus + ' · ' + (phoneUi ? 'tap your level' : 'K to spend');
       bannerShow(b, 3300);
     }
     coinBurst(26, 0xffd75a); sfx('level'); buzz(60, 0.4);
@@ -17908,8 +17901,8 @@ function distFinish(id) {
   const el = $('dist-banner');
   if (el) {
     $('db-name').textContent = d.n;
-    $('db-sub').textContent = Math.round(distPct(d) * 100) + '% of ' + d.km.toFixed(1) + ' km streets · +' + b.xp.toLocaleString('en') + ' XP · +€' + b.money.toLocaleString('en');
-    bannerShow(el, 5200);
+    $('db-sub').textContent = '+' + b.xp.toLocaleString('en') + ' XP · +€' + b.money.toLocaleString('en');
+    bannerShow(el, 4200);
   }
   addMoney(b.money, 'District bonus', true);
   setTimeout(() => addXp(b.xp, 'District discovered · ' + d.n), 600);
@@ -18538,14 +18531,15 @@ window.__WD_PACK = (cmd, arg) => {
 let coinFx = null;
 function coinBurst(n, col) {
   if (!coinFx) {
-    const g = new THREE.CylinderGeometry(0.16, 0.16, 0.04, 7); g.rotateX(Math.PI / 2);
+    const g = new THREE.CylinderGeometry(0.1, 0.1, 0.03, 7); g.rotateX(Math.PI / 2);
     const m = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const im = new THREE.InstancedMesh(g, m, 40); im.count = 0; im.frustumCulled = false; im.userData.noWx = true;
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(im);
     coinFx = { im, list: [], c: new THREE.Color() };
   }
-  for (let i = 0; i < n && coinFx.list.length < 40; i++) {
+  n = Math.ceil(n / 2); // a sparkle around the car, the road stays visible
+  for (let i = 0; i < n && coinFx.list.length < 24; i++) {
     const a = Math.random() * Math.PI * 2, v = 2 + Math.random() * 3;
     coinFx.list.push({ x: drive.x, y: (drive.y || groundY(drive.x, drive.z)) + 1.4, z: drive.z, vx: Math.cos(a) * v + (drive.vx || 0) * 0.8, vz: Math.sin(a) * v + (drive.vz || 0) * 0.8, vy: 4 + Math.random() * 3.5, r: Math.random() * 6, t: 0, col: col || 0xffd75a });
   }
@@ -18737,7 +18731,7 @@ function jobGps(j) {
 function acceptOffer() {
   const j = cs.offer;
   if (!j) return;
-  cs.offer = null; $('job-offer').hidden = true; document.body.classList.remove('has-offer');
+  cs.offer = null; $('job-offer').hidden = true; document.body.classList.remove('has-offer'); bannerNext();
   cs.job = j;
   jobMarker(j, j.from, true);
   jobGps(j);
@@ -18753,7 +18747,7 @@ for (const [id, fn] of [['jo-yes', () => acceptOffer()], ['jo-no', () => decline
   b.addEventListener('click', fire);
 }
 $('job-offer').addEventListener('pointerdown', (e) => e.stopPropagation());
-function declineOffer() { if (!cs.offer) return; cs.offer = null; $('job-offer').hidden = true; document.body.classList.remove('has-offer'); cs.nextOfferAt = performance.now() + 25000; }
+function declineOffer() { if (!cs.offer) return; cs.offer = null; $('job-offer').hidden = true; document.body.classList.remove('has-offer'); bannerNext(); cs.nextOfferAt = performance.now() + 25000; }
 function cancelJob() {
   const j = cs.job; if (!j) return;
   removeJobMarker(j); cs.job = null; if (!fuelRouted()) clearGps();
@@ -19103,7 +19097,7 @@ function dayWin(D, i, a, q) {
   el.classList.toggle('gold', !!a.g || all);
   $('dyb-top').textContent = all ? 'All three challenges done' : a.g ? 'Golden challenge done' : 'Daily challenge done';
   $('dyb-name').textContent = q.t(a.p);
-  $('dyb-sub').textContent = '+€' + sum.eur * bm + ' · +' + (sum.xp * bx).toLocaleString('en') + ' XP · ' + (!all ? n + ' of 3 today' : sp ? 'stamp card full: +1 skill point' : 'stamp ' + st.fullDays % DAY.stamps + ' of ' + DAY.stamps);
+  $('dyb-sub').textContent = '+€' + sum.eur * bm + ' · +' + (sum.xp * bx).toLocaleString('en') + ' XP · ' + (!all ? n + ' of 3' : sp ? 'stamp card full: +1 skill point' : 'stamp ' + st.fullDays % DAY.stamps + ' of ' + DAY.stamps);
   bannerShow(el, 4200);
   addMoney(sum.eur, 'Daily challenge', true); addXp(sum.xp, 'Daily challenge', true);
   coinBurst(all ? 34 : 18, 0xffd75a); sfx(all ? 'big' : 'find'); buzz(40, 0.3);
@@ -19390,8 +19384,8 @@ function lmFind(q) {
   el.style.setProperty('--c', T.col);
   $('lmb-top').textContent = T.name + ' ' + lmKind(q.kind).toLowerCase() + ' found';
   $('lmb-name').textContent = q.name;
-  $('lmb-sub').textContent = '+' + (xp * (boostOn('xp') ? 2 : 1)) + ' XP · +€' + (T.money * (boostOn('money') ? 2 : 1)) + ' · landmark no. ' + career.stats.landmarks;
-  bannerShow(el, 5200);
+  $('lmb-sub').textContent = '+' + (xp * (boostOn('xp') ? 2 : 1)) + ' XP · +€' + (T.money * (boostOn('money') ? 2 : 1)) + ' · no. ' + career.stats.landmarks;
+  bannerShow(el, 4200);
   sfx('find', q.tier * 2);
   coinBurst(10 + q.tier * 10, parseInt(T.col.slice(1), 16));
   addMoney(T.money, 'Landmark', true);
