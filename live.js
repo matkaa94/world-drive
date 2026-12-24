@@ -11,6 +11,7 @@
 //                    m: 'career'|'open'|'menu', c: car, t: server time }    every 60 s + when the place changes
 //   cells/{cell}/{uid} = { x: lat, y: lon, h: heading, v: m/s, a: height MSL, p: pitch, r: roll, c: car,
 //                    n: name, t: server time }                             4×/s while moving, every 3 s parked
+//   cells/90003_{0..3}/{uid} = the shared player count, cells/{20000+}_{lon}/{uid} = drivers per area (see "player counts")
 //   cells/90002_0/{uid} = look of that player's car while driving (see "car looks" below)
 //   cells/90001_{course}/{uid} = race room of a famous course (see "race rooms" below): the same row, other meaning
 // A cell is a 0.01° × 0.01° square (~1.1 × 0.75 km in Vienna). You write only your own cell and listen to
@@ -29,7 +30,7 @@
   const START_DELAY_MS = 1500; // let the game boot first; the database SDK is ~70 KB gzipped
 
   const st = { mods: null, sdk: null, app: null, auth: null, db: null, uid: '', err: '', ready: null,
-    cell: '', subs: new Map(), remotes: new Map(), online: new Map(), onlineOff: null, onlineCbs: new Set(),
+    cell: '', subs: new Map(), remotes: new Map(),
     failAt: 0, offset: 0, lastSend: 0, lastSent: null, lastPres: 0, pres: null, connected: false };
   const now = () => Date.now() + st.offset; // server clock estimate (for stale checks only)
   const cellOf = (lat, lon) => Math.floor(lat / CELL) + '_' + Math.floor(lon / CELL);
@@ -80,18 +81,19 @@
         D.onDisconnect(D.ref(st.db, 'online/' + st.uid)).remove();
         st.lastPres = 0; st.lastSent = null; look.sent = ''; // resend presence + car at once
         if (st.cell) D.onDisconnect(D.ref(st.db, 'cells/' + st.cell + '/' + st.uid)).remove();
+        area.at = 0;
         if (room.me) roomSend(true, true).catch(() => {});
         presence(st.pres || { p: 'Main menu', m: 'menu' }, true);
       });
-      watchOnline();
       st.failAt = 0;
+      menuSync();
       return st.uid;
     })();
     st.ready.catch((e) => { st.err = String(e && (e.code || e.message) || e); st.ready = null; console.warn('[live] off:', st.err); });
     return st.ready;
   }
 
-  // ---------------------------------------------------------------- presence (main menu count)
+  // ---------------------------------------------------------------- presence (I am online)
   function presence(p, force) {
     if (!st.db || !st.uid) return;
     const key = p.p + '|' + p.m + '|' + (p.c || '');
@@ -103,48 +105,132 @@
     if (p.c) row.c = String(p.c).slice(0, 12);
     D.set(D.ref(st.db, 'online/' + st.uid), row).catch((e) => { st.err = String(e.code || e.message || e); });
   }
-  function watchOnline() {
-    const { D } = st.mods;
-    const r = D.ref(st.db, 'online');
-    const emit = () => { const list = onlineList(); for (const cb of st.onlineCbs) { try { cb(list); } catch (e) { /* ui */ } } menuLine(list); };
-    const offs = [
-      D.onChildAdded(r, (s) => { st.online.set(s.key, s.val()); emit(); }, () => {}),
-      D.onChildChanged(r, (s) => { st.online.set(s.key, s.val()); emit(); }, () => {}),
-      D.onChildRemoved(r, (s) => { st.online.delete(s.key); emit(); }, () => {})
-    ];
-    st.onlineOff = () => offs.forEach((f) => f());
-    setInterval(emit, 30000); // drop stale rows from the count even when nothing changes
+
+  // ---------------------------------------------------------------- player counts (main menu; Matej 2026-12-24)
+  // Everybody reading the whole online list would cost players × players. Instead one player in the menu counts for all:
+  // when the shared count is older than countEvery(), one of them reads online/ once and writes the result to
+  // cells/90003_0 (h = players, p = of these driving) and the biggest towns to cells/90003_1..3 (n = town, h = players).
+  // Like the race rooms these are cells no place on Earth has, so the published rules cover them. Only open main menus
+  // listen; drivers and hidden tabs do not. The more players, the longer the pause, so the reading stays below
+  // ~1 KB/s in total however many are online.
+  const SUM = 'cells/90003_', TOWNS = 3, COUNT_MAX = 1e6;
+  const countEvery = (n) => Math.min(300000, Math.max(20000, n * 200));
+  const cnt = { on: false, off: null, timer: 0, tick: 0, rows: [], sum: null, mine: false, driving: false };
+  const visible = () => document.visibilityState !== 'hidden';
+  function menuSync() {
+    const on = !!(st.db && st.uid) && !cnt.driving && visible();
+    if (on === cnt.on) return;
+    cnt.on = on;
+    if (!on) { if (cnt.off) cnt.off(); cnt.off = null; clearTimeout(cnt.timer); clearInterval(cnt.tick); return; }
+    const { D } = st.mods, offs = [];
+    for (let i = 0; i <= TOWNS; i++) offs.push(D.onValue(D.ref(st.db, SUM + i), (s) => { cnt.rows[i] = s.val() || {}; if (i === 0) countPlan(); menuLine(); }, () => {}));
+    cnt.off = () => offs.forEach((f) => f());
+    const tick = () => { if (st.pres) presence(st.pres); nearRead(); };
+    cnt.tick = setInterval(tick, PRESENCE_MS); tick();
   }
-  function onlineList() {
-    const t = now(), out = [];
-    for (const [id, v] of st.online) {
-      if (!v || (+v.t && t - v.t > ONLINE_STALE_MS)) continue;
-      out.push({ id, me: id === st.uid, name: String(v.n || 'Driver').slice(0, 20), place: String(v.p || '').slice(0, 60), mode: v.m || 'menu', car: v.c || '' });
+  // newest shared count; the writer's row disappears when they leave, so the last one seen stays in cnt.sum
+  function countPlan() {
+    for (const [id, v] of Object.entries(cnt.rows[0] || {})) {
+      const n = Math.floor(+v.h), t = +v.t;
+      if (!(n >= 1 && n <= COUNT_MAX) || !(t <= now() + 60000)) continue;
+      if (!cnt.sum || t >= cnt.sum.t) cnt.sum = { id, n, driving: Math.min(n, Math.max(0, Math.floor(+v.p) || 0)), t };
     }
+    if (cnt.mine && cnt.sum && cnt.sum.id !== st.uid) countWrite(null); // someone else counted after me
+    // Who counts next: everyone waits a random time, weighted so that about one player is far ahead of the rest.
+    const n = cnt.sum ? cnt.sum.n : 0, every = countEvery(n);
+    const wait = cnt.sum ? Math.max(0, cnt.sum.t + every - now()) + every / 4 * Math.max(0, 1 + Math.log(Math.random()) / Math.log(n + 2)) : 0;
+    clearTimeout(cnt.timer);
+    cnt.timer = setTimeout(count, wait);
+  }
+  async function count() {
+    if (!cnt.on) return;
+    const { D } = st.mods;
+    clearTimeout(cnt.timer); cnt.timer = setTimeout(count, RETRY_MS); // replaced by countPlan() when a new count arrives
+    try {
+      const v = (await D.get(D.ref(st.db, 'online'))).val() || {}, t = now(), towns = new Map();
+      let n = 0, driving = 0;
+      for (const id in v) {
+        const r = v[id];
+        if (!r || (+r.t && t - r.t > ONLINE_STALE_MS)) continue;
+        n++;
+        if (r.m === 'menu') continue;
+        driving++;
+        const p = String(r.p || '').slice(0, 24);
+        if (p && p !== 'Somewhere') towns.set(p, (towns.get(p) || 0) + 1);
+      }
+      if (cnt.on) await countWrite({ n: Math.max(1, n), driving, towns: [...towns].sort((a, b) => b[1] - a[1]).slice(0, TOWNS) });
+    } catch (e) { st.err = String(e && (e.code || e.message) || e); }
+  }
+  function countWrite(c) {
+    const { D } = st.mods, up = {}, t = D.serverTimestamp(), hook = !!c && !cnt.mine;
+    for (let i = 0; i <= TOWNS; i++) {
+      const w = c && c.towns[i - 1], path = SUM + i + '/' + st.uid;
+      up[path] = !c || (i && !w) ? null : i ? { x: 0, y: 0, h: w[1], n: w[0], t } : { x: 0, y: 0, h: c.n, p: c.driving, t };
+      if (hook) D.onDisconnect(D.ref(st.db, path)).remove();
+    }
+    cnt.mine = !!c;
+    return D.update(D.ref(st.db), up).catch((e) => { st.err = String(e.code || e.message || e); });
+  }
+  function townList() {
+    const out = [];
+    for (let i = 1; cnt.sum && i <= TOWNS; i++) { const v = (cnt.rows[i] || {})[cnt.sum.id]; if (v && v.n && +v.h >= 1) out.push({ place: String(v.n).slice(0, 24), n: Math.floor(+v.h) }); }
     return out;
   }
-  // grouped for the main menu: [{place, n, names}], biggest first; menu players are counted but grouped last
-  function onlineGroups(list) {
-    const g = new Map();
-    for (const p of list) {
-      const k = p.mode === 'menu' || !p.place ? '' : p.place;
-      const e = g.get(k) || { place: k, n: 0, names: [] };
-      e.n++; if (e.names.length < 6) e.names.push(p.me ? 'you' : p.name);
-      g.set(k, e);
-    }
-    return [...g.values()].sort((a, b) => (a.place ? 0 : 1) - (b.place ? 0 : 1) || b.n - a.n);
+
+  // Drivers per area: each driver keeps one tiny row in the 0.1° × 0.1° square around them (about 11 × 7 km in central
+  // Europe; no position inside, only "here"). The menu asks for the 3 × 3 squares around your car once a minute.
+  const AREA = 0.1, NEAR_MAX = 100; // reads stop at 100 rows per square: the menu then shows "99+"
+  const area = { key: '', at: 0, spot: null, spotKey: '', near: null, seq: 0 };
+  const areaOf = (lat, lon, i, j) => 'cells/' + (20900 + Math.floor(lat / AREA) + i) + '_' + ((Math.floor(lon / AREA) + j + 5400) % 3600 - 1800);
+  function areaSync(lat, lon) {
+    const key = areaOf(lat, lon, 0, 0), t = Date.now();
+    if (key === area.key && area.at && t - area.at < PRESENCE_MS) return;
+    const { D } = st.mods, mine = D.ref(st.db, key + '/' + st.uid), fresh = !area.at;
+    if (key !== area.key) areaLeave();
+    if (key !== area.key || fresh) D.onDisconnect(mine).remove();
+    area.key = key; area.at = t;
+    D.set(mine, { x: 0, y: 0, h: 0, t: D.serverTimestamp() }).catch((e) => { st.err = String(e.code || e.message || e); });
+  }
+  function areaLeave() {
+    if (!area.key) return;
+    const { D } = st.mods, r = D.ref(st.db, area.key + '/' + st.uid);
+    D.onDisconnect(r).cancel(); D.remove(r).catch(() => {});
+    area.key = ''; area.at = 0;
+  }
+  // the game tells where the player's car is (null = no car yet); stays on this device
+  function around(spot) {
+    const key = spot ? areaOf(spot.lat, spot.lon, 0, 0) : '';
+    if (key === area.spotKey) return;
+    area.spot = spot; area.spotKey = key; area.near = null;
+    nearRead(); menuLine();
+  }
+  async function nearRead() {
+    if (!cnt.on || !area.spot) return;
+    const { D } = st.mods, { lat, lon } = area.spot, q = ++area.seq, t = now();
+    const read = async (i, j) => {
+      const v = (await D.get(D.query(D.ref(st.db, areaOf(lat, lon, i, j)), D.orderByKey(), D.limitToFirst(NEAR_MAX)))).val() || {};
+      return Object.keys(v).filter((id) => id !== st.uid && !(t - v[id].t > ONLINE_STALE_MS)).length;
+    };
+    try {
+      let n = await read(0, 0);
+      if (n < NEAR_MAX - 1) {
+        const rest = [];
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (i || j) rest.push(read(i, j));
+        for (const k of await Promise.all(rest)) n += k;
+      }
+      if (q === area.seq) { area.near = n; menuLine(); }
+    } catch (e) { st.err = String(e && (e.code || e.message) || e); }
   }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  function menuLine(list) {
+  function menuLine() {
     const el = document.getElementById('live-online');
     if (!el) return;
-    if (!list.length) { el.hidden = true; return; }
-    const groups = onlineGroups(list);
-    const n = list.length;
-    let h = '<b><i class="live-dot"></i>' + n + (n === 1 ? ' driver' : ' drivers') + ' online</b>';
-    const rows = groups.slice(0, 5).map((e) => '<span title="' + esc(e.names.join(', ')) + '">' + (e.place ? '📍 ' + esc(e.place) : '🏁 In the menu') + ' <em>' + e.n + '</em></span>');
-    if (groups.length > 5) rows.push('<span>+' + groups.slice(5).reduce((s, e) => s + e.n, 0) + ' elsewhere</span>');
-    h += '<small>' + rows.join('') + '</small>';
+    if (!cnt.sum) { el.hidden = true; return; }
+    const { n } = cnt.sum, near = area.near;
+    let h = '<b><i class="live-dot"></i>' + n.toLocaleString('en') + (n === 1 ? ' player' : ' players') + ' online</b>';
+    if (area.spot && near !== null) h += '<b class="near">' + (near > 99 ? '99+' : near || 'Nobody') + ' near you</b>';
+    const towns = townList();
+    if (towns.length) h += '<small>' + towns.map((e) => '<span>' + esc(e.place) + ' <em>' + e.n + '</em></span>').join('') + '</small>';
     if (el.innerHTML !== h) el.innerHTML = h;
     el.hidden = false;
   }
@@ -156,6 +242,8 @@
     if (!st.ready) { start(); return; }
     if (!st.db || !st.uid || !Number.isFinite(s.lat) || !Number.isFinite(s.lon)) return;
     const { D } = st.mods;
+    if (!cnt.driving) { cnt.driving = true; menuSync(); if (cnt.mine) countWrite(null); }
+    areaSync(s.lat, s.lon);
     presence({ p: s.place || 'Somewhere', m: s.mode || 'career', c: s.car });
     lookSync(s.look || '', s.plate || '');
     const cell = cellOf(s.lat, s.lon);
@@ -181,8 +269,9 @@
     if (st.cell) { const r = D.ref(st.db, 'cells/' + st.cell + '/' + st.uid); D.onDisconnect(r).cancel(); D.remove(r).catch(() => {}); st.cell = ''; }
     for (const off of st.subs.values()) off();
     st.subs.clear(); st.remotes.clear();
-    lookIdle();
+    lookIdle(); areaLeave();
     presence({ p: 'Main menu', m: 'menu' });
+    cnt.driving = false; menuSync();
   }
 
   // ---------------------------------------------------------------- car looks (paint, stripes, wheels, plate; Matej 2026-12-23)
@@ -344,14 +433,14 @@
     start, update, idle, remotes, now,
     room: { join: roomJoin, set: roomSet, list: roomList, leave: roomLeave, peek: roomPeek, get on() { return !!room.me; }, get me() { return room.me; } },
     get uid() { return st.uid; },
-    get state() { return { uid: st.uid, connected: st.connected, cell: st.cell, err: st.err, cells: [...st.subs.keys()], remotes: st.remotes.size, online: onlineList().length }; },
-    online: onlineList, groups: () => onlineGroups(onlineList()),
-    onOnline(cb) { st.onlineCbs.add(cb); try { cb(onlineList()); } catch (e) { /* ui */ } return () => st.onlineCbs.delete(cb); },
+    get state() { return { uid: st.uid, connected: st.connected, cell: st.cell, err: st.err, cells: [...st.subs.keys()], remotes: st.remotes.size, online: cnt.sum ? cnt.sum.n : 0, driving: cnt.sum ? cnt.sum.driving : 0, near: area.near, towns: townList(), area: area.key, counter: cnt.mine }; },
+    around,
     // tests only: feed a fake remote sample without a database
     _inject(id, v, cell) { sample(id, cell || cellOf(+v.x, +v.y), Object.assign({ t: 0 }, v)); },
     _cellOf: cellOf
   };
   if (FB) {
+    document.addEventListener('visibilitychange', menuSync);
     const go = () => setTimeout(() => start(), START_DELAY_MS);
     if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
   }
