@@ -198,6 +198,61 @@ export function rimGeometry(style, q, h, o) {
   return g;
 }
 
+// ---- wheels at speed ----
+// A picture every 1/60 s cannot show a five-spoke wheel above about 45 km/h (20 km/h at 25 pictures a second): the spokes
+// jump more than half a gap per picture and seem to stand still or run backwards. So the shown wheel never turns more
+// than 0.3 of a gap per picture, and a smooth disc in the rim's colour fades in where the eye would see a blur.
+const MODEL_SPOKES = { hop36: 8, inter50v8: 8, over48s: 10, land51: 7, getaway48: 6, outpost47t: 6 }, LOOK_SPOKES = [0, 5, 5, 10, 7, 9, 8, 0];
+export const wheelStep = (step, spokes) => { const top = 0.3 * Math.PI * 2 / (spokes || 5); return Math.max(-top, Math.min(top, step)); };
+const blurCache = new Map();
+function blurGeometry(q, h, o) {
+  const key = [q.toFixed(3), h.toFixed(3), o].join();
+  if (blurCache.has(key)) return blurCache.get(key);
+  const p = [], nm = [], col = [], ix = [], R = [0.05, 0.075, 0.11, 0.16, q - 0.012], N = 32, x = o * (h * 0.62 + 0.02);
+  for (const r of R) for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2, c = 0.1 + 0.9 * Math.min(1, 0.36 * q / 0.262 / (Math.PI * 2 * r)); // share of the circle that is spoke
+    p.push(x, Math.cos(a) * r, Math.sin(a) * r); nm.push(o, 0, 0); col.push(c, c, c);
+  }
+  for (let k = 0; k < R.length - 1; k++) for (let i = 0; i < N; i++) {
+    const a = k * N + i, b = k * N + (i + 1) % N, c = a + N, d = b + N;
+    if (o > 0) ix.push(a, c, b, b, c, d); else ix.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nm, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(ix); blurCache.set(key, g);
+  return g;
+}
+function wheelOf(o) { while (o && !/^wheel_/.test(o.name)) o = o.parent; return o; }
+const wheelSide = (w) => (/r$/.test(w.name.replace(/_\d+$/, '')) ? 1 : -1);
+// Blur discs of one car, made once; the colour follows the rims it has now
+function dressWheels(group, kind, look) {
+  let b = group.userData.blur;
+  const rims = []; group.traverse((o) => { if (o.isMesh && o.material.name === 'rim' && wheelOf(o)) rims.push(o); });
+  if (!rims.length) return;
+  if (!b) {
+    b = group.userData.blur = { k: [0, 0], spokes: 5, discs: [], mats: [] };
+    for (const r of rims) {
+      r.geometry.computeBoundingBox(); const e = r.geometry.boundingBox, w = wheelOf(r);
+      const d = new THREE.Mesh(blurGeometry(e.max.y, Math.max(Math.abs(e.min.x), Math.abs(e.max.x)) / 0.9, wheelSide(w)), undefined);
+      d.name = 'blur'; d.visible = false; d.castShadow = false; d.userData.axle = /_f/.test(w.name) ? 1 : 0; w.add(d); b.discs.push(d);
+    }
+  }
+  for (const m of b.mats) m.dispose();
+  b.mats = b.k.map((k) => { const m = rims[0].material.clone(); m.name = 'blur'; m.vertexColors = true; m.transparent = true; m.depthWrite = false; m.opacity = k; return m; });
+  for (const d of b.discs) d.material = b.mats[d.userData.axle];
+  b.spokes = look && look.w ? LOOK_SPOKES[look.w] : MODEL_SPOKES[kind] || 5;
+}
+// rear, front = how far the wheels of that axle really turned since the last picture (radians); a locked wheel shows its spokes
+export function wheelBlur(group, rear, front, dt) {
+  const b = group && group.userData.blur; if (!b) return;
+  [rear, front].forEach((step, i) => {
+    const t = b.spokes ? Math.max(0, Math.min(1, (Math.abs(step) / (Math.PI * 2 / b.spokes) - 0.22) / 0.33)) : 0;
+    b.k[i] += (t - b.k[i]) * (1 - Math.exp(-(step ? 9 : 25) * dt));
+    b.mats[i].opacity = Math.min(1, b.k[i] * 1.03);
+  });
+  for (const d of b.discs) d.visible = b.k[d.userData.axle] > 0.02;
+}
+
 // ---- number plates: a thin box front and rear, one mesh, one small picture ----
 // front y, z, slope, rear y, z, slope (car space, nose = -z; slope = lean of the body behind the plate). Measured on the
 // models once (search for the flattest spot at x = 0); a car that is missing here gets its plates from the body box.
@@ -250,7 +305,7 @@ const linear = (hex) => _c.setHex(hex).clone();
 export function applyLook(group, kind, look) {
   const st = group.userData.look || (group.userData.look = { code: '', own: [], parts: null });
   const code = isStock(look) ? '' : encode(look) + '|' + look.n;
-  if (st.code === code) return;
+  if (st.code === code) { if (!group.userData.blur) dressWheels(group, kind, look); return; }
   if (!st.parts) { // remember the model's own materials and rims
     st.parts = []; st.box = measure(group);
     group.traverse((o) => { if (o.isMesh && /^(paint|paint_2|glass|rim)$/.test(o.material.name) && !/^light_/.test(o.name)) st.parts.push({ o, mat: o.material, geo: o.geometry, what: o.material.name }); });
@@ -287,6 +342,7 @@ export function applyLook(group, kind, look) {
     }
   }
   if (l.n) { st.plate = plateMesh(kind, l, body); const s = group.userData.sprung; if (s) { st.plate.position.y = -s.position.y; s.add(st.plate); } else group.add(st.plate); }
+  dressWheels(group, kind, l);
   for (const m of old) m.dispose();
 }
 function dropPlate(mesh) { const t = mesh.userData.tex; if (--t.used <= 0) { t.tex.dispose(); plateTex.delete(t.key); } }
@@ -295,5 +351,6 @@ export function disposeLook(group) {
   const st = group.userData.look; if (!st) return;
   for (const m of st.own) m.dispose();
   if (st.plate) { st.plate.geometry.dispose(); st.plate.material.dispose(); dropPlate(st.plate); }
+  if (group.userData.blur) { for (const m of group.userData.blur.mats) m.dispose(); for (const d of group.userData.blur.discs) d.removeFromParent(); delete group.userData.blur; }
   delete group.userData.look;
 }

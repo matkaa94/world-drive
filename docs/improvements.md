@@ -14,6 +14,7 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]` = open.
 
 - [x] Cars and objects look too edgy and stiff (Matej 2026-12-24) → rounded cars, traffic and street objects, body on springs, cars stood 20 cm deep in the road. Details: docs/car-pipeline.md "Rounder cars on springs"
+- [x] Tyres move strangely on PC (Matej 2026-12-24) → crashes bent the wheel meshes, spokes strobed at speed, too much body lean. Details: docs/car-pipeline.md "Rounder cars on springs"
 - [ ] People on pavements are drawn about 20 cm too low (found 2026-12-24 while fixing the car height)
 - [x] Version number + last update time on the main screen (build label from the Pages workflow)
 - [x] M map shows where north is (N chip + compass, round 3)

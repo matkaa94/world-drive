@@ -13882,8 +13882,22 @@ function buildModelCar(kind) {
   // everything but the wheels hangs on the springs: one node, turning about a point just above the axles
   const root = wheels[0].parent, sprung = new THREE.Group(); sprung.name = 'sprung'; sprung.position.y = 0.45;
   for (const o of root.children.slice()) if (!wheels.includes(o)) { o.position.y -= 0.45; sprung.add(o); }
-  root.add(sprung); g.userData.sprung = sprung;
+  root.add(sprung); g.userData.sprung = sprung; g.userData.wheels = wheels;
   return { group: g, wheels, lamps, sprung };
+}
+// Wheels of the player's car: they roll with the speed along their own direction (sliding sideways does not turn them),
+// the handbrake locks the rear ones, and spokes never seem to run backwards (see wheelStep in carlook.js).
+function turnWheels(dt) {
+  const st = -drive.steer * 0.72, fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading), r = car.wheelR || 0.31;
+  const lon = drive.vx * fx + drive.vz * fz, lat = -drive.vx * fz + drive.vz * fx;
+  const blur = car.activeBody && car.activeBody.userData.blur, n = blur ? blur.spokes : 5;
+  const rear = drive.handbrake ? 0 : lon * dt / r, front = (lon * Math.cos(st) - lat * Math.sin(st)) * dt / r;
+  for (let i = 0; i < 4; i++) {
+    const w = car.wheels[i];
+    w.rotation.x = (w.rotation.x - CL.wheelStep(i < 2 ? rear : front, n)) % (Math.PI * 2); // forward = the top of the wheel moves to -z
+    if (i >= 2) w.rotation.y = st; // steer > 0 = right = clockwise from above
+  }
+  CL.wheelBlur(car.activeBody, rear, front, dt);
 }
 // Body on its springs: a push (lean the load asks for) is followed softly and swings a little past it. s = { x, v }
 function springTo(s, want, dt, w, z) {
@@ -13894,17 +13908,17 @@ function springTo(s, want, dt, w, z) {
 }
 const susp = { r: { x: 0, v: 0 }, p: { x: 0, v: 0 }, h: { x: 0, v: 0 }, y: null, vy: 0 };
 function suspReset() { for (const k of ['r', 'p', 'h']) { susp[k].x = 0; susp[k].v = 0; } susp.y = null; susp.vy = 0; }
-// aLat, aLong in m/s². A soft family car leans more than a racing car (its grip tells how stiff it is).
+// Small on purpose: at 5 degrees the wing covered a third of the wheel. aLat, aLong in m/s². A soft family car leans more than a racing car (its grip tells how stiff it is).
 function suspTick(aLat, aLong, dt) {
   const sp = CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR], soft = THREE.MathUtils.clamp(10.5 / sp.aLat, 0.7, 1.15);
-  springTo(susp.r, -THREE.MathUtils.clamp(aLat * 0.012 * soft, -0.085, 0.085), dt, 10, 0.42);
-  springTo(susp.p, -THREE.MathUtils.clamp(aLong * 0.0062 * soft, -0.05, 0.05), dt, 9, 0.42);
+  springTo(susp.r, -THREE.MathUtils.clamp(aLat * 0.0075 * soft, -0.05, 0.05), dt, 10, 0.42);
+  springTo(susp.p, -THREE.MathUtils.clamp(aLong * 0.0042 * soft, -0.03, 0.03), dt, 9, 0.42);
   // bumps and crests: the road moves the wheels at once, the body follows
   const y = drive.y + carLift(dt); let vy = susp.y == null || dt <= 0 ? 0 : (y - susp.y) / dt; susp.y = y;
   if (Math.abs(vy) > 9) vy = susp.vy; // put somewhere else, not a bump
   vy = susp.vy + (vy - susp.vy) * (1 - Math.exp(-14 * dt));
   susp.h.v -= THREE.MathUtils.clamp(vy - susp.vy, -0.35, 0.35); susp.vy = vy;
-  springTo(susp.h, 0, dt, 11, 0.4); susp.h.x = THREE.MathUtils.clamp(susp.h.x, -0.045, 0.045);
+  springTo(susp.h, 0, dt, 11, 0.4); susp.h.x = THREE.MathUtils.clamp(susp.h.x, -0.03, 0.03);
 }
 const modelCars = new Map(); // the player's own copies
 // Paint, stripes, wheels and plate of one of your cars (carlook.js); career is not there yet in the first moments of a boot
@@ -14596,12 +14610,7 @@ function updateDrive(dt) {
   updateDebris(dt);
   updateIncidentHud(dt);
   updateSmoke(dt);
-  const dist = Math.hypot(drive.vx, drive.vz) * dt;
-  const spin = (lon >= 0 ? 1 : -1) * dist / (car.wheelR || 0.31);
-  for (let i = 0; i < 4; i++) {
-    car.wheels[i].rotation.x -= spin; // forward = the top of the wheel moves to -z
-    if (i >= 2) car.wheels[i].rotation.y = -drive.steer * 0.72; // steer > 0 = right = clockwise from above
-  }
+  turnWheels(dt);
   carLights();
 }
 
@@ -14635,7 +14644,8 @@ function crashImpact(dv, dvx, dvz, kind) {
   const h = drive.heading;
   const lx = -(dvx * Math.cos(h) + dvz * Math.sin(h)) / dv;
   const lf = -(dvx * Math.sin(h) - dvz * Math.cos(h)) / dv;
-  susp.r.v += lx * sev * 1.1; susp.p.v += lf * sev * 0.9; // the body rocks on its springs
+  // the body rocks on its springs; several hits in a row do not add up to a somersault
+  susp.r.v = THREE.MathUtils.clamp(susp.r.v + lx * sev * 1.1, -0.6, 0.6); susp.p.v = THREE.MathUtils.clamp(susp.p.v + lf * sev * 0.9, -0.45, 0.45);
   if (dmgOn) dentCar(lx, lf, Math.min(0.34, 0.06 + sev * 0.28));
   if (dv > 6.5) spawnDebris(lx, lf, dv);
   if (typeof audioCrash === 'function') audioCrash(sev, kind);
@@ -14710,7 +14720,8 @@ window.__WD_DEBRIS = (dv) => { if (dv) spawnDebris(0, 1, dv); return { active: d
 function carDentMeshes() {
   const root = car.activeBody || car.bodyPivot;
   const out = [];
-  root.traverse((o) => { if (o.isMesh && o.geometry && o.geometry.attributes.position) out.push(o); });
+  // never the wheels: a dented wheel is no longer round and wobbles off its axle while it turns
+  (function walk(o) { if (car.wheels.includes(o)) return; if (o.isMesh && o.geometry && o.geometry.attributes.position) out.push(o); for (const c of o.children) walk(c); })(root);
   return out;
 }
 
@@ -14727,6 +14738,7 @@ function dentCar(lx, lf, amount) {
   car.group.localToWorld(_dp);
   _dq.set(-lx, 0, lf); // push inward (car space)
   _dq.transformDirection(car.group.matrixWorld);
+  const hubs = car.wheels.map((w) => w.getWorldPosition(new THREE.Vector3())), hub = hubs.map(() => new THREE.Vector3());
   for (const m of carDentMeshes()) {
     const g = m.geometry;
     if (!g.userData.dentOwn) {
@@ -14742,7 +14754,8 @@ function dentCar(lx, lf, amount) {
     m.getWorldScale(_ds);
     const sc = 1 / Math.max(1e-4, (_ds.x + _ds.y + _ds.z) / 3);
     const dir = _dq.clone().transformDirection(inv);
-    const R = 1.2 * sc, maxOff = 0.46 * sc, push = amount * sc;
+    const R = 1.2 * sc, push = amount * sc, near = (car.wheelR + 0.08) * sc, far = near + 0.45 * sc;
+    hubs.forEach((h, i) => hub[i].copy(h).applyMatrix4(inv));
     let moved = 0;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -14752,6 +14765,9 @@ function dentCar(lx, lf, amount) {
       let nx2 = x + dir.x * w, ny2 = y + dir.y * w - w * 0.25, nz2 = z + dir.z * w;
       const ox = orig[i * 3], oy = orig[i * 3 + 1], oz = orig[i * 3 + 2];
       const off = Math.hypot(nx2 - ox, ny2 - oy, nz2 - oz);
+      // the metal gives way up to 32 cm, but only 5 cm around a wheel, or the wheel would stick out of the wing
+      let hd = far; for (const h of hub) hd = Math.min(hd, Math.hypot(ox - h.x, oy - h.y, oz - h.z));
+      const maxOff = (0.05 + 0.27 * Math.max(0, hd - near) / (far - near)) * sc;
       if (off > maxOff) { const k = maxOff / off; nx2 = ox + (nx2 - ox) * k; ny2 = oy + (ny2 - oy) * k; nz2 = oz + (nz2 - oz) * k; }
       pos.setXYZ(i, nx2, ny2, nz2);
       moved++;
@@ -20517,6 +20533,13 @@ function liveTick() {
     let y = onRoadTop(p.x, p.z, surfaceY(p.x, p.z, ref));
     if (!Number.isFinite(y)) y = ref;
     o.y = o.y == null ? y : o.y + (y - o.y) * 0.35;
+    const W4 = o.body.userData.wheels, now = performance.now();
+    if (W4) { // roll with the way the car has moved since the last picture
+      const go = o.x == null ? 0 : (p.x - o.x) * Math.sin(r.h) - (p.z - o.z) * Math.cos(r.h), step = Math.abs(go) < 6 ? go / (CAR_SPECS[o.kind].wheelR || 0.31) : 0;
+      for (const w of W4) w.rotation.x = (w.rotation.x - CL.wheelStep(step, (o.body.userData.blur || {}).spokes)) % (Math.PI * 2);
+      CL.wheelBlur(o.body, step, step, Math.min(0.1, (now - (o.t || now)) / 1000));
+    }
+    o.t = now;
     o.group.position.set(p.x, o.y, p.z);
     o.group.rotation.set(-r.p, -r.h, -r.r, 'YXZ');
     o.tag.visible = d < 260 && d > 2.5;
@@ -22227,7 +22250,7 @@ function drawNpcs() {
         }
         continue;
       }
-      ai.spin = ((ai.spin || 0) + (ai.v || 0) * dt / ty.v.r) % (Math.PI * 2);
+      ai.spin = (ai.spin || 0) + CL.wheelStep((ai.v || 0) * dt / ty.v.r, 5); // not wrapped: wheels of another size turn at another rate
             for (const w of ty.v.wheels) {
         const im = w.right ? L.wR : L.wL; if (!im) continue;
         _npcW.makeRotationX(ai.spin / w.k).scale(_npcS.setScalar(w.k)).setPosition(w.x, w.y, w.z).premultiply(d.matrix);

@@ -20,6 +20,12 @@ Never write anything here that is not true of the live game.
 - The mechanic's window no longer stays open when the car is moved away, and never shows during a race.
 - Road works are cleared from race courses.
 
+## 1.92 · 2026-12-24 · Wheels stay round
+- Fixed: after a crash the wheels were bent too, wobbled while turning and stuck out of the body. Now only the body dents, and the wings stay over the wheels.
+- Fixed: at speed, and when the game lagged, the spokes seemed to stand still or turn backwards. Now they blur, as on a real car.
+- The handbrake locks the rear wheels, and the wheels of other players' cars turn as well.
+- Cars lean a little less in bends, so the body no longer covers the tyres.
+
 ## 1.91 · 2026-12-24 · New look for card packs
 - Opening a pack is now a little show: the pack drops in and shakes, tears open with a flash, and the five cards are dealt face down. Tap the pack to open it sooner.
 - Cards look like road signs in the game's colours. Rarity shows in the colour, in the badge shape (circle, square, hexagon, star) and in one to four diamonds, so you can tell them apart even without colour.
