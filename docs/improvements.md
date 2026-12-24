@@ -921,6 +921,7 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - [x] Landmarks page asked for its data only while driving, and opening it pauses the game, so it could show "none within 25 km".
 - [x] Cars page: next car and money to go. Job line: "stop in the ring" under 30 m.
 - Tests: `__WD_COACH()`, `('start')`, `('tick')`; for a gamepad replace `navigator.getGamepads` by a stub. The driving bench gives the same numbers as before.
+- [x] Job offers (and banners, and the driving help on phones sideways) hid the street name and goal (Matej 2026-12-24: "job offers make street name and stuff disappear, fix it and take care of design"). The top middle is now one column, `hudStack()` + `HUD_STACK`: each thing hangs under what is above it, measured with a ResizeObserver, nothing per frame. New pop-up there = add its id, no fixed `top`. `--hud-y` = end of the column, for drift, cruise and reward texts.
 - [ ] Rain and city sounds.
 
 ## To-do list check (2026-12-24, Matej: "to do list seems not to be up to date")

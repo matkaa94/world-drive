@@ -350,7 +350,7 @@
     body.phone { touch-action: manipulation; }
     body.phone button { min-height: 48px; }
     body.phone #place-results li { padding: 12px 10px; font-size: 15px; }
-    body.phone #hud #loc { top: 58px; min-width: 0; width: 64%; }
+    body.phone #hud #loc { top: 64px; width: max-content; min-width: 0; max-width: 58%; padding: 4px 12px 6px; }
     body.phone #street-name { font-size: 15px; }
     body.phone #gps-hud { top: 118px; }
     body.phone #gps-sign { width: 72px; height: 72px; border-radius: 14px; }
@@ -460,21 +460,21 @@
     body.phone #cc-bar { width: 46px; }
     body.phone #career-chip { padding: 5px 8px 5px 5px; }
     body.phone .pf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; } body.phone .pf-card, body.phone #cr-stats .st { padding: 5px 7px; } body.phone .pf-card b, body.phone #cr-stats .st b { font-size: 12px; } body.phone .pf-card span, body.phone #cr-stats .st span { font-size: 8px; }
-    #drift-hud { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 9px; border-radius: 12px; background: rgba(8,13,28,.55); border: 1px solid rgba(243,215,138,.35); pointer-events: none; z-index: 8; color: #fff; }
+    #drift-hud { position: absolute; left: 50%; top: max(22%, var(--hud-y, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 9px; border-radius: 12px; background: rgba(8,13,28,.55); border: 1px solid rgba(243,215,138,.35); pointer-events: none; z-index: 8; color: #fff; }
     #drift-hud b { font-size: 26px; font-weight: 900; color: var(--gold); text-shadow: 0 2px 0 #3a2a08; }
     #drift-hud span { display: flex; flex-direction: column; line-height: 1.15; }
     #drift-hud i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--ink); }
     #drift-hud em { font-style: normal; font-size: 16px; font-weight: 800; }
     #drift-hud u { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 2px; background: rgba(255,255,255,.15); text-decoration: none; }
     #drift-hud s { display: block; height: 100%; background: var(--gold); transform-origin: left; text-decoration: none; }
-    body.phone #drift-hud { top: 16%; } body.phone #drift-hud b { font-size: 20px; }
+    body.phone #drift-hud { top: max(16%, var(--hud-y, 0px)); } body.phone #drift-hud b { font-size: 20px; }
     body.career-open #drift-hud, body.career-open #cruise-hud { display: none !important; }
-    #cruise-hud { position: absolute; left: 50%; top: calc(22% + 58px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 10px; background: rgba(8,20,14,.55); border: 1px solid rgba(126,200,160,.4); pointer-events: none; z-index: 8; color: #d6f5e2; white-space: nowrap; }
+    #cruise-hud { position: absolute; left: 50%; top: calc(max(22%, var(--hud-y, 0px)) + 58px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 10px; background: rgba(8,20,14,.55); border: 1px solid rgba(126,200,160,.4); pointer-events: none; z-index: 8; color: #d6f5e2; white-space: nowrap; }
     #cruise-hud i { font-style: normal; font-size: 11px; font-weight: 700; }
     #cruise-hud em { font-style: normal; font-size: 14px; font-weight: 800; color: #8fe0b0; }
     #cruise-hud.paused { opacity: .6; }
-    body.phone #cruise-hud { top: calc(16% + 46px); padding: 3px 9px; } body.phone #cruise-hud i { font-size: 11px; } body.phone #cruise-hud em { font-size: 12px; }
-    #pop-layer { position: absolute; left: 50%; top: 34%; width: 0; height: 0; pointer-events: none; z-index: 8; }
+    body.phone #cruise-hud { top: calc(max(16%, var(--hud-y, 0px)) + 46px); padding: 3px 9px; } body.phone #cruise-hud i { font-size: 11px; } body.phone #cruise-hud em { font-size: 12px; }
+    #pop-layer { position: absolute; left: 50%; top: max(34%, var(--hud-y, 0px)); width: 0; height: 0; pointer-events: none; z-index: 8; }
     .wd-pop { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); white-space: nowrap; font-weight: 800; font-size: 20px; color: #fff; text-shadow: 0 2px 0 #3a2a08, 0 0 12px rgba(0,0,0,.6); animation: wdPop 1.9s cubic-bezier(.2,.8,.3,1) forwards; }
     .wd-pop small { display: block; text-align: center; font-size: 11px; font-weight: 600; color: var(--ink); }
     .wd-pop.money { color: #9cf0a0; text-shadow: 0 2px 0 #0d3a18, 0 0 12px rgba(0,0,0,.6); }
@@ -581,8 +581,7 @@
     #ir-ok { width: 100%; min-height: 40px; font-weight: 700; }
     body.phone #idle-report { top: calc(max(8px, env(safe-area-inset-top)) + 64px); width: min(380px, 60vw); font-size: 12px; padding: 8px 12px 10px; }
     #idle-report.many, body.phone #idle-report.many { width: min(460px, 92vw); } @media (orientation: landscape) { #idle-report.many .ir-grid { grid-template-columns: auto auto auto auto; justify-content: space-between; } }
-    #idle-report { display: flex; flex-direction: column; max-height: calc(100dvh - 80px); } #ir-body { min-height: 0; overflow-y: auto; } #ir-ok { flex: none; }
-    body.phone #idle-report { max-height: calc(100dvh - 72px - max(8px, env(safe-area-inset-top))); }
+    #idle-report { display: flex; flex-direction: column; max-height: calc(100dvh - var(--at, 64px) - 12px); } #ir-body { min-height: 0; overflow-y: auto; } #ir-ok { flex: none; }
     /* the HUD layer ignores taps; these panels hold buttons, so they must take them (phone + mouse) */
     #svc-panel, #job-offer, #nofuel { pointer-events: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
     .jo-btns button { min-height: 46px; font-size: 14px; font-weight: 700; }
@@ -626,36 +625,41 @@
     @media (orientation: landscape) and (max-height: 500px) { body.phone #job-offer { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 102px); } }
     body.phone .jo-btns button, body.phone #svc-btns button { min-height: 40px; }
     /* Job offer = compact banner at the TOP (Matej 2026-12-15: the centred card blocked the road on phone).
-       One row: icon · job + route · pay · Accept/Skip; it covers the street name while shown, never the road or the controls. */
-    #job-offer { top: max(8px, env(safe-area-inset-top)); bottom: auto !important; min-width: 0; width: clamp(420px, 100vw - 500px, 620px); max-width: none; padding: 6px 8px 0 10px; border-radius: 14px; text-align: left; overflow: hidden; animation: wdDrop .3s ease-out; }
-    @keyframes wdDrop { from { opacity: 0; transform: translate(-50%, -24px); } to { opacity: 1; transform: translate(-50%, 0); } }
+       One row: icon · job + route · pay · Accept/Skip. It hangs under the street name and goal (see hudStack), never over them (Matej 2026-12-24). */
+    #job-offer { top: 130px; bottom: auto !important; min-width: 0; width: min(640px, calc(100vw - 32px)); border-color: rgba(63,180,255,.45); max-width: none; padding: 6px 8px 0 10px; border-radius: 14px; text-align: left; overflow: hidden; animation: wdDrop .3s ease-out; }
+    @keyframes wdDrop { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
     .jo-row { display: flex; align-items: center; gap: 8px; }
     #jo-ico { font-size: 20px; flex: none; }
     .jo-txt { flex: 1; min-width: 0; }
-    .jo-l1 { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; overflow: hidden; }
     #jo-kind { flex: none; font-size: 13px; text-align: left; }
-    #jo-route { font-size: 12px; margin: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    #jo-meta { font-size: 10px; margin: 1px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #jo-route { font-size: 14px; line-height: 1.25; margin: 2px 0 0; color: #fff; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+    .jo-l1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+    #jo-meta { font-size: 12px; margin: 0; color: #dbe6f8; white-space: nowrap; }
     #jo-pay { flex: none; font-size: 16px; font-weight: 700; }
     #job-offer .jo-btns { flex: none; gap: 6px; }
     #job-offer .jo-btns button { flex: none; min-height: 38px; padding: 6px 12px; font-size: 12px; }
     #jo-timer { margin: 6px -8px 0 -10px; height: 3px; border-radius: 0; }
-    body.has-offer #loc { visibility: hidden; }
-    /* phone landscape: sits between Pause/Map (left) and the level/money chip (right) */
-    body.phone #job-offer { top: max(6px, env(safe-area-inset-top)); bottom: auto !important; --jl: max(186px, env(safe-area-inset-left) + 178px); --jr: max(206px, env(safe-area-inset-right) + 190px); left: calc(50% + (var(--jl) - var(--jr)) / 2); width: min(500px, calc(100vw - var(--jl) - var(--jr))); padding: 5px 6px 0 8px; }
+    body.phone #job-offer { bottom: auto !important; width: min(520px, calc(100vw - 230px)); padding: 6px 6px 0 10px; }
+    /* phone sideways: the street name sits between Pause/Map (left) and the level/money chip (right) */
+    @media (orientation: landscape) { body.phone #hud #loc { --jl: max(186px, env(safe-area-inset-left) + 178px); --jr: max(206px, env(safe-area-inset-right) + 190px); top: max(8px, env(safe-area-inset-top)); left: calc(50% + (var(--jl) - var(--jr)) / 2); max-width: calc(100vw - var(--jl) - var(--jr)); } }
     body.phone #jo-ico { font-size: 17px; }
-    body.phone #jo-kind { font-size: 13px; } body.phone #jo-route { font-size: 12px; } body.phone #jo-meta { font-size: 11px; }
+    body.phone #jo-kind { font-size: 13px; } body.phone #jo-route { font-size: 13px; } body.phone #jo-meta { font-size: 12px; margin: 0; }
     body.phone #jo-pay { font-size: 14px; }
     body.phone #job-offer .jo-btns button { min-height: 38px; padding: 4px 10px; font-size: 11px; }
     body.phone #jo-timer { margin: 5px -6px 0 -8px; }
-    /* phone portrait: full-width strip just under the Pause/Map row */
-    @media (orientation: portrait) { body.phone #job-offer { top: calc(max(6px, env(safe-area-inset-top)) + 72px); left: 50%; width: calc(100vw - 16px); } }
+    /* phone upright: the text gets the full width, the buttons their own row */
+    @media (orientation: portrait) {
+      body.phone #job-offer { width: min(420px, calc(100vw - 24px)); padding: 10px 12px 0; }
+      body.phone .jo-row { flex-wrap: wrap; gap: 8px 10px; } body.phone #job-offer .jo-btns { flex: 1 0 100%; gap: 8px; }
+      body.phone #job-offer .jo-btns button { flex: 1; min-height: 44px; font-size: 14px; } body.phone #job-offer #jo-yes { flex: 2; }
+      body.phone #jo-timer { margin: 10px -12px 0; }
+    }
     /* driving help: one short line at a time, over the road, never over the controls */
     #coach { position: absolute; left: 50%; top: max(19%, 150px); transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--deep); border: 1px solid var(--blue); color: #eef4ff; font-size: 17px; animation: wdDrop .3s ease-out; }
-    #coach[hidden], body.career-open #coach { display: none; } body.has-banner #coach, body.has-banner #loc { visibility: hidden; } #coach b { font-weight: 600; } #coach kbd { display: inline-block; margin: 0 1px; font-size: 14px; }
+    #coach[hidden], body.career-open #coach { display: none; } body.has-banner #coach { visibility: hidden; } #coach b { font-weight: 600; } #coach kbd { display: inline-block; margin: 0 1px; font-size: 14px; }
     #coach.ok { border-color: #6edc82; } #coach-ico { display: none; } #coach.ok #coach-ico { display: block; color: #6edc82; font-size: 20px; line-height: 0; }
     #coach-btn { pointer-events: auto; min-height: 44px; padding: 4px 14px; font-size: 13px; } #coach.ok #coach-btn { visibility: hidden; }
-    body.phone #coach { top: 16%; font-size: 15px; } @media (orientation: portrait) { body.phone #coach { top: 172px; width: max-content; } } @media (orientation: landscape) { body.phone.coaching #loc { visibility: hidden; } }
+    body.phone #coach { top: 16%; font-size: 15px; } body.phone #coach { width: max-content; }
     body.coach-gas #touch-gas, body.coach-steer #touch-steer, body.coach-brake #touch-brake, body.coach-pad #touch-dpad { animation: wdCoach 1.1s ease-in-out infinite; }
     @keyframes wdCoach { 50% { box-shadow: 0 0 0 7px rgba(63,180,255,.45), 0 0 26px rgba(63,180,255,.8); } }
     @media (prefers-reduced-motion: reduce) { body.coach-gas #touch-gas, body.coach-steer #touch-steer, body.coach-brake #touch-brake, body.coach-pad #touch-dpad { animation: none; box-shadow: 0 0 0 5px var(--blue); } }
@@ -1039,7 +1043,7 @@
     #btn-stream-drive { min-width: min(300px, 40vw); min-height: 60px; font-size: 18px; box-shadow: 0 6px 26px rgba(242,193,78,.28); } .trip-sr { font-size: 12px; color: var(--muted); }
 
     /* driving screen: same colours; street name readable on any house or sky */
-    #loc { font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.65); } #street-name { color: #fff; font-size: 21px; } #loc-area, #loc-coords, #traffic-line { color: #dbe6f8; opacity: 1; } #loc-area { font-size: 13px; } #dist-line { color: #9ad8ff; font-size: 12px; }
+    #loc { font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.8); box-sizing: border-box; min-width: 240px; width: max-content; max-width: max(240px, min(460px, 100vw - 520px)); padding: 6px 16px 8px; border-radius: 14px; background: rgba(8,13,28,.62); } #street-name { color: #fff; font-size: 21px; } #loc-area, #loc-coords, #traffic-line { color: #dbe6f8; opacity: 1; } #loc-area { font-size: 13px; } #dist-line { color: #9ad8ff; font-size: 12px; }
     #top-right, #speedo { font-weight: 600; } #cc-sp { position: static; width: auto; height: auto; border: 0; border-radius: 0; background: none; box-shadow: none; animation: none; } #career-chip .sp { font-size: 14px; } #career-chip { background: rgba(8,13,28,.55); border-color: var(--line); margin-right: 0; } #cc-lvl.lvl { min-width: 30px; height: 30px; padding: 0 6px 1px; border-radius: 0; color: #fff; font-size: 13px; }
     #cc-pack { position: static; color: var(--gold); font-size: 15px; line-height: 0; } #cc-fill, .cr-bar i { background: var(--blue); } #cc-money { color: #fff; }
     #ghost-ico { color: #dff3ff; line-height: 0; } #fuel-ico { font-size: 14px; line-height: 0; color: #dbe6f8; } #cr-hud-ico { line-height: 0; color: #8fe0b0; }
@@ -1310,7 +1314,7 @@
       <div id="job-offer" hidden>
         <div class="jo-row">
           <span id="jo-ico"></span>
-          <div class="jo-txt"><div class="jo-l1"><b id="jo-kind">Food delivery</b><span id="jo-route">Café → Flat</span></div><div id="jo-meta">1.4 km · 60 XP</div></div>
+          <div class="jo-txt"><div class="jo-l1"><b id="jo-kind">Food delivery</b><span id="jo-meta">1.4 km · 60 XP</span></div><div id="jo-route">Café → Flat</div></div>
           <span id="jo-pay">€24</span>
           <div class="jo-btns"><button type="button" class="primary" id="jo-yes">Accept <kbd>Y</kbd></button><button type="button" id="jo-no">Skip <kbd>X</kbd></button></div>
         </div>
@@ -15328,6 +15332,30 @@ function bannerDrop(el) {
   const n = BAN.q.shift();
   if (n) bannerShow(n[0], n[1]); else document.body.classList.remove('has-banner');
 }
+// Everything in the top middle of the driving screen hangs in one column: street name and goal first, then whatever pops up.
+// Nothing covers or hides anything above it, however many lines the street name block has. New pop-up there = add its id here.
+const HUD_STACK = ['tt-hud', 'ev-card', 'loc', 'gps-hud', 'inc-hud', 'job-offer', 'coach', 'lvl-banner', 'dist-banner', 'lm-banner', 'day-banner', 'idle-report'];
+const HUD_MID = /-banner$/; // banners are placed by their middle (their animation moves them by -50 %)
+function hudStack() {
+  if (ui.hud.hidden) return;
+  const side = phoneUi && innerWidth > innerHeight, els = HUD_STACK.map($), H = els.map((e) => e.offsetHeight), top = [];
+  const gps = els[3], gpsLow = phoneUi && !side && H[3] ? gps.offsetTop + H[3] : 0; // on phones the route arrow has its place at the left
+  let y = 0;
+  els.forEach((e, i) => {
+    if (!H[i] || (i === 3 && phoneUi)) return;
+    if (i === 3) { // PC: the route arrow stands to the left of the street name, so the road stays free
+      const loc = els[2], left = H[2] ? Math.round(Math.max(e.offsetWidth / 2 + 8, (innerWidth - loc.offsetWidth - e.offsetWidth) / 2 - 10)) + 'px' : '';
+      if (e.style.left !== left) e.style.left = left;
+      if (left) { top.push([e, loc.offsetTop, 0]); y = Math.max(y, loc.offsetTop + H[3] + 8); return; }
+    }
+    if (i < 3) { y = Math.max(y, e.offsetTop + H[i] + 8); return; } // these keep their own place
+    if (i > 4) y = Math.max(y, gpsLow + 8, side || innerWidth < 1000 ? $('top-right').offsetTop + $('top-right').offsetHeight + 6 : 0); // little width: below the clock
+    top.push([e, Math.round(HUD_MID.test(e.id) ? y + H[i] / 2 : y), y]); y += H[i] + 8;
+  });
+  for (const [e, t, at] of top) { const v = t + 'px'; if (e.style.top !== v) { e.style.top = v; e.style.setProperty('--at', at + 'px'); } }
+  const v = Math.round(y) + 'px'; if (hudStack.y !== v) { hudStack.y = v; ui.hud.style.setProperty('--hud-y', v); }
+}
+{ const ro = new ResizeObserver(hudStack); for (const id of HUD_STACK) ro.observe($(id)); window.addEventListener('resize', hudStack); }
 // raw = card/pack rewards: never doubled by a 2× boost
 function addMoney(n, why, quiet, raw) {
   if (n > 0 && !raw && boostOn('money')) { n *= 2; why = (why ? why + ' · ' : '') + '2×'; }
