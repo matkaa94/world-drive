@@ -6,7 +6,7 @@ const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);
 window.go=async(u,small)=>{ // small = list picture: 480 x 240, every car at the same scale
 const s=new T.Scene();const g=(await L.loadAsync(u)).scene;s.add(g);
 g.traverse(o=>{if(o.isMesh&&/^light_head/.test(o.name+' '+(o.parent?.name||''))){o.material=o.material.clone();o.material.emissiveIntensity=4}});
-s.add(new T.HemisphereLight(0xbfd8ff,0x141c30,1.5));const k=new T.DirectionalLight(0xfff1dc,1.75);k.position.set(-5,6,-4);s.add(k);const b=new T.DirectionalLight(0x3fb4ff,2.2);b.position.set(6,1.2,4);s.add(b);const f=new T.DirectionalLight(0x6fb8ff,.7);f.position.set(-3,1,-8);s.add(f);
+s.add(new T.HemisphereLight(0xbfd8ff,0x141c30,1.5));const k=new T.DirectionalLight(0xfff1dc,1.75);k.position.set(-5,6,-4);s.add(k);const b=new T.DirectionalLight(0x3fb4ff,.9);b.position.set(6,1.2,4);s.add(b);const f=new T.DirectionalLight(0x6fb8ff,.7);f.position.set(-3,1,-8);s.add(f);
 const box=new T.Box3().setFromObject(g),c=box.getCenter(new T.Vector3());
 const cam=new T.PerspectiveCamera(20,W/H,.1,100);const a=0.72;const dir=new T.Vector3(-Math.sin(a)*Math.cos(.2),Math.sin(.2),-Math.cos(a)*Math.cos(.2));
 let D=16;const fit=()=>{cam.position.copy(c).addScaledVector(dir,D);cam.lookAt(c);cam.updateMatrixWorld();cam.updateProjectionMatrix();let x0=9,x1=-9,y0=9,y1=-9;const v=new T.Vector3();g.updateMatrixWorld(true);g.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).project(cam);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)}});return[x0,x1,y0,y1]};
