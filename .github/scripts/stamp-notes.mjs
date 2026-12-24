@@ -9,7 +9,7 @@ const LIVE = 'https://matkaa94.github.io/world-drive/about/release-notes.md';
 const warn = (text) => console.error(`::warning file=docs/release-notes.md::${text}`);
 
 const notes = readFileSync(new URL('../../docs/release-notes.md', import.meta.url), 'utf8');
-const NEXT = /^## Next · (.+)\n((?:- .+\n?)+)/gm;
+const NEXT = /^## Next · (.+)\n+((?:- .+\n?)+)/gm;
 const found = [...notes.matchAll(NEXT)];
 if (!found.length) warn(`No "## Next" section: version ${version} has no release note.`);
 if (found.length > 1) warn('More than one "## Next" section: give the older ones their real number.');
