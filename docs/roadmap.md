@@ -39,6 +39,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Road works — roads under construction in OSM are closed with barriers, cones and workers
 - [x] Road numbers — unnamed roads show their real number (B1, A23) instead of nothing
 - [x] Repaired ground and roads — roads, rails and paths lie exactly on the ground worldwide, mountain roads are level from side to side, underground passages are off the street
+- [x] Real road tunnels — drive through the hill, with portals, walls and lamps; city underpasses go below the street (December 2026)
+- [x] Elevated motorways — they stay up where they split or join, and cars above or below you are on their own level (December 2026)
 
 ### Sky and weather
 - [x] Real sun — sun position, day and night from your real time and place, stars and clouds
@@ -144,8 +146,6 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Multiplayer — see other players who are online and driving near you, live on the street and on the map. It is switched on; we are still testing it with more players
 
 ### Looks and speed
-- [ ] Road tunnels — drive through the hill instead of over it
-- [ ] Elevated motorways — no dips to the ground where two of them split or join
 - [ ] Every OSM object in the game — more shops, amenities and points of interest get their own look
 - [ ] Smooth 60 FPS — more speed-ups, checked on real phones and PCs
 - [ ] Game balance — prices, pay and XP tuned from play tests
@@ -161,7 +161,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### World details
 - [ ] Famous landmarks — own models for the best-known sights; some still look plain or are missing
-- [ ] Real tunnels — roads that run underground are still drawn on the surface
+- [ ] Bridges that cross each other without a link — keep one clearly above the other at every motorway junction
 - [ ] People on pavements stand a little too low
 - [ ] More street objects — post boxes, bicycle stands and bollards; new parasols at cafés
 - [ ] House numbers on the doors
