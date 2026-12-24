@@ -38,6 +38,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Benches, litter bins and bus stops at their real places from the map
 - [x] Road works — roads under construction in OSM are closed with barriers, cones and workers
 - [x] Road numbers — unnamed roads show their real number (B1, A23) instead of nothing
+- [x] Repaired ground and roads — roads, rails and paths lie exactly on the ground worldwide, mountain roads are level from side to side, underground passages are off the street
 
 ### Sky and weather
 - [x] Real sun — sun position, day and night from your real time and place, stars and clouds
@@ -143,6 +144,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Multiplayer — see other players who are online and driving near you, live on the street and on the map. It is switched on; we are still testing it with more players
 
 ### Looks and speed
+- [ ] Road tunnels — drive through the hill instead of over it
+- [ ] Elevated motorways — no dips to the ground where two of them split or join
 - [ ] Every OSM object in the game — more shops, amenities and points of interest get their own look
 - [ ] Smooth 60 FPS — more speed-ups, checked on real phones and PCs
 - [ ] Game balance — prices, pay and XP tuned from play tests
@@ -209,7 +212,6 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Billboards with real ads — billboards return to the streets, this time showing real advertising; how it will work is still to be decided
 
 ### Waiting for a decision
-- [ ] Broken ground in three places — the crossing in Shibuya, the cable car street in San Francisco and the mountain roads above Hallstatt
 - [ ] Bigger server limits — more room for maps, online play and saves; the game itself is prepared
 - [ ] More exact ground heights — laser-measured height data where it is free; tested, not in the game
 
