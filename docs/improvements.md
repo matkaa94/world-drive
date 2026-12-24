@@ -1048,3 +1048,7 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - Players: `drawMinimapLive`, `syncDriveMapPlayers` (2D), `map3dPlayers` (3D), all from `live.cars`: the nearest 20 (phone 10) within 2.5 km. Names come from other people: always `escHtml` in the 2D tooltip.
 - Cameras: `camSpots` = loaded squares + `bp.cams` (squares the maps loaded or the car left behind). The 2D map loads the squares in view from zoom 16, like the building types.
 - Checked with made-up players in Paris and London, PC and phone sizes. Not tested with two real devices.
+
+## Round pad for both hands (2026-12-24, Matej: "When changed pad it only shows one side, not left and right handed")
+- [x] All swap rules asked for `.ctl-split.steer-right`, so the round pad ignored "Steering side". They now ask for `.steer-right` only. New driving-screen parts that sit on a side need a `body.phone.steer-right` rule without `.ctl-split`.
+- Test: `/mnt/project-files/world-drive-tests/driving/hand.cjs` (both layouts, both hands, four phone sizes: overlaps and swapped sides).

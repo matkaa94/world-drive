@@ -10,7 +10,11 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Faster explorers that move on
+## Next · Round pad for both hands
+- Fixed: "Steering side" in Settings now works for the round pad too. Left or right, the pad, Drift, the speedometer and the small map swap sides.
+- Fixed: on small phones the Ghost run button no longer covers the edge of the round pad.
+
+## 2.11 · 2026-12-24 · Faster explorers that move on
 - Idle explorers drive much faster: 14 km/h on average at level 1 and 40 km/h at level 5, lights and junctions included. Before, it was 8 to 16.
 - Their range is wider, up to 3 km around their start instead of 2, they crash less, and every level saves fuel.
 - When an area has no new streets left, they move on to the next one by themselves, for free. The Explorers page in Career shows which area they are in.

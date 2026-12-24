@@ -74,7 +74,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Steel nerves — a Racer skill: every level forgives one more car hit and one more light or sign post before a drift, a chain or a crash-free run is lost (December 2026)
 - [x] Real speed cameras — they stand where they really are, about 80,000 worldwide from OpenStreetMap. Pass one too fast and it flashes: you get a title from "Slightly Late" to "Time Traveller" and a fine that grows with your speed; no fines in races (December 2026)
 - [x] Nitro — buy a nitro kit for your car at a mechanic and tap Gas twice for a strong push, twice again to stop; a ring around Gas shows what is left, it refills slowly, and the Racer skill "Longer nitro" makes each boost last longer (December 2026)
-- [x] New touch controls — a steering wheel that turns with your thumb, round pedals within easy reach and a Drift button (December 2026)
+- [x] New touch controls — a steering wheel that turns with your thumb, round pedals within easy reach and a Drift button; both layouts work for the left and the right hand (December 2026)
 - [x] Car stats — top speed, 0–100 km/h, grip and body strength shown for every car in Career → Cars (Dec 2026)
 - [x] Paint and style — new colours, finishes, a second colour, stripes, rims, window tint and your own number plate at any mechanic; other players see your car the way you built it (Dec 2026)
 - [x] Picture-to-3D test — the free tool InstantMesh tried on the muscle car: fine for a first shape, too rough for a car you drive, so it is not used and our cars are modelled in Blender; not tried separately for buildings (closed Dec 2026)
