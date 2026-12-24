@@ -3,318 +3,277 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>World Drive · Drive anywhere on Earth</title>
-<meta name="description" content="World Drive is a free browser driving game built from real OpenStreetMap data. Pick any spot on Earth, drive real streets in real weather, take delivery and taxi jobs, uncover every road.">
-<meta property="og:title" content="World Drive · Drive anywhere on Earth">
-<meta property="og:description" content="A driving game whose world is the real world. Free, in your browser, on PC and phone.">
+<title>World Drive: drive any street on Earth</title>
+<meta name="description" content="World Drive is a free browser driving game on the real map of the world. Real streets, real weather, 16 cars, races, jobs and a whole planet to uncover, on PC and phone.">
+<meta name="theme-color" content="#05070e">
+<meta property="og:title" content="World Drive: drive any street on Earth">
+<meta property="og:description" content="A free driving game on the real map of the world. In your browser, on PC and phone.">
 <meta property="og:image" content="https://matkaa94.github.io/world-drive/about/img/social-preview-1200x630.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="img/apple-touch-icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#game">Skip to the features</a>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="./"><img src="../assets/logo/world-drive-logo-512w.png" width="512" height="187" alt="World Drive"></a>
+  <nav aria-label="Sections"><a href="#world">Real world</a><a href="#drive">Drive and race</a><a href="#career">Career</a><a href="#explore">Explore</a><a href="#together">Play together</a><a href="#next">Coming later</a></nav>
+  <a class="btn" href="../">Play free</a>
+</div></header>
 
-<nav><div class="wrap">
-  <a class="brand" href="#top"><img src="img/globe-icon-transparent-256.png" alt="">WORLD DRIVE</a>
-  <div class="links">
-    <a href="#what">The game</a><a href="#features">Features</a><a href="#seasons">Seasons</a><a href="#career">Career</a><a href="#modes">Modes</a><a href="#osm">OpenStreetMap</a><a href="#roadmap">Roadmap</a><a href="progress.html">Progress</a>
-  </div>
-  <a class="btn play" href="../">Play now</a>
-</div></nav>
-
-<header class="hero" id="top">
-  <div class="bg" aria-hidden="true"></div>
+<main>
+<section class="hero" aria-label="World Drive">
+  <picture id="view"><source media="(max-width:760px)" srcset="img/city-newyork-dusk-960.webp"><img src="img/city-newyork-dusk-1920.webp" width="1920" height="1080" alt="New York in World Drive" fetchpriority="high"></picture>
   <div class="wrap">
-    <img class="logo" src="img/world-drive-logo-1024w.png" alt="World Drive">
-    <p class="tag">Drive anywhere on Earth. Your street, your city, any city.</p>
-    <p class="sub">A driving game whose world is built from the real world: every street, building, tree and traffic light comes from OpenStreetMap, under real sun and live weather.</p>
-    <div class="ctas">
-      <a class="btn play" href="../">▶ Play free in your browser</a>
-      <a class="btn ghost" href="#what">What is World Drive?</a>
-    </div>
-    <div class="facts"><span><b>No download</b> · runs in the browser</span><span><b>PC &amp; phone</b> · keyboard or touch</span><span><b>Free</b> · early test build</span></div>
-  </div>
-</header>
-
-<!-- WHAT -->
-<section id="what">
-  <div class="wrap split">
-    <div class="reveal">
-      <div class="eyebrow">The game</div>
-      <h2>The real world is the map</h2>
-      <p class="lead">Most driving games invent a city. World Drive streams the real one around you as you drive. Pick a spot on the map, anywhere, and a few seconds later you are on that street, facing along it, with the real buildings, parks, rivers and junctions around you.</p>
-      <ul class="ticks">
-        <li>Streets with their real lanes, one-ways, widths, bridges and names</li>
-        <li>Buildings at their real footprint and height, landmarks like the Stephansdom from OSM building parts</li>
-        <li>Real terrain heights, real lakes and rivers (drive in and you sink, then get towed out)</li>
-        <li>The sun stands where it really stands right now, and the weather is live: wet roads in rain, snow as deep as it really is</li>
-      </ul>
-    </div>
-    <div class="shot reveal"><img src="img/w-paris-arc.webp" alt="Driving towards the Arc de Triomphe, Paris" loading="lazy"></div>
-  </div>
-</section>
-
-<!-- PITCH -->
-<section class="alt" id="why">
-  <div class="wrap">
-    <div class="eyebrow">Why World Drive</div>
-    <h2>One game, the whole planet</h2>
-    <p class="lead">Built from the real world, street by street. No hand-made map, no borders.</p>
-    <div class="pitch">
-      <div class="pc reveal"><img src="img/w-tokyo-shibuya.webp" alt="Shibuya, Tokyo" loading="lazy"><div class="t"><span class="badge live">Live</span><h3>Drive anywhere on the world</h3><p>Choose any start location on the map. If it is mapped in OpenStreetMap, you can drive it.</p></div></div>
-      <div class="pc reveal"><img src="img/w-sf-roundhouse.webp" alt="Round House Café at the Golden Gate Bridge, San Francisco" loading="lazy"><div class="t"><span class="badge live">Live</span><h3>Travel to far away cities</h3><p>Today Vienna, tomorrow San Francisco, Tokyo or your grandparents' village. Drop in and cruise around.</p></div></div>
-      <div class="pc reveal"><img src="img/w-dc-15th.webp" alt="15th Street, Washington DC" loading="lazy"><div class="t"><span class="badge live">Live</span><h3>Preview a route before you go</h3><p>Set a destination on the map, follow the GPS line and get a feel for the junctions, lanes and surroundings before you drive it for real. (A game, not a navigation app.)</p></div></div>
-      <div class="pc reveal"><img src="img/fog-map.webp" alt="" loading="lazy"><div class="t"><span class="badge live">Live</span><h3>Uncover the whole world</h3><p>In career the map starts under fog. Every street you drive is revealed and counted. Clear a block by driving all streets around it.</p></div></div>
-      <div class="pc reveal"><img src="img/w-rome-colosseo.webp" alt="" loading="lazy"><div class="t"><span class="badge part">Partly live</span><h3>Race on real streets</h3><p>Time trials on your own streets and eight city courses are live, also online. Real-world race tracks come later.</p></div></div>
-      <div class="pc reveal"><img src="img/map-3d.webp" alt="" loading="lazy"><div class="t"><span class="badge soon">Coming later</span><h3>Feed OpenStreetMap, improve the game</h3><p>The world can only change where OpenStreetMap changes. Fix a street on OSM and it shows up in the game for everyone.</p></div></div>
-    </div>
-  </div>
-</section>
-
-<!-- FEATURES -->
-<section id="features">
-  <div class="wrap">
-    <div class="eyebrow">In the game today</div>
-    <h2>Features</h2>
-    <p class="lead">Everything on this list is playable in the current test build.</p>
-    <div class="feat">
-      <div class="fc reveal"><div class="ic">🌍</div><h3>Real map, live</h3><p>Streets, buildings, parks, water, trees and street furniture streamed from OpenStreetMap around your car, cached on your device.</p></div>
-      <div class="fc reveal"><div class="ic">⛰️</div><h3>Real terrain</h3><p>Hills, valleys, river banks and bridges at their real heights.</p></div>
-      <div class="fc reveal"><div class="ic">☀️</div><h3>Real sun &amp; sky</h3><p>Sun position, day and night from your time and place. Street lamps and lit windows at night.</p></div>
-      <div class="fc reveal"><div class="ic">🌧️</div><h3>Real weather &amp; seasons</h3><p>Rain makes roads wet and slippery, snow lies as deep as it really does, real cloud cover. Trees change with the real season. <a href="#seasons">See one spot in all four seasons</a>.</p></div>
-      <div class="fc reveal"><div class="ic">🚦</div><h3>Living traffic</h3><p>15 vehicle types that stop at real traffic lights, STOP and give-way signs. Busier in the city, quiet in the countryside.</p></div>
-      <div class="fc reveal"><div class="ic">🚶</div><h3>Pedestrians &amp; life</h3><p>People on the pavements, café guests, umbrellas in the rain, birds and pigeons.</p></div>
-      <div class="fc reveal"><div class="ic">🏎️</div><h3>Arcade handling</h3><p>Handbrake drifts, speed camera effects, skid marks and tyre smoke. 16 cars, from a small city car to a 342 km/h racer.</p></div>
-      <div class="fc reveal"><div class="ic">💥</div><h3>Crashes &amp; damage</h3><p>Dents, sparks, flying debris, engine smoke. Lamp posts snap, hit cars spin off. Repair at real garages.</p></div>
-      <div class="fc reveal"><div class="ic">🗺️</div><h3>Maps &amp; GPS</h3><p>Minimap, big map, 2D and tilted 3D city map with street names, tap for an address, GPS route to any destination.</p></div>
-      <div class="fc reveal"><div class="ic">⛽</div><h3>Fuel &amp; repairs</h3><p>Real petrol stations and car repair shops from OSM. Fill up, pay for repairs, watch your tank.</p></div>
-      <div class="fc reveal"><div class="ic">🚧</div><h3>Real road works</h3><p>Roads that OSM lists as under construction are closed with barriers, cones and workers, and marked on the map.</p></div>
-      <div class="fc reveal"><div class="ic">📱</div><h3>PC &amp; phone</h3><p>Keyboard on PC, see-through touch controls on phone, fullscreen and install as an app.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- SEASONS -->
-<section id="seasons">
-  <div class="wrap">
-    <div class="eyebrow">Real weather &amp; seasons</div>
-    <h2>One spot, four seasons</h2>
-    <p class="lead">The world follows the real calendar and the real sky where you drive. Trees get fresh leaves in spring, full crowns in summer, turn orange in autumn and stand bare in winter. Live weather adds wet roads after rain and snow as deep as it really lies. Here is the Vienna City Hall and the Ring, unedited, in all four seasons.</p>
-    <div class="season-view reveal">
-      <div class="season-tabs" role="tablist">
-        <button class="on" data-s="spring">🌱 Spring</button><button data-s="summer">☀️ Summer</button><button data-s="autumn">🍂 Autumn</button><button data-s="winter">❄️ Winter</button>
-      </div>
-      <div class="gal seasons">
-        <figure data-s="spring"><img src="img/season-vienna-rathaus-spring.webp" alt="Vienna City Hall and the Ring in spring" loading="lazy"><figcaption>Spring: young light-green leaves, sunny</figcaption></figure>
-        <figure data-s="summer"><img src="img/season-vienna-rathaus-summer.webp" alt="Vienna City Hall and the Ring in summer" loading="lazy"><figcaption>Summer: full green crowns, high sun</figcaption></figure>
-        <figure data-s="autumn"><img src="img/season-vienna-rathaus-autumn.webp" alt="Vienna City Hall and the Ring in autumn" loading="lazy"><figcaption>Autumn: orange and brown leaves, wet roads after a shower</figcaption></figure>
-        <figure data-s="winter"><img src="img/season-vienna-rathaus-winter.webp" alt="Vienna City Hall and the Ring in winter" loading="lazy"><figcaption>Winter: bare trees, 15 cm of snow, snowfall</figcaption></figure>
-      </div>
-    </div>
-    <div class="feat season-facts">
-      <div class="fc reveal"><span class="badge live">Live</span><div class="ic">🗓️</div><h3>Seasons from the calendar</h3><p>Tree leaves follow today's date and your latitude, so the southern half of the world has summer when Europe has winter. Near the equator it stays green.</p></div>
-      <div class="fc reveal"><span class="badge live">Live</span><div class="ic">🌦️</div><h3>Weather from the real sky</h3><p>Rain, snow, fog and clouds come from live weather data for the place you drive. Roads stay wet after a shower and turn to slush when snow melts.</p></div>
-      <div class="fc reveal"><span class="badge live">Live</span><div class="ic">❄️</div><h3>Real snow depth</h3><p>Snow covers streets, roofs and trees only where it really lies, and lakes freeze after a real cold spell.</p></div>
-      <div class="fc reveal"><span class="badge live">Live</span><div class="ic">🎛️</div><h3>Or choose it yourself</h3><p>Pick clear, rain, snow or fog and any time of day in the settings.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- GALLERY -->
-<section class="alt" id="gallery">
-  <div class="wrap">
-    <div class="eyebrow">Screenshots</div>
-    <h2>Straight from the game</h2>
-    <p class="lead">Unedited in-game shots from the test build, from New York to Tokyo. Same game, same rules, built live from each city's map data.</p>
-    <div class="gal">
-      <figure class="wide"><img src="img/w-nyc-timessq.webp" alt="Manhattan, New York" loading="lazy"><figcaption>Manhattan, New York</figcaption></figure>
-      <figure><img src="img/w-dc-whitehouse.webp" alt="The White House across the Ellipse, Washington DC" loading="lazy"><figcaption>The White House across the Ellipse, Washington DC</figcaption></figure>
-      <figure><img src="img/w-tokyo-shibuya.webp" alt="Shibuya, Tokyo" loading="lazy"><figcaption>Shibuya, Tokyo</figcaption></figure>
-      <figure><img src="img/w-rome-colosseo.webp" alt="Via del Colosseo, Rome" loading="lazy"><figcaption>Via del Colosseo, Rome</figcaption></figure>
-      <figure><img src="img/w-dubai-downtown.webp" alt="Downtown Dubai with the Burj Khalifa" loading="lazy"><figcaption>Downtown Dubai with the Burj Khalifa</figcaption></figure>
-      <figure><img src="img/w-nyc-7thave.webp" alt="7th Avenue, New York" loading="lazy"><figcaption>7th Avenue, New York</figcaption></figure>
-      <figure><img src="img/w-sf-goldengate.webp" alt="Golden Gate Bridge approach, San Francisco" loading="lazy"><figcaption>Golden Gate Bridge approach, San Francisco</figcaption></figure>
-      <figure class="wide"><img src="img/shops-cafe-guests.webp" alt="Café terraces where OSM has a café, Vienna" loading="lazy"><figcaption>Café terraces where OSM has a café, Vienna</figcaption></figure>
-      <figure><img src="img/snow-from-above.webp" alt="Snow as deep as it really is" loading="lazy"><figcaption>Snow as deep as it really is</figcaption></figure>
-      <figure><img src="img/ring-rain.webp" alt="Rain on the Vienna Ring" loading="lazy"><figcaption>Rain on the Vienna Ring</figcaption></figure>
-      <figure><img src="img/orvan-lineup.webp" alt="All 16 Orvan cars with top speed and price" loading="lazy"><figcaption>16 cars to earn at the car dealer</figcaption></figure>
-      <figure><img src="img/crash-damage.webp" alt="Crash damage" loading="lazy"><figcaption>Crash damage</figcaption></figure>
-      <figure><img src="img/traffic-vehicles.webp" alt="Working vehicles you only meet in traffic" loading="lazy"><figcaption>Working vehicles you only meet in traffic</figcaption></figure>
-      <figure><img src="img/r9_sinking.webp" alt="Drove into a lake? Splash, then the tow truck" loading="lazy"><figcaption>Drove into a lake? Splash, then the tow truck</figcaption></figure>
-      <figure><img src="img/job-offer.webp" alt="Food delivery offer" loading="lazy"><figcaption>Food delivery offer</figcaption></figure>
-      <figure><img src="img/w-paris-arc.webp" alt="Arc de Triomphe, Paris" loading="lazy"><figcaption>Arc de Triomphe, Paris</figcaption></figure>
-      <figure><img src="img/w-sf-roundhouse.webp" alt="Round House Café at the Golden Gate Bridge" loading="lazy"><figcaption>Round House Café at the Golden Gate Bridge</figcaption></figure>
-      <figure><img src="img/phone-hud.webp" alt="Phone controls" loading="lazy"><figcaption>Phone controls</figcaption></figure>
-    </div>
-  </div>
-</section>
-
-<!-- CAREER -->
-<section id="career">
-  <div class="wrap split">
-    <div class="shot reveal"><img src="img/skill-roads.webp" alt="Skill tree with Explorer, Racer and Tycoon branches" loading="lazy"></div>
-    <div class="reveal">
-      <div class="eyebrow">Career</div>
-      <h2>Start small, earn the world</h2>
-      <p class="lead">Choose where your story starts. Do jobs, earn money and XP, buy upgrades and level up your skills.</p>
-      <ul class="ticks">
-        <li><b>Jobs on real places:</b> pick up food at real cafés and restaurants and bring it to real addresses, or drive taxi from level 3. Faster than par time pays a bonus.</li>
-        <li><b>XP for exploring:</b> every new street counts, the fog lifts as you drive.</li>
-        <li><b>Districts:</b> your city's real districts and villages each show how much you have uncovered. Finish one for a big bonus, and watch your world, country and town percentages grow.</li>
-        <li><b>Skill tree:</b> three branches, Explorer, Racer and Tycoon, including the Ghost Run skill that lets you slip through traffic for a few seconds.</li>
-        <li><b>Car upgrades:</b> engine, tyres, brakes and armour in three stages, the fuel tank in five (from 20 L), bought at the mechanic.</li>
-        <li><b>Running costs:</b> fuel, repairs and the towing fee if you end up in a river.</li>
-      </ul>
-    </div>
-  </div>
-  <div class="wrap">
-    <div class="steps">
-      <div class="st reveal"><span class="badge live">Live</span><h3>Pick your start</h3><p>Any street on Earth. The car snaps to the road and faces along it.</p></div>
-      <div class="st reveal"><span class="badge live">Live</span><h3>Get your first garage</h3><p>Your start becomes your home garage, a fast-travel point on the map.</p></div>
-      <div class="st reveal"><span class="badge live">Live</span><h3>Work &amp; explore</h3><p>Deliveries and taxi now. Many more job types are planned, see below.</p></div>
-      <div class="st reveal"><span class="badge part">Partly live</span><h3>Grow your world</h3><p>Unlock more garages with skill points and fast travel between them (live). Your playable area growing with your progress comes later.</p></div>
-    </div>
-  </div>
-  <div class="wrap" style="margin-top:56px">
-    <h3 style="font-size:22px">More jobs &amp; challenges on the way</h3>
-    <div class="feat" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))"><div class="fc reveal"><span class="badge soon">Coming later</span><div class="ic">📦</div><h3>Parcel rounds</h3><p>Several drops in one run, plan your own route.</p></div><div class="fc reveal"><span class="badge soon">Coming later</span><div class="ic">🚌</div><h3>Bus driver</h3><p>Real bus routes and stops from OSM, on time.</p></div><div class="fc reveal"><span class="badge soon">Coming later</span><div class="ic">🛻</div><h3>Tow truck</h3><p>Recover broken-down and crashed cars.</p></div><div class="fc reveal"><span class="badge soon">Coming later</span><div class="ic">❄️</div><h3>Snow plough</h3><p>Clear and grit the roads, only when it really snows where you play.</p></div><div class="fc reveal"><span class="badge soon">Coming later</span><div class="ic">🚑</div><h3>Ambulance &amp; fire</h3><p>Emergency calls against the clock.</p></div><div class="fc reveal"><span class="badge soon">Coming later</span><div class="ic">🏁</div><h3>Commute challenge</h3><p>Your real route to work as a time trial.</p></div><div class="fc reveal"><span class="badge soon">Coming later</span><div class="ic">📅</div><h3>Daily spot</h3><p>The same city for everyone each day, with a leaderboard.</p></div><div class="fc reveal"><span class="badge live">Live</span><div class="ic">🗽</div><h3>Landmark hunt</h3><p>About 129,000 real sights are hidden on the world map. Drive up to one to collect it.</p></div><div class="fc reveal"><span class="badge soon">Coming later</span><div class="ic">📸</div><h3>Photo mode</h3><p>Free camera and postcards to share.</p></div><div class="fc reveal"><span class="badge soon">Coming later</span><div class="ic">🗺️</div><h3>Fix the map quests</h3><p>Rewards for improving OpenStreetMap.</p></div></div>
-  </div>
-</section>
-
-<!-- MODES -->
-<section class="alt" id="modes">
-  <div class="wrap">
-    <div class="eyebrow">Game modes</div>
-    <h2>Ways to play</h2>
-    <p class="lead">Free drive and travel tickets are in the game today, career is partly built, racing is planned.</p>
-    <div class="modes">
-      <div class="md reveal"><span class="badge live">Live</span><h3>Free drive</h3>
-        <ul>
-          <li>Start in Vienna's city centre or <b>choose any start location</b> on the world map</li>
-          <li>Start in the small Hop 36 and buy faster cars at real car dealers</li>
-          <li>Set a destination and follow the GPS, or just cruise</li>
-          <li>Continue where you stopped last time</li>
-        </ul>
-      </div>
-      <div class="md reveal"><span class="badge part">Partly live</span><h3>Career / Story</h3>
-        <ul>
-          <li>Choose your start location, it becomes your <b>home garage</b> (live)</li>
-          <li>More garages from the skill tree, <b>fast travel</b> between them (live)</li>
-          <li>Side jobs: <b>food delivery, taxi</b> (live)</li>
-          <li>Money and XP for new cars, upgrades and skills</li>
-          <li>Your world grows with your progress <b>(later)</b></li>
-          <li>Uncovering streets counts towards your world completion</li>
-        </ul>
-      </div>
-      <div class="md reveal"><span class="badge live">Live</span><h3>Travel anywhere</h3>
-        <ul>
-          <li><b>Travel tickets</b> take you to any street in the world, +1 every 8 hours while you have fewer than 3</li>
-          <li>More tickets come from card packs and stay in your stash</li>
-          <li>Streets, money and XP count everywhere you go</li>
-          <li>Or use a ticket to send an idle explorer there</li>
-        </ul>
-      </div>
-      <div class="md reveal"><span class="badge part">Partly live</span><h3>Races</h3>
-        <ul>
-          <li><b>Eight city courses</b> from New York to the Ringstraße in Vienna, as a time trial or online (live)</li>
-          <li><b>Time trials</b> on streets near you, against your own ghost (live)</li>
-          <li>Races on <b>real-world race tracks</b> mapped in OSM <b>(later)</b></li>
-          <li>Equal-car mode: same car for everyone, pure skill <b>(later)</b></li>
-        </ul>
+    <h1>Drive any street on Earth</h1>
+    <p class="sub">World Drive is a free driving game on the real map of the world. Start on your own street or on the other side of the planet, with the real buildings, the real sun and the real weather.</p>
+    <div class="ctas"><a class="btn" href="../">Play free in your browser</a><a class="btn line" href="#game">See what’s in the game</a></div>
+    <div class="live">
+      <p id="live-note">Pictures from the game. The light follows the real sun in each city.</p>
+      <div class="cities" role="group" aria-label="Choose a city">
+        <button type="button" aria-pressed="true" data-c="newyork" data-ll="40.757,-73.986" data-tz="America/New_York"><b>New York</b><span></span></button>
+        <button type="button" aria-pressed="false" data-c="rome" data-ll="41.899,12.477" data-tz="Europe/Rome"><b>Rome</b><span></span></button>
+        <button type="button" aria-pressed="false" data-c="vienna" data-ll="48.203,16.369" data-tz="Europe/Vienna"><b>Vienna</b><span></span></button>
+        <button type="button" aria-pressed="false" data-c="tokyo" data-ll="35.660,139.701" data-tz="Asia/Tokyo"><b>Tokyo</b><span></span></button>
       </div>
     </div>
   </div>
 </section>
 
-<!-- OSM -->
-<section id="osm">
+<section class="gantry" id="game" aria-label="What is in the game">
   <div class="wrap">
-    <div class="eyebrow">OpenStreetMap</div>
-    <h2>Make the map better, make the game better</h2>
-    <p class="lead">World Drive takes its world from <a href="https://www.openstreetmap.org" rel="noopener">OpenStreetMap</a>, the free map made by millions of volunteers. That is why we never move a building or invent a road by hand: if something in the game is wrong or missing, the fix belongs in OSM, where it helps every map, app and game that uses it. Win-win for everyone.</p>
-    <div class="loop">
-      <div class="lp reveal"><div class="ic">🚗</div><h3>Drive</h3><p>Spot a missing shop, a wrong one-way or a building without height.</p></div>
-      <div class="ar">→</div>
-      <div class="lp reveal"><div class="ic">✏️</div><h3>Edit OSM</h3><p>Fix it on openstreetmap.org. An in-game "Improve this on OSM" button is planned.</p></div>
-      <div class="ar">→</div>
-      <div class="lp reveal"><div class="ic">🔄</div><h3>It appears</h3><p>The game reads live OSM data, so your fix shows up once the area reloads.</p></div>
-      <div class="ar">→</div>
-      <div class="lp reveal"><div class="ic">🌐</div><h3>Everyone wins</h3><p>A better map for every player and for the whole OSM world.</p></div>
-    </div>
+    <p>No download and no hand-made map. The streets load around your car while you drive, and there are five good reasons to keep going.</p>
+    <div class="rig"><ul>
+      <li><a class="sign world" href="#world"><b>Real world</b><span>Streets and buildings</span><span>Live weather</span><span>Four seasons</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a></li>
+      <li><a class="sign drive" href="#drive"><b>Drive and race</b><span>16 cars</span><span>Drifts and crashes</span><span>8 city courses</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a></li>
+      <li><a class="sign career" href="#career"><b>Career</b><span>Jobs and money</span><span>Skill tree</span><span>Daily card pack</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a></li>
+      <li><a class="sign explore" href="#explore"><b>Explore</b><span>Uncover every street</span><span>129,000 sights</span><span>Idle explorers</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a></li>
+      <li><a class="sign together" href="#together"><b>Play together</b><span>Other drivers</span><span>Leaderboards</span><span>PC and phone</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a></li>
+    </ul></div>
   </div>
 </section>
 
-<!-- ROADMAP -->
-<section class="alt" id="roadmap">
+<section class="cat" id="world">
   <div class="wrap">
-    <div class="eyebrow">Roadmap</div>
-    <h2>What's coming</h2>
-    <p class="lead">World Drive is in active development. Things we are working towards:</p>
-    <div class="road">
-            <div class="rr reveal"><span class="badge soon">Coming later</span><div><h3>Growing career world</h3><p>Begin with a small area around home and unlock a bigger world as you level up.</p></div></div>
-            <div class="rr reveal"><span class="badge part">Partly live</span><div><h3>Races</h3><p>Eight courses around the world and time trials on your own streets are live. Hometown races, real-world race tracks and equal-car competition come later.</p></div></div>
-      <div class="rr reveal"><span class="badge part">Partly live</span><div><h3>More cars</h3><p>16 cars to buy, tune and paint are live. More will follow.</p></div></div>
-      <div class="rr reveal"><span class="badge soon">Coming later</span><div><h3>OSM contribution in-game</h3><p>Report or fix map problems straight from where you are driving.</p></div></div>
-      <div class="rr reveal"><span class="badge part">Partly live</span><div><h3>Multiplayer</h3><p>See other drivers near you in the same real world. Switched on, still being tested.</p></div></div>
-      <div class="rr reveal"><span class="badge part">Partly live</span><div><h3>Leaderboards</h3><p>Distance, districts, streets, earnings and longest drift are live. Races, best drift chain and longest road come later.</p></div></div>
-      <div class="rr reveal"><span class="badge live">Live</span><div><h3>Idle explorer</h3><p>A skill that keeps uncovering streets around your home garage while you are offline, for up to 8 hours. Hire up to three explorers, upgrade each one and choose if they explore or earn money with jobs, at home or anywhere in the world.</p></div></div>
-      <div class="rr reveal"><span class="badge soon">Coming later</span><div><h3>Hidden walker</h3><p>One rare character hiding anywhere in the world. Find him for a huge bonus.</p></div></div>
+    <div class="cat-head"><h2 class="sign world">Real world</h2><p>Every street, house, park and traffic light comes from OpenStreetMap, the free map of the world. If a place is on the map, you can drive there.</p></div>
+    <div class="seasons">
+      <div class="shot" id="seasons"><img data-s="spring" src="img/season-spring-800.webp" srcset="img/season-spring-800.webp 800w, img/season-spring-1600.webp 1600w" sizes="(max-width:1280px) 100vw, 1240px" width="1600" height="900" alt="Vienna City Hall in spring" loading="lazy" class="on"><img data-s="summer" src="img/season-summer-800.webp" srcset="img/season-summer-800.webp 800w, img/season-summer-1600.webp 1600w" sizes="(max-width:1280px) 100vw, 1240px" width="1600" height="900" alt="Vienna City Hall in summer" loading="lazy"><img data-s="autumn" src="img/season-autumn-800.webp" srcset="img/season-autumn-800.webp 800w, img/season-autumn-1600.webp 1600w" sizes="(max-width:1280px) 100vw, 1240px" width="1600" height="900" alt="Vienna City Hall in autumn" loading="lazy"><img data-s="winter" src="img/season-winter-800.webp" srcset="img/season-winter-800.webp 800w, img/season-winter-1600.webp 1600w" sizes="(max-width:1280px) 100vw, 1240px" width="1600" height="900" alt="Vienna City Hall in winter" loading="lazy"></div>
+      <div class="under">
+        <div><h3>The weather outside is the weather in the game</h3><p id="season-note">Vienna City Hall in spring: young, light green leaves.</p></div>
+        <div class="pick" role="group" aria-label="Season"><button type="button" aria-pressed="true" data-s="spring">Spring</button><button type="button" aria-pressed="false" data-s="summer">Summer</button><button type="button" aria-pressed="false" data-s="autumn">Autumn</button><button type="button" aria-pressed="false" data-s="winter">Winter</button></div>
+      </div>
     </div>
-    <p style="margin-top:26px"><a class="btn ghost" href="progress.html">See the full progress list: done &amp; planned →</a></p>
+    <div class="sub-h"><h3>From Shibuya to a village by the lake</h3><p class="lead">The same game builds all of these places from their own map data. Houses follow the style of their country, at their real size.</p></div>
+    <div class="places">
+      <figure class=big><a href="img/city-tokyo-night-1920.webp"><img src="img/city-tokyo-night-960.webp" srcset="img/city-tokyo-night-960.webp 960w, img/city-tokyo-night-1920.webp 1920w" sizes="(max-width:720px) 100vw, 610px" width="1600" height="900" alt="Tokyo, Shibuya at night" loading="lazy"></a><figcaption><b>Tokyo</b><br>Shibuya at night</figcaption></figure>
+      <figure class=big><a href="img/city-rome-dusk-1920.webp"><img src="img/city-rome-dusk-960.webp" srcset="img/city-rome-dusk-960.webp 960w, img/city-rome-dusk-1920.webp 1920w" sizes="(max-width:720px) 100vw, 610px" width="1600" height="900" alt="Rome, Over the roofs around the Pantheon" loading="lazy"></a><figcaption><b>Rome</b><br>Over the roofs around the Pantheon</figcaption></figure>
+      <figure><a href="img/paris-1600.webp"><img src="img/paris-800.webp" srcset="img/paris-800.webp 800w, img/paris-1600.webp 1600w" sizes="(max-width:720px) 50vw, 410px" width="1600" height="900" alt="Paris, Champs-Élysées and the Arc de Triomphe" loading="lazy"></a><figcaption><b>Paris</b><br>Champs-Élysées and the Arc de Triomphe</figcaption></figure>
+      <figure><a href="img/hallstatt-1600.webp"><img src="img/hallstatt-800.webp" srcset="img/hallstatt-800.webp 800w, img/hallstatt-1600.webp 1600w" sizes="(max-width:720px) 50vw, 410px" width="1600" height="900" alt="Hallstatt, An Austrian village between lake and mountain" loading="lazy"></a><figcaption><b>Hallstatt</b><br>An Austrian village between lake and mountain</figcaption></figure>
+      <figure><a href="img/city-newyork-day-1920.webp"><img src="img/city-newyork-day-960.webp" srcset="img/city-newyork-day-960.webp 960w, img/city-newyork-day-1920.webp 1920w" sizes="(max-width:720px) 50vw, 410px" width="1600" height="900" alt="New York, 7th Avenue near Times Square" loading="lazy"></a><figcaption><b>New York</b><br>7th Avenue near Times Square</figcaption></figure>
+    </div>
+    <dl class="more" style="--c:var(--s-world)">
+      <div><dt>Real sun</dt><dd>Day, night and the angle of the sun fit your place and time. Street lamps and windows light up in the evening.</dd></div>
+      <div><dt>Rain and snow</dt><dd>Wet roads are slippery, and snow lies as deep as it really does. You can also pick the weather yourself.</dd></div>
+      <div><dt>Hills, bridges and lakes</dt><dd>The ground has its real height. Drive into a lake and you sink, until the tow truck gets you out.</dd></div>
+      <div><dt>Living traffic</dt><dd>25 kinds of vehicles keep to their lanes and stop at real traffic lights and STOP signs. Trams run on their real lines.</dd></div>
+      <div><dt>People and cafés</dt><dd>Pedestrians jump out of your way, and guests sit outside where the map has a café.</dd></div>
+      <div><dt>Real road works</dt><dd>Roads under construction are closed with barriers and cones, in the game too.</dd></div>
+    </dl>
   </div>
 </section>
 
-<!-- CTA -->
-<section class="cta">
-  <div class="bg" aria-hidden="true"></div>
+<section class="cat" id="drive">
   <div class="wrap">
-    <h2>Where will you drive first?</h2>
-    <p class="lead" style="margin:0 auto 28px">Your own street is a good start.</p>
-    <a class="btn play" href="../">▶ Play World Drive</a>
+    <div class="cat-head"><h2 class="sign drive">Drive and race</h2><p>Easy to pick up, with a handbrake that wants to be pulled. From a small city car to a 342 km/h racer.</p></div>
+    <div class="stage">
+      <div class="shot"><img src="img/drift-800.webp" srcset="img/drift-800.webp 800w, img/drift-1600.webp 1600w" sizes="(max-width:1280px) 100vw, 1240px" width="1600" height="900" alt="An orange muscle car drifting through a crossing in New York" loading="lazy"></div>
+      <div class="txt"><h3>Link your drifts, up to four times the points</h3><p>Start the next slide within moments of the last one and the multiplier climbs. Hit another car and the whole chain is gone.</p></div>
+    </div>
+    <div class="cars">
+      <div class="car"><img id="car-img" src="../assets/cars/orvan-quartermile-48v8-hero.webp" width="1200" height="600" alt="Orvan Quartermile 48V8" loading="lazy"></div>
+      <div aria-live="polite"><h3>16 cars to earn</h3>
+        <p class="car-name" id="car-name">Orvan Quartermile 48V8</p><p class="car-note" id="car-note">V8 muscle car: strong, heavy, loves to drift</p>
+        <dl class="spec"><div><dt>Top speed</dt><dd id="car-kmh">275 km/h</dd></div><div><dt>Price in the game</dt><dd id="car-price">€12,000</dd></div></dl></div>
+      <div class="car-list" role="group" aria-label="Choose a car">
+        <button type="button" aria-pressed="false" data-img="hop36" data-kmh="160" data-price="0" data-note="Small, cheerful and cheap to run">Hop 36</button>
+        <button type="button" aria-pressed="false" data-img="wander39" data-kmh="168" data-price="900" data-note="Tall and roomy, easy to drive">Wander 39</button>
+        <button type="button" aria-pressed="false" data-img="route43" data-kmh="195" data-price="1800" data-note="Compact all-rounder">Route 43</button>
+        <button type="button" aria-pressed="false" data-img="trail44t" data-kmh="190" data-price="2600" data-note="Small SUV that shrugs off bumps">Trailhead 44T</button>
+        <button type="button" aria-pressed="false" data-img="way47" data-kmh="215" data-price="3200" data-note="Calm saloon for long trips">Waypoint 47</button>
+        <button type="button" aria-pressed="false" data-img="outpost47t" data-kmh="185" data-price="4200" data-note="Square off-roader with a tough body">Outpost 47T</button>
+        <button type="button" aria-pressed="false" data-img="getaway48" data-kmh="240" data-price="5200" data-note="Sporty fastback, sharp in corners">Getaway 48</button>
+        <button type="button" aria-pressed="false" data-img="base51t" data-kmh="195" data-price="5800" data-note="Big, heavy and very hard to damage">Basecamp 51T</button>
+        <button type="button" aria-pressed="false" data-img="mile49" data-kmh="250" data-price="6500" data-note="Quick and quiet executive saloon">Milestone 49</button>
+        <button type="button" aria-pressed="false" data-img="land51" data-kmh="250" data-price="8000" data-note="Flagship: strong pull, low fuel use">Landmark 51</button>
+        <button type="button" aria-pressed="false" data-img="turn52v8" data-kmh="265" data-price="9500" data-note="Four doors, V8, long slides">Turnpike 52V8</button>
+        <button type="button" aria-pressed="false" data-img="inter50v8" data-kmh="262" data-price="10500" data-note="Heavy V8 coupé, hits hard, loves to drift">Interstate 50V8</button>
+        <button type="button" aria-pressed="true" data-img="quartermile-48v8" data-kmh="275" data-price="12000" data-note="V8 muscle car: strong, heavy, loves to drift">Quartermile 48V8</button>
+        <button type="button" aria-pressed="false" data-img="surge44s" data-kmh="295" data-price="16000" data-note="Light mid-engine car, glued to the road">Surge 44S</button>
+        <button type="button" aria-pressed="false" data-img="velo46s" data-kmh="318" data-price="22000" data-note="Long-legged grand tourer with huge power">Velocity 46S</button>
+        <button type="button" aria-pressed="false" data-img="over48s" data-kmh="342" data-price="35000" data-note="The fastest car in the range, maximum grip">Overdrive 48S</button>
+      </div>
+    </div>
+    <div class="sub-h"><h3>Eight races on famous streets</h3><p class="lead">Drive each course against the clock and the ghost of your best lap, or online against up to seven others. You can also set a time trial on the streets near you.</p></div>
+    <ul class="courses">
+      <li><svg viewBox="-2 -2 104 104" aria-hidden="true"><path d="M31.0 72.4 28.3 77.3 25.8 81.6 23.5 86.0 20.9 90.7 6.0 82.3 17.0 62.4 20.8 55.5 21.5 54.2 27.8 43.0 30.1 38.5 31.9 35.4 35.0 29.9 37.3 25.5 45.3 11.4 45.8 10.4 46.2 9.9 47.0 9.9 47.5 10.0 48.8 9.8 50.2 9.4 50.7 9.4 51.2 9.7 53.3 10.5 77.1 23.8 89.8 30.8 90.5 31.3 91.0 31.8 91.5 32.2 94.0 33.5 86.4 47.3 83.8 51.9 79.1 60.6 77.1 64.2 74.3 69.4 71.9 73.6 65.0 86.3 44.3 74.9 33.2 68.6 31.0 72.4Z"/><circle cx="31.0" cy="72.4" r="4"/></svg><b>New York</b><span>Times Square, 4.4 km</span></li>
+      <li><svg viewBox="-2 -2 104 104" aria-hidden="true"><path d="M92.7 44.8 92.2 42.8 91.8 40.8 90.9 37.0 89.3 31.3 88.3 28.1 88.5 27.3 87.4 24.4 86.4 20.7 86.1 19.9 85.1 18.2 84.3 17.5 83.3 17.2 82.6 16.4 82.0 15.8 81.4 15.3 81.0 15.1 80.4 14.9 77.0 14.5 76.3 14.0 76.2 15.0 75.7 17.7 79.8 18.6 81.3 19.1 81.1 19.9 80.7 20.4 80.0 20.8 78.5 21.0 77.7 21.6 74.0 24.3 73.2 25.3 72.4 25.8 66.7 29.6 64.9 30.7 30.7 53.4 21.3 59.5 15.5 63.4 9.3 67.4 6.4 69.3 6.7 69.9 6.9 70.6 7.0 71.3 6.9 71.9 6.7 73.1 6.0 74.5 6.0 75.4 6.2 76.1 6.8 77.5 9.2 81.3 11.3 84.2 11.7 84.5 12.2 85.1 13.1 85.7 13.6 86.0 67.5 77.2 69.9 77.1 70.6 76.9 71.2 76.9 72.1 77.2 79.8 78.2 84.2 78.6 84.8 78.6 85.5 78.6 86.9 78.9 88.2 79.3 90.4 79.6 91.0 79.3 91.9 79.2 92.4 79.1 93.0 78.6 93.9 69.6 94.0 67.4 93.9 60.4 93.6 52.3 93.4 49.1 93.1 46.5 92.7 44.8Z"/><circle cx="92.7" cy="44.8" r="4"/></svg><b>London</b><span>Westminster, 3.0 km</span></li>
+      <li><svg viewBox="-2 -2 104 104" aria-hidden="true"><path d="M57.6 17.9 61.7 20.2 81.8 31.7 94.0 38.6 93.5 39.4 84.7 51.0 80.0 57.0 78.4 58.8 68.2 66.4 58.4 74.2 56.5 75.5 46.5 83.6 45.9 84.3 45.4 84.8 44.4 84.8 37.8 86.6 33.1 87.6 19.2 90.4 17.6 90.7 12.4 91.2 9.8 91.3 8.7 91.2 6.0 91.0 6.4 89.4 7.2 86.1 7.8 83.4 7.8 82.3 7.9 80.9 7.9 77.4 7.9 67.4 7.9 61.5 8.0 60.4 8.2 59.8 8.4 59.1 8.9 58.2 9.7 57.2 10.2 56.8 11.0 56.0 11.5 55.7 12.1 55.4 14.8 54.4 15.6 54.3 17.3 54.3 17.3 52.6 17.5 50.9 17.9 49.1 19.2 45.8 19.8 44.4 20.4 43.3 21.1 42.1 31.4 26.4 34.0 21.8 38.0 14.8 41.5 8.7 46.9 11.7 54.9 16.4 57.6 17.9Z"/><circle cx="57.6" cy="17.9" r="4"/></svg><b>Tokyo</b><span>Shibuya, 3.2 km</span></li>
+      <li><svg viewBox="-2 -2 104 104" aria-hidden="true"><path d="M24.0 32.1 46.1 42.8 45.9 43.3 46.2 44.0 46.9 44.4 47.5 44.3 48.0 43.8 61.6 50.4 64.1 51.6 68.4 53.6 73.4 56.1 86.8 62.6 90.5 64.3 90.9 65.0 94.0 66.5 92.5 69.6 92.5 70.6 92.8 71.7 92.8 72.5 92.6 73.3 92.7 74.1 92.8 75.0 92.2 76.0 91.3 76.4 85.9 73.7 85.2 73.3 84.7 72.9 84.1 72.3 83.5 71.9 82.4 71.7 62.8 72.3 48.0 72.8 31.2 73.4 24.0 73.6 21.5 73.9 19.8 74.3 18.3 74.8 16.2 75.1 12.8 75.1 12.0 75.1 11.0 74.6 10.0 74.2 9.9 72.0 8.6 69.6 8.0 59.0 7.2 47.1 7.2 45.5 7.0 42.8 6.6 37.1 6.6 36.1 6.2 29.8 6.0 24.2 6.3 23.6 24.0 32.1Z"/><circle cx="24.0" cy="32.1" r="4"/></svg><b>Paris</b><span>Champs-Élysées, 4.0 km</span></li>
+      <li><svg viewBox="-2 -2 104 104" aria-hidden="true"><path d="M15.2 23.0 16.4 24.0 17.0 24.4 19.2 26.1 25.4 30.7 39.9 41.3 46.5 46.2 48.5 47.7 49.4 45.2 54.2 22.7 54.5 21.7 54.8 21.2 56.7 19.3 57.4 18.6 58.6 17.8 59.3 17.5 60.1 17.2 60.8 17.0 61.6 16.9 62.4 16.8 66.1 16.9 67.4 16.9 68.1 16.9 68.8 16.8 69.8 16.5 70.8 16.7 71.4 17.0 72.1 17.7 72.3 18.1 73.9 22.5 77.8 32.9 80.6 40.5 82.0 43.9 82.3 44.8 82.8 46.1 83.1 46.8 83.8 47.7 84.1 48.5 86.4 56.2 86.8 57.4 87.1 58.0 87.5 58.5 88.1 59.2 89.6 60.6 93.1 63.5 93.8 64.4 94.0 66.9 94.0 67.9 94.0 68.5 92.4 71.3 91.0 74.1 88.1 79.5 87.6 80.3 87.0 81.0 85.7 82.3 84.4 83.5 82.0 80.8 80.9 79.7 80.2 79.2 79.2 78.6 70.2 71.0 67.0 68.4 56.7 59.9 54.4 58.5 53.5 57.9 50.4 55.2 50.0 54.8 47.9 53.1 46.2 54.5 43.3 57.4 42.7 57.4 41.9 57.3 38.2 54.2 35.4 51.9 30.6 48.1 27.1 45.9 25.7 45.1 25.2 44.8 22.9 42.9 22.4 42.5 21.6 41.5 20.3 40.3 19.6 39.6 18.5 38.4 17.6 37.5 16.9 36.9 11.1 30.8 10.1 29.9 9.6 28.9 8.9 28.1 8.3 27.6 6.0 25.6 6.3 24.8 6.9 23.7 7.2 22.9 7.4 22.2 7.4 20.8 7.3 20.2 7.1 19.1 6.3 16.6 10.8 19.1 11.3 19.5 14.4 22.4 15.2 23.0Z"/><circle cx="15.2" cy="23.0" r="4"/></svg><b>Rome</b><span>Colosseum, 4.5 km</span></li>
+      <li><svg viewBox="-2 -2 104 104" aria-hidden="true"><path d="M8.9 39.8 6.0 21.4 6.8 21.4 7.3 21.2 8.1 20.3 8.7 20.3 9.6 21.3 10.2 21.4 11.0 20.0 11.5 19.7 12.7 20.8 13.5 20.7 14.1 19.4 14.7 19.2 15.2 19.6 15.8 20.2 16.2 20.4 16.7 20.1 17.1 19.1 17.6 18.7 18.3 19.0 18.9 19.8 19.4 19.9 20.2 19.0 21.3 18.8 22.6 18.8 35.8 16.7 37.7 16.2 51.3 14.0 53.5 13.9 59.8 12.9 61.0 12.5 61.7 12.4 69.3 19.2 71.0 21.3 72.2 22.3 73.7 23.5 81.2 30.1 82.1 30.9 83.0 31.9 94.0 41.5 93.0 41.6 42.2 49.7 43.6 59.6 44.1 61.7 45.3 68.3 47.6 83.3 28.6 86.3 28.0 86.1 26.1 86.4 25.2 86.3 16.6 87.6 8.9 39.8Z"/><circle cx="8.9" cy="39.8" r="4"/></svg><b>San Francisco</b><span>Lombard Street, 2.7 km</span></li>
+      <li><svg viewBox="-2 -2 104 104" aria-hidden="true"><path d="M50.3 54.2 9.5 58.5 8.8 58.5 7.9 58.4 7.3 58.2 6.1 57.8 6.2 56.6 6.5 55.8 7.6 54.5 8.5 53.6 9.3 53.0 9.9 52.7 10.8 52.0 17.0 47.7 17.6 46.9 18.1 46.1 18.3 45.6 20.6 45.9 22.7 46.3 24.7 46.4 26.6 46.4 29.2 46.0 31.1 45.5 32.2 45.2 34.3 44.4 38.5 42.9 39.8 42.5 41.7 42.2 43.6 42.1 45.2 42.2 57.3 43.2 66.4 44.0 67.0 43.9 69.3 41.7 70.1 41.5 92.7 41.6 93.6 44.7 93.9 45.8 94.0 46.7 93.7 47.5 93.0 48.1 92.6 48.6 92.4 49.1 92.3 49.8 50.3 54.2Z"/><circle cx="50.3" cy="54.2" r="4"/></svg><b>Berlin</b><span>Brandenburg Gate, 3.8 km</span></li>
+      <li><svg viewBox="-2 -2 104 104" aria-hidden="true"><path d="M43.4 88.9 42.9 88.7 38.4 87.2 36.9 86.9 25.1 82.9 24.5 82.7 22.5 80.5 8.1 64.4 7.8 63.7 7.7 62.9 14.4 28.7 14.7 28.1 15.2 27.6 45.2 6.9 45.7 6.6 46.2 6.3 46.8 6.2 47.5 6.0 48.2 6.0 48.8 6.1 49.4 6.3 49.9 6.5 50.5 7.0 50.9 7.4 51.7 8.4 52.3 9.1 53.6 10.9 54.4 12.0 55.6 14.0 56.9 16.4 57.2 17.1 58.0 18.9 59.9 23.4 60.5 24.6 61.8 26.9 62.6 28.1 63.7 29.6 64.4 30.4 65.1 31.2 66.0 32.3 67.1 33.3 67.5 33.6 68.4 34.3 69.3 34.9 70.5 35.6 71.7 36.2 74.8 37.5 75.9 37.9 78.1 38.5 79.1 38.8 80.0 39.0 80.9 39.1 81.6 39.2 88.1 39.5 90.4 39.6 92.3 39.8 92.0 42.7 90.2 52.7 90.0 53.3 64.0 91.6 63.6 92.0 62.9 92.4 59.9 93.6 58.9 94.0 58.2 94.0 44.8 89.5 43.4 88.9Z"/><circle cx="43.4" cy="88.9" r="4"/></svg><b>Vienna</b><span>Ringstraße, 5.4 km</span></li>
+    </ul>
+    <dl class="more" style="--c:var(--s-drive)">
+      <div><dt>Crashes that show</dt><dd>Dents, sparks, flying parts and engine smoke. Lamp posts snap. You can switch damage off.</dd></div>
+      <div><dt>Tune it</dt><dd>Engine, tyres, brakes, armour and a bigger tank, fitted at real garages on the map.</dd></div>
+      <div><dt>Paint and style</dt><dd>Colours, finishes, stripes, rims, window tint and your own number plate.</dd></div>
+    </dl>
   </div>
 </section>
 
-<footer>
-  <div class="wrap cols">
-    <div>
-      <p><b style="color:var(--text)">World Drive</b> is an early test build. Expect rough edges, and things to get better every week.</p>
-      <p>Map data © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a> (ODbL). Terrain: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" rel="noopener">Terrain Tiles by Mapzen and others, on AWS</a> (all sources in the game under About). Weather: <a href="https://open-meteo.com" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Routing: OSRM. 3D models: Kenney, KayKit and Quaternius (CC0) plus own models. Textures: ambientCG and Poly Haven (CC0).</p>
+<section class="cat" id="career">
+  <div class="wrap">
+    <div class="cat-head"><h2 class="sign career">Career</h2><p>Your first street becomes your home garage. You start with the smallest car and work your way up.</p></div>
+    <div class="pair" style="margin-top:0">
+      <div class="shot"><img src="img/ui-skills-700.webp" srcset="img/ui-skills-700.webp 700w, img/ui-skills-1400.webp 1400w" sizes="(max-width:860px) 100vw, 700px" width="1400" height="824" alt="Skill tree with an Explorer, a Racer and a Tycoon road" loading="lazy"></div>
+      <div><h3>Three roads to level up</h3><p><strong>Explorer</strong> uncovers more and drives further on one tank. <strong>Racer</strong> gets more grip, more speed and a ghost run straight through traffic. <strong>Tycoon</strong> earns more and opens new garages around the world.</p></div>
     </div>
-    <div>
-      <p><a href="../">Play the game</a><br><a href="#features">Features</a><br><a href="#roadmap">Roadmap</a><a href="progress.html">Progress</a></p>
+    <div class="pair flip">
+      <div class="shot"><img src="img/ui-cards-700.webp" srcset="img/ui-cards-700.webp 700w, img/ui-cards-1400.webp 1400w" sizes="(max-width:860px) 100vw, 700px" width="1400" height="537" alt="An opened daily pack with five cards" loading="lazy"></div>
+      <div><h3>A free card pack every day</h3><p>Five cards with fuel, money, free repairs, boosts, skill points or travel tickets. The chance of every card is shown in the game, and packs are never sold for real money.</p></div>
     </div>
+    <dl class="more" style="--c:var(--s-career)">
+      <div><dt>Food delivery and taxi</dt><dd>Pick up at real restaurants and drive to real addresses. Being early pays a bonus.</dd></div>
+      <div><dt>Clean job runs</dt><dd>Every job on time with a good rating adds 10% to the next one, up to half as much again.</dd></div>
+      <div><dt>Real petrol stations</dt><dd>Watch the tank, fill up where there really is a station, and repair at real workshops.</dd></div>
+    </dl>
   </div>
-</footer>
+</section>
 
-<div id="lb" role="dialog" aria-label="Screenshot"><img alt=""><p></p></div>
+<section class="cat" id="explore">
+  <div class="wrap">
+    <div class="cat-head"><h2 class="sign explore">Explore</h2><p>The whole planet starts under fog. Every street you drive clears a piece of it, for good.</p></div>
+    <div class="pair" style="margin-top:0">
+      <div class="shot"><img src="img/ui-map-700.webp" srcset="img/ui-map-700.webp 700w, img/ui-map-1400.webp 1400w" sizes="(max-width:860px) 100vw, 700px" width="1400" height="736" alt="Game map of Manhattan with uncovered blocks around the car and fog further away" loading="lazy"></div>
+      <div><h3>Uncover your city, block by block</h3><p>Drive all the way around a block and its inside clears too. Each district shows how much you have seen and pays a bonus when it is finished.</p></div>
+    </div>
+    <div class="pair flip">
+      <div class="shot"><img src="img/ui-landmark-700.webp" srcset="img/ui-landmark-700.webp 700w, img/ui-landmark-1400.webp 1400w" sizes="(max-width:860px) 100vw, 700px" width="1400" height="831" alt="The game shows: world-famous square found, Times Square" loading="lazy"></div>
+      <div><h3>Hunt 129,000 real sights</h3><p>They hide behind question marks on your map. Drive up to one to find out what it is and add it to your collection. World-famous places pay the most.</p></div>
+    </div>
+    <dl class="more" style="--c:var(--s-explore)">
+      <div><dt>Travel tickets</dt><dd>Jump to any street in the world and play on there. You get a new ticket every 8 hours while you have fewer than three.</dd></div>
+      <div><dt>Idle explorers</dt><dd>Hired drivers uncover streets or do jobs while you are away, for up to 8 hours.</dd></div>
+      <div><dt>Maps in 2D and 3D</dt><dd>Street names, addresses, a route to any place, and filters for sights, food, fuel and more.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="cat" id="together">
+  <div class="wrap">
+    <div class="cat-head"><h2 class="sign together">Play together</h2><p>One world for everyone, on the computer at home and on the phone on the way.</p></div>
+    <div class="pair" style="margin-top:0">
+      <div class="phone"><img src="img/ui-phone-700.webp" srcset="img/ui-phone-700.webp 700w, img/ui-phone-1400.webp 1400w" sizes="(max-width:860px) 100vw, 700px" width="1400" height="647" alt="World Drive on a phone, with steering on the left and pedals on the right" loading="lazy"></div>
+      <div><h3>Play on your phone, carry on at your PC</h3><p>Sign in with Google and your career, map and garages are on every device. Without an account you can play too, and your progress stays on that device.</p></div>
+    </div>
+    <dl class="more" style="--c:var(--s-together)">
+      <div><dt>Other drivers around you</dt><dd>See players who are online near you, on the street and on the map. Live, but still being tested with more players.</dd></div>
+      <div><dt>Leaderboards</dt><dd>Most kilometres, districts and streets, longest drift and highest earnings, under a nickname you choose.</dd></div>
+      <div><dt>Nothing to install</dt><dd>It runs in the browser. On the phone you can add it to your home screen like an app.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="cat" id="next">
+  <div class="wrap">
+    <div class="cat-head"><h2 class="sign next">Coming later</h2><p>World Drive is an early test build and changes almost every day. These are planned, not in the game yet.</p></div>
+    <ul class="later">
+      <li><b>More jobs</b>Bus lines with their real stops, parcel rounds, tow truck, ambulance, and a snow plough for when it really snows.</li>
+      <li><b>More racing</b>Real race tracks, races on your home streets, and a mode where everyone drives the same car.</li>
+      <li><b>A daily spot</b>The same city for everyone each day, with its own leaderboard.</li>
+      <li><b>Photo mode</b>A free camera and postcards to share.</li>
+      <li><b>A world that grows with you</b>Begin with a small area around home and open up more as you level up.</li>
+      <li><b>Sounds</b>Engines, crashes, rain and the city around you.</li>
+    </ul>
+    <div class="ctas"><a class="btn line" href="progress.html">See everything done and planned</a></div>
+  </div>
+</section>
+
+<section class="osm" id="osm">
+  <div class="wrap">
+    <h2>Fix the map, fix the game</h2>
+    <div><p>The world in the game comes from <a href="https://www.openstreetmap.org" rel="noopener">OpenStreetMap</a>, made by millions of volunteers. We never move a building or invent a road by hand.</p><p>So if a shop is missing or a one-way street is wrong, you can correct it on OpenStreetMap. The game picks it up when the area is loaded fresh, and everyone else who uses the map gets it too.</p></div>
+  </div>
+</section>
+
+<section class="end">
+  <img src="img/city-vienna-dusk-960.webp" srcset="img/city-vienna-dusk-960.webp 960w, img/city-vienna-dusk-1920.webp 1920w" sizes="100vw" width="1920" height="1080" alt="" loading="lazy">
+  <div class="wrap"><h2>Where will you drive first?</h2><a class="btn" href="../">Play free in your browser</a></div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <div>
+    <p>All pictures come from the game. The time of day, season and weather were set for the picture.</p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a> (ODbL). Terrain: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" rel="noopener">Terrain Tiles by Mapzen and others, on AWS</a> (all sources in the game under About). Weather: <a href="https://open-meteo.com" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Routing: OSRM. 3D models: Kenney, KayKit and Quaternius (CC0) plus own models. Textures: ambientCG and Poly Haven (CC0). Font: <a href="fonts/OFL-overpass.txt">Overpass</a> (OFL).</p>
+  </div>
+  <p><a href="../">Play World Drive</a><br><a href="#game">What’s in the game</a><br><a href="progress.html">Done and planned</a></p>
+</div></footer>
 
 <script>
-// reveal on scroll
-const io = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
-document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-// lightbox
-const lb = document.getElementById('lb');
-(function () {
-  const tabs = document.querySelectorAll('.season-tabs button'), figs = document.querySelectorAll('.gal.seasons figure');
-  if (!tabs.length) return;
-  let auto = true, i = 0; const order = ['spring', 'summer', 'autumn', 'winter'];
-  const show = (s) => { tabs.forEach(b => b.classList.toggle('on', b.dataset.s === s)); figs.forEach(f => f.classList.toggle('on', f.dataset.s === s)); };
-  tabs.forEach(b => b.addEventListener('click', () => { auto = false; show(b.dataset.s); }));
-  show('spring');
-  setInterval(() => { if (!auto || matchMedia('(max-width:820px)').matches) return; i = (i + 1) % 4; show(order[i]); }, 3500);
-})();
-document.querySelectorAll('.gal figure').forEach(f => f.addEventListener('click', () => {
-  lb.querySelector('img').src = f.querySelector('img').src;
-  lb.querySelector('p').textContent = f.querySelector('figcaption').textContent;
-  lb.classList.add('on');
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const press = (list, on) => list.forEach((b) => b.setAttribute('aria-pressed', String(b === on)));
+
+// Top picture: height of the real sun over the city right now (degrees), good to about half a degree
+function sunHeight(lat, lon, d = new Date()) {
+  const r = Math.PI / 180, n = d / 864e5 - 10957.5, g = (357.53 + 0.98560028 * n) * r;
+  const l = (280.46 + 0.98564736 * n + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r, e = 23.44 * r;
+  const ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l)), dec = Math.asin(Math.sin(e) * Math.sin(l));
+  const h = (280.46062 + 360.98564737 * n + lon) * r - ra;
+  return Math.asin(Math.sin(lat * r) * Math.sin(dec) + Math.cos(lat * r) * Math.cos(dec) * Math.cos(h)) / r;
+}
+const cities = $$('.cities button'), view = $('#view');
+const lightAt = (b) => { const h = sunHeight(...b.dataset.ll.split(',').map(Number)); return h > 8 ? 'day' : h > -5 ? 'dusk' : 'night'; };
+const NOTE = { day: 'It is daytime in % right now, so it is in the game too.', dusk: 'The sun is low over % right now, so it is in the game too.', night: 'It is dark in % right now, so it is in the game too.' };
+let shown = 'newyork-dusk';
+async function showCity(b) {
+  press(cities, b);
+  const name = b.querySelector('b').textContent, l = lightAt(b), key = b.dataset.c + '-' + l;
+  $('#live-note').textContent = NOTE[l].replace('%', name);
+  if (key === shown) return;
+  shown = key;
+  const url = (w) => `img/city-${key}-${w}.webp`, small = matchMedia('(max-width:760px)').matches;
+  const next = new Image(); next.src = url(small ? 960 : 1920);
+  try { await next.decode(); } catch { return; }
+  if (shown !== key) return;
+  view.querySelector('source').srcset = url(960);
+  const img = view.querySelector('img'); img.src = url(1920); img.alt = name + ' in World Drive';
+}
+function clocks() { for (const b of cities) b.querySelector('span').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: b.dataset.tz, hour: '2-digit', minute: '2-digit' }).format(new Date()); }
+cities.forEach((b) => b.addEventListener('click', () => showCity(b)));
+clocks(); showCity(cities[0]);
+setInterval(() => { clocks(); showCity(cities.find((b) => b.getAttribute('aria-pressed') === 'true')); }, 30000);
+
+// Seasons
+const SEASON = { spring: 'Vienna City Hall in spring: young, light green leaves.', summer: 'Vienna City Hall in summer: full green trees and a high sun.', autumn: 'Vienna City Hall in autumn: the leaves turn orange and brown.', winter: 'Vienna City Hall in winter: bare trees and 15 cm of snow.' };
+const seasonB = $$('.pick button');
+seasonB.forEach((b) => b.addEventListener('click', () => {
+  press(seasonB, b); $('#season-note').textContent = SEASON[b.dataset.s];
+  $$('#seasons img').forEach((i) => i.classList.toggle('on', i.dataset.s === b.dataset.s));
 }));
-lb.addEventListener('click', () => lb.classList.remove('on'));
-addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('on'); });
+
+// Cars
+const carB = $$('.car-list button');
+carB.forEach((b) => b.addEventListener('click', () => {
+  press(carB, b); const d = b.dataset, name = 'Orvan ' + b.textContent;
+  $('#car-img').src = `../assets/cars/orvan-${d.img}-hero.webp`; $('#car-img').alt = name;
+  $('#car-name').textContent = name; $('#car-note').textContent = d.note;
+  $('#car-kmh').textContent = d.kmh + ' km/h'; $('#car-price').textContent = +d.price ? '€' + (+d.price).toLocaleString('en-US') : 'Your first car';
+}));
 </script>
 </body>
 </html>

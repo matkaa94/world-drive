@@ -42,3 +42,7 @@ Buildings (buildings.js): windows, doors and roofs are painted by our own code; 
 Live data (full wording in the game under About)
   Map: OpenStreetMap contributors (ODbL). Weather: Open-Meteo.com (CC BY 4.0).
   Heights: Terrain Tiles by Mapzen and others on AWS, https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+Overpass (font of the website, site/fonts/)
+Copyright 2021 The Overpass Project Authors, https://github.com/RedHatOfficial/Overpass
+Licence: SIL Open Font License 1.1 (site/fonts/OFL-overpass.txt)

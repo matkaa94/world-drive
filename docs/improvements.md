@@ -866,3 +866,12 @@ Skills used: racing-feel, web-game-playtest. Measured with the real functions at
 ## One tap, one action (2026-12-23, Matej's play test)
 - [x] Phone: tapping the level display opened the Career window and closed it again, because the same tap then landed on the window's X. Fixed for every window with a tap latch: a click only counts in a window or panel that was already open when the finger went down.
 - [x] Same family: holding a driving button (fuel gauge, job offer, race buttons) longer than 0.4 s acted twice. New buttons that act on `pointerdown` use `pressOnce()`.
+
+## Website redesign (2026-12-24)
+Matej: rework the page with web design skills, categorise and highlight the main features, better pictures, Shibuya looked too wild.
+- [x] Five categories, each a road sign: Real world (blue), Drive and race (green), Career (yellow), Explore (brown, the colour of signs for sights), Play together (white). The gantry under the top picture is the table of contents. Everything not in the game yet is only in "Coming later" (orange). A new feature = one `<div>` in the `.more` list of its category; only a main feature gets a picture.
+- [x] Top picture: four cities, each by day, at dusk and at night. The page works out the height of the real sun there (`sunHeight`: above 8 degrees day, above -5 dusk, else night) and shows the fitting picture. Files `city-<name>-<day|dusk|night>-<1920|960>.webp`; a new city needs all six plus a button with `data-ll` and `data-tz`.
+- [x] All pictures new, from version 1.77. Shibuya is shown from above by night: the ground around the crossing is still cut up at street level.
+- [x] The car picker uses the game's own pictures (`../assets/cars/orvan-*-hero.webp`). Names, speeds and prices are copied from `CAR_SPECS`: change both. The course outlines are drawn from `WORLD_COURSES`.
+- [x] Font Overpass (from road sign lettering, OFL), served from `site/fonts/`; the site no longer loads anything from Google Fonts.
+- [ ] Seen while taking pictures: San Francisco's cable car slots show as open trenches in Hyde Street; mountain roads above Hallstatt break up on the steep slope; street level at Shibuya crossing.
