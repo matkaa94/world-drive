@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Real tunnels and elevated motorways
+## Next · Smooth day and night
+- Changing between day and night no longer freezes the game, in Settings and when it really gets dark.
+- The N key for day and night is gone. The time of day is in Settings.
+- Fewer small hitches in the first minute of a drive: more is prepared on the loading screen.
+- Street lamps ahead of you light up softly at night, with less work for the graphics card.
+
+## 1.98 · 2026-12-24 · Real tunnels and elevated motorways
 - Road tunnels are real now: you drive in through a portal and through the hill, with walls, a roof and lamps, instead of over the mountain on a painted strip. City underpasses go down a ramp under the street.
 - Traffic uses the tunnels too, and it does not rain or snow inside.
 - Elevated motorways stay up where they split or join. They used to dive to the street and climb again at every slip road.

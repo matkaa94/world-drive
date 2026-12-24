@@ -20,7 +20,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Start near you — new players can begin a few streets from where they are; the exact location stays private (Dec 2026)
 - [x] Smooth start — the first seconds of driving no longer stutter, your idle explorer's report opens right with the game, and the loading screen shows driving hints (Dec 2026)
 - [x] Live OpenStreetMap — streets, buildings, parks, water and street objects stream in around the car, cached on your device
-- [x] Smoother on computers — map squares and districts load in small steps without freezing the picture, lamps that are off cost nothing, night falls without a hiccup, and the picture sharpness follows the frame rate (December 2026)
+- [x] Smoother on computers — map squares and districts load in small steps without freezing the picture, lamps that are off cost nothing, day and night change without a hiccup, and the picture sharpness follows the frame rate (December 2026)
 - [x] Every map square complete — the game checks each part of the map and repairs what is missing while you drive; loading no longer gets stuck (December 2026)
 - [x] Faster map loading — new areas come in about a second instead of half a minute; bigger map pieces were tested and turned out slower, so the small ones stay (December 2026)
 - [x] Buildings at real size — real footprints and heights, courtyards, landmarks like the Stephansdom from OSM building parts
