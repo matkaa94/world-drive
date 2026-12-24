@@ -350,7 +350,7 @@
     body.phone { touch-action: manipulation; }
     body.phone button { min-height: 48px; }
     body.phone #place-results li { padding: 12px 10px; font-size: 15px; }
-    body.phone #hud #loc { top: 58px; min-width: 0; width: 64%; }
+    body.phone #hud #loc { top: 64px; width: max-content; min-width: 0; max-width: 58%; padding: 4px 12px 6px; }
     body.phone #street-name { font-size: 15px; }
     body.phone #gps-hud { top: 118px; }
     body.phone #gps-sign { width: 72px; height: 72px; border-radius: 14px; }
@@ -460,21 +460,21 @@
     body.phone #cc-bar { width: 46px; }
     body.phone #career-chip { padding: 5px 8px 5px 5px; }
     body.phone .pf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; } body.phone .pf-card, body.phone #cr-stats .st { padding: 5px 7px; } body.phone .pf-card b, body.phone #cr-stats .st b { font-size: 12px; } body.phone .pf-card span, body.phone #cr-stats .st span { font-size: 8px; }
-    #drift-hud { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 9px; border-radius: 12px; background: rgba(8,13,28,.55); border: 1px solid rgba(243,215,138,.35); pointer-events: none; z-index: 8; color: #fff; }
+    #drift-hud { position: absolute; left: 50%; top: max(22%, var(--hud-y, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 9px; border-radius: 12px; background: rgba(8,13,28,.55); border: 1px solid rgba(243,215,138,.35); pointer-events: none; z-index: 8; color: #fff; }
     #drift-hud b { font-size: 26px; font-weight: 900; color: var(--gold); text-shadow: 0 2px 0 #3a2a08; }
     #drift-hud span { display: flex; flex-direction: column; line-height: 1.15; }
     #drift-hud i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--ink); }
     #drift-hud em { font-style: normal; font-size: 16px; font-weight: 800; }
     #drift-hud u { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 2px; background: rgba(255,255,255,.15); text-decoration: none; }
     #drift-hud s { display: block; height: 100%; background: var(--gold); transform-origin: left; text-decoration: none; }
-    body.phone #drift-hud { top: 16%; } body.phone #drift-hud b { font-size: 20px; }
+    body.phone #drift-hud { top: max(16%, var(--hud-y, 0px)); } body.phone #drift-hud b { font-size: 20px; }
     body.career-open #drift-hud, body.career-open #cruise-hud { display: none !important; }
-    #cruise-hud { position: absolute; left: 50%; top: calc(22% + 58px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 10px; background: rgba(8,20,14,.55); border: 1px solid rgba(126,200,160,.4); pointer-events: none; z-index: 8; color: #d6f5e2; white-space: nowrap; }
+    #cruise-hud { position: absolute; left: 50%; top: calc(max(22%, var(--hud-y, 0px)) + 58px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 10px; background: rgba(8,20,14,.55); border: 1px solid rgba(126,200,160,.4); pointer-events: none; z-index: 8; color: #d6f5e2; white-space: nowrap; }
     #cruise-hud i { font-style: normal; font-size: 11px; font-weight: 700; }
     #cruise-hud em { font-style: normal; font-size: 14px; font-weight: 800; color: #8fe0b0; }
     #cruise-hud.paused { opacity: .6; }
-    body.phone #cruise-hud { top: calc(16% + 46px); padding: 3px 9px; } body.phone #cruise-hud i { font-size: 11px; } body.phone #cruise-hud em { font-size: 12px; }
-    #pop-layer { position: absolute; left: 50%; top: 34%; width: 0; height: 0; pointer-events: none; z-index: 8; }
+    body.phone #cruise-hud { top: calc(max(16%, var(--hud-y, 0px)) + 46px); padding: 3px 9px; } body.phone #cruise-hud i { font-size: 11px; } body.phone #cruise-hud em { font-size: 12px; }
+    #pop-layer { position: absolute; left: 50%; top: max(34%, var(--hud-y, 0px)); width: 0; height: 0; pointer-events: none; z-index: 8; }
     .wd-pop { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); white-space: nowrap; font-weight: 800; font-size: 20px; color: #fff; text-shadow: 0 2px 0 #3a2a08, 0 0 12px rgba(0,0,0,.6); animation: wdPop 1.9s cubic-bezier(.2,.8,.3,1) forwards; }
     .wd-pop small { display: block; text-align: center; font-size: 11px; font-weight: 600; color: var(--ink); }
     .wd-pop.money { color: #9cf0a0; text-shadow: 0 2px 0 #0d3a18, 0 0 12px rgba(0,0,0,.6); }
@@ -581,8 +581,7 @@
     #ir-ok { width: 100%; min-height: 40px; font-weight: 700; }
     body.phone #idle-report { top: calc(max(8px, env(safe-area-inset-top)) + 64px); width: min(380px, 60vw); font-size: 12px; padding: 8px 12px 10px; }
     #idle-report.many, body.phone #idle-report.many { width: min(460px, 92vw); } @media (orientation: landscape) { #idle-report.many .ir-grid { grid-template-columns: auto auto auto auto; justify-content: space-between; } }
-    #idle-report { display: flex; flex-direction: column; max-height: calc(100dvh - 80px); } #ir-body { min-height: 0; overflow-y: auto; } #ir-ok { flex: none; }
-    body.phone #idle-report { max-height: calc(100dvh - 72px - max(8px, env(safe-area-inset-top))); }
+    #idle-report { display: flex; flex-direction: column; max-height: calc(100dvh - var(--at, 64px) - 12px); } #ir-body { min-height: 0; overflow-y: auto; } #ir-ok { flex: none; }
     /* the HUD layer ignores taps; these panels hold buttons, so they must take them (phone + mouse) */
     #svc-panel, #job-offer, #nofuel { pointer-events: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
     .jo-btns button { min-height: 46px; font-size: 14px; font-weight: 700; }
@@ -626,36 +625,41 @@
     @media (orientation: landscape) and (max-height: 500px) { body.phone #job-offer { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 102px); } }
     body.phone .jo-btns button, body.phone #svc-btns button { min-height: 40px; }
     /* Job offer = compact banner at the TOP (Matej 2026-12-15: the centred card blocked the road on phone).
-       One row: icon · job + route · pay · Accept/Skip; it covers the street name while shown, never the road or the controls. */
-    #job-offer { top: max(8px, env(safe-area-inset-top)); bottom: auto !important; min-width: 0; width: clamp(420px, 100vw - 500px, 620px); max-width: none; padding: 6px 8px 0 10px; border-radius: 14px; text-align: left; overflow: hidden; animation: wdDrop .3s ease-out; }
-    @keyframes wdDrop { from { opacity: 0; transform: translate(-50%, -24px); } to { opacity: 1; transform: translate(-50%, 0); } }
+       One row: icon · job + route · pay · Accept/Skip. It hangs under the street name and goal (see hudStack), never over them (Matej 2026-12-24). */
+    #job-offer { top: 130px; bottom: auto !important; min-width: 0; width: min(640px, calc(100vw - 32px)); border-color: rgba(63,180,255,.45); max-width: none; padding: 6px 8px 0 10px; border-radius: 14px; text-align: left; overflow: hidden; animation: wdDrop .3s ease-out; }
+    @keyframes wdDrop { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
     .jo-row { display: flex; align-items: center; gap: 8px; }
     #jo-ico { font-size: 20px; flex: none; }
     .jo-txt { flex: 1; min-width: 0; }
-    .jo-l1 { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; overflow: hidden; }
     #jo-kind { flex: none; font-size: 13px; text-align: left; }
-    #jo-route { font-size: 12px; margin: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    #jo-meta { font-size: 10px; margin: 1px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #jo-route { font-size: 14px; line-height: 1.25; margin: 2px 0 0; color: #fff; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+    .jo-l1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+    #jo-meta { font-size: 12px; margin: 0; color: #dbe6f8; white-space: nowrap; }
     #jo-pay { flex: none; font-size: 16px; font-weight: 700; }
     #job-offer .jo-btns { flex: none; gap: 6px; }
     #job-offer .jo-btns button { flex: none; min-height: 38px; padding: 6px 12px; font-size: 12px; }
     #jo-timer { margin: 6px -8px 0 -10px; height: 3px; border-radius: 0; }
-    body.has-offer #loc { visibility: hidden; }
-    /* phone landscape: sits between Pause/Map (left) and the level/money chip (right) */
-    body.phone #job-offer { top: max(6px, env(safe-area-inset-top)); bottom: auto !important; --jl: max(186px, env(safe-area-inset-left) + 178px); --jr: max(206px, env(safe-area-inset-right) + 190px); left: calc(50% + (var(--jl) - var(--jr)) / 2); width: min(500px, calc(100vw - var(--jl) - var(--jr))); padding: 5px 6px 0 8px; }
+    body.phone #job-offer { bottom: auto !important; width: min(520px, calc(100vw - 230px)); padding: 6px 6px 0 10px; }
+    /* phone sideways: the street name sits between Pause/Map (left) and the level/money chip (right) */
+    @media (orientation: landscape) { body.phone #hud #loc { --jl: max(186px, env(safe-area-inset-left) + 178px); --jr: max(206px, env(safe-area-inset-right) + 190px); top: max(8px, env(safe-area-inset-top)); left: calc(50% + (var(--jl) - var(--jr)) / 2); max-width: calc(100vw - var(--jl) - var(--jr)); } }
     body.phone #jo-ico { font-size: 17px; }
-    body.phone #jo-kind { font-size: 13px; } body.phone #jo-route { font-size: 12px; } body.phone #jo-meta { font-size: 11px; }
+    body.phone #jo-kind { font-size: 13px; } body.phone #jo-route { font-size: 13px; } body.phone #jo-meta { font-size: 12px; margin: 0; }
     body.phone #jo-pay { font-size: 14px; }
     body.phone #job-offer .jo-btns button { min-height: 38px; padding: 4px 10px; font-size: 11px; }
     body.phone #jo-timer { margin: 5px -6px 0 -8px; }
-    /* phone portrait: full-width strip just under the Pause/Map row */
-    @media (orientation: portrait) { body.phone #job-offer { top: calc(max(6px, env(safe-area-inset-top)) + 72px); left: 50%; width: calc(100vw - 16px); } }
+    /* phone upright: the text gets the full width, the buttons their own row */
+    @media (orientation: portrait) {
+      body.phone #job-offer { width: min(420px, calc(100vw - 24px)); padding: 10px 12px 0; }
+      body.phone .jo-row { flex-wrap: wrap; gap: 8px 10px; } body.phone #job-offer .jo-btns { flex: 1 0 100%; gap: 8px; }
+      body.phone #job-offer .jo-btns button { flex: 1; min-height: 44px; font-size: 14px; } body.phone #job-offer #jo-yes { flex: 2; }
+      body.phone #jo-timer { margin: 10px -12px 0; }
+    }
     /* driving help: one short line at a time, over the road, never over the controls */
     #coach { position: absolute; left: 50%; top: max(19%, 150px); transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--deep); border: 1px solid var(--blue); color: #eef4ff; font-size: 17px; animation: wdDrop .3s ease-out; }
-    #coach[hidden], body.career-open #coach { display: none; } body.has-banner #coach, body.has-banner #loc { visibility: hidden; } #coach b { font-weight: 600; } #coach kbd { display: inline-block; margin: 0 1px; font-size: 14px; }
+    #coach[hidden], body.career-open #coach { display: none; } body.has-banner #coach { visibility: hidden; } #coach b { font-weight: 600; } #coach kbd { display: inline-block; margin: 0 1px; font-size: 14px; }
     #coach.ok { border-color: #6edc82; } #coach-ico { display: none; } #coach.ok #coach-ico { display: block; color: #6edc82; font-size: 20px; line-height: 0; }
     #coach-btn { pointer-events: auto; min-height: 44px; padding: 4px 14px; font-size: 13px; } #coach.ok #coach-btn { visibility: hidden; }
-    body.phone #coach { top: 16%; font-size: 15px; } @media (orientation: portrait) { body.phone #coach { top: 172px; width: max-content; } } @media (orientation: landscape) { body.phone.coaching #loc { visibility: hidden; } }
+    body.phone #coach { top: 16%; font-size: 15px; } body.phone #coach { width: max-content; }
     body.coach-gas #touch-gas, body.coach-steer #touch-steer, body.coach-brake #touch-brake, body.coach-pad #touch-dpad { animation: wdCoach 1.1s ease-in-out infinite; }
     @keyframes wdCoach { 50% { box-shadow: 0 0 0 7px rgba(63,180,255,.45), 0 0 26px rgba(63,180,255,.8); } }
     @media (prefers-reduced-motion: reduce) { body.coach-gas #touch-gas, body.coach-steer #touch-steer, body.coach-brake #touch-brake, body.coach-pad #touch-dpad { animation: none; box-shadow: 0 0 0 5px var(--blue); } }
@@ -1101,7 +1105,7 @@
     #btn-stream-drive { min-width: min(300px, 40vw); min-height: 60px; font-size: 18px; box-shadow: 0 6px 26px rgba(242,193,78,.28); } .trip-sr { font-size: 12px; color: var(--muted); }
 
     /* driving screen: same colours; street name readable on any house or sky */
-    #loc { font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.65); } #street-name { color: #fff; font-size: 21px; } #loc-area, #loc-coords, #traffic-line { color: #dbe6f8; opacity: 1; } #loc-area { font-size: 13px; } #dist-line { color: #9ad8ff; font-size: 12px; }
+    #loc { font-weight: 600; text-shadow: 0 1px 2px rgba(0,0,0,.8); box-sizing: border-box; min-width: 240px; width: max-content; max-width: max(240px, min(460px, 100vw - 520px)); padding: 6px 16px 8px; border-radius: 14px; background: rgba(8,13,28,.62); } #street-name { color: #fff; font-size: 21px; } #loc-area, #loc-coords, #traffic-line { color: #dbe6f8; opacity: 1; } #loc-area { font-size: 13px; } #dist-line { color: #9ad8ff; font-size: 12px; }
     #top-right, #speedo { font-weight: 600; } #cc-sp { position: static; width: auto; height: auto; border: 0; border-radius: 0; background: none; box-shadow: none; animation: none; } #career-chip .sp { font-size: 14px; } #career-chip { background: rgba(8,13,28,.55); border-color: var(--line); margin-right: 0; } #cc-lvl.lvl { min-width: 30px; height: 30px; padding: 0 6px 1px; border-radius: 0; color: #fff; font-size: 13px; }
     #cc-pack { position: static; color: var(--gold); font-size: 15px; line-height: 0; } #cc-fill, .cr-bar i { background: var(--blue); } #cc-money { color: #fff; }
     #ghost-ico { color: #dff3ff; line-height: 0; } #fuel-ico { font-size: 14px; line-height: 0; color: #dbe6f8; } #cr-hud-ico { line-height: 0; color: #8fe0b0; }
@@ -1372,7 +1376,7 @@
       <div id="job-offer" hidden>
         <div class="jo-row">
           <span id="jo-ico"></span>
-          <div class="jo-txt"><div class="jo-l1"><b id="jo-kind">Food delivery</b><span id="jo-route">Café → Flat</span></div><div id="jo-meta">1.4 km · 60 XP</div></div>
+          <div class="jo-txt"><div class="jo-l1"><b id="jo-kind">Food delivery</b><span id="jo-meta">1.4 km · 60 XP</span></div><div id="jo-route">Café → Flat</div></div>
           <span id="jo-pay">€24</span>
           <div class="jo-btns"><button type="button" class="primary" id="jo-yes">Accept <kbd>Y</kbd></button><button type="button" id="jo-no">Skip <kbd>X</kbd></button></div>
         </div>
@@ -12362,6 +12366,7 @@ function tramBlocked(t) {
   const fx = t.trail[0], fz = t.trail[1];
   const ahead = (x, z, r) => { const dx = x - fx, dz = z - fz, a = dx * hx + dz * hz; return a > -1 && a < 4 + t.v * 2.2 && Math.abs(dx * -hz + dz * hx) < 1.6 + r; };
   if (mode === 'play' && ahead(drive.x, drive.z, 1)) return true;
+  if (FELL.lying.length && fellGap(fx, fz, hx, hz, 4 + t.v * 2.2, 1.8) < 1e8) return true;
   for (const ai of traffic) if (Math.abs(ai.x - fx) < 40 && Math.abs(ai.z - fz) < 40 && ahead(ai.x, ai.z, ai.hw || 0.9)) return true;
   for (const o of trams.list) if (o !== t && o.boxes) for (const b of o.boxes) if (ahead(b.x, b.z, 1.2)) return true;
   return false;
@@ -12899,6 +12904,8 @@ function placeTreesAndBushes(group, data, streetCand) {
       } else break;
     }
   }
+  // trees the player has knocked over stay away for the rest of the visit
+  if (FELL.gone.length) for (let i = trees.length - 1; i >= 0; i--) if (FELL.gone.some((q) => Math.abs(q.x - trees[i].x) < 1.5 && Math.abs(q.z - trees[i].z) < 1.5)) trees.splice(i, 1);
   // instance them per model
   const dummy = new THREE.Object3D();
   const byProto = new Map();
@@ -12923,10 +12930,10 @@ function placeTreesAndBushes(group, data, streetCand) {
   for (const [proto, list] of byProto) {
     const made = instanceKit(group, proto, list.map((e) => e.m)) || [];
     if (!proto.lodGeo) for (const im of made) (group.userData.farHide || (group.userData.farHide = [])).push(im);
-    list.forEach((e, i) => decor.push({ x: e.rec.x, z: e.rec.z, ims: made, i }));
+    list.forEach((e, i) => { e.rec.d = { x: e.rec.x, z: e.rec.z, ims: made, i }; decor.push(e.rec.d); });
   }
   const hits = (group.userData.treeHits || []);
-  for (const t of trees) hits.push({ x: t.x, z: t.z, r: 1.0 });
+  for (const t of trees) hits.push({ x: t.x, z: t.z, r: 1.0, d: t.d, wear: 0 });
   group.userData.treeHits = hits;
   group.userData.treeStats = { osm: realT, forest: osmT.length - realT, trees: trees.length, bushes: bushes.length, mapped };
 }
@@ -13566,10 +13573,15 @@ function collideKinematic(nx, nz, dt) {
       const rad = 0.35 + CR;
       if (d < rad && d > 0.02) {
         const ux = (c.qx - t.x) / d, uz = (c.qz - t.z) / d;
+        hit = true; hitKind = 'tree';
+        const into = -(drive.vx * ux + drive.vz * uz);
+        if (treeBump(g, t, into, ux, uz, dt)) { // it gives way: the car loses part of its speed and drives on
+          drive.vx += ux * into * 0.45; drive.vz += uz * into * 0.45;
+          break; // treeHits was just changed
+        }
         nx += ux * (rad - d);
         nz += uz * (rad - d);
         carYawKick(c.off, ux, uz, slideAlong(ux, uz, 0.15));
-        hit = true; hitKind = 'tree';
       }
     }
   }
@@ -13862,6 +13874,208 @@ function updateFallingPoles(dt) {
     if (ang >= Math.PI / 2 - 0.061) fallingPoles.splice(i, 1);
   }
 }
+// ---- Trees topple: every hit weakens the trunk, and so does leaning on it with the gas down ----
+// `wear` counts from 0 to 1. A usual 9 m street tree needs 3 hits at 40 km/h, 2 at 80 km/h, one above ~110 km/h, or
+// about 2 s of pushing; small trees give way sooner, big ones later. A tree that was touched leaves the tile's instances
+// and is one loose mesh for as long as it moves, so tiles upload nothing while it shakes or falls.
+const FELL = { loose: [], lying: [], gone: [], stumps: null, n: 0, pushAt: -1e9 };
+const _fax = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fs = new THREE.Vector3(), _fm = new THREE.Matrix4();
+function treeWear(into, h, mass) { return Math.max(0, into - 1.5) / 28 / THREE.MathUtils.clamp(h / 9, 0.5, 1.6) * Math.sqrt(mass / 1400); }
+function treeSetInstance(d, m) {
+  for (const im of d.ims) { im.setMatrixAt(d.i, m); im.instanceMatrix.needsUpdate = true; }
+}
+// Takes the tree out of its tile. Returns the loose tree (the same one while it is still loose).
+function treeLoosen(g, t) {
+  if (t.f) return t.f;
+  const d = t.d;
+  if (!d || d.dead || !d.ims.length) return null;
+  const src = d.ims[0], base = new THREE.Matrix4();
+  src.getMatrixAt(d.i, base);
+  const mesh = new THREE.Mesh(src.geometry, src.material);
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.userData.skipDrape = true;
+  base.decompose(mesh.position, mesh.quaternion, mesh.scale);
+  if (!(mesh.scale.y > 0)) return null;
+  if (!src.geometry.boundingBox) src.geometry.computeBoundingBox();
+  const bb = src.geometry.boundingBox;
+  const f = t.f = { g, hit: t, d, mesh, q0: d.q0 || mesh.quaternion.clone(), x: t.x, z: t.z, y: mesh.position.y, h: bb.max.y * mesh.scale.y,
+    crown: (bb.max.x - bb.min.x) * 0.5 * mesh.scale.y, dx: 0, dz: 1, state: 'shake', t: 0, since: null, idle: 0, amp: 0, ang: d.ang || 0, w: 0, rest: 0 };
+  unbatchTile(g);
+  treeSetInstance(d, _fm.makeScale(0, 0, 0));
+  scene.add(mesh);
+  FELL.loose.push(f);
+  return f;
+}
+// The car touches a trunk at `into` m/s; (ux, uz) points from the tree to the car. True when the tree breaks.
+function treeBump(g, t, into, ux, uz, dt) {
+  const push = drive.push && into > 0 && into < 1.5, now = performance.now();
+  if (!push && into < 1.5) return false;
+  const f = treeLoosen(g, t);
+  if (!f) return false;
+  if (push) {
+    // the car bounces off a little between two touches: count that time too
+    f.held = Math.min(0.25, f.since == null ? dt : f.since + dt);
+    t.wear += f.held / Math.min(2.4, 2 * THREE.MathUtils.clamp(f.h / 9, 0.4, 1.6));
+    FELL.pushAt = now;
+  } else {
+    t.wear += treeWear(into, f.h, (CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR]).mass || 1300);
+    f.amp = Math.min(0.09, 0.012 + into * 0.004); f.t = 0;
+    leafPuff(f, Math.min(9, 2 + Math.round(into * 0.6)));
+  }
+  f.since = 0; f.idle = 0;
+  f.dx = -ux; f.dz = -uz;
+  if (t.wear < 1) return false;
+  treeFall(f, into);
+  return true;
+}
+// Room for a falling tree in a direction: distance to the first house wall, at most `max`.
+function fellRoom(x, z, dx, dz, max) {
+  const polys = [];
+  for (const key of chunkKeysAround(x, z, max)) { const D = chunkIndex.get(key); if (D && D.b) polys.push(...chunkBuildingPolys(D)); }
+  const near = polys.filter((p) => x + max > p.minx && x - max < p.maxx && z + max > p.minz && z - max < p.maxz);
+  for (let s = 1; s < max; s += 0.7) for (const p of near) if (pushOutOfPoly(x + dx * s, z + dz * s, 0.4, p.pts)) return s;
+  return max;
+}
+function treeFall(f, into) {
+  const tree = f.d;
+  // away from the car, turned a little if a house stands there; with no room at all it ends up leaning on the wall
+  const a0 = Math.atan2(f.dx, f.dz);
+  let best = 0, ba = a0;
+  for (const da of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) {
+    const s = fellRoom(f.x, f.z, Math.sin(a0 + da), Math.cos(a0 + da), f.h + 0.5);
+    if (s > best + 0.5) { best = s; ba = a0 + da; }
+    if (best >= f.h) break;
+  }
+  f.dx = Math.sin(ba); f.dz = Math.cos(ba);
+  const reach = f.h * 0.8, slope = Math.atan2(groundY(f.x + f.dx * reach, f.z + f.dz * reach) - groundY(f.x, f.z), reach);
+  f.rest = THREE.MathUtils.clamp(Math.PI / 2 - slope - 0.07, 0.7, 2.1);
+  f.wall = best < f.h * 0.92;
+  if (f.wall) f.rest = Math.min(f.rest, Math.asin(THREE.MathUtils.clamp((best - 0.8) / f.h, 0.1, 1)));
+  f.state = 'fall'; f.t = 0; f.w = Math.min(1.1, 0.35 + Math.max(0, into) * 0.03); f.bounced = false;
+  tree.dead = true;
+  const ud = f.g.userData;
+  if (ud.treeHits) ud.treeHits = ud.treeHits.filter((q) => q.d !== tree);
+  FELL.gone.push({ x: f.x, z: f.z });
+  if (FELL.gone.length > 400) FELL.gone.shift();
+  FELL.n++;
+  const lift = paveLift(f.g, f.x, f.z);
+  addStump(f, lift);
+  f.y += lift + 0.22 * f.mesh.scale.y; // it breaks just above the root flare and turns over there
+  leafPuff(f, 8);
+  treeCrack();
+}
+function addStump(f, lift) {
+  if (!FELL.stumps) {
+    const rnd = treeRng(5);
+    const bark = new THREE.CylinderGeometry(0.26, 0.38, 0.4, 7, 1, true), top = new THREE.CircleGeometry(0.26, 7);
+    bark.translate(0, 0.2, 0); top.rotateX(-Math.PI / 2); top.rotateY(Math.PI / 2); top.translate(0, 0.4, 0);
+    const geo = mergeGeometries([treePaint(bark, 0x84735f, 0.1, rnd), treePaint(top, 0xd9b98a, 0.1, rnd)], false);
+    const im = FELL.stumps = new THREE.InstancedMesh(geo, treeMat(), 48);
+    im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.userData.skipDrape = true; im.userData.next = 0;
+    scene.add(im);
+  }
+  const im = FELL.stumps, i = im.userData.next;
+  _fm.compose(_fax.set(f.x, groundY(f.x, f.z) + lift - 0.04, f.z), f.q0, _fs.setScalar(f.mesh.scale.y));
+  im.setMatrixAt(i, _fm); im.instanceMatrix.needsUpdate = true;
+  im.userData.next = (i + 1) % 48; im.count = Math.max(im.count, i + 1);
+}
+// leaves (needles, twigs in winter) shaken out of the crown
+function leafPuff(f, n) {
+  if (Math.hypot(f.x - drive.x, f.z - drive.z) > 120) return;
+  const con = treeKit().con.some((p) => p.meshes[0].geometry === f.mesh.geometry), pal = con ? [0x2f5a3a, 0x355f3c] : TREE_LEAF[treeSeason()] || [0x7a6a58, 0x8a7b69];
+  const s = Math.sin(f.ang), c = Math.cos(f.ang);
+  for (let i = 0; i < n; i++) {
+    const l = f.h * (0.45 + Math.random() * 0.5), r = f.crown * 0.8;
+    fxEmit('smoke', f.x + f.dx * l * s + (Math.random() - 0.5) * 2 * r, Math.max(f.y + 0.3, f.y + l * c), f.z + f.dz * l * s + (Math.random() - 0.5) * 2 * r,
+      (Math.random() - 0.5) * 2, 0.4 + Math.random(), (Math.random() - 0.5) * 2, 1.2 + Math.random() * 0.9, 0.3, 0.16, pal[(Math.random() * pal.length) | 0], 0.95, 2.6);
+  }
+}
+function treeCrack() {
+  if (!audio || mode !== 'play') return;
+  const t = audio.ctx.currentTime;
+  for (let i = 0; i < 7; i++) audioClick(t + i * 0.05 + Math.random() * 0.05, 220 + Math.random() * 500, 0.06, 0.05);
+}
+function fellPose(f, ang, sink) {
+  _fax.set(f.dz, 0, -f.dx);
+  f.mesh.quaternion.setFromAxisAngle(_fax, ang).multiply(f.q0);
+  f.mesh.position.y = f.y - (sink || 0);
+}
+function fellDone(i) {
+  const f = FELL.loose[i];
+  scene.remove(f.mesh);
+  FELL.loose.splice(i, 1);
+  const k = FELL.lying.indexOf(f); if (k >= 0) FELL.lying.splice(k, 1);
+}
+function updateFelling(dt) {
+  for (let i = FELL.loose.length - 1; i >= 0; i--) {
+    const f = FELL.loose[i];
+    f.t += dt;
+    if (f.state === 'shake') {
+      const t = f.hit;
+      f.since += dt; f.idle += dt;
+      const lean = Math.min(1, t.wear) * 0.13;
+      f.ang += (lean - f.ang) * Math.min(1, dt * 8);
+      fellPose(f, f.ang + f.amp * Math.exp(-3 * f.t) * Math.sin(15 * f.t));
+      // calm again, or its tile is gone: back into the tile, still leaning
+      if (f.idle > 2.5 || !f.g.parent || f.d.dead) {
+        if (f.g.parent && !f.d.dead) { fellPose(f, f.ang); f.mesh.updateMatrix(); unbatchTile(f.g); treeSetInstance(f.d, f.mesh.matrix); f.d.q0 = f.q0; f.d.ang = f.ang; }
+        t.f = null;
+        fellDone(i);
+      }
+      continue;
+    }
+    const far = Math.hypot(f.x - drive.x, f.z - drive.z);
+    if (f.state === 'fall') {
+      f.w += 1.5 * 9.81 / f.h * Math.sin(Math.max(0.08, f.ang)) * dt;
+      f.ang += f.w * dt;
+      if (f.ang >= f.rest) {
+        f.ang = f.rest;
+        if (!f.bounced) {
+          f.bounced = true; f.w *= -0.14;
+          const loud = Math.max(0, 1 - far / 90) * Math.min(1, f.h / 12);
+          leafPuff(f, 14);
+          if (loud > 0.05) audioCrash(0.15 + 0.4 * loud, 'tree');
+          if (far < 25) dmg.shake = Math.max(dmg.shake, 0.35 * loud);
+          if (!f.wall) FELL.lying.push(f);
+        } else { f.w = 0; f.state = 'lie'; f.t = 0; }
+      }
+      fellPose(f, f.ang);
+    } else if (f.state === 'lie') {
+      if (f.t > 14 || far > 250 || FELL.loose.length - i > 10) { f.state = 'sink'; f.t = 0; }
+    } else {
+      fellPose(f, f.ang, f.t * f.t * (f.crown + 1) * 0.16);
+      if (f.t > 2.5 || far > 250) { fellDone(i); continue; }
+    }
+    // driving through the crown of a lying tree: branches brake the car and leaves fly
+    if (f.bounced && !f.wall && f.state !== 'sink' && !GHOST.on && far < f.h + 3) {
+      const l = (drive.x - f.x) * f.dx + (drive.z - f.z) * f.dz, side = Math.abs((drive.x - f.x) * f.dz - (drive.z - f.z) * f.dx);
+      if (l > 0.5 && l < f.h && side < (l > f.h * 0.35 ? f.crown * 0.6 : 0.3) + carDims().hw) {
+        const v = Math.hypot(drive.vx, drive.vz), k = v > 3 ? Math.exp(-1.3 * dt) : 1;
+        drive.vx *= k; drive.vz *= k; drive.speed *= k;
+        if (v > 3 && (f.puffT = (f.puffT || 0) - dt) <= 0) { f.puffT = 0.18; leafPuff(f, 3); dmg.shake = Math.max(dmg.shake, 0.12); }
+      }
+    }
+  }
+}
+// Distance along (hx, hz) to the nearest lying tree in the way, 1e9 = free. Traffic and trams wait until it is cleared.
+function fellGap(x, z, hx, hz, max, half) {
+  let best = 1e9;
+  for (const f of FELL.lying) {
+    if (f.state === 'sink' || Math.abs(f.x - x) > max + f.h || Math.abs(f.z - z) > max + f.h) continue;
+    for (let l = 0.5; l < f.h * 0.92; l += 1) {
+      const dx = f.x + f.dx * l - x, dz = f.z + f.dz * l - z, a = dx * hx + dz * hz;
+      if (a > 0 && a < max && a < best && Math.abs(dx * hz - dz * hx) < half) best = a;
+    }
+  }
+  return best;
+}
+function clearFelling() {
+  for (let i = FELL.loose.length - 1; i >= 0; i--) { if (FELL.loose[i].hit) FELL.loose[i].hit.f = null; fellDone(i); }
+  FELL.gone.length = 0;
+  if (FELL.stumps) { FELL.stumps.count = 0; FELL.stumps.userData.next = 0; }
+}
+window.__WD_FELLWAIT = () => traffic.filter((a) => a.why === 'tree').length;
+window.__WD_FELL = () => ({ n: FELL.n, gone: FELL.gone.length, stumps: FELL.stumps ? FELL.stumps.count : 0, lying: FELL.lying.length, loose: FELL.loose.map((f) => ({ x: f.x, z: f.z, state: f.state, h: +f.h.toFixed(1), ang: +f.ang.toFixed(2), rest: +f.rest.toFixed(2), wall: !!f.wall, wear: +f.hit.wear.toFixed(2), t: +f.t.toFixed(1) })) });
 window.__WD_POLE_NEAR = () => { let best = null, bd = 1e9; for (const g of chunks.values()) for (const p of (g.userData.poles || [])) { if (p.solid || p.down) continue; const d = Math.hypot(p.x - drive.x, p.z - drive.z); if (d < bd) { bd = d; best = { x: p.x, z: p.z, kind: p.kind, d: Math.round(d) }; } } return best; };
 window.__WD_SHADOWS = () => { const out = []; scene.traverse((o) => { if (o.isLight && o.castShadow) out.push(o.type + (o.intensity ? '' : '(off)')); }); return out; };
 window.__WD_POLE_DBG = () => { const p = __WD_POLE_NEAR(); let owner = null; for (const [k, g] of chunks) if ((g.userData.poles || []).some((q) => q.x === p.x && q.z === p.z)) owner = { k, pos: g.position.toArray() }; return { p, owner, around: chunkKeysAround(p.x, p.z, 30) }; };
@@ -14000,6 +14214,7 @@ function updateDrive(dt) {
   const grip = gripScale();
   const wear = 1 - dmg.v * 0.35;
   drive.throttle = !!fwd;
+  drive.push = !!(fwd || back);
   drive.braking = !!(back && s > 0.25);
   drive.handbrake = !!hb;
   let want = (left ? -1 : 0) + (right ? 1 : 0);
@@ -14191,6 +14406,7 @@ function updateDrive(dt) {
   syncCarMesh();
   updateSkidMarks(dt);
   updateFallingPoles(dt);
+  updateFelling(dt);
   tyreSmoke(dt);
   updateFx(dt);
   updateDebris(dt);
@@ -15162,6 +15378,30 @@ function bannerDrop(el) {
   const n = BAN.q.shift();
   if (n) bannerShow(n[0], n[1]); else document.body.classList.remove('has-banner');
 }
+// Everything in the top middle of the driving screen hangs in one column: street name and goal first, then whatever pops up.
+// Nothing covers or hides anything above it, however many lines the street name block has. New pop-up there = add its id here.
+const HUD_STACK = ['tt-hud', 'ev-card', 'loc', 'gps-hud', 'inc-hud', 'job-offer', 'coach', 'lvl-banner', 'dist-banner', 'lm-banner', 'day-banner', 'idle-report'];
+const HUD_MID = /-banner$/; // banners are placed by their middle (their animation moves them by -50 %)
+function hudStack() {
+  if (ui.hud.hidden) return;
+  const side = phoneUi && innerWidth > innerHeight, els = HUD_STACK.map($), H = els.map((e) => e.offsetHeight), top = [];
+  const gps = els[3], gpsLow = phoneUi && !side && H[3] ? gps.offsetTop + H[3] : 0; // on phones the route arrow has its place at the left
+  let y = 0;
+  els.forEach((e, i) => {
+    if (!H[i] || (i === 3 && phoneUi)) return;
+    if (i === 3) { // PC: the route arrow stands to the left of the street name, so the road stays free
+      const loc = els[2], left = H[2] ? Math.round(Math.max(e.offsetWidth / 2 + 8, (innerWidth - loc.offsetWidth - e.offsetWidth) / 2 - 10)) + 'px' : '';
+      if (e.style.left !== left) e.style.left = left;
+      if (left) { top.push([e, loc.offsetTop, 0]); y = Math.max(y, loc.offsetTop + H[3] + 8); return; }
+    }
+    if (i < 3) { y = Math.max(y, e.offsetTop + H[i] + 8); return; } // these keep their own place
+    if (i > 4) y = Math.max(y, gpsLow + 8, side || innerWidth < 1000 ? $('top-right').offsetTop + $('top-right').offsetHeight + 6 : 0); // little width: below the clock
+    top.push([e, Math.round(HUD_MID.test(e.id) ? y + H[i] / 2 : y), y]); y += H[i] + 8;
+  });
+  for (const [e, t, at] of top) { const v = t + 'px'; if (e.style.top !== v) { e.style.top = v; e.style.setProperty('--at', at + 'px'); } }
+  const v = Math.round(y) + 'px'; if (hudStack.y !== v) { hudStack.y = v; ui.hud.style.setProperty('--hud-y', v); }
+}
+{ const ro = new ResizeObserver(hudStack); for (const id of HUD_STACK) ro.observe($(id)); window.addEventListener('resize', hudStack); }
 // raw = card/pack rewards: never doubled by a 2× boost
 function addMoney(n, why, quiet, raw) {
   if (n > 0 && !raw && boostOn('money')) { n *= 2; why = (why ? why + ' · ' : '') + '2×'; }
@@ -17704,7 +17944,7 @@ function coachTick(dt) {
   // Stuck: gas or brake held for 2.5 s and the car has moved less than a metre
   const push = drive.throttle || keys.KeyS || keys.ArrowDown || touchCtl.back || pad.back;
   const moved = Math.hypot(drive.x - COACH.sx, drive.z - COACH.sz);
-  if (moved > (COACH.stuckOn ? 5 : 1) || (!push && !COACH.stuckOn) || mapHold.on || careerNoFuel()) { COACH.stuckT = 0; COACH.stuckOn = false; COACH.sx = drive.x; COACH.sz = drive.z; }
+  if (moved > (COACH.stuckOn ? 5 : 1) || (!push && !COACH.stuckOn) || mapHold.on || careerNoFuel() || performance.now() - FELL.pushAt < 400) { COACH.stuckT = 0; COACH.stuckOn = false; COACH.sx = drive.x; COACH.sz = drive.z; }
   else COACH.stuckT += dt;
   if (COACH.stuckT > 2.5) COACH.stuckOn = true;
   if (COACH.stuckT > 12) { COACH.stuckT = 0; COACH.stuckOn = false; }
@@ -22446,6 +22686,11 @@ function updateTraffic(dt) {
         if (g < gap) { gap = g; vLead = Math.max(0, pv * (pfx * hx + pfz * hz)); ai.why = 'player'; }
       }
     }
+    // a tree lying across our lane?
+    if (FELL.lying.length) {
+      const g = fellGap(ai.x, ai.z, Math.sin(ai.heading), -Math.cos(ai.heading), 40, 1.3) - (ai.len || 4.05) / 2 - 0.8;
+      if (g < 1e8 && g < gap) { gap = Math.max(0.05, g); vLead = 0; ai.why = 'tree'; }
+    }
     // ---- IDM acceleration ----
     const v = Math.max(0, ai.v);
     const ss = IDM.s0 + v * IDM.T + v * (v - vLead) / (2 * Math.sqrt(IDM.a * IDM.b));
@@ -23527,6 +23772,7 @@ function applyGraphics() {
 
 
 function clearWorldMeshes() {
+  clearFelling();
   for (const k of [...chunks.keys()]) disposeChunk(k);
   clearTraffic();
   if (physWorld) {
