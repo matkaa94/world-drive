@@ -15,6 +15,12 @@ Never write anything here that is not true of the live game.
 - The search tells you when it is searching, finds nothing or gets no answer.
 - New "My location" button on that map: a blue dot shows where you are, and the car is placed a few streets away for your privacy. Tap any street to change it. Your location is only asked for when you tap the button, and it is not saved.
 
+## 2.02 · 2026-12-24 · Level up without losing the road
+- The level-up message is now a slim strip under the street name instead of a big sign over the road. It goes away by itself, and your level badge pulses to show where to spend the skill point.
+- Landmarks, discovered districts and daily challenges use the same strip.
+- If a job offer is open, the message waits until you accept or skip it.
+- The coins that fly out for a reward are smaller and fewer.
+
 ## 2.01 · 2026-12-24 · Street objects give way
 - Planters, recycling containers, road-work barriers, charging posts and bus shelters are no longer unbreakable. Cars shove them, tip them over or send them flying, depending on weight and speed.
 - Benches, bins, fences and café tables and chairs now get thrown too, instead of only tipping over. Bushes are flattened.

@@ -938,6 +938,7 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - [x] Cars page: next car and money to go. Job line: "stop in the ring" under 30 m.
 - Tests: `__WD_COACH()`, `('start')`, `('tick')`; for a gamepad replace `navigator.getGamepads` by a stub. The driving bench gives the same numbers as before.
 - [x] Job offers (and banners, and the driving help on phones sideways) hid the street name and goal (Matej 2026-12-24: "job offers make street name and stuff disappear, fix it and take care of design"). The top middle is now one column, `hudStack()` + `HUD_STACK`: each thing hangs under what is above it, measured with a ResizeObserver, nothing per frame. New pop-up there = add its id, no fixed `top`. `--hud-y` = end of the column, for drift, cruise and reward texts.
+- [x] Level up covered the road (Matej 2026-12-24: "When driving and leveling up screen is so big you cant see road, fix it nice"). Level up, landmark, district and daily challenge now share one slim strip `.rw` (icon, name, one line of rewards) in the `HUD_STACK` column. `bannerShow` also waits while a job offer is open (`bannerNext` after accept or skip). `coinBurst` has half the coins, smaller.
 - [ ] Rain and city sounds.
 
 ## To-do list check (2026-12-24, Matej: "to do list seems not to be up to date")
