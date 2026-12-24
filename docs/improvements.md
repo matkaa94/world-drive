@@ -256,6 +256,12 @@ Matej: jobs or exploration choosable per explorer, exploration by default; aroun
 - Saves: orders in `career.idle.orders`; tickets in `wd-openroad-v1` `{v:1, uses:[ms], adds:[ms]}`, merge = union of both, so two devices cannot farm tickets.
 - Hooks: `__WD_GM('tickets', n)`, `__WD_GM('use')`, `__WD_PICK_PIN(lat, lon)`, `__WD_IDLE('crew', [5,3,1])`.
 - [x] Explorer XP halved (Matej 2026-12-24), because a ticket puts them on fresh ground every time and their XP no longer drops off after some days. `IDLE_XP` = 0.5 on everything they earn (streets, map cells, jobs); money is unchanged. XP numbers measured before this date are twice today's.
+- [x] **Faster explorers that move on** (Matej 2026-12-24: "explorer drive quite slow at best rate. Rethink it with the skill and make it more worth having explorers"; he picked concept A of two).
+  - Level 1-5: 14/20/26/33/40 km/h (was 8-16), range 1.5/1.9/2.3/2.7/3 km (was 1.2-2), crashes 2.5/1.5/0.9/0.5/0.2 per 10 km, 15 min each (was 20), fuel use 100/85/70/60/50 % (`idleThrift`). `IDLE_XP` 0.5 → 0.25, so a night pays about 10-20 % more XP than before, not 2-3 times.
+  - Main finding of the simulation: the old explorers had found nearly everything within range after 1-2 nights and then did nothing. Now `career.idle.moves[place]` counts finished areas and `idleArea` puts the next one on a hexagonal spiral. It counts up when somebody ran out of streets and together they used at most 75 % of their time; under 10 % the next area is tried at once (up to 3 more, also over water). Job orders stay at the place.
+  - Range stays at 3 km because of the download: the OSM fallback for a dense centre is already about 28 requests.
+  - Simulated, average of Salzburg and Vienna's city centre, 8 h, before → after: level 5 100 → 270 km, 276 → 638 streets, €474 → €1,329 after costs, 3,080 → 3,740 XP. Levels 5/3/1 for a week: 660 → 4,680 streets, 7,400 → 27,800 XP (before, they ran dry).
+  - `idleRoute` may ignore one-way rules when a job explorer is trapped behind them.
 
 ## Legal / IP readiness (Matej 2026-12-16, planning only, no code yet)
 Why: ODbL lets us use OSM data, and wrong OSM facts are not our liability, but trademarks are different. A brand owner sends a cease & desist to the game, not to the OSM volunteer; "fix it on OSM" does not stop that, and an OSM edit can take days. Industry practice (MSFS, truck sims, Pokémon GO): fictionalise commercial POIs, license prominent brands, and remove on complaint.

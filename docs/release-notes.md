@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Players and speed cameras on the maps
+## Next · Faster explorers that move on
+- Idle explorers drive much faster: 14 km/h on average at level 1 and 40 km/h at level 5, lights and junctions included. Before, it was 8 to 16.
+- Their range is wider, up to 3 km around their start instead of 2, they crash less, and every level saves fuel.
+- When an area has no new streets left, they move on to the next one by themselves, for free. The Explorers page in Career shows which area they are in.
+- They bring home more new streets and more money after costs. The XP per street is lower, so one night pays only a little more XP than before.
+- Fixed: an explorer on jobs could get stuck behind one-way streets and find no more customers.
+
+## 2.10 · 2026-12-24 · Players and speed cameras on the maps
 - The map filter has a new section "On the road" with "Other players" and "Speed cameras". Both are off at first; switch them on one by one or together.
 - Other players near you now show on all maps, the big 2D and 3D map too, with their names. They move while the map is open. On the 2D map, click one to set the way to where they are now.
 - The small map no longer shows other players until you switch them on. Their cars and name tags on the street are always there.
