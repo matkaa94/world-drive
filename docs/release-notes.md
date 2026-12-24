@@ -10,7 +10,23 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Easier start, more feedback
+## Next · Daily challenges
+- Three new challenges every day: one for work and careful driving, one for exploring, one for thrills like drifts, near misses, races and speed. There are 30 different ones, and it takes days before one returns.
+- Each pays extra money and XP, more at higher levels. One of the three is golden and pays double.
+- Finish all three for a bonus and a stamp. Five stamps give a skill point, and a missed day never costs you a stamp.
+- One does not suit you? Swap one a day.
+- Find them under Daily on the main screen or in Career, Drive. While you drive, the line under the street name shows how far you are.
+
+## 1.87 · 2026-12-24 · Internal
+- To-do list: the picture-to-3D test is closed, no change in the game.
+
+## 1.86 · 2026-12-24 · Internal
+- Two lines taken off the to-do list, no change in the game.
+
+## 1.85 · 2026-12-24 · To-do list brought up to date
+- The list of done and planned things on the website was checked line by line: finished things moved to Done, missing ones added.
+
+## 1.84 · 2026-12-24 · Easier start, more feedback
 - New players learn gas, steering and brake in their first seconds of driving, one short line at a time. You can skip it, or see it again from Settings.
 - The first job offer waits until you have had a look around.
 - Stuck? Keep holding Gas or Brake for a moment and a button puts you back on the road.

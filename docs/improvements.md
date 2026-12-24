@@ -64,7 +64,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [x] Crash debris (`spawnDebris`/`updateDebris`): Car Kit bumper/door/tyre/panel/bolt pieces on hits above ~25 km/h, settle, can be kicked, sink after ~15 s (`__WD_DEBRIS`)
 - [x] Shops: 11 Kenney commercial buildings for kit shops (was 5); café/restaurant shopfronts get 2–3 parasol tables (Schanigarten) where the pavement is wide enough
 - [x] OSM street objects (new data field `xo`): `amenity=recycling` → 3 containers at the kerb (solid); `landuse=construction` → site fence panels along the outline every 2.6 m + warning lights (knock over)
-- [ ] Street lights: Kenney curved / double lamps not used yet (Vienna mostly has span-wire lamps; needs a real-world rule first)
+- [x] (own lamp models since 1.41) Street lights: Kenney curved / double lamps not used yet (Vienna mostly has span-wire lamps; needs a real-world rule first)
 - [x] Road works & traffic reports, step 1 (setting "Road works & traffic reports", on by default): OSM `highway=construction` → closed road with barriers + warning light at both ends, cones along it, two workers in hi-vis (own low-poly model); HUD report of the nearest one ("Road works · name · 240 m") and orange ! markers on minimap / big map (`__WD_INCIDENTS`, `__WD_TEST_XO`)
 - [x] Phone (Matej 2026-12-14): fullscreen button (⛶ in the top bar + Settings; iPhone Safari has no page fullscreen → hint to Add to Home Screen, manifest is display: fullscreen); split controls are the default: analog steering strip on one side, GAS / BRAKE (+ handbrake) on the other; ⇄ swaps sides, Settings: "Phone controls" (split / circular pad) and "Steering on" (left / right), stored per device
 - [ ] Road works & traffic reports, step 2: regional open feeds (Vienna OGD, German Autobahn API, NL NDW …) — each host must be allowed in the environment; accidents scene (crashed cars, debris, police) when a feed has accidents. Matej chose (2026-12-14) "open data now, TomTom later": TomTom worldwide incidents only once accounts + a small server exist (no key in the page). Must work per player location worldwide; CC0 assets only
@@ -247,17 +247,17 @@ Why: ODbL lets us use OSM data, and wrong OSM facts are not our liability, but t
 Full plan: `docs/car-pipeline.md` (stages, IP checklist, per-car change list, rig spec, stats, repaint, choices for Matej).
 - [x] Pipeline written down: 1 reference sheet → 2 IP sanitising → 3 3D generation + Blender clean-up → 4 standard rig → 5 stats → 6 repaint
 - [x] Per-car IP list for the 19 sheets in project files `car-references/` (A1, A2 OK, A3 minor; A4–Q7 single-frame grille + Audi lights; BMW 7/X3/X5/X7 kidney grille + air breathers + Hofmeister kink; BMW 2/3/4/5/X1 came out Audi-styled → regenerate)
-- [ ] Matej: answer the choices at the end of car-pipeline.md (3D route, GPU, regenerate vs edit, first garage, maker names, damage depth, textures, paint, NPCs)
+- [x] (settled by the 16 Orvan cars, 1.38) Matej: answer the choices at the end of car-pipeline.md (3D route, GPU, regenerate vs edit, first garage, maker names, damage depth, textures, paint, NPCs)
 - [ ] Update the car prompt in docs/design-style.md: class + real size only, never a real model name; pick grille/lamp shapes from the safe list
-- [ ] Regenerate/clean the 13 flagged sheets, give each a fictional maker + model name, Matej signs off the IP checklist
-- [ ] Try TRELLIS.2 (MIT) on 1–2 clean sheets vs. a manual Blender model; compare time and look (Hunyuan3D ruled out: licence excludes the EU)
+- [x] (replaced by the Orvan range, 1.38; still open: Matej's sign-off of the 16 designs, see `ip-review.md` in the project files) Regenerate/clean the 13 flagged sheets
+- [x] (not needed: the cars are modelled in Blender) Try TRELLIS.2 (MIT) on 1–2 clean sheets vs. a manual Blender model; compare time and look (Hunyuan3D ruled out: licence excludes the EU)
 - [ ] Write the rig validator (node names, nose −Z, real size, tri budget, materials, ≤300 KB meshopt GLB)
 - [x] Game: GLB car loader by node name (`loadCarModel`, `buildModelCar`, 2026-12-23); the old `buildSupercar` still has its own wheel positions
 - [x] Game: brake lights, tail lights and headlight strips switched by the drive state (`carLights`)
 - [ ] Game: reverse lights and indicators
-- [ ] Game: one car table merging `CAR_SPECS` + `CAR_ECON` + name/model/paints; measured 0–100 via `__WD_STEP`; stats bars in the car picker
+- [x] Game: one car table (`CAR_SPECS`, 1.38), figures in the car picker
 - [x] Game: repaint at every mechanic, saved with the career (Paint & style, 1.51)
-- [x] (tested 2026-12-23 in the cloud, result in car-pipeline.md: 400 polygons is too few for a car) Low-poly fast route (Matej 2026-12-17): picture → InstantMesh locally → `.glb` → Trimesh decimation to ~400 polygons (cars and buildings). Matej tests it on his other PC; remind him if it is not done. Details in car-pipeline.md "Low-poly fast route"
+- [x] (tested 2026-12-23 in the cloud, result in car-pipeline.md: 400 polygons is too few for a car) Low-poly fast route (Matej 2026-12-17): picture → InstantMesh locally → `.glb` → Trimesh decimation to ~400 polygons (cars and buildings). **Closed by Matej 2026-12-24: not used. Buildings were not tested separately, he expects the same result as with the car.** Details in car-pipeline.md "Low-poly fast route"
 - [ ] Damage on `part_*` meshes (dents first, detachable parts later)
 - [ ] Before a commercial launch: IP lawyer reviews the whole garage
 
@@ -284,7 +284,7 @@ Idea: a free serverless proxy between the game and Overpass. The game asks the p
 - [x] Refresh/expiry (21 days, background refresh, POST /v1/refresh): store fetch time per tile; serve cached but refetch in the background after N days (e.g. 7–30, busier areas sooner) and on a "map fixed" signal, so players' OSM edits show up. Bump the format version to invalidate everything when the parser changes.
 - [x] Licence: cached data is ODbL. Keep "© OpenStreetMap contributors" attribution in game + site; the tile database is a derivative database, so share-alike applies if it is made public; follow Overpass usage policy (User-Agent, no hammering).
 - [x] Fallback: if the proxy is down or over its quota, the game keeps going straight to Overpass/OSM API as today.
-- [ ] Test other OSM fetch tile sizes (Matej 2026-12-16: "maybe 1 call for 1×1 km is faster than many 200×200 m tiles"): compare one 1×1 km request against 25 × 200 m tiles and a middle size (e.g. 400–500 m), measuring total load time, time until the first tile around the car is drivable, request count, payload size and Overpass timeout/429 risk. Earlier note (top of this file): a 1000 m Overpass request was 1.43 MB / ~38 s, so a big tile likely needs the shared cache (served in one go) or splitting into 200 m game tiles after one fetch. Decide the size together with the shared cache's world-fixed grid.
+- [x] (tested 2026-12-21, small pieces stay, see "Map tile size test") Test other OSM fetch tile sizes (Matej 2026-12-16: "maybe 1 call for 1×1 km is faster than many 200×200 m tiles"): compare one 1×1 km request against 25 × 200 m tiles and a middle size (e.g. 400–500 m), measuring total load time, time until the first tile around the car is drivable, request count, payload size and Overpass timeout/429 risk. Earlier note (top of this file): a 1000 m Overpass request was 1.43 MB / ~38 s, so a big tile likely needs the shared cache (served in one go) or splitting into 200 m game tiles after one fetch. Decide the size together with the shared cache's world-fixed grid.
 
 ## Tooling: multi-AI workspace (Matej 2026-12-16, planning only)
 Later the work may move to a self-hosted workspace where several AIs (Claude, others) share chats, project files and tools. Candidates, all open source and self-hostable (check licence and hosting cost before choosing):
@@ -295,6 +295,8 @@ Later the work may move to a self-hosted workspace where several AIs (Claude, ot
 - [ ] Decide: where it runs (own PC, small VPS), which AIs, and how it reaches the repo (GitHub) and these docs (docs/*.md stay the shared source of truth).
 
 ## For you to look at
+
+_From the first days (before 2026-12-14), kept as history: most of it has been rebuilt since._
 
 1. **Prefab typed buildings at spawn** — Ringstraße, Vienna city centre. Police, church, shops, lamps. Waiting on your look.
 2. **Leisure OSM** — parks, playgrounds, grass, benches, trees on OSM polygons. Waiting on your look.
@@ -441,6 +443,8 @@ Measured headless (Vienna start, driving, swiftshader so FPS is meaningless; rea
 - **Anti-cheat later**: server checks money/XP deltas (km driven vs time), needed for the eSport mode.
 
 ## Now
+
+_Status 2026-12-24: this list is from 2026-12-14. Live by now: arcade physics, crash feel, XP and money, skill tree, 7 (except real phone GPS), 9, 11, 17, street name on the HUD (18). Dropped: 12. Everything still open is on docs/roadmap.md._
 
 - **Arcade driving physics (NFS Most Wanted feel)** — first version live (round 5); tune by Matej's feel. Matej's focus (2026-12-14). Crisp steering, strong sense of speed, handbrake starts a controlled drift that holds and recovers easily, not a slow sim. Measured: 0–100 time, top speed, turn radius, drift angle hold. References only (check licences, never run their code): DrivePhysicsLab, icurtis1/raycast-vehicle, spacejack/carphysics2d.
 - **Crash feel** — hitting buildings and NPC cars: speed loss, screen shake, visible damage (dents/scratches), damage points that need repair.
@@ -599,7 +603,7 @@ Test (headless, network faults injected with Playwright routes): cache 503 + OSM
 - [x] Gift badge on the level chip and a dot on the Packs tab while the free pack is waiting; tapping the chip opens the Packs tab then.
 - Saves: everything lives in `wd-career-v1` (`career.inv`, `career.boost`, `career.pack`, `career.orPass`, `stats.packs`), so it rides along with the cloud save (career record = the one with more XP; two devices opening the free pack on the same day before a sync could each get one).
 - Test hook: `__WD_PACK()` state, `('free')`, `('buy')`, `('reset')` (free pack ready again), `('use', key)`, `('odds')`, `('sim', n)`, `('fuel', L)`.
-- [ ] Later: car cards (new cars, legendary builds) once the new cars exist and have to be owned.
+- [ ] Later: car cards (new cars, legendary builds); the 16 cars are in the game since 1.38.
 
 ### GPS line only ahead of the car (Matej 2026-12-21)
 - [x] The blue line kept the whole route from where it was planned, so the driven part stayed on the maps and showed again after leaving and rejoining. The driven part is now dropped as you go (`locateOnRoute`, `gpsAhead`), on the minimap, big map, 2D and 3D map. Any new drawing of the route must use `gpsAhead()`, not `gps.path`.
@@ -687,8 +691,8 @@ Skills added to `.claude/skills/` (pinned in `skills-lock.json`): `rpg-systems`,
 - [x] Clean run (`career.jobRun`, `runMul`): on time and 4+ stars = +10 % pay and XP on the next job, max +50 %. Rushing for the speed bonus now risks something.
 - [x] No goals for new players: `GOAL_START` (7 basics) then `GOAL_LOOP` (6 repeating). Saved in `career.goal`. Line under the street name, hidden during jobs and GPS routes. Hook `__WD_GOAL('skip'|'tick')`.
 - Landmarks: the full Landmark hunt is built in its own thread; goals pick it up by themselves when `LM_TIER` exists and it counts `career.stats.landmarks`.
-- [ ] Matej to decide: XP for drifting in circles. A x4 chain has no limit, so donuts could give up to ~50,000 XP per hour. Idea: drifts on the same spot count less each time.
-- [ ] Matej to decide: pity rule for packs. Half of players need more than 40 packs for a golden ticket, 1 in 10 more than ~130. Idea: guaranteed legendary at the latest every 20 packs, shown in the "i" panel.
+- Not chosen by Matej (2026-12-23), do not build: XP for drifting in circles. A x4 chain has no limit, so donuts could give up to ~50,000 XP per hour. Idea: drifts on the same spot count less each time.
+- Not chosen by Matej (2026-12-23), do not build: pity rule for packs. Half of players need more than 40 packs for a golden ticket, 1 in 10 more than ~130. Idea: guaranteed legendary at the latest every 20 packs, shown in the "i" panel.
 - [x] Main screen: on a phone held sideways the sign-in box pushed the start buttons below the fold; same on small laptops (1280×720). Wide, low windows (max 1000 px high) now use two columns: logo, car, account left, `.menu-go` (mode, start buttons, settings) right. Portrait and tall windows unchanged.
 - [x] Time trials (Matej picked this on 2026-12-23), see "Time trials" below.
 - 1.26 reads and keeps the new career fields (checked with the frozen build).
@@ -721,7 +725,7 @@ Skills added to `.claude/skills/` (pinned in `skills-lock.json`): `rpg-systems`,
 - New colour, stripe or rim: add it at the END of its list, the numbers are saved. A new car needs its plate position in `PLATE_AT`.
 - Prices (first guess, `LOOK_PRICE`, times the car's price factor): paint 150, finish 200 (chrome 600), second colour 120, stripes 140, rims 300, rim colour 60, tint 90, plate 50.
 - Test hook `__WD_CARLOOK({ code, plate })`. `__WD_CRASH` needs its direction too (`14, 3, -14, 'car'`), without it the body disappears.
-- [ ] Second round: spoilers, lips, skirts, scoops, roof racks, ride height, light colours, horns, start numbers. Real phone FPS still to be reported.
+- [ ] Second round: spoilers, lips, skirts, scoops, roof racks, ride height, light colours, start numbers (no horn, Matej 2026-12-24). Real phone FPS still to be reported.
 
 ## Time trials (2026-12-23, Matej chose "Time trial only" from the design suggestions)
 - [x] Career → Races: "Find a course" makes a round course (0.6–3.2 km) on the loaded street graph, starting where the car stands (or a street or two away). First by traffic rules, then with one-way streets both ways, because the streets are closed for the race (no NPC cars, no trams).
@@ -916,4 +920,18 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - [x] Landmarks page asked for its data only while driving, and opening it pauses the game, so it could show "none within 25 km".
 - [x] Cars page: next car and money to go. Job line: "stop in the ring" under 30 m.
 - Tests: `__WD_COACH()`, `('start')`, `('tick')`; for a gamepad replace `navigator.getGamepads` by a stub. The driving bench gives the same numbers as before.
-- [ ] Ideas for Matej: horn that makes people jump, daily challenge, rain and city sounds.
+- [ ] Rain and city sounds.
+
+## To-do list check (2026-12-24, Matej: "to do list seems not to be up to date")
+- [x] docs/roadmap.md compared with all release notes, this file and the code. Every thread had added its own line, but nobody re-read "Planned", and only the release notes were checked at a push.
+- [x] New: `.github/scripts/check-roadmap.mjs` warns in the deploy log when a release note goes out while the roadmap is the same as the live one. `tools/todo-copy.sh` writes Matej's pinned copy.
+- Matej's older ideas that were only in this file are now on the roadmap: XP far from cities, things to collect, real phone drives, races with contact, house numbers, saving the home area, one-tap problem report.
+
+## Daily challenges (2026-12-24, Matej: "daily rewards which give more money and xp ... fun and not too boring and not always same daily tasks")
+- [x] Three a day, one per list in `DAILY` (work 9, explore 10, thrill 11), the same for everybody on that date. `dayOrder` plays each list to its end in two shuffled halves, so nothing returns for at least 5 days (below level 3 taxi has a stand-in, which can come sooner). Each has 1 to 3 targets.
+- New challenge = one line in `DAILY` with `on: {event: (a, x) => new progress}`. Events come from `dayEv(name, x)`: job, street, road, landmark, block, drift, chain, near, stop, trial, race, crash, drive (every frame), sec. Adding a line changes the order of that list from then on, nothing else.
+- Numbers (first guess, not confirmed by Matej), at level 1: effort 1 / 2 / 3 = 60 / 100 / 150 euro and 120 / 200 / 300 XP, golden = double, all three = 150 euro + 300 XP + stamp, 5 stamps = 1 skill point. All of it + 4 % per level, at most x2.2. 2x cards count.
+- One swap a day. Ends at local midnight. Saved in `career.day`, `career.stats.daily`, `career.stats.fullDays`, inside the career save.
+- Goal line: starter goals first, then today's open challenges in turn, then the endless goals. Page: Career, Drive, Daily, also "Daily" on the main screen.
+- Not possible in a race visit: everything that needs the career, only finished courses and races count there.
+- Test hook `__WD_DAY(cmd, x, y)`: 'ev', 'set', 'swap', 'plan', 'new', 'letter'.

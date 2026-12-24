@@ -5,9 +5,12 @@ Public progress list. The website (/about/progress.html) reads this file as it i
 plain language, no code names. Keep it in sync with docs/improvements.md:
 when a tracker item ships, tick it here too ("- [x]"), move it to "Done" and add the month.
 Format: "## Section" > "### Group" > "- [x] Title — one-line description".
+Every push with something players notice: 1. add or tick its line, 2. read "In progress" and "Planned" once and
+remove or correct what this push finished or changed (one feature = one line), 3. add new ideas from Matej.
+The deploy warns when a release note goes out and this file did not change (.github/scripts/check-roadmap.mjs).
 Sections: Done, In progress, Planned. Anything else is ignored by the page.
 Pinned copy: every change to this file must also refresh /mnt/project-files/world-drive-todo.md
-(Matej pins that file in the project; same content without this comment, plus the date line).
+(Matej pins that file in the project): run tools/todo-copy.sh.
 -->
 
 ## Done
@@ -17,11 +20,15 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Start near you — new players can begin a few streets from where they are; the exact location stays private (Dec 2026)
 - [x] Smooth start — the first seconds of driving no longer stutter, your idle explorer's report opens right with the game, and the loading screen shows driving hints (Dec 2026)
 - [x] Live OpenStreetMap — streets, buildings, parks, water and street objects stream in around the car, cached on your device
+- [x] Every map square complete — the game checks each part of the map and repairs what is missing while you drive; loading no longer gets stuck (December 2026)
+- [x] Faster map loading — new areas come in about a second instead of half a minute; bigger map pieces were tested and turned out slower, so the small ones stay (December 2026)
 - [x] Buildings at real size — real footprints and heights, courtyards, landmarks like the Stephansdom from OSM building parts
 - [x] New building style — every house gets real-looking windows, doors, roofs, balconies and shopfronts in the style of its country, from New York brick to Mediterranean shutters; you can switch back to the old look in Settings (December 2026)
 - [x] Buildings in the air — station halls and skyways over streets start at their real height, you drive underneath
+- [x] Open passages — drive through the gateways and arcades of big blocks (December 2026)
 - [x] Real terrain — hills and valleys from elevation data; the ground loads before anything is placed, nothing floats
 - [x] Bridges and viaducts — drivable bridge decks with piers, railway viaducts
+- [x] Cars follow the slope — your car and the traffic tilt with the road, uphill and downhill (December 2026)
 - [x] Lakes and rivers — real outlines with islands; drive in and you sink, then get towed out for a fee
 - [x] Parks, forests and trees — green areas from OSM, real mapped trees with our own seasonal low-poly tree set
 - [x] Pavements — raised sidewalks with kerbs in towns, country roads without city pavements and lamps
@@ -48,28 +55,30 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ### Driving
 - [x] Arcade handling — handbrake drifts, speed camera effects, skid marks and tyre smoke
 - [x] Better steering — the whole steering strip counts now, the car straightens faster when you let go, glancing off a wall no longer stops you dead, hills slow you down and speed you up, and one thumb can roll from gas to handbrake to drift (December 2026)
-- [x] 16 cars — our own Orvan range, from the small Hop 36 (160 km/h) to the Overdrive 48S (342 km/h) (Dec 2026)
+- [x] 16 cars — our own Orvan range with made-up names, from the small Hop 36 (160 km/h) to the Overdrive 48S (342 km/h), with spinning and steering wheels, headlights, brake lights and dents; pick yours on the main screen (Dec 2026)
 - [x] Car dealer — start with the slowest car and buy better ones with career money at real car dealers on the map (Dec 2026)
+- [x] Rounder cars on springs — all cars and traffic have softer shapes; the body leans in bends, dips when you brake and shakes after a crash (December 2026)
 - [x] Mileage — every car you own and every idle explorer keeps an own km count, added up across your devices (Dec 2026)
 - [x] Crashes — dents, sparks, debris, engine smoke; lamp posts and traffic signs snap, hit cars spin off (damage can be switched off)
 - [x] Drift chains — link drifts for a growing multiplier up to x4; hitting a car (or a 3rd light post) loses the drift and the chain, benches, bushes and other props don't (December 2026)
 - [x] Driving bonuses — XP for near misses with traffic, for stopping at red lights and STOP signs, and a steady-driving streak for keeping within 10 km/h below the limit (December 2026)
-- [x] First own car: Orvan Quartermile 48V8 — V8 muscle car with its own look, spinning and steering wheels, brake lights and dents; pick your car from a dropdown on the main screen (Dec 2026)
 - [x] Nitro — buy a nitro kit for your car at a mechanic and tap Gas twice for a strong push, twice again to stop; a ring around Gas shows what is left, it refills slowly, and the Racer skill "Longer nitro" makes each boost last longer (December 2026)
 - [x] New touch controls — a steering wheel that turns with your thumb, round pedals within easy reach and a Drift button (December 2026)
 - [x] Car stats — top speed, 0–100 km/h, grip and body strength shown for every car in Career → Cars (Dec 2026)
 - [x] Paint and style — new colours, finishes, a second colour, stripes, rims, window tint and your own number plate at any mechanic; other players see your car the way you built it (Dec 2026)
-- [x] First new car set — all 16 concept cars built; the old starter hatch and supercar are gone (Dec 2026)
-- [x] Picture-to-3D test — the free tool InstantMesh tried on the muscle car: fine for a first shape, too rough for a car you drive, so our cars are modelled in Blender (Dec 2026)
+- [x] Picture-to-3D test — the free tool InstantMesh tried on the muscle car: fine for a first shape, too rough for a car you drive, so it is not used and our cars are modelled in Blender; not tried separately for buildings (closed Dec 2026)
 - [x] Tank button — tap the fuel display for the way to the nearest gas station by road, tap again to clear it; a running delivery gets its route back (December 2026)
 - [x] Full screen button — on the main screen and while driving, on phone and PC; the same button goes back to normal size (December 2026)
 - [x] Driving help — new players learn gas, steering and brake while they drive; a stuck car gets a button back to the road (December 2026)
 - [x] Gamepad — drive and use the menus with a controller, with vibration where the device supports it (December 2026)
 - [x] Reward sounds — new streets, money, level-ups, landmarks and race starts can be heard (December 2026)
+- [x] Pause when you switch away — the game stops and goes quiet when you change to another tab or app, and remembers your graphics and sound settings (December 2026)
+- [x] Speed passes — far less work per picture for streets, houses, traffic and maps, and no slowdown on long drives; F3 shows the frame rate (December 2026)
 
 ### Racing
 - [x] Time trials — a lap on real streets near you, against a ghost of your best time
 - [x] Races around the world — New York, London, Tokyo, Paris, Rome, San Francisco, Berlin and the Vienna Ring, as a time trial or online against other players
+- [x] Race tracks — eight real race tracks in their true shape, from 3.6 to 20.8 km, as a time trial or online; the race list is split into race tracks and street races (December 2026)
 
 ### Career
 - [x] Uncover the world — the map starts under fog and every street you drive is revealed and counted
@@ -82,14 +91,14 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Money, fuel and repairs — wallet, fuel tank, fill up at real petrol stations, repair at real garages
 - [x] Skill tree — Explorer, Racer and Tycoon branches
 - [x] New main menu and skill map — your car on a planet of real streets, skills as stops along a road
-- [x] Car upgrades — engine, tyres, brakes, armour and a bigger fuel tank
+- [x] Car upgrades — engine, tyres, brakes, armour and a bigger fuel tank, with figures before and after
 - [x] Fuel tank upgrades — every car starts with a 20 L tank; the Explorer skill "Long range" and the garage part "Bigger tank" add 5 L per level (December 2026)
 - [x] Fuel gauge shows litres left and tank size; every skill card says what it gives now and at the next level (December 2026)
 - [x] Ghost Run — a Racer skill that lets you slip through traffic for a few seconds
 - [x] Landmark hunt — about 129,000 real sights worldwide are hidden as a "?" on your maps and in the streets, colored by how famous they are; drive up to one to find out what it is, earn XP and money (more for world-famous ones) and add it to your collection (December 2026)
 - [x] Map filter — choose what your maps show: sights by fame, found sights, fuel, repair, dealers, garages and road works; "Best sights" leaves only the famous ones (December 2026)
 - [x] Building types on the maps — restaurants, cafés, hotels, hospitals, schools, shops and ten more kinds, each with its own icon; tap one for its name and a route. Off at first, switch them on in the map filter (December 2026)
-- [x] Home garage — your first Main game start becomes your home garage, marked on the minimap, maps and in the world (December 2026)
+- [x] Home garage — your first start becomes your home garage, marked on the minimap, maps and in the world; you can move it later (December 2026)
 - [x] Garages and fast travel — the Tycoon skill "New garage" adds a garage where you stand; start at any garage (pick it from a dropdown on the main screen) or fast travel between them (December 2026)
 - [x] Roadside fuel — when the tank runs dry, call roadside fuel (10 L at 3× the pump price) or get free help when broke; fill up at stations to save money (December 2026)
 - [x] Districts read 100% when finished — the % shows progress to finishing a district (December 2026)
@@ -98,6 +107,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Explorer crew — a new Explorer skill: hire a second and a third idle explorer with skill points. All three drive at the same time without repeating each other's streets, each has his own five levels, and the report lists what every one of them found (December 2026)
 - [x] Explorer jobs — a new Tycoon skill: your idle explorers can also deliver food and drive taxi customers while you are away. Better explorers do more jobs for better pay, without extra skill points, and the report shows what they earned (December 2026)
 - [x] Explorer orders — a new Explorers page in Career: choose for each explorer whether he explores (the default) or does jobs, and whether he works around your home garage, around another of your garages (free) or anywhere on the world map (1 travel ticket) (December 2026)
+- [x] Daily challenges — three new ones every day from a pool of 30: work and careful driving, exploring, and thrills like drifts and races. One is golden and pays double, one can be swapped, and all three give a bonus and a stamp; five stamps are a skill point (December 2026)
 - [x] Daily card pack and inventory — one free pack of 5 cards every day, extra packs for in-game money. Every pack has a fuel refill (common 10 L up to legendary 40 L), plus money, free repairs (1×–5×), 2× XP or 2× money boosts, skill points, travel tickets and the legendary golden ticket (24 h free travel). Items wait in your inventory until you use them; a fuel card can also be used right from the "Out of fuel" box (December 2026)
 - [x] Fair boxes — the daily pack stays free and separate from anything paid; an "i" button shows the exact chance of every reward and rarity; items can never be traded or sold for real money; extra packs cost in-game money only; no packs for real money without a legal check first (paid loot boxes count as gambling in some countries, e.g. Belgium, possibly Austria) (December 2026)
 
@@ -107,13 +117,16 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### Maps and controls
 - [x] Maps — minimap, big map with north, 2D map and a tilted 3D city map with street names; both show your districts
+- [x] 3D map loads what you look at — zoom out to 8 km and drag up to 15 km away, and the whole route is shown (December 2026)
 - [x] Streets under the fog — every known street shows through the fog on all maps, so you can see where there is still something to discover (December 2026)
 - [x] Addresses — tap or hover a street on the map for its name and house number
-- [x] GPS — set a destination and follow the route
+- [x] GPS — set a destination and follow the route; the line shows only what is still ahead and disappears when you arrive
 - [x] Phone — see-through touch controls, fullscreen, install as an app
+- [x] One look for every window — loading, map, pause, settings and the driving screen share one design and one set of icons (December 2026)
 - [x] Continue driving — pick up where you stopped last time
-- [x] Website — this page
+- [x] Website — what is in the game, pictures from around the world and this list; redesigned in December 2026
 - [x] Release notes — what changed in every version since the first one, on the website and linked from About in the game (December 2026)
+- [x] Credits — About lists every source of maps, weather, models and fonts (December 2026)
 - [x] Player accounts — sign in with Google and keep the same career, map, garages and travel tickets on all your devices; without an account your progress stays on that one device (December 2026)
 - [x] Shared map cache — every map area is downloaded from OpenStreetMap only once and then shared with all players, so areas others already visited load faster and the public map servers are spared (December 2026)
 - [x] Cleaner streets — roadside billboards removed (December 2026)
@@ -130,17 +143,30 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Every OSM object in the game — more shops, amenities and points of interest get their own look
 - [ ] Smooth 60 FPS — more speed-ups, checked on real phones and PCs
 - [ ] Game balance — prices, pay and XP tuned from play tests
-- [ ] Water reflections of buildings and trees (mirror image of the shore, high graphics only)
 
 ## Planned
 
 ### World and modes
 - [ ] Growing career world — start with a small area around home and unlock a bigger world as you level up
+- [ ] Far from the city — more XP the further you drive from big cities
+- [ ] Things to collect — objects in the world that you pick up by driving over them
+- [ ] Your real drives — record a real trip with your phone and see it next to your streets in the game
+- [ ] A real garage building — your garages stand at the street as a house, with free repairs
+
+### World details
+- [ ] Famous landmarks — own models for the best-known sights; some still look plain or are missing
+- [ ] Real tunnels — roads that run underground are still drawn on the surface
+- [ ] People on pavements stand a little too low
+- [ ] More street objects — post boxes, bicycle stands and bollards; new parasols at cafés
+- [ ] House numbers on the doors
+- [ ] Water reflections of buildings and trees (mirror image of the shore, high graphics only)
+- [ ] Landmarks without a street nearby — islands and mountain huts can't be found yet
 
 ### Racing
-- [ ] Hometown races — races against others on your own streets
-- [ ] Race tracks — races on real-world race tracks mapped in OSM
+- [ ] Hometown races — race other players on your own streets (time trials there already work)
 - [ ] Equal-car mode — same car for everyone, pure skill
+- [ ] Shared courses — send a course to other players, with a ranking for each course
+- [ ] Races with contact — up to 8 cars that can bump into each other (today they pass through)
 
 ### New jobs and challenges
 - [ ] Parcel rounds — several drops in one run, plan your own route
@@ -162,23 +188,27 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Brand-neutral shops — commercial brand names and logos from the map are swapped for generic storefronts ("Coffee", "Burger", "Market") or fictional names; parks, public buildings and generic places stay as they are
 - [ ] Name replacement list — any name that is flagged can be replaced or hidden at once
 - [ ] Contact and takedown — a contact address in the game and on this website, with fast removal through the replacement list, without waiting for a map edit
-- [ ] Fictional cars only — original vehicle designs and names, no real brands
+- [ ] Last check before a commercial launch — car designs, names and card packs, with a lawyer
 
-### New cars
-- [ ] Car design rules — every car is an original design with a made-up name; real grilles, lights and badges are removed before modelling
-- [ ] One standard for all cars — real size, spinning and steering wheels, working headlights, brake lights and indicators, parts that can be damaged
-- [ ] Body parts and lights — spoilers, front lips, side skirts, roof racks, ride height, headlight colours and horns
-- [ ] Car cards — rare new cars (and legendary builds of our cars) in the daily pack, once the new cars are in the game
+### Cars
+- [ ] Reverse lights, indicators and parts that come off in a crash
+- [ ] Body parts and lights — spoilers, front lips, side skirts, roof racks, ride height, headlight colours and start numbers
+- [ ] Car cards — rare new cars (and legendary builds of our cars) in the daily pack
 
 ### More
 - [ ] More explorers to buy — hire extra idle explorers beyond the three you get with skill points
-- [ ] More cars — a bigger garage of cars to buy and tune
 - [ ] Improve OSM from the game — a button that opens the map editor right where you are
 - [ ] More sounds — rain and city ambience (engine, tyres, crashes and rewards are in)
 - [ ] Live traffic reports — real accidents and closures from open traffic feeds
+- [ ] Save your home area — keep the map around your home on the device with one tap
+- [ ] Report a problem — one tap takes a picture with the place
 - [ ] Railway details — tracks, retaining walls and station halls with glass
 - [ ] Billboards with real ads — billboards return to the streets, this time showing real advertising; how it will work is still to be decided
 
+### Waiting for a decision
+- [ ] Broken ground in three places — the crossing in Shibuya, the cable car street in San Francisco and the mountain roads above Hallstatt
+- [ ] Ready for many players — bigger limits on the servers for maps, online play and saves
+- [ ] More exact ground heights — laser-measured height data where it is free; tested, not in the game
+
 ### Behind the scenes
-- [ ] Faster map loading — test bigger map pieces (one 1×1 km download instead of many 200 m pieces) and keep whichever loads the world around you fastest
 - [ ] Multi-AI workspace — one shared place where several AI assistants work on the game together; LibreChat is the main candidate, Open WebUI and AnythingLLM are the alternatives

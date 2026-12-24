@@ -498,6 +498,22 @@
     #dist-banner .lb-top { color: #9ee8bc; }
     #dist-banner .db-name { font-size: 42px; font-weight: 900; line-height: 1.1; color: #eafff0; text-shadow: 0 3px 0 #0d4a28, 0 0 24px rgba(126,200,160,.8); white-space: nowrap; }
     body.phone #dist-banner .db-name { font-size: 28px; }
+    #day-banner { --c: #9ad8ff; position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%); width: max-content; max-width: 92vw; box-sizing: border-box; text-align: center; pointer-events: none; z-index: 10; padding: 14px 44px 16px; border-radius: 18px; background: radial-gradient(ellipse at center, rgba(8,30,66,.92), rgba(5,12,28,.62) 70%, transparent); animation: wdLvl 4.2s ease forwards; }
+    #day-banner.gold { --c: var(--gold); } #day-banner[hidden], body.career-open #day-banner { display: none !important; } #day-banner .lb-top { color: var(--c); }
+    #day-banner .db-name { font-size: 30px; font-weight: 800; line-height: 1.15; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.5); text-wrap: balance; }
+    body.phone #day-banner { padding: 8px 26px 10px; top: 39%; } body.phone #day-banner .db-name { font-size: 20px; }
+    /* daily challenges: three cards and the stamp card */
+    .dy-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .dy { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #111b34; } .dy.gold { border-color: var(--gold); }
+    .dy header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--muted); } .dy header .ic { font-size: 18px; color: var(--blue); } .dy header em { margin-left: auto; font-style: normal; font-weight: 600; color: var(--gold); }
+    .dy > b { font-size: 17px; line-height: 1.3; text-wrap: balance; } .dy > p { flex: 1; margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+    .dy-prog { display: flex; align-items: center; gap: 10px; } .dy-prog .cr-bar { flex: 1; } .dy-prog span { font-size: 13px; font-variant-numeric: tabular-nums; } .dy.ok .cr-bar i { background: #6fd08c; } .dy.ok header .ic { color: #6fd08c; }
+    .dy footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; } .dy footer strong { margin-right: auto; font-size: 15px; white-space: nowrap; } .dy footer strong i { margin: 0 5px; font-style: normal; color: var(--muted); } .dy.gold footer strong { color: var(--gold); }
+    .dy footer button { min-width: 0; min-height: 44px; padding: 6px 12px; font-size: 13px; }
+    .dy-all { display: flex; align-items: center; gap: 12px 20px; margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; } .dy-all > div:first-child { flex: 1; min-width: 0; } .dy-all b { font-size: 15px; } .dy-all p { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+    .dy-st { display: flex; gap: 6px; } .dy-st i { display: grid; place-items: center; width: 34px; height: 34px; border: 1px dashed var(--line); border-radius: 50%; font-size: 16px; color: rgba(130,185,255,.35); } .dy-st i.on { border: 1px solid var(--gold); color: var(--gold); background: rgba(242,193,78,.12); }
+    @media (orientation: portrait), (max-width: 640px) { .dy-list { grid-template-columns: minmax(0, 1fr); gap: 8px; } .dy { padding: 11px 12px; gap: 4px; } .dy-all { flex-wrap: wrap; } }
+    @media (max-height: 500px) and (orientation: landscape) { .dy-list { gap: 8px; } .dy { padding: 9px 10px; gap: 3px; } .dy > b { font-size: 14px; } .dy > p { font-size: 12px; } .dy footer button { padding: 4px 8px; } .dy-all { margin-top: 8px; padding: 9px 12px; } }
     #lm-banner { --c: #c58bff; position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%); width: max-content; max-width: 92vw; box-sizing: border-box; text-align: center; pointer-events: none; z-index: 10; padding: 14px 44px 16px; border-radius: 18px; background: radial-gradient(ellipse at center, rgba(34,16,58,.92), rgba(16,8,30,.66) 70%, transparent); animation: wdLvl 5s ease forwards; }
     #lm-banner[hidden], body.career-open #lm-banner { display: none !important; }
     #lm-banner .lb-top { color: var(--c); }
@@ -777,7 +793,7 @@
     .menu-wait #menu .stack { display: none !important; }
     #menu #gm-note.must { display: block !important; }
     #menu #gm-note { font-size: 12px; line-height: 1.4; text-wrap: pretty; }
-    .mm-nav { margin-top: 8px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .mm-nav { margin-top: 8px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
     #menu .mm-nav button { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; min-height: 66px; padding: 6px 2px; font-size: 13px; }
     .mm-ico { position: relative; color: var(--blue); font-size: 19px; line-height: 0; }
     .mm-nav em { position: absolute; top: -13px; right: -3px; padding: 2px 7px; border-radius: 9px; background: var(--gold); color: #1b1405; font: 700 11px/1.3 InterVar, sans-serif; white-space: nowrap; }
@@ -799,6 +815,7 @@
       .acc-chip small { display: none; } .mm-foot { justify-content: center; text-align: center; } .mm-foot p:last-of-type { margin: 0; }
     }
 
+    @media (max-width: 420px) { .menu-go { padding-inline: 8px; } .mm-nav { gap: 4px; } #menu .mm-nav button { font-size: 12px; } }
     @media (orientation: portrait) and (max-height: 720px) { #car-info p, #menu #gm-note, #live-online small { display: none; } #live-online { padding: 5px 12px; font-size: 13px; } .menu-go { gap: 8px; } #menu .stack button.primary { min-height: 50px; } #menu .mm-nav button { min-height: 56px; } #menu .card { grid-template-rows: auto minmax(150px, 1fr) auto auto; gap: 4px 0; } }
 
     /* career screen: level bar on top, five groups at the side, one page beside them */
@@ -813,7 +830,7 @@
     .cr-tabs { grid-area: tabs; display: flex; flex-direction: column; gap: 6px; padding: 14px 10px; border-right: 1px solid var(--line); overflow-y: auto; }
     #career .cr-tabs button { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; border: 0; background: none; color: var(--muted); font-size: 15px; text-align: left; }
     #career .cr-tabs button:hover { background: rgba(120,175,255,.1); } #career .cr-tabs button.on { background: #1c5f9c; color: #fff; }
-    #cr-pack-dot, #cr-sp-dot { width: 9px; height: 9px; margin-left: auto; border-radius: 50%; background: var(--gold); flex: none; }
+    #cr-pack-dot, #cr-day-dot, #cr-sp-dot { width: 9px; height: 9px; margin-left: auto; border-radius: 50%; background: var(--gold); flex: none; }
     .cr-main { grid-area: main; min-width: 0; padding: 14px 18px 18px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
     .cr-sub { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
     #career .cr-sub button { min-height: 44px; padding: 6px 16px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--muted); font-size: 15px; } #career .cr-sub button.on { border-color: var(--blue); color: #fff; }
@@ -853,7 +870,7 @@
     @media (max-height: 500px) and (orientation: landscape) {
       #career .card { grid-template-columns: 76px minmax(0, 1fr); width: 100%; height: 100%; border: 0; border-radius: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
       .cr-head { gap: 14px; padding: 4px 10px; } .cr-lvl b { font-size: 22px; } .cr-lvl span { font-size: 12px; } #cr-xp-txt { margin-bottom: 3px; } .cr-money { display: flex; align-items: center; gap: 12px; } .cr-money b { font-size: 15px; } #btn-career-close { font-size: 13px; padding: 4px 10px; }
-      .cr-tabs { gap: 2px; padding: 4px; justify-content: space-between; } #career .cr-tabs button { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 44px; padding: 2px; font-size: 12px; } #cr-pack-dot, #cr-sp-dot { position: absolute; top: 5px; right: 12px; }
+      .cr-tabs { gap: 2px; padding: 4px; justify-content: space-between; } #career .cr-tabs button { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 44px; padding: 2px; font-size: 12px; } #cr-pack-dot, #cr-day-dot, #cr-sp-dot { position: absolute; top: 5px; right: 12px; }
       .cr-main { padding: 6px 10px 10px; } .cr-sub { margin-bottom: 8px; } #career .cr-sub button { min-height: 40px; font-size: 14px; }
       #cr-skills { grid-template-columns: minmax(0, 1fr) 214px; gap: 10px; } .sk-map { gap: 0; } .sk-road { grid-template-columns: 62px minmax(0, 1fr); } .sk-road h3 { font-size: 13px; } .sk-road h3 small { font-size: 11px; }
       .sk-stops { padding-top: 12px; } #career .sk { --d: 40px; padding-bottom: 0; } .sk-sign { font-size: 16px; } .sk-sign i { width: 17px; height: 17px; font-size: 8px; } .sk b { margin-top: 4px; font-size: 11px; line-height: 1.1; } .sk small { font-size: 11px; } .sk.loop::before { top: -9px; height: 28px; border-width: 5px; }
@@ -862,8 +879,8 @@
     @media (orientation: portrait), (max-width: 559px) {
       #career .card { grid-template: "head" auto "main" minmax(0, 1fr) "tabs" auto / minmax(0, 1fr); width: 100%; height: 100%; border: 0; border-radius: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
       .cr-head { gap: 12px; padding: 8px 12px; } .cr-lvl { display: grid; gap: 0; font-size: 12px; } .cr-lvl b { font-size: 22px; } #cr-close-txt { display: none; } .cr-money b { font-size: 15px; }
-      .cr-tabs { flex-direction: row; gap: 2px; padding: 6px; border: 0; border-top: 1px solid var(--line); } #career .cr-tabs button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; font-size: 12px; } #cr-pack-dot, #cr-sp-dot { position: absolute; top: 5px; right: 22%; }
-      #career .cr-sub button { padding: 6px 9px; font-size: 14px; } .cr-main { padding: 10px 12px; } #cr-skills { grid-template-columns: minmax(0, 1fr); align-content: space-between; } .sk-road { grid-template-columns: 1fr; } .sk-road h3 { display: flex; align-items: baseline; gap: 8px; } #career .sk { --d: 46px; } .sk b { font-size: 10.5px; } .sk-info { position: sticky; bottom: 0; top: auto; align-self: end; z-index: 2; padding: 12px 14px; gap: 8px; box-shadow: 0 -10px 24px #0a1122; } .sk-info .sk-txt { max-height: clamp(92px, 15.5dvh, 140px); overflow-y: auto; } .sk-info .sk-txt:has(.sk-crew) { max-height: 236px; }
+      .cr-tabs { flex-direction: row; gap: 2px; padding: 6px; border: 0; border-top: 1px solid var(--line); } #career .cr-tabs button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; font-size: 12px; } #cr-pack-dot, #cr-day-dot, #cr-sp-dot { position: absolute; top: 5px; right: 22%; }
+      #career .cr-sub button { min-width: 0; padding: 6px; font-size: 14px; } .cr-main { padding: 10px 12px; } #cr-skills { grid-template-columns: minmax(0, 1fr); align-content: space-between; } .sk-road { grid-template-columns: 1fr; } .sk-road h3 { display: flex; align-items: baseline; gap: 8px; } #career .sk { --d: 46px; } .sk b { font-size: 10.5px; } .sk-info { position: sticky; bottom: 0; top: auto; align-self: end; z-index: 2; padding: 12px 14px; gap: 8px; box-shadow: 0 -10px 24px #0a1122; } .sk-info .sk-txt { max-height: clamp(92px, 15.5dvh, 140px); overflow-y: auto; } .sk-info .sk-txt:has(.sk-crew) { max-height: 236px; }
     }
     @media (prefers-reduced-motion: reduce) { #menu *, #career * { animation: none !important; transition: none !important; } }
     /* paint & style: the car on a stage, choices beside it, price line below */
@@ -900,6 +917,7 @@
     body.racing:not(.phone) #gps-hud { top: 128px; } body.racing #inc-hud { top: 128px; }
     #tt-cd { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); font-size: 110px; font-weight: 900; color: #fff; text-shadow: 0 4px 0 #7a5810, 0 0 30px rgba(130,185,255,.8); pointer-events: none; animation: ttPop .35s ease-out; z-index: 6; }
     body.phone #tt-cd { font-size: 76px; }
+    #tt-back.primary { background: var(--gold); border-color: var(--gold); color: #1a1204; } body.tt-missed #tt-gate { color: #ffb4a6; font-weight: 700; } body.tt-missed #gps-hud { display: none !important; }
     @keyframes ttPop { from { opacity: 0; transform: translate(-50%, -50%) scale(1.8); } }
     #tt-res { top: 20%; width: min(400px, 80vw); padding: 14px 16px; z-index: 9; background: rgba(8,13,28,.92); }
     #tt-r-head { font-size: 22px; color: #fff; font-variant-numeric: tabular-nums; } #tt-r-sub { margin: 6px 0 12px; font-size: 13px; color: var(--muted); }
@@ -912,6 +930,7 @@
     body.ev #loc { display: none !important; }
     #ev-card { position: absolute; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); width: min(430px, 62vw); padding: 10px 14px 12px; z-index: 8; text-align: center; pointer-events: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; background: rgba(8,13,28,.88); border: 1px solid var(--line); border-radius: 14px; }
     #ev-card b { font-size: 18px; color: #fff; } #ev-card p { margin: 4px 0 8px; font-size: 13px; color: var(--muted); } #ev-card p strong { color: #fff; font-variant-numeric: tabular-nums; }
+    .ev-load { height: 8px; margin: 2px 0 10px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; } .ev-load i { display: block; height: 100%; background: var(--gold); border-radius: 4px; }
     #ev-card[hidden], #ev-rank[hidden] { display: none !important; }
     .ev-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 0 0 9px; } .ev-names span { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: rgba(53,224,255,.14); } .ev-names .me { background: rgba(130,185,255,.25); }
     #ev-rank { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 14px; min-width: 150px; max-width: 220px; padding: 7px 10px; z-index: 5; pointer-events: none; font-size: 13px; background: rgba(8,13,28,.7); border-radius: 12px; }
@@ -1114,7 +1133,7 @@
   <div id="vignette"></div>
   <div id="no-webgl" hidden><div class="card win"><header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-triangle-alert"/></svg><h2>World Drive</h2></header><div class="win-b"><p>This browser cannot draw the 3D world. Please use Chrome or Firefox.</p></div></div></div>
   <!-- Icons: Lucide (ISC licence, see assets/CREDITS.txt), i-sp (skill point) and i-medal are our own -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 14.6V21.5M9.5 11.4 2.7 10.2M14.5 11.4l6.8-1.2"/></symbol><symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <path d="M19 8v6M22 11h-6" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol><symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" /></symbol><symbol id="i-beer" viewBox="0 0 24 24"><path d="M17 11h1a3 3 0 0 1 0 6h-1" /> <path d="M9 12v6" /> <path d="M13 12v6" /> <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5" /> <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /></symbol><symbol id="i-bed-double" viewBox="0 0 24 24"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" /> <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" /> <path d="M12 4v6" /> <path d="M2 18h20" /></symbol><symbol id="i-hospital" viewBox="0 0 24 24"><path d="M12 7v4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M14 9h-4" /> <path d="M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2" /> <path d="M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16" /></symbol><symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /></symbol><symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol><symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol><symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol><symbol id="i-drama" viewBox="0 0 24 24"><path d="M10 11h.01" /> <path d="M14 6h.01" /> <path d="M18 6h.01" /> <path d="M6.5 13.1h.01" /> <path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3" /> <path d="M17.4 9.9c-.8.8-2 .8-2.8 0" /> <path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7" /> <path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4" /></symbol><symbol id="i-church" viewBox="0 0 24 24"><path d="M10 9h4" /> <path d="M12 7v5" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="m18 9 3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9" /> <path d="M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14" /></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol><symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6" /> <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" /> <path d="M21 12h1" /> <path d="M18.5 4.5 18 5" /> <path d="M2 12h1" /> <path d="M12 2v1" /> <path d="m4.929 4.929.707.707" /> <path d="M12 12v6" /></symbol><symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" /> <path d="m2.5 21.5 1.4-1.4" /> <path d="m20.1 3.9 1.4-1.4" /> <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" /> <path d="m9.6 14.4 4.8-4.8" /></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol><symbol id="i-pizza" viewBox="0 0 24 24"><path d="m12 14-1 1" /> <path d="m13.75 18.25-1.25 1.42" /> <path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12" /> <path d="M18.8 9.3a1 1 0 0 0 2.1 7.7" /> <path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z" /></symbol><symbol id="i-car-taxi-front" viewBox="0 0 24 24"><path d="M10 2h4" /> <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" /> <path d="M7 14h.01" /> <path d="M17 14h.01" /> <rect width="18" height="8" x="3" y="10" rx="2" /> <path d="M5 18v2" /> <path d="M19 18v2" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /> <circle cx="12" cy="12" r="2" /> <path d="M6 12h.01M18 12h.01" /></symbol><symbol id="i-coins" viewBox="0 0 24 24"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol><symbol id="i-corner-up-right" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /> <path d="M4 20v-7a4 4 0 0 1 4-4h12" /></symbol><symbol id="i-medal" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" opacity=".6" d="M4 1h6l3 8H8zM20 1h-6l-3 8h5z"/><circle cx="12" cy="15.500" r="7.500" fill="currentColor" stroke="none"/></symbol><symbol id="i-hammer" viewBox="0 0 24 24"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9" /> <path d="m18 15 4-4" /> <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" /></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol><symbol id="i-traffic-cone" viewBox="0 0 24 24"><path d="M16.05 10.966a5 2.5 0 0 1-8.1 0" /> <path d="m16.923 14.049 4.48 2.04a1 1 0 0 1 .001 1.831l-8.574 3.9a2 2 0 0 1-1.66 0l-8.574-3.91a1 1 0 0 1 0-1.83l4.484-2.04" /> <path d="M16.949 14.14a5 2.5 0 1 1-9.9 0L10.063 3.5a2 2 0 0 1 3.874 0z" /> <path d="M9.194 6.57a5 2.5 0 0 0 5.61 0" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="M20 12h2" /> <path d="m19.07 4.93-1.41 1.41" /> <path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /> <path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6" /></symbol><symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol><symbol id="i-gamepad-2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11" /> <line x1="8" x2="8" y1="9" y2="13" /> <line x1="15" x2="15.01" y1="12" y2="12" /> <line x1="18" x2="18.01" y1="10" y2="10" /> <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5" /></symbol><symbol id="i-package-open" viewBox="0 0 24 24"><path d="M12 22v-9" /> <path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z" /> <path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" /> <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z" /></symbol><symbol id="i-circle-parking" viewBox="0 0 24 24"><path d="M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16" /> <circle cx="12" cy="12" r="10" /></symbol><symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol><symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-funnel" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" /></symbol><symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></symbol><symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-sp" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10.6 1.4a2 2 0 0 1 2.8 0l9.2 9.2a2 2 0 0 1 0 2.8l-9.2 9.2a2 2 0 0 1-2.8 0l-9.2-9.2a2 2 0 0 1 0-2.8z"/><path fill="var(--sp-star, #1b1405)" stroke="none" d="m12 5.4 1.95 4.2 4.6.55-3.4 3.15.9 4.55L12 15.6l-4.05 2.25.9-4.55-3.4-3.15 4.6-.55z"/></symbol><symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /> <path d="M21 8V5a2 2 0 0 0-2-2h-3" /> <path d="M3 16v3a2 2 0 0 0 2 2h3" /> <path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol><symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3" /> <path d="M21 8h-3a2 2 0 0 1-2-2V3" /> <path d="M3 16h3a2 2 0 0 1 2 2v3" /> <path d="M16 21v-3a2 2 0 0 1 2-2h3" /></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /> <rect width="20" height="14" x="2" y="6" rx="2" /></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol><symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol><symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /> <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" /> <rect x="3" y="7" width="18" height="4" rx="1" /></symbol><symbol id="i-backpack" viewBox="0 0 24 24"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /> <path d="M8 10h8" /> <path d="M8 18h8" /> <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" /> <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol><symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol><symbol id="i-disc-3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M6 12c0-1.7.7-3.2 1.8-4.2" /> <circle cx="12" cy="12" r="2" /> <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M15 10v1" /> <path d="M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z" /> <path d="M9 10v1" /></symbol><symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19" /> <circle cx="6.5" cy="6.5" r="2.5" /> <circle cx="17.5" cy="17.5" r="2.5" /></symbol><symbol id="i-hand-coins" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /> <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /> <path d="m2 16 6 6" /> <circle cx="16" cy="9" r="2.9" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20" /> <path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13" /></symbol><symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol><symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11" /> <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z" /> <path d="M6 13h12" /> <path d="M6 17h12" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-signpost" viewBox="0 0 24 24"><path d="M12 13v8" /> <path d="M12 3v3" /> <path d="M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z" /></symbol><symbol id="i-circle-user-round" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001" /> <circle cx="12" cy="11" r="4" /> <circle cx="12" cy="12" r="10" /></symbol></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 14.6V21.5M9.5 11.4 2.7 10.2M14.5 11.4l6.8-1.2"/></symbol><symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <path d="M19 8v6M22 11h-6" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol><symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" /></symbol><symbol id="i-beer" viewBox="0 0 24 24"><path d="M17 11h1a3 3 0 0 1 0 6h-1" /> <path d="M9 12v6" /> <path d="M13 12v6" /> <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5" /> <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /></symbol><symbol id="i-bed-double" viewBox="0 0 24 24"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" /> <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" /> <path d="M12 4v6" /> <path d="M2 18h20" /></symbol><symbol id="i-hospital" viewBox="0 0 24 24"><path d="M12 7v4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M14 9h-4" /> <path d="M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2" /> <path d="M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16" /></symbol><symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /></symbol><symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol><symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol><symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol><symbol id="i-drama" viewBox="0 0 24 24"><path d="M10 11h.01" /> <path d="M14 6h.01" /> <path d="M18 6h.01" /> <path d="M6.5 13.1h.01" /> <path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3" /> <path d="M17.4 9.9c-.8.8-2 .8-2.8 0" /> <path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7" /> <path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4" /></symbol><symbol id="i-church" viewBox="0 0 24 24"><path d="M10 9h4" /> <path d="M12 7v5" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="m18 9 3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9" /> <path d="M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14" /></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol><symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6" /> <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" /> <path d="M21 12h1" /> <path d="M18.5 4.5 18 5" /> <path d="M2 12h1" /> <path d="M12 2v1" /> <path d="m4.929 4.929.707.707" /> <path d="M12 12v6" /></symbol><symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" /> <path d="m2.5 21.5 1.4-1.4" /> <path d="m20.1 3.9 1.4-1.4" /> <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" /> <path d="m9.6 14.4 4.8-4.8" /></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" /></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol><symbol id="i-pizza" viewBox="0 0 24 24"><path d="m12 14-1 1" /> <path d="m13.75 18.25-1.25 1.42" /> <path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12" /> <path d="M18.8 9.3a1 1 0 0 0 2.1 7.7" /> <path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z" /></symbol><symbol id="i-car-taxi-front" viewBox="0 0 24 24"><path d="M10 2h4" /> <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" /> <path d="M7 14h.01" /> <path d="M17 14h.01" /> <rect width="18" height="8" x="3" y="10" rx="2" /> <path d="M5 18v2" /> <path d="M19 18v2" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /> <circle cx="12" cy="12" r="2" /> <path d="M6 12h.01M18 12h.01" /></symbol><symbol id="i-coins" viewBox="0 0 24 24"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol><symbol id="i-corner-up-right" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /> <path d="M4 20v-7a4 4 0 0 1 4-4h12" /></symbol><symbol id="i-medal" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" opacity=".6" d="M4 1h6l3 8H8zM20 1h-6l-3 8h5z"/><circle cx="12" cy="15.500" r="7.500" fill="currentColor" stroke="none"/></symbol><symbol id="i-hammer" viewBox="0 0 24 24"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9" /> <path d="m18 15 4-4" /> <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" /></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol><symbol id="i-traffic-cone" viewBox="0 0 24 24"><path d="M16.05 10.966a5 2.5 0 0 1-8.1 0" /> <path d="m16.923 14.049 4.48 2.04a1 1 0 0 1 .001 1.831l-8.574 3.9a2 2 0 0 1-1.66 0l-8.574-3.91a1 1 0 0 1 0-1.83l4.484-2.04" /> <path d="M16.949 14.14a5 2.5 0 1 1-9.9 0L10.063 3.5a2 2 0 0 1 3.874 0z" /> <path d="M9.194 6.57a5 2.5 0 0 0 5.61 0" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="M20 12h2" /> <path d="m19.07 4.93-1.41 1.41" /> <path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /> <path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6" /></symbol><symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol><symbol id="i-gamepad-2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11" /> <line x1="8" x2="8" y1="9" y2="13" /> <line x1="15" x2="15.01" y1="12" y2="12" /> <line x1="18" x2="18.01" y1="10" y2="10" /> <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5" /></symbol><symbol id="i-package-open" viewBox="0 0 24 24"><path d="M12 22v-9" /> <path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z" /> <path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" /> <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z" /></symbol><symbol id="i-circle-parking" viewBox="0 0 24 24"><path d="M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16" /> <circle cx="12" cy="12" r="10" /></symbol><symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol><symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-funnel" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" /></symbol><symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></symbol><symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-sp" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10.6 1.4a2 2 0 0 1 2.8 0l9.2 9.2a2 2 0 0 1 0 2.8l-9.2 9.2a2 2 0 0 1-2.8 0l-9.2-9.2a2 2 0 0 1 0-2.8z"/><path fill="var(--sp-star, #1b1405)" stroke="none" d="m12 5.4 1.95 4.2 4.6.55-3.4 3.15.9 4.55L12 15.6l-4.05 2.25.9-4.55-3.4-3.15 4.6-.55z"/></symbol><symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /> <path d="M21 8V5a2 2 0 0 0-2-2h-3" /> <path d="M3 16v3a2 2 0 0 0 2 2h3" /> <path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol><symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3" /> <path d="M21 8h-3a2 2 0 0 1-2-2V3" /> <path d="M3 16h3a2 2 0 0 1 2 2v3" /> <path d="M16 21v-3a2 2 0 0 1 2-2h3" /></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /> <rect width="20" height="14" x="2" y="6" rx="2" /></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol><symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol><symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /> <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" /> <rect x="3" y="7" width="18" height="4" rx="1" /></symbol><symbol id="i-backpack" viewBox="0 0 24 24"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /> <path d="M8 10h8" /> <path d="M8 18h8" /> <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" /> <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol><symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol><symbol id="i-disc-3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M6 12c0-1.7.7-3.2 1.8-4.2" /> <circle cx="12" cy="12" r="2" /> <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M15 10v1" /> <path d="M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z" /> <path d="M9 10v1" /></symbol><symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19" /> <circle cx="6.5" cy="6.5" r="2.5" /> <circle cx="17.5" cy="17.5" r="2.5" /></symbol><symbol id="i-hand-coins" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /> <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /> <path d="m2 16 6 6" /> <circle cx="16" cy="9" r="2.9" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20" /> <path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13" /></symbol><symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol><symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11" /> <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z" /> <path d="M6 13h12" /> <path d="M6 17h12" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-signpost" viewBox="0 0 24 24"><path d="M12 13v8" /> <path d="M12 3v3" /> <path d="M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z" /></symbol><symbol id="i-circle-user-round" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001" /> <circle cx="12" cy="11" r="4" /> <circle cx="12" cy="12" r="10" /></symbol></svg>
   <div id="fs-toast" role="status" hidden></div>
   <div id="overlay">
     <div id="menu" class="screen"><div class="card">
@@ -1146,7 +1165,8 @@
         <p id="gm-note" class="muted"></p>
         <nav class="mm-nav" aria-label="Menu">
           <button type="button" id="btn-menu-career"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg></span><span>Career</span><em id="mm-sp" hidden></em></button>
-          <button type="button" id="btn-menu-packs"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></span><span>Cards</span><em id="mm-pack" hidden>Free pack</em></button>
+          <button type="button" id="btn-menu-daily"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-calendar-check"/></svg></span><span>Daily</span><em id="mm-day" hidden></em></button>
+          <button type="button" id="btn-menu-packs"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></span><span>Cards</span><em id="mm-pack" hidden aria-label="Free pack">Free</em></button>
           <button type="button" id="btn-invite"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-user-plus"/></svg></span><span>Invite</span></button>
           <button type="button" id="btn-settings"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span><span>Settings</span></button>
           <button type="button" id="btn-about"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></span><span>About</span></button>
@@ -1268,7 +1288,7 @@
         <div id="job-line" hidden></div>
         <div id="goal-line" hidden></div>
       </div>
-      <div id="tt-hud" hidden><div id="tt-time">0:00.00</div><div class="tt-row"><span id="tt-gate"></span><b id="tt-delta"></b></div><div class="tt-row"><button type="button" id="tt-again">Restart<kbd>T</kbd></button><button type="button" id="tt-quit">Quit</button></div></div>
+      <div id="tt-hud" hidden><div id="tt-time">0:00.00</div><div class="tt-row"><span id="tt-gate"></span><b id="tt-delta"></b></div><div class="tt-row"><button type="button" id="tt-again">Restart<kbd>T</kbd></button><button type="button" id="tt-back" title="Back to the last checkpoint, the clock keeps running">Go back<kbd>R</kbd></button><button type="button" id="tt-quit">Quit</button></div></div>
       <div id="tt-cd" hidden></div>
       <div id="ev-card" hidden></div>
       <div id="ev-rank" hidden></div>
@@ -1285,6 +1305,7 @@
       <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud" role="button" tabindex="-1" aria-pressed="false"><span id="fuel-ico"><svg class="ic" aria-hidden="true"><use href="#i-fuel"/></svg></span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">20 / 20 L</span></div></div>
       <div id="pop-layer" aria-live="polite"></div>
       <div id="cruise-hud" hidden><span id="cr-hud-ico"><svg class="ic" aria-hidden="true"><use href="#i-shield-check"/></svg></span><i id="cr-hud-label">Steady driving</i><em id="cr-hud-xp">+0 XP</em></div><div id="drift-hud" hidden><b id="dh-mult">x1</b><span><i id="dh-label">Drift</i><em id="dh-xp">+0 XP</em></span><u><s id="dh-bar"></s></u></div>
+      <div id="day-banner" hidden><div class="lb-top" id="dyb-top"></div><div class="db-name" id="dyb-name"></div><div class="lb-sub" id="dyb-sub"></div></div>
       <div id="lm-banner" hidden><div class="lb-top" id="lmb-top"></div><div class="db-name" id="lmb-name"></div><div class="lb-sub" id="lmb-sub"></div></div>
       <div id="dist-banner" hidden><div class="lb-top">District discovered</div><div class="db-name" id="db-name"></div><div class="lb-sub" id="db-sub"></div></div>
       <div id="lvl-banner" hidden><div class="lb-top">Level up</div><div class="lb-num lvl" id="lb-num">2</div><div class="lb-sub" id="lb-sub">+1 skill point</div></div>
@@ -1344,15 +1365,16 @@
       </div>
       <nav class="cr-tabs" aria-label="Career">
         <button type="button" data-group="skills"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg><span>Skills</span><i id="cr-sp-dot" class="sp" hidden></i></button>
-        <button type="button" data-group="drive"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span>Drive</span></button>
+        <button type="button" data-group="drive"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span>Drive</span><i id="cr-day-dot" hidden></i></button>
         <button type="button" data-group="garage"><svg class="ic" aria-hidden="true"><use href="#i-warehouse"/></svg><span>Garage</span></button>
         <button type="button" data-group="cards"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>Cards</span><i id="cr-pack-dot" hidden></i></button>
         <button type="button" data-group="driver"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>Driver</span></button>
       </nav>
       <div class="cr-main">
-      <div class="cr-sub"><button type="button" data-tab="jobs">Jobs</button><button type="button" data-tab="explorers">Explorers</button><button type="button" data-tab="races">Races</button><button type="button" data-tab="lm">Landmarks</button><button type="button" data-tab="cars">Cars</button><button type="button" data-tab="garage">Upgrades</button><button type="button" data-tab="look">Paint &amp; style</button><button type="button" data-tab="packs">Packs</button><button type="button" data-tab="inv">Inventory</button><button type="button" data-tab="stats">Profile</button><button type="button" data-tab="board">Ranking</button></div>
+      <div class="cr-sub"><button type="button" data-tab="daily">Daily</button><button type="button" data-tab="jobs">Jobs</button><button type="button" data-tab="explorers">Explorers</button><button type="button" data-tab="races">Races</button><button type="button" data-tab="lm">Landmarks</button><button type="button" data-tab="cars">Cars</button><button type="button" data-tab="garage">Upgrades</button><button type="button" data-tab="look">Paint &amp; style</button><button type="button" data-tab="packs">Packs</button><button type="button" data-tab="inv">Inventory</button><button type="button" data-tab="stats">Profile</button><button type="button" data-tab="board">Ranking</button></div>
       <div id="cr-need-drive" class="cr-pane" hidden><b>Start driving first</b><p>This page depends on the streets around your car. Start from the main menu, then open Career again with your level badge.</p><button type="button" class="primary" id="btn-need-drive">Main menu</button></div>
       <div id="cr-skills" class="cr-pane"></div>
+      <div id="cr-daily" class="cr-pane" hidden></div>
       <div id="cr-jobs" class="cr-pane" hidden></div>
       <div id="cr-explorers" class="cr-pane" hidden></div>
       <div id="cr-cars" class="cr-pane" hidden></div>
@@ -1771,7 +1793,7 @@ function pressOnce(fn) {
 const ico = (n, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const spIco = (n) => ico('sp') + (n == null ? '' : n); // skill points: gold road-sign diamond
 const UI_EMO = { '⛽': 'fuel', '🔧': 'wrench', '🛠': 'hammer', '🚗': 'car', '🏠': 'house', '👻': 'ghost', '🎮': 'gamepad-2', '⚡': 'zap', '⭐': 'sparkles', '💶': 'coins', '💰': 'banknote', '🎫': 'ticket', '🎟': 'ticket', '🧠': 'sp', '🎁': 'gift', '🃏': 'layers', '🟢': 'search', '🌙': 'moon',
-  '📋': 'clipboard-list', '🎯': 'target', '🍕': 'pizza', '🚕': 'car-taxi-front', '🔥': 'flame', '🏁': 'flag', '🏆': 'trophy', '➕': 'plus', '↪': 'corner-up-right', '📍': 'map-pin', '🔒': 'lock', '✓': 'check', '✕': 'x', '🧭': 'compass',
+  '📅': 'calendar-check', '📋': 'clipboard-list', '🎯': 'target', '🍕': 'pizza', '🚕': 'car-taxi-front', '🔥': 'flame', '🏁': 'flag', '🏆': 'trophy', '➕': 'plus', '↪': 'corner-up-right', '📍': 'map-pin', '🔒': 'lock', '✓': 'check', '✕': 'x', '🧭': 'compass',
   '🥇': 'medal e1', '🥈': 'medal e2', '🥉': 'medal e3' };
 const UI_EMO_RE = new RegExp('(' + Object.keys(UI_EMO).join('|') + ')\\uFE0F?', 'gu');
 // html in, html out; for plain text use putUi()
@@ -3061,7 +3083,7 @@ function dropFarTerrain(x, z) {
   for (const [key, mesh] of [...terrainChunks]) {
     const [ix, iz] = key.split(',').map(Number);
     const cx = (ix + 0.5) * CHUNK, cz = (iz + 0.5) * CHUNK;
-    if (Math.hypot(cx - x, cz - z) > DROP_R + 500) {
+    if (Math.hypot(cx - x, cz - z) > DROP_R + 500 && !evKeep(key)) {
       terrainRoot.remove(mesh);
       mesh.geometry.dispose();
       terrainChunks.delete(key);
@@ -3219,6 +3241,7 @@ function abutPath(P, ux, uz) {
 // Long sessions: bridges far behind the car leave the bridge list (they used to pile up, and every
 // rebuild walked all of them and re-draped decks of tiles that were already unloaded).
 function trimFarBridges() {
+  if (EV) return 0; // the whole course stays
   let n = 0;
   for (const [id, row] of bridgeRows) {
     let near = false;
@@ -4671,6 +4694,23 @@ function streetObjRow(tags, x, z, isArea) {
   }
   if (a === 'waste_basket') return [x, z, 10];
   return [x, z, 11, tags.shelter === 'yes' ? 1 : 0, tags.bin === 'yes' ? 1 : 0];
+}
+// A shipped map square (assets/courses, format in tools/tracks/map.py) in the shape of osmXmlToJson. Runs in the worker.
+function courseJson(o) {
+  var T = o.t, geo = {}, out = [];
+  o.n.forEach(function (q) { out.push({ type: 'node', id: q[0], lat: q[2] / 1e6, lon: q[3] / 1e6, tags: Object.assign({}, T[q[1]]) }); });
+  o.w.forEach(function (q) {
+    var la = 0, lo = 0, g = [];
+    for (var i = 2; i + 1 < q.length; i += 2) { la += q[i]; lo += q[i + 1]; g.push({ lat: la / 1e6, lon: lo / 1e6 }); }
+    geo[q[0]] = g;
+    if (q[1] >= 0) out.push({ type: 'way', id: q[0], tags: Object.assign({}, T[q[1]]), geometry: g });
+  });
+  o.r.forEach(function (q) {
+    out.push({ type: 'relation', id: q[0], tags: Object.assign({}, T[q[1]]), members: q.slice(2).map(function (m) {
+      return m.length > 2 ? { type: 'node', ref: m[0], role: m[1], lat: m[2] / 1e6, lon: m[3] / 1e6 } : { type: 'way', ref: m[0], role: m[1], geometry: geo[m[0]] };
+    }) });
+  });
+  return { elements: out };
 }
 function osmXmlToJson(text) {
   var nodes = {}, wayGeom = {}, elements = [], m, tg;
@@ -7175,6 +7215,21 @@ var ORIGIN = ${JSON.stringify(ORIGIN)};
 var OVERPASS = ${JSON.stringify(OVERPASS)};
 var OSM_MAP = ${JSON.stringify(OSM_MAP)};
 var TILE_CACHE = ${JSON.stringify(TILE_CACHE_URL)};
+// A race visit: the map around the course is shipped with the game (assets/courses, made by tools/tracks/map.py), so a race
+// does not wait for the map servers and does not load them. Squares that are not in the list come the normal way.
+var COURSES = ${JSON.stringify(EV ? new URL('assets/courses/', location.href).href : '')};
+var courseIdx = null;
+function courseList(){
+  if (!courseIdx) courseIdx = !COURSES ? Promise.resolve({}) : fetchTextT(COURSES+'index.json', {cache:'no-cache'}, 15000).then(function(r){
+    var o={v:0, sq:{}, rel:{}}; if (!r.ok) return o;
+    var j=JSON.parse(r.text); o.v=j.v; (j.rel||[]).forEach(function(i){ o.rel[i]=1; });
+    for (var x in j.sq) j.sq[x].forEach(function(y){ o.sq[x+'/'+y]=1; });
+    return o;
+  }).catch(function(){ courseIdx=null; return {}; });
+  return courseIdx;
+}
+function courseGet(path, l){ return fetchTextT(COURSES+path+'.json?v='+l.v, {}, 30000).then(function(r){ if (!r.ok) throw new Error('course map HTTP '+r.status); return courseJson(JSON.parse(r.text)); }); }
+${courseJson.toString()}
 var CIVIC_BLD = /^(public|government|civic|police|fire_station|school|hospital|church|chapel|cathedral|mosque|synagogue|temple|townhall)$/;
 var index = {};
 var buildQ=[], buildActive=0, BUILD_N=6;
@@ -7317,7 +7372,7 @@ function sliceHas(k){ var s=index[k]; return s && ((s.ov&&s.ov.length)||s.b.leng
 // Every tile of a fetched block is remembered (also empty ones), so an area is never requested twice.
 var BLOCK = 3;
 var blockPart = {}, blockDone = {}, blockInflight = {}, blockFail = {}, posted = {}, snapUpgrade = {};
-var netActive = 0, netQ = [], NET_MAX = 2, lastNetAt = 0, BLOCK_MS = 80000;
+var netActive = 0, netQ = [], NET_MAX = COURSES ? 6 : 2, lastNetAt = 0, BLOCK_MS = 80000;
 function blockOf(key){ var p=key.split(','); return Math.floor(+p[0]/BLOCK)+','+Math.floor(+p[1]/BLOCK); }
 function blockBBox(bk){
   var p=bk.split(','), bx=+p[0], bz=+p[1];
@@ -7349,8 +7404,29 @@ function promoteNet(tag){
     netQ.splice(k,0,j); return;
   }
 }
+// A road belongs to the map square of its middle. Race tracks are drawn as very long ways (up to 1.5 km), so a piece could be
+// missing in front of the car although its own square was there: cut into pieces of 220-380 m, at the straightest point.
+function raceCut(rows){
+  var out=[];
+  (rows||[]).forEach(function(row){
+    if (row[4]!=='raceway' || row._br) { out.push(row); return; }
+    var from=5, len=0, best=-1, bt=9, n=row.length;
+    function piece(a, b){ var r=row.slice(0,5).concat(row.slice(a,b)); for (var k in row) if (isNaN(k)) r[k]=row[k]; out.push(r); }
+    for (var i=7;i+3<n;i+=2){
+      var ax=row[i]-row[i-2], az=row[i+1]-row[i-1], bx=row[i+2]-row[i], bz=row[i+3]-row[i+1];
+      len+=Math.hypot(ax,az);
+      if (len<220) continue;
+      var t=Math.abs(Math.atan2(ax*bz-az*bx, ax*bx+az*bz));
+      if (t<bt){ bt=t; best=i; }
+      if (len>380){ piece(from, best+2); from=best; i=best; len=0; best=-1; bt=9; }
+    }
+    piece(from, n);
+  });
+  return out;
+}
 function splitIntoTiles(packed, bk){
   var tiles={};
+  packed.r=raceCut(packed.r);
   function own(k){ return blockOf(k)===bk; }
   function put(kind, row, k){ if(!own(k)) return; if(!tiles[k]) tiles[k]=emptySlice(); if(!tiles[k][kind]) tiles[k][kind]=[]; tiles[k][kind].push(row); }
   function cen(row, off){ var sx=0,sz=0,n=0; for(var i=off;i+1<row.length;i+=2){ sx+=row[i]; sz+=row[i+1]; n++; } return n? Math.floor(sx/n/CHUNK)+','+Math.floor(sz/n/CHUNK) : null; }
@@ -7558,7 +7634,15 @@ function tcSlot(fn){
 }
 function tcGet(k){
   if (TC.memo[k]) return TC.memo[k];
-  var p = tcSlot(function(){
+  var p = courseList().then(function(l){ return l.sq && l.sq[k] ? courseGet(k, l).catch(function(){ return tcNet(k); }) : tcNet(k); });
+  p.catch(function(){ TC.stat.fail++; if (TC.memo[k]===p) delete TC.memo[k]; });
+  TC.memo[k]=p; TC.order.push(k);
+  while (TC.order.length>(COURSES ? 60 : 18)) { var old=TC.order.shift(); if (TC.order.indexOf(old)<0) delete TC.memo[old]; }
+  return p;
+}
+function tcNet(k){
+  if (!TILE_CACHE || Date.now()<TC.off) return Promise.reject(new Error('tile cache off'));
+  return tcSlot(function(){
     return fetchTextT(TILE_CACHE.replace(/[/]+$/,'')+'/v1/tile/16/'+k+'?h='+tcHash(), {}, 45000).then(function(r){
       var res=r.res;
       if (res.status===409) { TC.off=Infinity; throw new Error('tile cache: other query version'); }
@@ -7576,10 +7660,6 @@ function tcGet(k){
       TC.stat.ok++; return j;
     });
   });
-  p.catch(function(){ TC.stat.fail++; if (TC.memo[k]===p) delete TC.memo[k]; });
-  TC.memo[k]=p; TC.order.push(k);
-  while (TC.order.length>18) { var old=TC.order.shift(); if (TC.order.indexOf(old)<0) delete TC.memo[old]; }
-  return p;
 }
 function tcBounds(el){
   var g=[]; if (el.geometry) g=el.geometry; else if (el.members) el.members.forEach(function(m){ if (m.geometry) g=g.concat(m.geometry); });
@@ -7610,7 +7690,7 @@ function tcMerge(list, b){
   return {elements: out, _cache: true, _noMore: list.some(function(j){ return j._noMore; })};
 }
 function fetchTile(bbox){
-  if (TILE_CACHE && !(Date.now()<TC.off)) {
+  if (COURSES || TILE_CACHE && !(Date.now()<TC.off)) {
     var ks=tcTiles(bbox);
     if (ks.length<=16) return Promise.all(ks.map(tcGet)).then(function(list){ return tcMerge(list, bbox); }).catch(function(){ return fetchTileDirect(bbox); });
   }
@@ -7770,12 +7850,16 @@ function ringsClose(el){
   return true;
 }
 function fullRelation(id){
-  if (!relFull[id]) relFull[id] = fetchTextT(OSM_MAP.replace('map?bbox=', 'relation/'+id+'/full'), {}, 25000).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text; }).then(function(t){
+  if (!relFull[id]) relFull[id] = courseList().then(function(l){ return l.rel && l.rel[id] ? courseGet('rel/'+id, l).then(function(j){ return j.elements[0]; }) : relationNet(id); })
+    .catch(function(){ setTimeout(function(){ delete relFull[id]; }, 15000); return null; });
+  return relFull[id];
+}
+function relationNet(id){
+  return fetchTextT(OSM_MAP.replace('map?bbox=', 'relation/'+id+'/full'), {}, 25000).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text; }).then(function(t){
     var j=osmXmlToJson(t), rel=null;
     j.elements.forEach(function(e){ if (e.type==='relation' && e.id===id) rel=e; });
     return rel;
-  }).catch(function(){ setTimeout(function(){ delete relFull[id]; }, 15000); return null; });
-  return relFull[id];
+  });
 }
 function completeWater(json){
   var els=(json&&json.elements)||[], jobs=[];
@@ -9585,6 +9669,7 @@ function requestStreamChunk(key, force) {
   if (!chunks.has(key)) makePlaceholder(key);
   if (spawnGate.blocking && spawnGate.keys.includes(key)) setSpawnStatus(key, 'pending');
   const bbox = chunkBBox(key);
+  if (EV) { ensureGeoWorker().postMessage({ type: 'build', key, bbox }); return; } // the shipped map, never an older copy on this device
   // The worker already holds this tile (block download or prefetch): build at once, skip IndexedDB.
   if (workerHasTile.has(key)) { ensureGeoWorker().postMessage({ type: 'build', key, bbox }); return; }
   Promise.race([osmCacheGet(key), sleepMs(300).then(() => null)]).then((packed) => {
@@ -9665,7 +9750,7 @@ function injectStreamChunk(msg) {
     group.userData.osm = msg.data;
     chunkIndex.set(msg.key, msg.data);
     noteUrban(msg.key, msg.data);
-    if (msg.source !== 'snapshot') osmCacheSet(msg.key, msg.data);
+    if (msg.source !== 'snapshot' && !EV) osmCacheSet(msg.key, msg.data);
     if (msg.data.r) {
       noteBridgeRows(msg.data.r);
       for (const row of msg.data.r) if (row) delete row._inRoadIndex; // saved by versions up to 1.02
@@ -9844,7 +9929,7 @@ function lookaheadKeys() {
       addXZ(p.x, p.z);
     }
   }
-  const keys = [...set];
+  const keys = EV ? [...set].filter(evShipped) : [...set];
   const eta = (k) => {
     const [ix, iz] = k.split(',').map(Number);
     const dx = (ix + 0.5) * CHUNK - drive.x, dz = (iz + 0.5) * CHUNK - drive.z;
@@ -9881,6 +9966,7 @@ function prefetchRouteCorridor(pts) {
 // so by the time a tile has to be meshed its data is already here. Low priority in the worker queue.
 const ringPrefetch = { sent: new Set(), at: 0 };
 function pumpRingPrefetch() {
+  if (EV) return; // the loader of the race visit (evLoad) takes care of the whole course
   const now = performance.now();
   if (now - ringPrefetch.at < 700) return;
   ringPrefetch.at = now;
@@ -10069,12 +10155,12 @@ function streamTick() {
   for (const k of [...chunks.keys()]) {
     const [ix, iz] = k.split(',').map(Number);
     const cx = (ix + 0.5) * CHUNK, cz = (iz + 0.5) * CHUNK;
-    if (Math.hypot(cx - drive.x, cz - drive.z) > DROP_R && !needed.has(k)) disposeChunk(k);
+    if (Math.hypot(cx - drive.x, cz - drive.z) > DROP_R && !needed.has(k) && !evKeep(k)) disposeChunk(k);
   }
-  while (chunks.size > CACHE_MAX) {
+  while (chunks.size > CACHE_MAX + (EV ? EV.keys.length : 0)) {
     let far = null, farD = -1;
     for (const [k, g] of chunks) {
-      if (needed.has(k) && g.userData.ready) continue;
+      if (needed.has(k) && g.userData.ready || evKeep(k)) continue;
       const [ix, iz] = k.split(',').map(Number);
       const d = Math.hypot((ix + 0.5) * CHUNK - drive.x, (iz + 0.5) * CHUNK - drive.z);
       if (d > farD) { farD = d; far = k; }
@@ -10239,8 +10325,8 @@ async function startStreamMode() {
   const preKeys = [];
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) preKeys.push(dx + ',' + dz);
   try {
-    // Resume: the 1×1 km around the car comes from the on-device tile cache in the stream loop below.
-    if (customStart.resume) compact = { b: [], r: [], w: [], p: [], t: [], tr: [], fu: [], stats: { buildings: 0, roadKm: 0 } };
+    // Resume: the 1×1 km around the car comes from the on-device tile cache in the stream loop below. Race visit: from the shipped map.
+    if (customStart.resume || EV) compact = { b: [], r: [], w: [], p: [], t: [], tr: [], fu: [], stats: { buildings: 0, roadKm: 0 } };
     else {
       ensureGeoWorker().postMessage({ type: 'prefetch', keys: preKeys }); // the full map loads alongside the quick answer
       compact = await fetchPinOsm(preKeys);
@@ -10253,7 +10339,7 @@ async function startStreamMode() {
   }
   worldData = compact;
   setLoad(32, 'Laying tram rails…');
-  compact.tr = await fetchTramRails(compact);
+  compact.tr = EV ? [] : await fetchTramRails(compact);
   indexChunks(compact);
   // not saved on the device: this quick answer has roads and buildings only (see osmCacheSetMany)
   if (customStart.resume) {
@@ -10272,6 +10358,7 @@ async function startStreamMode() {
   const pre = [];
   // 1×1 km start area: 5×5 tiles, centre first.
   for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) pre.push((ix + dx) + ',' + (iz + dz));
+  if (EV) pre.splice(0, pre.length, ...pre.filter(evShipped));
   pre.sort((a, b) => {
     const [ax, az] = a.split(',').map(Number), [bx, bz] = b.split(',').map(Number);
     return Math.hypot(ax - ix, az - iz) - Math.hypot(bx - ix, bz - iz);
@@ -14113,7 +14200,7 @@ function updateDrive(dt) {
   // car) is not on screen yet, brake to a stop at its edge and wait ("Loading map…"). The car used to
   // run on into the empty area at a guessed ground height and sit below the street once the tile and
   // its terrain arrived.
-  if (mapHoldAhead(s, dt)) s = s > 0 ? Math.max(0, s - 11 * dt) : Math.min(0, s + 11 * dt);
+  if (mapHoldAhead(s, dt) || hold) s = s > 0 ? Math.max(0, s - 11 * dt) : Math.min(0, s + 11 * dt);
   if (s > vmax) s -= (s - vmax) * (1 - Math.exp(-1.5 * dt)); // downhill or after damage: ease back to the top speed
   drive.yawRate = r;
   drive.heading = finite(h0 + r * dt);
@@ -15557,13 +15644,13 @@ function checkNewStreet(name) {
   const ll = worldToLatLon(drive.x, drive.z);
   const key = name + '|' + Math.round(ll.lat * 50) + '|' + Math.round(ll.lon * 30);
   if (key === cs.streetKey) return;
-  cs.streetKey = key;
+  cs.streetKey = key; dayEv('road', name);
   const set = streetsSet();
   if (set.has(key)) return;
   set.add(key);
   if (set.size > 6000) set.delete(set.values().next().value);
   try { localStorage.setItem(STREETS_KEY, JSON.stringify([...set])); } catch { /* quota */ }
-  career.stats.streets++;
+  career.stats.streets++; dayEv('street', name);
   const xp = (20 + 10 * skR('hunter')) * (1 + 0.15 * skR('carto'));
   addXp(xp, 'New street · ' + name); sfxStreet();
   const m = 2 + 3 * skR('hunter');
@@ -16685,7 +16772,10 @@ function svcPrices() {
   const repCost = Math.ceil(dmg.v * econ().repair * priceMul());
   return { fuelL, fuelCost, repCost };
 }
+// never in a race, and gone at once when the car is moved away
+function svcClose() { cs.svc = null; cs.fuelling = 0; const p = $('svc-panel'); p.hidden = true; p._k = ''; }
 function updateService(dt) {
+  if (TT.run || EV) { if (cs.svc || !$('svc-panel').hidden) svcClose(); return; }
   const panel = $('svc-panel');
   const slow = Math.abs(drive.speed) < 2;
   let s = null, sells = false;
@@ -17356,6 +17446,7 @@ function finishJob(j) {
   cs.job = null; if (!fuelRouted()) clearGps();
   document.body.classList.remove('has-job'); $('job-line').hidden = true;
   career.stats.jobs++; if (j.kind === 'taxi') career.stats.taxi++;
+  dayEv('job', { kind: j.kind, stars, left, pay });
   addMoney(pay, (j.kind === 'food' ? 'Delivered' : 'Ride done') + ' · ' + '★'.repeat(stars) + (note === 'fast' ? ' · speed bonus' : note === 'late' ? ' · late' : ''));
   coinBurst(18, 0xffd75a); sfx('goal');
   setTimeout(() => addXp(j.xp * (stars >= 4 ? 1.15 : 1), K.label), 450);
@@ -17370,7 +17461,7 @@ function finishJob(j) {
 
 // ===================== Goals: always one small next step =====================
 // First the basics, each taught by doing it (thresholds on career.stats, so veterans skip what they have done).
-// Then an endless rotation of short goals counted from the moment they start. One line under the street name,
+// Then today's open daily challenges, and an endless rotation of short goals counted from the moment they start. One line under the street name,
 // hidden while a job or a GPS route runs; the Jobs tab shows the reward, Skip and an on/off switch.
 //   career.goal = {i: starter step, n: finished rotation goals, k: rotation index, b: start value, off: hidden}
 const ph = () => document.body.classList.contains('phone');
@@ -17422,7 +17513,7 @@ function goalTick(now, force) {
     coinBurst(12, 0x9ce8b0);
     return;
   }
-  const txt = career.goal.off || cs.job || gameMode === 'open' || !$('gps-line').hidden ? '' : '🎯 ' + a.t + (a.q.n > 1 ? ' · ' + a.have + '/' + a.q.n : a.h ? ' · ' + a.h : '');
+  const txt = career.goal.off || cs.job || gameMode === 'open' || !$('gps-line').hidden ? '' : (!a.step && dayLine()) || '🎯 ' + a.t + (a.q.n > 1 ? ' · ' + a.have + '/' + a.q.n : a.h ? ' · ' + a.h : '');
   if (txt === goalKey) return;
   goalKey = txt; putUi(el, txt); el.hidden = !txt;
   document.body.classList.toggle('has-goal', !!txt);
@@ -17434,6 +17525,202 @@ function goalCard() {
     '<div class="jb-act">' + (off ? '' : '<button type="button" data-jb="gskip">Skip</button>') + '<button type="button" data-jb="goff">' + (off ? 'Turn on' : 'Turn off') + '</button></div></div>';
 }
 window.__WD_GOAL = (cmd) => { if (cmd === 'skip') goalNext(false); if (cmd === 'tick') goalTick(0, true); const a = goalNow(); return { t: a.t, have: a.have, n: a.q.n, g: career.goal, line: $('goal-line').textContent, shown: !$('goal-line').hidden }; };
+
+// ===================== Daily challenges (Matej 2026-12-24) =====================
+// Three a day, the same for everybody: one each from work + careful driving, exploring and thrills. Every list is shuffled
+// and played to its end before anything returns, and the lists have different lengths, so days do not repeat. One of the
+// three is golden (double reward). All three done = bonus and a stamp; DAY.stamps stamps = a skill point, no streak to lose.
+// Unfinished ones end at local midnight. One swap a day for a challenge that does not fit the area or the player.
+//   career.day = {d: 'YYYY-MM-DD', l: level the rewards were set at, sw: swap used, all: bonus paid, seen: page opened,
+//                 t: [{id, p: target, v: progress, m: notes of the challenge, g: golden, ok: done}]}
+//   career.stats.daily = challenges done, career.stats.fullDays = days with all three (= stamps)
+// The game reports what happens with dayEv(name, x); a challenge listens in `on` and returns its new progress.
+const DAY = { slots: ['work', 'explore', 'thrill'], stamps: 5, eur: [0, 60, 100, 150], xp: [0, 120, 200, 300], allEur: 150, allXp: 300, lvl: 0.04, lvlMax: 2.2 };
+const dayAdd = (a) => a.v + 1;
+const dayKm = (v) => (Math.floor(v * 10) / 10).toFixed(1).replace('.0', '');
+// p: possible targets, w: effort 1-3 (reward), one: the target is a condition, done once; show: progress as text; go: Career page that helps
+const DAILY = {
+  work: [
+    { id: 'jobs', p: [2, 3], w: 2, t: (n) => 'Finish ' + n + ' jobs', h: 'Deliveries and taxi rides both count.', go: 'jobs', on: { job: dayAdd } },
+    { id: 'food', p: [2, 3], w: 2, t: (n) => 'Deliver ' + n + ' orders on time', h: 'Arrive before the clock runs out.', go: 'jobs', on: { job: (a, j) => a.v + (j.kind === 'food' && j.left >= 0) } },
+    { id: 'taxi', p: [1, 2], w: 2, ok: () => career.lvl >= 3, t: (n) => n > 1 ? 'Drive ' + n + ' taxi passengers' : 'Drive a taxi passenger', h: 'Taxi offers come between the deliveries.', go: 'jobs', on: { job: (a, j) => a.v + (j.kind === 'taxi') } },
+    { id: 'five', p: [1, 2], w: 2, t: (n) => n > 1 ? 'Finish ' + n + ' jobs with 5 stars' : 'Finish a job with 5 stars', h: 'On time and without a single hit.', go: 'jobs', on: { job: (a, j) => a.v + (j.stars === 5) } },
+    { id: 'early', p: [20, 30, 40], w: 2, one: 1, t: (n) => 'Finish a job with ' + n + ' seconds to spare', h: 'Know a short cut?', go: 'jobs', on: { job: (a, j) => a.v + (j.left >= a.p) } },
+    { id: 'earn', p: [80, 100, 120], w: 2, t: (n) => 'Earn €' + n + ' with jobs', h: 'Quick and careful jobs pay more.', go: 'jobs', show: (v) => '€' + Math.floor(v), on: { job: (a, j) => a.v + j.pay } },
+    { id: 'stops', p: [3, 4, 5], w: 2, t: (n) => 'Make ' + n + ' full stops', h: 'Stand still for a second at a red light or a STOP sign.', on: { stop: dayAdd } },
+    { id: 'clean', p: [3, 4, 5], w: 2, t: (n) => 'Drive ' + n + ' km without a crash', h: 'A crash starts the count again.', show: dayKm, on: { drive: (a, x) => a.v + x.km, crash: () => 0 } },
+    { id: 'steady', p: [40, 50, 60], w: 1, t: (n) => 'Drive steadily for ' + n + ' seconds', h: 'Just below the speed limit, without stopping or crashing.', show: Math.floor, on: { drive: (a, x) => Math.max(a.v, x.steady) } }
+  ],
+  explore: [
+    { id: 'streets', p: [6, 8, 10], w: 2, t: (n) => 'Discover ' + n + ' new streets', h: 'Dark parts of the map have the most.', on: { street: dayAdd } },
+    { id: 'lm', p: [1, 2], w: 2, ok: () => hasLm(), t: (n) => n > 1 ? 'Find ' + n + ' landmarks' : 'Find a landmark', h: 'The Landmarks page shows what is near.', go: 'lm', on: { landmark: dayAdd } },
+    { id: 'blocks', p: [2, 3], w: 2, t: (n) => 'Uncover ' + n + ' blocks', h: 'Drive all the way around a block of houses.', on: { block: dayAdd } },
+    { id: 'compass', p: [4], w: 2, t: () => 'Drive 400 m north, east, south and west', h: (a) => ['north', 'east', 'south', 'west'].map((c, i) => c + ' ' + Math.min(400, Math.floor((a.m && a.m[i] || 0) / 10) * 10) + ' m').join(' · '),
+      on: { drive: (a, x) => { if (!a.m) a.m = [0, 0, 0, 0]; if (x.sp > 2) a.m[x.dir] = Math.round((a.m[x.dir] + x.km * 1000) * 100) / 100; return a.m.filter((d) => d >= 400).length; } } },
+    { id: 'letters', p: [5, 6, 7], w: 2, t: (n) => 'Drive on streets with ' + n + ' different first letters', h: (a) => a.m && a.m.length ? 'So far: ' + a.m.join(' · ') : 'Known streets count too.',
+      on: { road: (a, name) => dayNote(a, dayLetter(name)) } },
+    { id: 'roads', p: [10, 12, 15], w: 1, t: (n) => 'Drive on ' + n + ' different streets', h: 'Known streets count too.', on: { road: (a, name) => dayNote(a, name) } },
+    { id: 'away', p: [1.5, 2, 2.5], w: 2, t: (n) => 'Get ' + n + ' km away from where you started', h: 'In a straight line. Travelling with a ticket does not count.', show: dayKm, on: { sec: dayAway } },
+    { id: 'km', p: [6, 8, 10], w: 2, t: (n) => 'Drive ' + n + ' km', h: 'Anywhere you like.', show: dayKm, on: { drive: (a, x) => a.v + x.km } },
+    { id: 'rush', p: [3, 4], w: 3, t: (n) => 'Discover ' + n + ' new streets within 3 minutes', h: 'Zigzag through an area you do not know yet.',
+      on: { street: (a) => { const t = cs.clock || 0; a.m = (a.m || []).filter((q) => q <= t && t - q < 180); a.m.push(Math.round(t)); return a.m.length; } } },
+    { id: 'narrow', p: [3, 4, 5], w: 1, t: (n) => 'Discover ' + n + ' new streets without a crash', h: 'A crash starts the count again.', on: { street: dayAdd, crash: () => 0 } }
+  ],
+  thrill: [
+    { id: 'drift', p: [12, 16, 20], w: 2, t: (n) => 'Drift for ' + n + ' seconds in total', h: 'Handbrake into a fast corner. A crash voids the drift.', show: Math.floor, on: { drift: (a, x) => a.v + x.t } },
+    { id: 'long', p: [2.5, 3, 3.5], w: 2, t: (n) => 'Hold one drift for ' + n + ' seconds', h: 'Wide junctions and car parks are good for this.', show: (v) => v.toFixed(1), on: { drift: (a, x) => Math.max(a.v, x.t) } },
+    { id: 'chain', p: [3, 4], w: 3, t: (n) => 'Link ' + n + ' drifts in a chain', h: 'Start the next drift within 2.5 seconds.', on: { chain: (a, x) => Math.max(a.v, x.n) } },
+    { id: 'near', p: [4, 5, 6], w: 2, t: (n) => 'Get ' + n + ' near misses', h: 'Pass a car closely at 30 km/h or more.', on: { near: dayAdd } },
+    { id: 'near3', p: [3], w: 3, t: (n) => 'Get ' + n + ' near misses without a crash', h: 'A crash starts the count again.', on: { near: dayAdd, crash: () => 0 } },
+    { id: 'hair', p: [1, 2], w: 3, t: (n) => n > 1 ? 'Pass ' + n + ' cars by less than 40 cm' : 'Pass a car by less than 40 cm', h: 'At 30 km/h or more, without touching it.', on: { near: (a, x) => a.v + (x.g < 0.4) } },
+    { id: 'race', p: [1, 2], w: 2, t: (n) => n > 1 ? 'Finish ' + n + ' races' : 'Finish a race', h: 'Time trials and online races both count.', go: 'races', on: { trial: dayAdd, race: dayAdd } },
+    { id: 'medal', p: [1], w: 3, t: () => 'Win a medal in a time trial', h: 'Bronze is enough. Any course counts.', go: 'races', on: { trial: (a, x) => a.v + (x.medal > 0) } },
+    { id: 'famous', p: [1], w: 3, t: () => 'Finish a famous course', h: 'Career, Races, Races around the world.', go: 'races', on: { trial: (a, x) => a.v + x.famous, race: dayAdd } },
+    { id: 'fast', p: [100, 110, 120], w: 1, t: (n) => 'Reach ' + n + ' km/h', h: 'Find a long straight road.', show: Math.floor, on: { drive: (a, x) => Math.max(a.v, x.sp * 3.6) } },
+    { id: 'back', p: [100, 150, 200], w: 1, t: (n) => 'Drive ' + n + ' m backwards', h: 'In as many goes as you like.', show: Math.floor, on: { drive: (a, x) => a.v + (x.fwd < -0.5 ? x.km * 1000 : 0) } }
+  ]
+};
+const DAY_ICO = { work: 'briefcase', explore: 'compass', thrill: 'flame' }, DAY_KIND = { work: 'Work and road', explore: 'Explore', thrill: 'Thrill' };
+// remember a new name/letter in the challenge; progress = how many different ones
+function dayNote(a, s) { if (!a.m) a.m = []; if (s && !a.m.includes(s)) a.m.push(s); return a.m.length; }
+// "Via Roma", "Rue de Rivoli": the word for street says nothing, so the letter is the one of the name itself
+const DAY_WAY = /^(rue|avenue|boulevard|bd|place|quai|chemin|all[ée]e|impasse|route|via|viale|piazza|piazzale|corso|largo|vicolo|calle|carrer|avenida|avinguda|paseo|passeig|plaza|pla[cç]a|camino|rua|pra[cç]a|travessa|ulica|ul|aleja|al|улица|jalan|jl|strada|bulevardul|the|de|del|della|delle|dello|dei|degli|di|da|do|dos|das|du|des|la|le|les|el|los|las|l|d)([\s.'’]+)(?=\S)/i;
+function dayLetter(name) { let s = name.trim(); for (let i = 0; i < 4; i++) { const q = s.replace(DAY_WAY, ''); if (q === s) break; s = q; } const m = s.match(/[\p{L}\p{N}]/u); return m ? m[0].toUpperCase() : ''; }
+// straight line from the place the count started; a jump (ticket, garage, reload elsewhere) starts it again from there
+function dayAway(a) {
+  const ll = worldToLatLon(drive.x, drive.z), k = Math.cos(ll.lat * Math.PI / 180) * 111.32, km = (la, lo) => Math.hypot((ll.lat - la) * 111.32, (ll.lon - lo) * k);
+  if (!a.m || km(a.m[2], a.m[3]) > 0.4) a.m = [ll.lat, ll.lon, ll.lat, ll.lon];
+  a.m[2] = ll.lat; a.m[3] = ll.lon;
+  return Math.max(a.v, km(a.m[0], a.m[1]));
+}
+const dayNo = (key) => Math.round(Date.UTC(...key.split('-').map((q, i) => +q - (i === 1))) / 864e5);
+function dayRand(seed) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = h + 0x6d2b79f5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// a round = one half of the list shuffled, then the other half: nothing returns within half a list, also not from round to round
+function dayOrder(slot, round) {
+  const r = dayRand(slot + round), o = [[], []];
+  DAILY[slot].forEach((_, i) => o[i % 2].splice(Math.floor(r() * (o[i % 2].length + 1)), 0, i));
+  return o.flat();
+}
+// challenge of a slot on day no; the swap (alt), or the stand-in for one the player cannot do yet, comes from half a round away
+function dayPick(slot, no, alt) {
+  const L = DAILY[slot].length, at = (n) => DAILY[slot][dayOrder(slot, Math.floor(n / L))[n % L]];
+  const own = at(no), far = Math.floor(no / L) * L + (no % L + (L >> 1)) % L;
+  if (!alt && (!own.ok || own.ok())) return own;
+  const now = alt ? dayPick(slot, no) : null;
+  for (let i = 0; i < L; i++) { const q = at(Math.floor(far / L) * L + (far % L + i) % L); if ((!q.ok || q.ok()) && q !== now && q !== own) return q; }
+  return own;
+}
+function dayMake(slot, no, alt) {
+  const q = dayPick(slot, no, alt), r = dayRand(slot + no + (alt ? 'b' : 'a'));
+  return { id: q.id, p: q.p[Math.floor(r() * q.p.length)], v: 0, g: Math.floor(dayRand('gold' + no)() * 3) === DAY.slots.indexOf(slot) ? 1 : 0, ok: 0 };
+}
+const dayDef = (a, i) => DAILY[DAY.slots[i]].find((q) => q.id === a.id);
+const dayGoal = (a, q) => q.one ? 1 : a.p;
+// today's three; a new day replaces them (a clock that went back a few hours, e.g. on a flight, does not)
+function dayNow() {
+  const D = career.day, ms = performance.now();
+  if (D && D === dayUi.day && ms - dayUi.chk < 1000) return D; // asked every frame, the date is checked once a second
+  dayUi.chk = ms;
+  const today = dayKey();
+  if (D && D.t && D.t.length === 3 && D.t.every(dayDef)) { dayUi.day = D; const ago = dayNo(today) - dayNo(D.d); if (ago === 0 || ago === -1) return D; }
+  const no = dayNo(today);
+  career.day = { d: today, l: career.lvl, sw: 0, all: 0, seen: 0, t: DAY.slots.map((s) => dayMake(s, no)) };
+  cs.dirty = true;
+  return (dayUi.day = career.day);
+}
+const dayMul = (l) => Math.min(DAY.lvlMax, 1 + DAY.lvl * (Math.max(1, l) - 1));
+const dayPay = (D, a, q) => { const m = dayMul(D.l) * (a.g ? 2 : 1); return { eur: Math.round(DAY.eur[q.w] * m / 5) * 5, xp: Math.round(DAY.xp[q.w] * m / 10) * 10 }; };
+const dayAllPay = (D) => { const m = dayMul(D.l); return { eur: Math.round(DAY.allEur * m / 5) * 5, xp: Math.round(DAY.allXp * m / 10) * 10 }; };
+const dayDone = () => dayNow().t.filter((a) => a.ok).length;
+const dayLeft = () => new Date(new Date().setHours(24, 0, 0, 0)) - Date.now();
+const dayUi = { at: 0, last: -1, lastT: -1e9, day: null, chk: -1e9 };
+function dayEv(name, x) {
+  const D = dayNow();
+  for (let i = 0; i < 3; i++) {
+    const a = D.t[i], q = dayDef(a, i), f = q.on[name];
+    if (a.ok || !f) continue;
+    const was = a.v; a.v = f(a, x);
+    if (a.v === was) continue;
+    cs.dirty = true;
+    if (a.v >= dayGoal(a, q)) { dayWin(D, i, a, q); continue; }
+    if (Math.floor(a.v) > Math.floor(was) && !q.show) { dayUi.last = i; dayUi.lastT = cs.clock || 0; if (dayGoal(a, q) <= 8) careerPop('📅 ' + a.v + ' of ' + dayGoal(a, q), q.t(a.p)); }
+  }
+}
+function dayWin(D, i, a, q) {
+  a.ok = 1; a.v = dayGoal(a, q); a.m = null;
+  const pay = dayPay(D, a, q), st = career.stats, n = D.t.filter((b) => b.ok).length, all = n === 3 && !D.all;
+  st.daily = (st.daily | 0) + 1;
+  let sum = pay, sp = false;
+  if (all) {
+    const b = dayAllPay(D); D.all = 1; st.fullDays = (st.fullDays | 0) + 1; sum = { eur: pay.eur + b.eur, xp: pay.xp + b.xp };
+    sp = st.fullDays % DAY.stamps === 0; if (sp) career.sp++;
+  }
+  // paid at once, so closing the game right now loses nothing; the 2× cards count as for every other reward
+  const bx = boostOn('xp') ? 2 : 1, bm = boostOn('money') ? 2 : 1;
+  const el = $('day-banner');
+  el.classList.toggle('gold', !!a.g || all);
+  $('dyb-top').textContent = all ? 'All three challenges done' : a.g ? 'Golden challenge done' : 'Daily challenge done';
+  $('dyb-name').textContent = q.t(a.p);
+  $('dyb-sub').textContent = '+€' + sum.eur * bm + ' · +' + (sum.xp * bx).toLocaleString('en') + ' XP · ' + (!all ? n + ' of 3 today' : sp ? 'stamp card full: +1 skill point' : 'stamp ' + st.fullDays % DAY.stamps + ' of ' + DAY.stamps);
+  bannerShow(el, 4200);
+  addMoney(sum.eur, 'Daily challenge', true); addXp(sum.xp, 'Daily challenge', true);
+  coinBurst(all ? 34 : 18, 0xffd75a); sfx(all ? 'big' : 'find'); buzz(40, 0.3);
+  careerSave(true);
+}
+// every frame of driving in the career: distance, direction, speed
+const dayX = { km: 0, sp: 0, dir: 0, fwd: 0, steady: 0 };
+function dayDrive(dt, sp, dist) {
+  if (dist > 0) {
+    dayX.km = dist / 1000; dayX.sp = sp; dayX.fwd = drive.speed; dayX.steady = cs.cruise && cs.cruise.on ? cs.cruise.run : 0;
+    dayX.dir = (Math.round(Math.atan2(drive.vx || 0, -(drive.vz || 0)) / (Math.PI / 2)) + 4) % 4; // 0 north, 1 east, 2 south, 3 west
+    dayEv('drive', dayX);
+  }
+  dayUi.at += dt;
+  if (dayUi.at >= 1) { dayUi.at = 0; dayEv('sec', null); }
+}
+const dayVal = (a, q) => q.show ? q.show(Math.min(a.v, a.p)) : Math.min(a.v, dayGoal(a, q));
+const dayAim = (a, q) => (q.id === 'earn' ? '€' : '') + dayGoal(a, q);
+// one open challenge for the goal line: the one that just moved on, otherwise each in turn
+function dayLine() {
+  const D = dayNow(), t = cs.clock || 0, open = [0, 1, 2].filter((i) => !D.t[i].ok);
+  if (!open.length) return '';
+  const i = open.includes(dayUi.last) && t - dayUi.lastT < 12 ? dayUi.last : open[Math.floor(t / 14) % open.length], a = D.t[i], q = dayDef(a, i);
+  return '📅 ' + q.t(a.p) + (dayGoal(a, q) > 1 ? ' · ' + dayVal(a, q) + '/' + dayAim(a, q) : '');
+}
+function daySwap(i) {
+  const D = dayNow(), a = D.t[i];
+  if (!a || a.ok || D.sw || D.all) return false;
+  D.t[i] = dayMake(DAY.slots[i], dayNo(D.d), true); D.sw = 1;
+  cs.dirty = true; careerSave(true);
+  return true;
+}
+function renderDaily() {
+  const D = dayNow(), n = dayDone(), st = career.stats, b = dayAllPay(D), full = st.fullDays | 0;
+  if (!D.seen) { D.seen = 1; cs.dirty = true; $('cr-day-dot').hidden = true; careerSave(true); }
+  let h = '<p class="cr-note">Three new challenges every day. Next ones in ' + fmtWait(dayLeft()) + '.' + (D.sw || n === 3 ? '' : ' You can swap one of them.') + '</p><div class="dy-list">';
+  D.t.forEach((a, i) => {
+    const q = dayDef(a, i), goal = dayGoal(a, q), pay = dayPay(D, a, q), part = a.ok ? 1 : Math.min(1, a.v / goal);
+    h += '<section class="dy' + (a.g ? ' gold' : '') + (a.ok ? ' ok' : '') + '"><header>' + ico(a.ok ? 'check' : DAY_ICO[DAY.slots[i]]) + '<span>' + DAY_KIND[DAY.slots[i]] + '</span>' + (a.g ? '<em>Golden, double reward</em>' : '') + '</header>' +
+      '<b>' + escHtml(q.t(a.p)) + '</b><p>' + escHtml(a.ok ? 'Done. The reward is yours.' : typeof q.h === 'function' ? q.h(a) : q.h) + '</p>' +
+      '<div class="dy-prog"><div class="cr-bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.floor(part * 100) + '"><i style="width:' + (part * 100).toFixed(1) + '%"></i></div><span>' + dayVal(a, q) + ' / ' + dayAim(a, q) + '</span></div>' +
+      '<footer><strong>€' + pay.eur + '<i>+</i>' + pay.xp + ' XP</strong>' + (a.ok ? '' : (q.go ? '<button type="button" data-goto="' + q.go + '">' + { jobs: 'Jobs', lm: 'Landmarks', races: 'Races' }[q.go] + '</button>' : '') + (D.sw ? '' : '<button type="button" data-dswap="' + i + '" aria-label="Swap: ' + escHtml(q.t(a.p)) + '">Swap</button>')) + '</footer></section>';
+  });
+  const inCard = full % DAY.stamps || (D.all ? DAY.stamps : 0); let s = '';
+  for (let k = 0; k < DAY.stamps; k++) s += '<i class="' + (k < inCard ? 'on' : '') + '">' + ico(k < inCard ? 'star' : k === DAY.stamps - 1 ? 'sp' : 'star') + '</i>';
+  h += '</div><div class="dy-all' + (D.all ? ' ok' : '') + '"><div><b>' + (D.all ? 'All three done today' : 'All three: €' + b.eur + ' + ' + b.xp + ' XP and a stamp') + '</b><p>' + DAY.stamps + ' stamps give a skill point. A missed day never costs you a stamp.</p></div><div class="dy-st" role="img" aria-label="' + inCard + ' of ' + DAY.stamps + ' stamps">' + s + '</div></div>';
+  $('cr-daily').innerHTML = h;
+}
+$('cr-daily').addEventListener('click', (e) => { const b = e.target.closest('button[data-dswap]'); if (b && daySwap(+b.dataset.dswap)) { sfx('ok'); renderDaily(); } });
+// test hook: 'ev' name x · 'swap' i · 'set' [ids] · 'plan' days → ids per day · 'new' forgets today
+window.__WD_DAY = (cmd, x, y) => {
+  if (cmd === 'ev') dayEv(x, y);
+  if (cmd === 'swap') daySwap(x);
+  if (cmd === 'new') career.day = null;
+  if (cmd === 'set') { const D = dayNow(); D.all = 0; x.forEach((id, i) => { const q = DAILY[DAY.slots[i]].find((w) => w.id === id); D.t[i] = { id, p: q.p[0], v: 0, g: 0, ok: 0 }; }); }
+  if (cmd === 'plan') { const n0 = dayNo(dayKey()); return Array.from({ length: x }, (_, k) => DAY.slots.map((s) => { const a = dayMake(s, n0 + k), b = dayMake(s, n0 + k, true); return { id: a.id, p: a.p, g: a.g, alt: b.id }; })); }
+  if (cmd === 'letter') return dayLetter(x);
+  return { day: JSON.parse(JSON.stringify(dayNow())), text: career.day.t.map((a, i) => dayDef(a, i).t(a.p)), money: career.money, xp: career.xp, lvl: career.lvl, sp: career.sp, daily: career.stats.daily | 0, full: career.stats.fullDays | 0, line: $('goal-line').textContent };
+};
 
 // ===================== Driving help: the first steps, learned by doing =====================
 // A new player gets one short line at a time (gas, steering, brake). Each goes away once the player has done it; nothing
@@ -17496,7 +17783,7 @@ function coachTick(dt) {
 {
   $('coach-ico').innerHTML = ico('check');
   const b = $('coach-btn'), act = () => {
-    if (COACH.on) { coachEnd(); coachShow(''); } else { COACH.stuckT = 0; COACH.stuckOn = false; coachShow(''); resetDrive(true); }
+    if (COACH.on) { coachEnd(); coachShow(''); } else { COACH.stuckT = 0; COACH.stuckOn = false; coachShow(''); backOnRoad(); }
   };
   const fire = pressOnce(act);
   b.addEventListener('pointerdown', (e) => { e.stopPropagation(); fire(e); });
@@ -17655,7 +17942,7 @@ function lmFind(q) {
   const T = LM_TIER[q.tier], xp = Math.round(T.xp * (1 + 0.15 * skR('carto')));
   LM.f[q.id] = [q.name, q.kind, q.tier, Date.now(), +q.lat.toFixed(5), +q.lon.toFixed(5)];
   q.found = true;
-  career.stats.landmarks = lmCount();
+  career.stats.landmarks = lmCount(); dayEv('landmark', q);
   lmSave();
   const el = $('lm-banner');
   el.style.setProperty('--c', T.col);
@@ -18017,7 +18304,7 @@ function ttGhostTick(r) {
 }
 
 // ---- running a trial ----
-const ttHold = () => !!(TT.run && TT.run.cd > 0);
+const ttHold = () => !!(TT.run ? TT.run.cd > 0 : EV); // before the start; on a race visit the car only moves during a race
 function ttPlace(tr) {
   const pts = ttPts(tr), s = ttSample(pts, 1);
   const at = (d, hw) => { const q = s[Math.max(0, Math.min(s.length - 1, Math.round(d)))]; return { x: q.x, z: q.z, h: q.h, hw, d }; };
@@ -18032,7 +18319,7 @@ function ttBlock() {
   return '';
 }
 function ttStart(tr, on) { // on = {T, slot}: online race with a shared start time
-  if (!on && EV && EV.on) return false; // in a lobby or online race
+  if (EV && (!EV.ready || !on && EV.on)) return false; // the course is still loading, or in a lobby or online race
   const why = ttBlock();
   if (why) { careerPop(why, '', 'minus'); return false; }
   ttEnd(true);
@@ -18045,11 +18332,11 @@ function ttStart(tr, on) { // on = {T, slot}: online race with a shared start ti
     ttArches();
     return true;
   }
-  declineOffer(); removeOffRace();
+  declineOffer(); removeOffRace(); svcClose();
   const kind = carChoice, best = tr.best[kind] || null;
   TT.run = { tr, kind, pts: c.pts, s: c.s, line: c.line, gates: c.gates, i: 0, t: 0, cd: 3.4, cdN: 0, rec: [], recN: 0, splits: [], best: on ? null : best, gp: best && !on ? ttGhostRead(tr, best) : null, px: 0, pz: 0, missAt: -9, on: on || null, wait: false, prog: 0 };
   const r = TT.run;
-  if (EV) { evRepair(); prefetchRouteCorridor(c.pts); }
+  if (EV) evRepair();
   ttGrid(r, on ? on.slot : 0);
   r.wait = !worldReadyAt(drive.x, drive.z);
   r.px = drive.x; r.pz = drive.z;
@@ -18083,7 +18370,7 @@ function ttEnd(quiet) {
   const r = TT.run;
   TT.run = null; if (TT.go) { TT.go = null; clearGps(); }
   ttGhostDrop();
-  if (r) { clearGps(); if (trams.group) trams.group.visible = !EV; document.body.classList.remove('racing'); $('tt-hud').hidden = true; $('tt-cd').hidden = true; cs.nextOfferAt = performance.now() + 20000; }
+  if (r) { clearGps(); if (trams.group) trams.group.visible = !EV; document.body.classList.remove('racing', 'tt-missed'); $('tt-back').classList.remove('primary'); $('tt-hud').hidden = true; $('tt-cd').hidden = true; cs.nextOfferAt = performance.now() + 20000; }
   if (r && r.on) evStopped(r);
   if (r && !quiet) careerPop(r.on ? 'You left the race' : 'Time trial stopped', r.tr.name, 'minus');
   ttArches();
@@ -18111,7 +18398,7 @@ function ttTick(dt) {
     return;
   }
   if (r.goT > 0) { r.goT -= dt; if (r.goT <= 0) cd.hidden = true; }
-  if (mapHold.on && !r.on) { r.px = drive.x; r.pz = drive.z; return; } // the map is still loading: the clock waits
+  if (mapHold.on && !r.on) dt = 0; // the map is still loading: the clock waits, but a checkpoint driven through counts
   if (r.recN <= r.t * ttHz(r.tr)) { r.recN++; r.rec.push(drive.x, drive.z, drive.heading); }
   const t0 = r.t; r.t = r.on ? Math.max(t0, (WDLive.now() - r.on.T) / 1000) : t0 + dt; // online: everyone on the same clock
   const ax = r.px, az = r.pz, jump = Math.hypot(drive.x - ax, drive.z - az) > 12;
@@ -18129,25 +18416,51 @@ function ttTick(dt) {
       r.splits.push(+at.toFixed(2));
       const el = $('tt-delta');
       if (r.best) { const d = at - r.best.s[r.i]; el.textContent = (d < 0 ? '−' : '+') + Math.abs(d).toFixed(2); el.className = d <= 0 ? 'up' : 'down'; }
-      r.i++;
+      r.i++; ttMissed(false);
       if (r.i >= r.gates.length) { if (r.on) evFinish(at); else ttFinish(at); return; }
       sfx('ok');
       ttRouteLine(r.gates[r.i - 1].d); ttArches();
-    } else if (r.i + 1 < r.gates.length - 1 && r.t - r.missAt > 4 && cross(r.gates[r.i + 1]) >= 0) { r.missAt = r.t; careerPop('Checkpoint missed', 'go back through it or restart', 'minus'); }
+    }
   }
-  if (r.on) { // metres along the course, for the order of the field
-    let bi = r.prog, bd = 1e9; const top = r.i < r.gates.length - 1 ? Math.min(r.s.length - 1, r.gates[r.i].d) : r.s.length - 1;
-    for (let k = Math.max(0, bi - 15); k <= Math.min(top, bi + 60); k++) { const q = Math.hypot(r.s[k].x - drive.x, r.s[k].z - drive.z); if (q < bd) { bd = q; bi = k; } }
-    if (bd < 40) r.prog = Math.max(bi, r.i ? Math.round(r.gates[r.i - 1].d) : 0);
+  // metres along the course (order of the field) and where the car is: next to the course behind a gate that did not count,
+  // or away from it
+  const last = r.i ? r.gates[r.i - 1].d : 0, next = r.gates[r.i].d, end = r.s.length - 1;
+  let bi = r.prog, bd = 1e9;
+  for (let k = Math.max(0, Math.round(last) - 40); k <= Math.min(end, Math.round(next) + 400); k++) { const q = Math.hypot(r.s[k].x - drive.x, r.s[k].z - drive.z); if (q < bd) { bd = q; bi = k; } }
+  if (bd < 40) r.prog = Math.max(r.prog, Math.round(last), Math.min(bi, Math.round(next)));
+  if (r.i < r.gates.length - 1) {
+    r.missT = bd < 30 && bi > next + 12 && bi < next + 390 ? (r.missT || 0) + dt : 0;
+    if (r.missT > 0.5) ttMissed(true);
   }
+  r.offT = bd > 120 ? (r.offT || 0) + dt : 0;
+  if (r.offT > 4) { ttBack(); careerPop('Back on the course', 'you had left it', 'minus'); }
   if (r.gp && TT.ghost) ttGhostTick(r);
-  if (r.t > ttMaxMin(r.tr) * 60 && !r.on) { ttEnd(true); careerPop('Time trial over', 'no finish within ' + ttMaxMin(r.tr) + ' minutes', 'minus'); return; }
+  if (r.t > ttMaxMin(r.tr) * 60 && !r.on) { ttEnd(true); careerPop('Time trial over', 'no finish within ' + ttMaxMin(r.tr) + ' minutes', 'minus'); if (EV) evHome(); return; }
   ttHud();
 }
+// A checkpoint did not count: say so until it does, and offer the way back.
+function ttMissed(on) {
+  const r = TT.run; if (!r || !!r.missed === on) return;
+  r.missed = on;
+  document.body.classList.toggle('tt-missed', on);
+  $('tt-back').classList.toggle('primary', on);
+  if (on) sfx('low');
+}
+// Back to the last checkpoint that counted (or the start line), facing the right way; the clock keeps running.
+function ttBack() {
+  const r = TT.run; if (!r || r.cd > 0) return;
+  const q = r.i ? r.gates[r.i - 1] : r.line;
+  drive.x = q.x + Math.sin(q.h) * 2; drive.z = q.z - Math.cos(q.h) * 2; drive.heading = q.h;
+  resetDrive(false);
+  r.px = drive.x; r.pz = drive.z; r.offT = r.missT = 0; ttMissed(false);
+  ttRouteLine(r.i ? q.d : 0); ttArches();
+}
+// R, the pause menu and the gamepad: back on the road
+function backOnRoad() { if (TT.run) ttBack(); else if (!EV) resetDrive(true); }
 function ttHud() {
   const r = TT.run;
   $('tt-time').textContent = ttFmt(r.t);
-  const g = 'Checkpoint ' + r.i + ' / ' + (r.gates.length - 1); if (r.gk !== g) { r.gk = g; $('tt-gate').textContent = r.i === r.gates.length - 1 ? 'To the finish' : g; }
+  const g = r.missed ? 'Checkpoint ' + (r.i + 1) + ' missed' : 'Checkpoint ' + r.i + ' / ' + (r.gates.length - 1); if (r.gk !== g) { r.gk = g; $('tt-gate').textContent = !r.missed && r.i === r.gates.length - 1 ? 'To the finish' : g; }
 }
 function ttFinish(t) {
   const r = TT.run, tr = r.tr, old = r.best, first = !tr.t;
@@ -18168,7 +18481,7 @@ function ttFinish(t) {
   tr.md = Math.max(tr.md | 0, m);
   if (tr.w) (TTS.w || (TTS.w = {}))[tr.id] = { id: tr.id, t: tr.t, md: tr.md, best: tr.best };
   if (saved && !ttSave()) saved = false;
-  career.stats.trials = (career.stats.trials | 0) + 1;
+  career.stats.trials = (career.stats.trials | 0) + 1; dayEv('trial', { medal: m, famous: tr.w ? 1 : 0 });
   ttEnd(true);
   addXp(xp, 'Time trial'); if (eur) addMoney(eur, 'Time trial');
   if (better || m === 3) coinBurst(20, 0xffd75a);
@@ -18178,9 +18491,10 @@ function ttFinish(t) {
   putUi($('tt-r-head'), (m ? TT_MEDAL[m].ico + ' ' + TT_MEDAL[m].name : '🏁 Finished') + ' · ' + ttFmt(t));
   $('tt-r-sub').textContent = (!old ? 'Your first time in this car' : better ? 'New best, ' + (old.t - t).toFixed(2) + ' s faster' : (t - old.t).toFixed(2) + ' s behind your best') + ' · ' + nx + (saved ? '' : ' · not saved: you have ' + TT_MAX + ' courses, remove one in Career → Races');
   TT.last = tr; $('tt-r-tab').innerHTML = ''; $('tt-r-again').firstChild.textContent = 'Race again';
-  $('tt-res').hidden = false;
+  ttOkLabel(); $('tt-res').hidden = false;
 }
-for (const [id, fn] of [['tt-again', () => { if (TT.run) ttStart(TT.run.tr); }], ['tt-quit', () => { const on = TT.run && TT.run.on; ttEnd(false); if (on) evResult('You left the race', EV.tr.name); }], ['tt-r-again', () => { if (EV && EV.on) evAgain(); else if (TT.last) ttStart(TT.last); }], ['tt-r-ok', () => { $('tt-res').hidden = true; if (EV && EV.on) evLeaveRoom(); }]]) {
+function ttOkLabel() { $('tt-r-ok').textContent = EV ? evBackLabel() : 'OK'; }
+for (const [id, fn] of [['tt-back', ttBack], ['tt-again', () => { if (TT.run) ttStart(TT.run.tr); }], ['tt-quit', () => { const on = TT.run && TT.run.on; ttEnd(false); if (on) evResult('You left the race', EV.tr.name); else if (EV) evHome(); }], ['tt-r-again', () => { if (EV && EV.on) evAgain(); else if (TT.last) ttStart(TT.last); }], ['tt-r-ok', () => { $('tt-res').hidden = true; if (EV) evHome(); }]]) {
   const b = $(id), fire = pressOnce(() => fn());
   b.addEventListener('pointerdown', fire); b.addEventListener('click', fire);
 }
@@ -18289,11 +18603,11 @@ const WORLD_COURSES = [
 ];
 // Real race tracks: the true line from OpenStreetMap (highway=raceway), driven in the real direction from the real start
 // line. Named after the place, not the circuit: circuit names and logos are brands. A gate stands in every tight bend, so
-// a cut across it does not count. Same rules as above: never change a course under the same id. Made by tools/tracks/.
+// a cut across it does not count. Same rules as above: never change a course under the same id. Made by tools/tracks/make.py.
 const TRACK_COURSES = [
-  { id: 't:nur', n: 9, flag: '🇩🇪', track: 1, name: 'Nürburg · North loop', len: 20766,
+  { id: 't:nur', n: 9, flag: '🇩🇪', track: 1, name: 'Nürburg · North loop', len: 20765,
     p: [50338097,6950181,171,-324,144,-237,112,-167,153,-211,96,-116,210,-244,202,-214,83,-105,23,-46,23,-55,8,-26,21,-94,6,-70,-5,-59,-5,-25,-32,-96,-20,-48,-21,-42,-71,-110,-72,-87,-74,-76,-783,-646,-84,-82,-86,-97,-92,-132,-130,-227,-93,-204,-93,-224,-46,-130,-157,-514,-111,-402,-30,-151,-15,-134,-10,-134,-1,-121,6,-140,14,-140,31,-175,47,-166,439,-1336,41,-137,59,-252,61,-341,34,-295,16,-236,65,-1241,1,-124,-6,-97,-12,-86,-23,-90,-107,-351,-38,-173,-12,-129,3,-115,13,-105,38,-152,44,-105,161,-286,95,-157,56,-76,106,-117,61,-54,67,-49,200,-126,120,-104,59,-75,49,-83,44,-95,181,-454,56,-124,39,-65,45,-61,68,-64,64,-44,78,-37,175,-71,83,-63,54,-66,36,-64,30,-71,23,-79,21,-110,188,-1819,22,-136,24,-86,37,-102,48,-86,28,-39,43,-52,45,-46,47,-38,50,-26,42,-13,65,-9,148,-10,148,-28,77,-28,40,-23,110,-86,65,-81,46,-72,45,-83,49,-105,810,-1826,372,-861,330,-741,97,-201,105,-193,115,-191,130,-191,162,-210,1890,-2399,84,-87,52,-45,66,-48,94,-44,93,-29,126,-10,604,-89,126,6,69,15,87,35,68,33,862,572,191,108,117,52,107,34,744,174,193,63,142,28,350,39,156,12,163,-9,693,-93,252,-49,207,-22,394,-98,205,-72,436,-181,353,-192,475,-317,956,-697,970,-610,600,-365,129,-85,240,-182,151,-140,179,-198,107,-137,108,-150,146,-232,209,-404,113,-285,62,-172,127,-423,400,-1385,35,-92,55,-114,59,-91,50,-58,50,-44,86,-51,72,-23,88,-8,112,20,69,33,68,49,67,66,62,87,66,119,48,129,46,154,424,1632,176,653,177,577,101,265,86,191,204,318,204,356,78,162,155,383,144,346,93,177,167,270,745,1098,214,344,158,289,154,313,204,386,150,250,266,377,165,206,262,258,199,142,697,441,373,247,58,33,67,27,75,17,53,1,835,-56,100,23,74,31,71,41,79,61,86,88,80,121,62,130,143,355,45,97,48,75,53,61,62,57,85,60,75,45,80,35,75,1,54,-23,57,-42,55,-66,114,-175,44,-54,64,-52,59,-27,69,-11,67,8,57,18,65,45,54,62,50,71,163,253,166,280,138,263,568,1188,71,130,83,138,169,239,523,703,183,280,369,612,585,950,81,114,77,97,676,748,101,99,83,66,65,41,89,49,91,33,82,24,93,12,73,2,78,-9,76,-15,141,-49,702,-278,147,-49,209,-94,49,-32,79,-77,35,-49,53,-100,41,-119,20,-76,14,-80,11,-89,1,-91,-19,-574,1,-102,8,-77,12,-83,15,-69,39,-126,30,-82,233,-621,84,-191,313,-655,68,-127,53,-73,42,-40,85,-52,38,-18,37,-6,35,-3,43,3,41,5,78,28,48,34,61,70,41,66,52,110,42,122,156,511,244,717,73,188,57,135,67,142,288,533,67,118,44,71,50,71,55,60,57,51,111,73,43,19,53,18,50,7,268,25,104,38,93,65,57,50,626,598,106,116,86,121,64,102,71,139,70,185,37,129,28,114,47,221,11,71,10,143,1,71,-7,134,-31,271,-35,269,-32,148,-34,122,-52,147,-247,622,-620,1382,-86,177,-47,71,-36,46,-57,51,-46,37,-237,131,-53,40,-54,61,-45,78,-21,56,-16,55,-17,86,-7,110,6,61,14,53,18,40,23,37,48,59,199,177,59,66,44,56,35,58,25,50,25,66,27,80,21,83,17,88,15,103,13,116,38,444,22,387,66,1989,3,180,-8,188,-19,177,-13,96,-231,1465,-6,87,-2,71,4,74,12,87,21,85,28,80,38,85,41,69,41,53,435,395,170,91,107,37,54,11,80,8,91,-1,260,-29,162,-13,87,10,55,20,51,36,38,41,42,64,46,90,39,107,78,248,61,203,87,317,125,497,132,563,153,721,77,407,81,475,40,274,368,2713,44,245,39,155,36,99,58,142,80,159,792,1663,125,302,29,91,20,91,17,116,9,84,11,218,-7,121,-9,69,-16,82,-30,85,-33,80,-43,78,-72,90,-55,49,-50,34,-150,63,-292,92,-118,17,-124,7,-945,-127,-284,-10,-231,12,-271,27,-551,46,-202,36,-177,45,-171,72,-387,204,-182,119,-126,99,-64,61,-67,70,-172,215,-192,270,-165,242,-83,142,-105,222,-325,775,-62,196,-577,2183,-66,266,-33,200,-21,215,-6,196,43,1923,-4,315,-35,537,-203,2751,-38,332,-154,871,-211,1143,-63,262,-41,140,-46,146,-63,176,-78,191,-70,153,-71,142,-267,484,-86,169,-85,179,-87,204,-82,218,-101,308,-309,1033,-96,357,-16,70,-13,68,-19,159,-4,100,0,103,18,284,55,495,37,186,72,236,81,244,304,869,137,343,142,301,443,902,236,423,126,204,139,248,97,244,54,197,33,178,56,476,148,1407,48,603,33,245,66,343,65,379,18,165,1,62,-3,64,-27,126,-21,67,-22,54,-32,63,-34,53,-39,47,-39,40,-60,40,-48,15,-108,9,-112,-23,-114,-46,-111,-80,-72,-82,-73,-119,-311,-585,-172,-370,-85,-198,-98,-190,-198,-310,-124,-227,-123,-298,-214,-432,-73,-184,-77,-228,-64,-176,-42,-90,-49,-63,-46,-41,-30,-20,-41,-16,-38,-9,-64,6,-43,13,-37,20,-30,26,-30,31,-36,50,-41,82,-25,90,-13,90,-2,90,6,80,16,77,20,66,40,84,36,51,30,31,31,25,229,133,110,85,60,58,87,123,88,156,227,449,71,148,37,92,40,135,37,146,436,2121,40,263,27,289,53,728,11,116,20,130,19,73,19,55,34,92,42,93,88,177,414,805,94,151,135,189,90,106,370,388,133,124,73,48,88,33,39,7,77,-4,95,-17,351,-110,99,-21,60,0,43,6,57,15,47,22,76,59,67,66,681,718,79,97,49,83,29,64,30,81,27,90,22,128,16,121,1,112,-12,150,-23,139,-22,82,-42,135,-203,607,-42,145,-25,125,-23,142,-90,686,-30,173,-195,994,-76,266,-48,117,-55,113,-70,124,-68,96,-60,75,-289,294,-91,105,-78,103,-58,103,-66,147,-50,150,-46,160,-43,162,-28,137,-10,68,-5,70,-12,449,-16,165,-27,150,-33,102,-38,86,-94,164,-662,911,-238,302,-78,74,-78,61,-71,42,-57,26,-56,17,-71,8,-89,1,-132,-26,-51,-16,-123,-71,-259,-207,-269,-191,-234,-127,-223,-114,-137,-67,-153,-56,-65,-9,-32,0,-49,5,-52,18,-43,19,-49,32,-99,109,-147,219,-124,194,-75,161,-82,223,-38,167,-21,117,-53,472,-38,285,-20,96,-27,99,-34,76,-35,67,-55,76,-62,61,-64,41,-60,23,-1279,204,-48,3,-52,-5,-65,-17,-49,-19,-42,-26,-107,-99,-47,-60,-57,-97,-48,-120,-35,-120,-22,-132,-12,-165,1,-233,25,-908,46,-699,42,-692,-5,-188,-14,-135,-28,-118,-22,-72,-30,-72,-35,-68,-37,-56,-93,-96,-56,-36,-181,-68,-194,-91,-74,-55,-67,-62,-152,-178,-648,-783,-70,-69,-58,-47,-303,-205,-314,-182,-157,-68,-88,-21,-109,-4,-67,9,-458,98,-165,27,-206,-4,-317,-33,-130,-3,-754,57,-129,-20,-51,-18,-31,-17,-49,-38,-40,-37,-53,-58,-270,-356,-88,-128,-86,-168,-50,-125,-44,-152,-44,-214,-81,-555,-74,-455,-41,-156,-51,-140,-57,-124,-63,-112,-768,-1159,-138,-185,-127,-144,-150,-136,-870,-644,-126,-96,-118,-101,-126,-134,-132,-170,-123,-188,-78,-138,-72,-140,-73,-160,-44,-121,-104,-375,-43,-133,-51,-136,-131,-260,-174,-329,-70,-138,-72,-168,-70,-219,-41,-163,-46,-219,-51,-377,-24,-231,-36,-274,-62,-381,-33,-187,-44,-210,-407,-1698,-40,-203,-35,-203,-55,-437,-21,-262,-10,-240,-4,-230,8,-158,14,-116,23,-115,37,-141,34,-105,48,-119,82,-164,354,-625,106,-224,57,-151,42,-163,27,-168,6,-76,-1,-82,-2,-61,-9,-79,-30,-162,-46,-162,-58,-165,-378,-878,-319,-727,-90,-178,-36,-54,-76,-83,-36,-30,-39,-24,-39,-16,-41,-10,-40,-3,-43,12,-87,43,-43,30,-48,47,-237,321,-139,207,-115,198,-91,204,-78,220,-89,307,-90,350,-208,897,-205,1024,-32,148,-34,107,-35,75,-35,62,-52,68,-57,65,-346,360,-116,93,-108,63,-540,239,-127,36,-136,17,-94,-2,-81,-12,-81,-18,-85,-23,-84,-32,-71,-39,-111,-71,-82,-66,-73,-71,-83,-90,-129,-177,-58,-93,-59,-109,-62,-132,-70,-178,-719,-2055,-3587,-9320,-1189,-3023,-4384,-10882,-118,-267,-113,-230,-127,-219,-90,-142,-100,-147,-631,-804,-1491,-1918,-131,-146,-201,-201,-114,-95,-289,-208,-189,-146,-99,-96,-108,-116,-71,-90,-104,-150,-654,-1064,-54,-78,-127,-140,-66,-58,-67,-52,-99,-67,-168,-93,-105,-90,-44,-63,-40,-88,-29,-107,-11,-111,5,-177,25,-190,20,-217,-3,-90,-11,-90,-28,-120,-33,-100,-194,-464,-124,-283,-19,-106,1,-44,7,-53,15,-72,25,-83,100,-224,237,-463],
-    g: [[192,11.5],[390,10.9],[588,10.9],[786,10.8],[986,10.8],[1228,10.8],[1284,10.8],[1484,10.8],[1718,10.8],[1952,10.9],[2188,10.9],[2422,10.9],[2658,10.9],[2892,10.9],[3126,11.0],[3362,11.0],[3596,11.0],[3832,11.2],[3888,11.2],[4106,11.0],[4326,11.0],[4546,11.0],[4764,11.0],[4984,11.2],[5204,11.2],[5272,11.2],[5498,11.0],[5726,11.0],[5954,11.0],[6182,11.0],[6328,11.0],[6474,11.0],[6706,12.0],[6938,11.0],[7170,11.0],[7404,11.0],[7574,11.0],[7746,11.0],[7918,11.5],[8120,11.0],[8326,11.0],[8532,11.0],[8738,11.0],[8946,10.7],[9186,10.7],[9426,10.6],[9666,10.6],[9906,10.6],[10146,11.0],[10386,11.0],[10626,11.0],[10866,11.0],[11106,11.5],[11346,11.5],[11588,11.5],[11798,11.5],[12010,12.5],[12056,12.5],[12296,11.3],[12536,11.3],[12776,11.3],[13016,11.3],[13258,11.0],[13502,11.3],[13744,11.5],[13988,11.5],[14204,12.0],[14432,12.0],[14570,12.0],[14708,12.0],[14952,11.0],[15198,11.0],[15442,11.0],[15688,10.9],[15932,11.3],[16178,11.3],[16422,11.0],[16668,11.0],[16914,12.0],[17154,11.5],[17394,11.5],[17634,11.5],[17876,13.0],[18116,13.0],[18356,13.0],[18596,13.0],[18838,13.0],[19078,13.0],[19318,13.0],[19558,13.0],[19800,13.0],[20040,11.0],[20280,10.5],[20522,10.5],[20594,10.5],[20686,11.5],[20765,11.5]] },
+    g: [[192,11.5],[390,10.9],[588,10.9],[786,10.8],[986,10.8],[1228,10.8],[1284,10.8],[1484,10.8],[1718,10.8],[1952,10.9],[2188,10.9],[2422,10.9],[2658,10.9],[2892,10.9],[3126,11.0],[3362,11.0],[3596,11.0],[3832,11.2],[3888,11.2],[4106,11.0],[4326,11.0],[4546,11.0],[4764,11.0],[4984,11.2],[5204,11.2],[5272,11.2],[5498,11.0],[5726,11.0],[5954,11.0],[6182,11.0],[6328,11.0],[6474,11.0],[6706,12.0],[6940,11.0],[7174,11.0],[7408,11.0],[7576,11.0],[7744,11.0],[7912,11.5],[8120,11.0],[8326,11.0],[8532,11.0],[8738,11.0],[8944,10.7],[9184,10.7],[9424,10.6],[9664,10.6],[9904,10.6],[10144,11.0],[10386,11.0],[10626,11.0],[10866,11.0],[11106,11.5],[11346,11.5],[11588,11.5],[11784,11.5],[11980,12.5],[12030,12.5],[12076,12.5],[12310,11.3],[12544,11.3],[12778,11.3],[13014,11.3],[13256,11.0],[13500,11.3],[13744,11.5],[13988,11.5],[14202,12.0],[14432,12.0],[14570,12.0],[14708,12.0],[14952,11.0],[15198,11.0],[15444,11.0],[15690,10.9],[15934,11.3],[16180,11.3],[16426,11.0],[16672,11.0],[16918,12.0],[17158,11.5],[17398,11.5],[17638,11.5],[17878,13.0],[18118,13.0],[18358,13.0],[18598,13.0],[18840,13.0],[19080,13.0],[19320,13.0],[19560,13.0],[19800,13.0],[20040,11.0],[20280,10.5],[20522,10.5],[20594,10.5],[20684,11.5],[20764,11.5]] },
   { id: 't:sta', n: 10, flag: '🇧🇪', track: 1, name: 'Stavelot · Ardennes', len: 7003,
     p: [50444064,5965163,1929,-1723,119,-99,42,-2,44,21,25,23,23,37,15,118,-57,223,-174,610,-190,607,-158,431,-92,284,-115,301,-117,286,-172,368,-102,198,-184,339,-143,243,-213,313,-697,940,-1015,1343,-189,252,-97,138,-44,84,-89,200,-119,311,-78,184,-94,187,-50,77,-101,124,-125,113,-69,56,-94,59,-125,69,-121,44,-463,108,-53,20,-65,37,-69,47,-93,82,-134,128,-1371,1376,-400,424,-165,150,-170,135,-92,62,-176,105,-239,93,-5854,2617,-179,87,-290,133,-107,28,-48,1,-38,-6,-59,-23,-61,-34,-51,-48,-56,-68,-48,-79,-23,-57,-69,-201,-22,-51,-68,-118,-64,-74,-48,-41,-54,-34,-47,-23,-47,-9,-43,-1,-82,14,-91,28,-642,250,-122,41,-76,15,-68,-11,-89,-35,-76,-57,-41,-37,-65,-83,-30,-54,-82,-173,-96,-224,-1317,-2973,-61,-143,-31,-99,-14,-70,-11,-105,-1,-102,8,-99,16,-104,33,-114,36,-87,45,-76,58,-68,59,-53,59,-35,59,-19,62,-8,64,3,60,15,59,29,52,41,49,52,45,61,28,49,40,85,476,1190,84,220,56,126,44,73,55,66,60,51,62,34,70,21,57,5,58,-4,64,-26,582,-306,488,-243,265,-129,158,-69,120,-46,310,-86,1046,-307,803,-214,124,-41,114,-44,94,-63,89,-79,93,-109,79,-122,101,-196,58,-164,36,-134,21,-131,11,-112,43,-855,1,-128,-3,-117,-16,-188,-28,-189,-27,-142,-32,-130,-49,-164,-54,-147,-50,-121,-53,-103,-76,-128,-78,-116,-109,-135,-105,-96,-136,-105,-2420,-1541,-86,-50,-107,-71,-75,-65,-59,-60,-53,-67,-69,-113,-57,-119,-37,-116,-36,-153,-20,-164,-6,-103,5,-112,10,-106,19,-125,30,-127,41,-123,127,-301,55,-177,20,-96,13,-117,6,-137,-6,-169,-24,-156,-33,-140,-46,-129,-118,-214,-82,-91,-816,-828,-540,-530,-115,-119,-66,-108,-32,-73,-29,-76,-18,-73,-16,-82,-10,-121,3,-114,16,-139,40,-130,47,-110,606,-1307,44,-78,97,-136,77,-84,86,-74,62,-45,63,-36,65,-27,66,-19,127,-13,113,10,105,28,95,41,510,304,169,115,115,93,136,127,264,276,168,202,156,216,207,309,206,324,294,484,85,152,85,169,169,401,99,275,572,1721,156,462,75,211,160,366,95,177,141,233,161,236,114,137,195,204,102,91,243,189,706,496,381,262,85,58,107,60,97,38,81,21,98,12,69,1,90,-5,115,-23,120,-48,148,-84,1687,-1005,241,-109,216,-81,142,-40,408,-91,870,-106,476,-67,148,-12,31,13,27,19,20,23,19,31,17,46,9,63,-1,67,-9,128,-8,251,5,61,12,64,25,43,32,38,35,18,37,6,37,-4,35,-17,38,-33,135,-150,2130,-1909],
     g: [[134,13.0],[268,13.0],[494,13.0],[720,13.0],[948,13.0],[1174,13.0],[1402,13.0],[1628,13.0],[1856,13.0],[2082,13.0],[2310,13.0],[2392,13.0],[2540,13.0],[2720,13.0],[2900,13.0],[2946,13.0],[3004,13.0],[3192,13.0],[3430,13.0],[3668,13.0],[3906,13.0],[4144,13.0],[4382,13.0],[4620,13.0],[4858,13.0],[5078,13.0],[5300,13.0],[5520,13.0],[5742,13.0],[5962,13.0],[6184,13.0],[6404,13.0],[6626,13.0],[6692,13.0],[6846,13.0],[7002,13.0]] },
@@ -18308,7 +18622,7 @@ const TRACK_COURSES = [
     g: [[198,14.5],[396,14.5],[596,14.0],[668,14.0],[904,12.5],[1140,12.5],[1378,12.5],[1604,12.5],[1830,12.5],[2058,12.5],[2226,12.5],[2458,12.5],[2690,13.5],[2902,13.0],[3114,13.0],[3326,13.0],[3538,14.0],[3750,14.0],[3984,14.0],[4220,14.0],[4456,14.0],[4690,14.0],[4926,13.5],[5162,12.5],[5220,12.5],[5416,13.5],[5614,14.5],[5813,14.5]] },
   { id: 't:spb', n: 14, flag: '🇦🇹', track: 1, name: 'Spielberg · Styria', len: 4322,
     p: [47220015,14765198,-754,-4101,-7,-58,1,-49,7,-38,21,-50,16,-26,21,-22,299,-245,74,-69,76,-76,1255,-1329,252,-263,238,-236,540,-437,604,-439,700,-479,216,145,80,22,52,-12,39,-27,724,-1064,62,-64,129,-159,814,-1170,419,-617,163,-231,25,-28,25,-21,26,-8,26,0,25,5,19,12,16,17,18,32,13,38,7,43,72,719,22,395,16,591,-4,600,-12,279,-24,387,-26,300,-218,1698,-209,1661,-49,479,-25,303,-18,264,-47,1421,-27,963,-5,92,-8,56,-14,54,-16,47,-20,41,-21,27,-30,26,-36,25,-31,14,-34,9,-53,1,-41,-6,-39,-14,-71,-44,-52,-38,-58,-56,-163,-177,-89,-105,-103,-141,-55,-91,-65,-121,-81,-171,-72,-182,-70,-207,-30,-102,-45,-191,-28,-172,-20,-147,-29,-343,-3,-166,8,-135,13,-161,88,-784,144,-1351,2,-81,-7,-169,-16,-91,-31,-137,-26,-74,-50,-123,-79,-131,-74,-105,-59,-66,-66,-57,-54,-34,-72,-38,-62,-18,-72,-10,-74,-1,-153,35,-69,29,-76,48,-576,465,-634,561,-71,89,-75,125,-63,151,-48,163,-24,183,-6,163,19,170,36,177,42,134,32,83,54,94,41,64,39,51,143,150,112,133,115,157,64,120,73,150,54,134,42,114,55,177,78,294,36,179,19,151,13,183,6,256,15,1628,1,486,25,1283,36,2200,-5,137,-13,83,-20,89,-35,103,-56,136,-100,150,-77,82,-73,60,-63,34,-1115,478,-177,72,-33,9,-37,-1,-38,-6,-31,-14,-62,-86,-31,-54,-94,-193,-69,-156,-73,-207,-54,-165,-103,-366,-76,-304,-47,-208,-164,-767,-532,-2894],
-    g: [[162,13.0],[324,13.0],[498,13.0],[674,13.0],[850,13.0],[896,13.0],[1090,13.0],[1284,13.0],[1490,13.0],[1696,13.0],[1902,13.0],[2108,13.0],[2312,13.0],[2516,13.0],[2720,13.0],[2924,13.0],[3168,13.0],[3412,13.0],[3658,13.0],[3882,13.0],[4102,13.0],[4322,13.0]] },
+    g: [[162,13.0],[324,13.0],[498,13.0],[674,13.0],[850,13.0],[896,13.0],[1090,13.0],[1284,13.0],[1490,13.0],[1696,13.0],[1902,13.0],[2108,13.0],[2328,13.0],[2550,13.0],[2772,13.0],[2992,13.0],[3214,13.0],[3436,13.0],[3658,13.0],[3882,13.0],[4102,13.0],[4322,13.0]] },
   { id: 't:mry', n: 15, flag: '🇺🇸', track: 1, name: 'Monterey · Dry hills', len: 3605,
     p: [36586125,-121756918,-1217,-684,-138,-64,-140,-52,-94,-28,-146,-21,-129,-8,-341,-3,-314,3,-800,40,-97,15,-64,30,-45,36,-40,42,-34,55,-27,68,-19,81,-3,94,12,98,22,91,27,77,38,63,46,46,46,36,53,22,54,16,52,3,50,-17,283,-115,91,-30,170,-45,139,-25,170,-17,170,-3,140,8,185,29,411,91,51,16,50,21,47,29,42,37,37,45,34,52,29,57,22,61,15,64,8,65,-1,66,-6,65,-399,2083,-36,134,-54,122,-58,89,-56,62,-50,45,-80,46,-66,28,-79,14,-1055,106,-125,7,-111,0,-196,-17,-156,-24,-170,-41,-226,-74,-1553,-550,-54,-10,-52,-5,-52,2,-52,11,-48,16,-49,23,-47,30,-45,36,-41,43,-36,50,-54,107,-21,56,-33,122,-12,64,-13,125,-3,136,10,136,40,392,167,1130,124,1032,99,694,22,170,14,48,18,45,25,40,31,31,339,226,249,155,81,46,141,61,96,34,75,22,167,38,183,30,205,14,204,4,478,1,482,35,203,5,191,-7,326,-25,128,-6,106,9,92,21,129,37,233,84,138,61,61,17,50,1,49,-12,46,-29,34,-50,17,-63,14,-183,11,-62,21,-56,33,-52,43,-40,48,-26,131,-35,180,-30,150,-13,159,4,142,26,122,15,129,-4,106,-15,159,-35,141,-49,94,-55,80,-66,80,-89,64,-85,54,-93,32,-72,22,-80,18,-100,5,-78,-11,-99,-113,-519,-358,-1456,-13,-62,-11,-67,-5,-65,4,-66,11,-65,17,-64,24,-58,28,-55,37,-50,37,-42,89,-68,1880,-1226,45,-38,18,-22,15,-30,10,-29,4,-36,-1,-36,-6,-32,-10,-29,-20,-30,-33,-38,-347,-287,-1917,-1752,-222,-179],
     g: [[204,13.0],[410,13.0],[488,13.0],[620,13.0],[752,13.0],[878,13.0],[1006,13.0],[1252,13.0],[1500,13.0],[1702,13.0],[1904,13.0],[2074,13.0],[2246,13.0],[2418,13.0],[2464,13.0],[2590,13.0],[2718,13.0],[2950,13.0],[3098,13.0],[3246,13.0],[3424,13.0],[3604,13.0]] },
@@ -18344,12 +18658,50 @@ function evTravel(id) {
   if (!menu) { careerSave(true); lastSpotAt = -1e9; saveLastSpot(); declineOffer(); }
   if (!$('career').hidden) closeCareer();
   if (!menu) { resetDrive(true); returnToMenu(); }
-  EV = { tr, menu, gm: gameMode, dmg: dm, placed: false, t: 0, on: '', T: 0, slot: 0, field: new Map(), msg: '', uiAt: 0, netAt: 0, sendAt: 0, html: '', pay: '' };
+  EV = { tr, menu, gm: gameMode, dmg: dm, placed: false, t: 0, on: '', T: 0, slot: 0, field: new Map(), msg: '', uiAt: 0, netAt: 0, sendAt: 0, html: '', pay: '', keys: [], ready: false };
+  evPlan();
   gameMode = 'open'; document.body.classList.add('ev');
   const p = ttPtsLocal(tr);
   gmBoot({ lat: tr.p[0] / 1e6, lon: tr.p[1] / 1e6, label: tr.name }, gpsHeading(p[0].x, p[0].z, p[1].x, p[1].z));
   return true;
 }
+// Everything along the course is loaded and built before a race can start: the ground, streets, buildings and trees of every
+// map square on the course and beside it. All of it stays until the visit ends, so nothing has to load during the race.
+// EV.ok = the 600 m blocks that are shipped with the game (same rule in tools/tracks/map.py): nothing beyond them is asked for.
+const EV_REACH = 400; // metres around the course
+function evPlan() {
+  const s = ttSample(ttPtsLocal(EV.tr), 25), side = EV.tr.len > 9000 ? 90 : 200, on = new Set(), all = new Set();
+  EV.ok = new Set(); EV.fails = new Map();
+  const cell = (v) => Math.floor(v / CHUNK);
+  for (const q of s) {
+    on.add(cell(q.x) + ',' + cell(q.z));
+    for (let i = cell(q.x - side); i <= cell(q.x + side); i++) for (let j = cell(q.z - side); j <= cell(q.z + side); j++) all.add(i + ',' + j);
+    for (let i = cell(q.x - EV_REACH); i <= cell(q.x + EV_REACH); i++) for (let j = cell(q.z - EV_REACH); j <= cell(q.z + EV_REACH); j++) EV.ok.add(Math.floor(i / 3) + ',' + Math.floor(j / 3));
+  }
+  EV.line = on; EV.keys = [...all]; EV.keep = all; EV.got = 0; EV.gotAt = 0; EV.loadAt = 0;
+}
+function evShipped(k) { const c = k.indexOf(','); return EV.ok.has(Math.floor(+k.slice(0, c) / 3) + ',' + Math.floor(+k.slice(c + 1) / 3)); }
+const evKeep = (k) => !!EV && EV.keep.has(k);
+function evLoad() {
+  const now = performance.now(); if (EV.ready || now - EV.loadAt < 120) return;
+  EV.loadAt = now;
+  let got = 0, left = 0, open = 0;
+  for (const k of EV.keys) {
+    const g = chunks.get(k);
+    if (g && g.userData.ready && g.userData.shown) { got++; continue; }
+    if ((EV.fails.get(k) || 0) < 3 || EV.line.has(k)) left++;
+    if (inflightChunks.has(k) || g && g.userData.ready) { if (inflightChunks.has(k)) open++; continue; }
+    if (open >= 8) continue;
+    if (g && g.userData.fail) {
+      if (now - (chunkRetryAt.get(k) || 0) < chunkRetryWait(k)) continue;
+      EV.fails.set(k, (EV.fails.get(k) || 0) + 1); g.userData.fail = false;
+    }
+    requestStreamChunk(k, true); open++;
+  }
+  if (got > EV.got || !EV.gotAt) { EV.got = got; EV.gotAt = now; }
+  if (!left && !meshJobQ.length) { EV.ready = true; EV.uiAt = -1; sfx('goal'); }
+}
+const evBackLabel = () => EV.menu ? 'Main menu' : 'Back to my car';
 // the visit is over: back to the main game (called whenever the world is left)
 function evClear() {
   if (!EV) return;
@@ -18368,10 +18720,11 @@ function evTick(dt) {
     const c = ttPlace(EV.tr);
     if (!worldReadyAt(c.line.x, c.line.z) && EV.t < 20) return;
     EV.placed = true;
-    prefetchRouteCorridor(c.pts); removeOffRace(); evRepair();
+    removeOffRace(); evRepair();
     if (!TT.run) ttGrid(c, 2 + Math.floor(Math.random() * 6)); // a little behind the line, so arriving players do not all stand in one spot
-    TT.go = null;
+    TT.go = null; EV.gotAt = 0;
   }
+  evLoad();
   evCard();
 }
 // ---- the card at the start ----
@@ -18385,11 +18738,14 @@ function evCard() {
   const btn = (k, t, c) => '<button type="button" data-ev="' + k + '"' + (c ? ' class="primary"' : '') + '>' + t + '</button>';
   if (EV.on === 'lobby') {
     const rows = W.room.list(), lob = rows.filter((q) => q.state === 0), left = EV.T ? Math.max(0, Math.ceil((EV.T - W.now()) / 1000)) : 0, busy = rows.filter((q) => q.state === 1).length;
-    h += '<p>' + (left ? 'The race starts in <strong>' + left + ' s</strong>' : busy ? 'A race is running with ' + busy + (busy === 1 ? ' driver' : ' drivers') + '. You are in the next one.' : 'Waiting for another driver. You can drive around meanwhile.') + '</p>' +
+    h += '<p>' + (left ? 'The race starts in <strong>' + left + ' s</strong>' : busy ? 'A race is running with ' + busy + (busy === 1 ? ' driver' : ' drivers') + '. You are in the next one.' : 'Waiting for another driver.') + '</p>' +
       '<div class="ev-names">' + lob.slice(0, EV_MAX).map((q) => '<span' + (q.me ? ' class="me"' : '') + '>' + escHtml(q.me ? 'You' : q.name) + '</span>').join('') + '</div><div class="jo-btns">' + btn('out', 'Leave lobby') + '</div>';
+  } else if (!EV.ready) {
+    const pc = Math.min(99, Math.floor(EV.got / EV.keys.length * 100)), slow = EV.gotAt && performance.now() - EV.gotAt > 25000;
+    h += '<p>' + (slow ? 'The map is not coming in. Check your internet connection, it goes on by itself.' : 'Loading the whole course before you start · <strong>' + pc + ' %</strong>') + '</p><div class="ev-load" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc + '"><i style="width:' + pc + '%"></i></div><div class="jo-btns">' + btn('home', evBackLabel()) + '</div>';
   } else {
     h += '<p>' + (EV.msg ? escHtml(EV.msg) : (tr.len / 1000).toFixed(1) + ' km · 🥇 ' + ttFmt(ttTargets(tr, carChoice)[3]).slice(0, -3) + (b ? ' · your best ' + ttFmt(b.t) : '')) + '</p><div class="jo-btns">' +
-      btn('solo', 'Time trial', true) + (net ? btn('online', EV.on === 'join' ? 'Connecting…' : 'Race online', true) : '') + btn('home', EV.menu ? 'Main menu' : 'Back home') + '</div>';
+      btn('solo', 'Time trial', true) + (net ? btn('online', EV.on === 'join' ? 'Connecting…' : 'Race online', true) : '') + btn('home', evBackLabel()) + '</div>';
   }
   if (h !== EV.html) { EV.html = h; el.innerHTML = uiEmo(h); }
 }
@@ -18403,7 +18759,7 @@ function evCard() {
 }
 // ---- online race ----
 async function evJoin() {
-  const v = EV, tr = v.tr; if (v.on) return;
+  const v = EV, tr = v.tr; if (v.on || !v.ready) return;
   v.on = 'join'; v.T = 0; v.field.clear();
   let ok = false;
   try { ok = await WDLive.room.join(tr.n, { lat: tr.p[0] / 1e6, lon: tr.p[1] / 1e6, car: carChoice }); } catch (e) { /* offline */ }
@@ -18489,6 +18845,7 @@ function evFinish(t) {
   const place = evOrder().findIndex((q) => q.me) + 1, beat = Math.max(0, v.field.size - place);
   career.stats.races = (career.stats.races | 0) + 1; if (place === 1 && beat) career.stats.wins = (career.stats.wins | 0) + 1;
   const pay = ttPay(v.tr);
+  dayEv('race', { place });
   addXp((30 + beat * 10) * pay, 'Online race'); addMoney((10 + beat * 10) * pay, 'Online race');
   careerSave(true);
   if (place === 1) coinBurst(20, 0xffd75a);
@@ -18502,7 +18859,7 @@ function evStopped() {
 }
 function evResult(head, sub) {
   putUi($('tt-r-head'), head); $('tt-r-sub').textContent = sub; $('tt-r-again').firstChild.textContent = 'Next race';
-  $('tt-res').hidden = false; evBoard();
+  ttOkLabel(); $('tt-res').hidden = false; evBoard();
 }
 
 function updateCareer(dt) {
@@ -18510,7 +18867,7 @@ function updateCareer(dt) {
   gmTick(dt);
   noFuelHud();
   if (gameMode !== 'open') idleTick();
-  if (gameMode === 'open') { if (cs.cruise) { cs.cruise = null; cruiseHud(); } boostHud(); if (EV) { evTick(dt); ttTick(dt); } return; } // race visit: no career progress, fuel, jobs or services
+  if (gameMode === 'open') { if (cs.cruise) { cs.cruise = null; cruiseHud(); } boostHud(); updateService(dt); if (EV) { evTick(dt); ttTick(dt); } return; } // race visit: no career progress, fuel, jobs or services
   boostTick(dt);
   const sp = Math.hypot(drive.vx || 0, drive.vz || 0);
   const dist = sp * dt;
@@ -18541,7 +18898,7 @@ function updateCareer(dt) {
     cs.fillAt = now; cs.fillPending = false;
     const f = fogFillEnclosed(), k = 1 + 0.15 * skR('carto');
     career.stats.newCells += f.n;
-    if (f.block) { career.stats.blocks++; addXp((15 + f.fresh * 0.1) * k, 'Block uncovered'); }
+    if (f.block) { career.stats.blocks++; dayEv('block'); addXp((15 + f.fresh * 0.1) * k, 'Block uncovered'); }
     else if (f.fresh) cs.xpAcc = (cs.xpAcc || 0) + f.fresh * 0.1 * k; // part of a block: paid with the next "Exploring"
   }
   checkNewStreet(updateHUD._street);
@@ -18554,6 +18911,7 @@ function updateCareer(dt) {
   updateService(dt);
   updateJobs(dt);
   ttTick(dt);
+  dayDrive(dt, sp, dist);
   goalTick(now);
   updateCoins(dt);
   careerHud(false);
@@ -18567,6 +18925,7 @@ function driftBank() {
   const ch = cs.chain; cs.chain = null;
   if (!ch || ch.n < 1) return;
   if (ch.n > (career.stats.bestChain || 0)) career.stats.bestChain = ch.n;
+  dayEv('chain', ch);
   sfx('coin', Math.min(ch.n, 5) * 2);
   addXp(ch.xp, ch.n > 1 ? 'Drift chain x' + ch.n + ' · ' + ch.t.toFixed(1) + ' s' : 'Drift ' + ch.t.toFixed(1) + ' s');
 }
@@ -18585,7 +18944,7 @@ function postHit(p) {
 }
 function careerCrash(kind) {
   const t = cs.clock || 0;
-  if (gameMode !== 'open' && !(cs.lastCrash != null && t - cs.lastCrash < 1)) { career.stats.crashes = (career.stats.crashes || 0) + 1; cs.dirty = true; }
+  if (gameMode !== 'open' && !(cs.lastCrash != null && t - cs.lastCrash < 1)) { career.stats.crashes = (career.stats.crashes || 0) + 1; cs.dirty = true; dayEv('crash'); }
   cs.lastCrash = t;
   driftContact(kind === 'posts' ? '3 posts hit' : 'crash');
   cruiseEnd('crash');
@@ -18612,7 +18971,7 @@ function driftTick(dt, sp) {
         const ch = cs.chain || (cs.chain = { n: 0, xp: 0, t: 0, gap: 0 });
         ch.n++; ch.t += t; ch.gap = 0;
         ch.xp += t * 6 * (1 + 0.3 * skR('drift')) * driftMult(ch.n);
-        career.stats.drifts++;
+        career.stats.drifts++; dayEv('drift', { t });
         if (t > career.stats.bestDrift) career.stats.bestDrift = +t.toFixed(1);
       }
     }
@@ -18674,7 +19033,7 @@ function nearMissEnd(ai, sp) {
   ai._nmT = t;
   const base = m.g < 0.35 ? 30 : m.g < 0.6 ? 20 : 12;
   const xp = base * Math.min(2, Math.max(1, m.v * 3.6 / 50));
-  career.stats.nearMiss = (career.stats.nearMiss || 0) + 1;
+  career.stats.nearMiss = (career.stats.nearMiss || 0) + 1; dayEv('near', m);
   sfxWhoosh();
   addXp(xp, 'Near miss · ' + Math.max(0.1, m.g).toFixed(1) + ' m');
 }
@@ -18709,7 +19068,7 @@ function carefulTick(dt, sp) {
   if (c.kind === 0 && lightStateForAxis(headingAxis(drive.heading), gameClock) === 'g') return;
   done.set(key, t);
   if (done.size > 200) for (const [k, v] of done) if (t - v > CAREFUL.again) done.delete(k);
-  career.stats.carefulStops = (career.stats.carefulStops || 0) + 1;
+  career.stats.carefulStops = (career.stats.carefulStops || 0) + 1; dayEv('stop');
   addXp(c.kind === 0 ? CAREFUL.red : CAREFUL.stop, c.kind === 0 ? 'Careful · stopped at red' : 'Careful · full stop at STOP');
 }
 // Steady driving: keep within 10 km/h below the speed limit (never above). After CRUISE.arm s the streak
@@ -19085,8 +19444,8 @@ function lookWire(el) {
 }
 // test hook: read or set the look of the current car without paying ({ code, plate })
 window.__WD_CARLOOK = (o) => { if (o) { const l = CL.decode(o.code, o.plate); career.look = Object.assign({}, career.look, { [carChoice]: { c: CL.encode(l), n: l.n, t: Date.now() } }); applyCarChoice(); cs.dirty = true; careerSave(true); carMenuSync(); } const l = lookOf(carChoice); return { car: carChoice, code: CL.encode(l), plate: l.n, look: l }; };
-// Twelve pages in five groups; a group opens on the page you used last
-const CR_GROUPS = { skills: ['skills'], drive: ['jobs', 'explorers', 'races', 'lm'], garage: ['cars', 'garage', 'look'], cards: ['packs', 'inv'], driver: ['stats', 'board'] };
+// Thirteen pages in five groups; a group opens on the page you used last
+const CR_GROUPS = { skills: ['skills'], drive: ['daily', 'jobs', 'explorers', 'races', 'lm'], garage: ['cars', 'garage', 'look'], cards: ['packs', 'inv'], driver: ['stats', 'board'] };
 const CR_DRIVING = ['jobs', 'lm', 'garage']; // need the world around the car, so not from the main menu
 const crLast = {};
 let crShown = '';
@@ -19206,9 +19565,10 @@ function renderCareer() {
   document.querySelector('.cr-sub').hidden = CR_GROUPS[group].length < 2;
   for (const t of Object.values(CR_GROUPS).flat()) $('cr-' + t).hidden = wait || t !== careerTab;
   $('cr-need-drive').hidden = !wait;
-  $('cr-pack-dot').hidden = !packFreeReady(); $('cr-sp-dot').hidden = career.sp < 1; $('cr-sp-dot').innerHTML = spIco();
+  $('cr-day-dot').hidden = !!dayNow().seen; $('cr-pack-dot').hidden = !packFreeReady(); $('cr-sp-dot').hidden = career.sp < 1; $('cr-sp-dot').innerHTML = spIco();
   if (crShown !== careerTab) { crShown = careerTab; document.querySelector('.cr-main').scrollTop = 0; }
   if (wait) return;
+  if (careerTab === 'daily') { renderDaily(); return; }
   if (careerTab === 'lm') { renderLandmarks(); return; }
   if (careerTab === 'board') { renderBoard(); return; }
   if (careerTab === 'packs') { renderPacks(); return; }
@@ -19251,7 +19611,7 @@ function renderCareer() {
       '<div class="pf-card"><span>Parts fitted</span><b>' + parts + ' / ' + partsMax + '</b></div>' +
       '<div class="pf-card"><span>Skill points</span><b><i class="sp">' + spIco(career.sp) + '</i> free, ' + spent + ' spent</b></div>' + pf + '</div>' + distProfileHtml() + '<div class="cr-h">Career stats</div>';
     const rows = [['Distance driven', st.km.toFixed(1) + ' km'], ['Map uncovered', fogAreaKm2(null).toFixed(2) + ' km²'], ['Districts discovered', (st.districts || 0)], ['Landmarks found', lmCount()], ['Streets discovered', st.streets], ['Streets by your idle explorer', (st.idleStreets || 0) + ' · ' + (st.idleKm || 0).toFixed(1) + ' km'], ['Jobs by your explorers', st.idleJobs || 0], ['Blocks uncovered', st.blocks],
-      ['Deliveries', st.jobs - st.taxi], ['Taxi rides', st.taxi], ['Longest clean job run', st.bestRun || 0], ['Time trials finished', st.trials || 0], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
+      ['Deliveries', st.jobs - st.taxi], ['Taxi rides', st.taxi], ['Longest clean job run', st.bestRun || 0], ['Time trials finished', st.trials || 0], ['Daily challenges done', st.daily || 0], ['Days with all three', st.fullDays || 0], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
       ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', st.nearMiss || 0], ['Careful stops', st.carefulStops || 0], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Crashes', st.crashes || 0], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
     $('cr-stats').innerHTML = head + '<div class="pf">' + rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
       '<div class="st"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div></div>';
@@ -19597,9 +19957,11 @@ function gmMenuSync() {
 // Career, cards: what waits for you, shown on the main screen
 function menuNavSync() {
   const sp = $('mm-sp'); sp.hidden = career.sp < 1; sp.innerHTML = spIco(career.sp); sp.setAttribute('aria-label', career.sp + ' skill points');
+  const day = dayNow(), n = dayDone(); $('mm-day').hidden = n === 3 || (day.seen && !n); $('mm-day').textContent = n ? n + '/3' : 'New';
   $('mm-pack').hidden = !packFreeReady();
 }
 $('btn-menu-career').onclick = () => openCareer('skills');
+$('btn-menu-daily').onclick = () => openCareer('daily');
 $('btn-menu-packs').onclick = () => openCareer('packs');
 function gmBoot(start, heading) {
   customStart = start;
@@ -23056,7 +23418,7 @@ function updateHUD(dt) {
     ui.dmg.last = dPct; ui.dmg.rep = dmg.repairing;
     ui.dmg.box.hidden = dPct <= 0;
     let hint = '';
-    if (dPct >= 25) { const n = nearestServiceCap(drive.x, drive.z, 'repair'); hint = n ? ' · mechanic ' + (n.d < 1000 ? Math.round(n.d / 10) * 10 + ' m' : (n.d / 1000).toFixed(1) + ' km') : ''; }
+    if (dPct >= 25 && !TT.run && !EV) { const n = nearestServiceCap(drive.x, drive.z, 'repair'); hint = n ? ' · mechanic ' + (n.d < 1000 ? Math.round(n.d / 10) * 10 + ' m' : (n.d / 1000).toFixed(1) + ' km') : ''; }
     ui.dmg.lbl.textContent = dmg.repairing ? 'Repairing… ' + dPct + '%' : 'Damage ' + dPct + '%' + hint;
     ui.dmg.fill.style.width = dPct + '%';
   }
@@ -23379,7 +23741,7 @@ function enterPlay() {
 
 function returnToMenu() {
   ttEnd(true); $('tt-res').hidden = true;
-  evClear();
+  evClear(); svcClose();
   ghostReset(); nitroOff();
   closeDriveMap();
   mode = 'menu';
@@ -23562,7 +23924,7 @@ function loop() {
   perfAcc._n++;
   renderer.info.reset();
   const pumpT0 = performance.now();
-  pumpMeshJobs(mode === 'play' ? meshJobBudget() : 14);
+  pumpMeshJobs(EV && EV.placed && !EV.ready ? 40 : mode === 'play' ? meshJobBudget() : 14);
   const pumpMs = performance.now() - pumpT0;
   perfAcc.pump += pumpMs;
   if (terrainDirty) { terrainDirty = false; refreshAllTerrain(terrainDirtyBoxes.splice(0)); }
@@ -23694,7 +24056,7 @@ window.addEventListener('keydown', (e) => {
     else if (mode === 'about') { mode = 'menu'; show(ui.menu); }
     else if (mode === 'settings') { ui.settings.hidden = true; show(settingsFrom === 'pause' ? ui.pause : ui.menu); mode = settingsFrom === 'pause' ? 'play' : 'menu'; if (mode === 'play') paused = true; syncPhoneUi(); }
   }
-  if (e.code === 'KeyR' && mode === 'play') { resetDrive(true); return; }
+  if (e.code === 'KeyR' && mode === 'play') { backOnRoad(); return; }
   if (e.code === 'KeyK' && mode === 'play' && (!paused || !$('career').hidden)) { if ($('career').hidden) openCareer(); else closeCareer(); return; }
   if (mode !== 'play' || paused) return;
   if (e.code === 'KeyF') { svcAction('fuel'); return; }
@@ -25161,7 +25523,7 @@ $('btn-settings-back').onclick = () => {
   syncPhoneUi();
 };
 $('btn-pause-x').onclick = $('btn-resume').onclick = () => { paused = false; ui.pause.hidden = true; syncPhoneUi(); };
-$('btn-reset').onclick = () => { resetDrive(true); paused = false; ui.pause.hidden = true; syncPhoneUi(); };
+$('btn-reset').onclick = () => { backOnRoad(); paused = false; ui.pause.hidden = true; syncPhoneUi(); };
 $('btn-menu').onclick = () => { ui.pause.hidden = true; resetDrive(true); returnToMenu(); demoBuildings(); };
 if ($('btn-load-retry')) $('btn-load-retry').onclick = () => {
   if (typeof spawnGate._userRetry === 'function') spawnGate._userRetry();

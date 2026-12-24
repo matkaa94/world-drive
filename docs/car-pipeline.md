@@ -108,7 +108,7 @@ Recommended route (open for Matej's choice):
 4. Bake or repaint textures into the material slots of the rig spec (paint mask, not baked colour).
 5. A Blender Python script (to write later, `tools/car_rig_check.py`) checks the rig spec and exports the GLB.
 
-### Low-poly fast route (Matej 2026-12-17, to test on his other PC)
+### Low-poly fast route (Matej 2026-12-17; closed 2026-12-24: tested with a car, not used, buildings not tested separately)
 
 A quicker, fully local alternative to step 2–3 above, for cars **and** buildings:
 
