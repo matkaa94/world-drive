@@ -60,6 +60,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Rounder cars on springs — all cars and traffic have softer shapes; the body leans in bends, dips when you brake and shakes after a crash (December 2026)
 - [x] Mileage — every car you own and every idle explorer keeps an own km count, added up across your devices (Dec 2026)
 - [x] Crashes — dents, sparks, debris, engine smoke; lamp posts and traffic signs snap, hit cars spin off (damage can be switched off)
+- [x] Falling trees — hit a tree several times or keep pushing and it topples over; traffic waits until it is cleared, a stump stays (December 2026)
 - [x] Drift chains — link drifts for a growing multiplier up to x4; hitting a car (or a 3rd light post) loses the drift and the chain, benches, bushes and other props don't (December 2026)
 - [x] Driving bonuses — XP for near misses with traffic, for stopping at red lights and STOP signs, and a steady-driving streak for keeping within 10 km/h below the limit (December 2026)
 - [x] Nitro — buy a nitro kit for your car at a mechanic and tap Gas twice for a strong push, twice again to stop; a ring around Gas shows what is left, it refills slowly, and the Racer skill "Longer nitro" makes each boost last longer (December 2026)
@@ -106,6 +107,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Explorer crew — a new Explorer skill: hire a second and a third idle explorer with skill points. All three drive at the same time without repeating each other's streets, each has his own five levels, and the report lists what every one of them found (December 2026)
 - [x] Explorer jobs — a new Tycoon skill: your idle explorers can also deliver food and drive taxi customers while you are away. Better explorers do more jobs for better pay, without extra skill points, and the report shows what they earned (December 2026)
 - [x] Explorer orders — a new Explorers page in Career: choose for each explorer whether he explores (the default) or does jobs, and whether he works around your home garage, around another of your garages (free) or anywhere on the world map (1 travel ticket) (December 2026)
+- [x] Daily challenges — three new ones every day from a pool of 30: work and careful driving, exploring, and thrills like drifts and races. One is golden and pays double, one can be swapped, and all three give a bonus and a stamp; five stamps are a skill point (December 2026)
 - [x] Daily card pack and inventory — one free pack of 5 cards every day, extra packs for in-game money. Every pack has a fuel refill (common 10 L up to legendary 40 L), plus money, free repairs (1×–5×), 2× XP or 2× money boosts, skill points, travel tickets and the legendary golden ticket (24 h free travel). Items wait in your inventory until you use them; a fuel card can also be used right from the "Out of fuel" box (December 2026)
 - [x] Fair boxes — the daily pack stays free and separate from anything paid; an "i" button shows the exact chance of every reward and rarity; items can never be traded or sold for real money; extra packs cost in-game money only; no packs for real money without a legal check first (paid loot boxes count as gambling in some countries, e.g. Belgium, possibly Austria) (December 2026)
 
@@ -138,7 +140,6 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Multiplayer — see other players who are online and driving near you, live on the street and on the map. It is switched on; we are still testing it with more players
 
 ### Racing and rewards
-- [ ] Daily challenges — changing tasks every day for jobs, exploration, races and drifts, with extra money and XP
 - [ ] Race tracks — races on real race tracks from the map, sorted into tracks and street races
 
 ### Looks and speed
