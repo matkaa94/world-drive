@@ -9,9 +9,11 @@ the retro grille, no vent behind the door, one offset stripe pair, one-piece sid
 
 Axes: metres, Z up, nose +Y (glTF -Z), +X = car's right, origin on the ground midway between the axles.
 """
-import argparse, math, sys
+import argparse, math, os, sys
 import bpy, bmesh
 from mathutils import Vector, Matrix
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kit'))
+from orvan_kit import fillet, pod as kit_pod, wheel as kit_wheel, ORDER as KIT_ORDER
 
 # ---- measured / specified (m) ----
 NOSE, TAIL = 2.35, -2.45          # 4.80 long
@@ -197,7 +199,9 @@ X_MID = curve([(2.35, .85), (1.9, .92), (1.45, .945), (.8, .905), (.0, .888), (-
 X_LOW = curve([(2.35, .83), (1.9, .915), (1.45, .94), (.8, .915), (.0, .905), (-.6, .91), (-1.4, .95), (-2.0, .92), (-2.45, .83)])
 Z_BOT = curve([(2.35, .235), (1.9, .19), (1.2, .185), (-1.2, .185), (-1.9, .22), (-2.45, .30)])
 BULGE = curve([(2.35, 0), (2.15, .004), (1.7, .026), (1.2, .04), (.7, .045), (.5, .04)])
-STATIONS = [2.35, 2.2, 2.0, 1.72, 1.45, 1.15, .85, .5, .1, -.3, -.7, -1.05, -1.4, -1.75, -2.05, -2.3, -2.45]
+FOLD = (.10, .055, .045)   # rounded nose and tail: reach along the car, shrink at the sides / top (m), as ROUND in the kit
+_f = [FOLD[0] * (1 - math.sin(math.pi / 2 * k / 4)) for k in range(4)]
+STATIONS = [NOSE, *[NOSE - e for e in _f[::-1]], 2.15, 2.0, 1.72, 1.45, 1.15, .85, .5, .1, -.3, -.7, -1.05, -1.4, -1.75, -2.05, -2.25, *[TAIL + e for e in _f], TAIL]
 
 
 def section(y):
@@ -206,8 +210,15 @@ def section(y):
     bx = .30 + .06 * smooth((2.35 - y) / 1.6)
     zi = zc + (zr - zc) * (bx / X_CROWN(y)) ** 2
     zb = Z_BOT(y)
-    return [(0, y, zc + b), (bx, y, zi + b), (bx + .035, y, zi), (X_CROWN(y), y, zr), (X_SHOUL(y), y, Z_SHOUL(y)),
+    pts = [(0, y, zc + b), (bx, y, zi + b), (bx + .035, y, zi), (X_CROWN(y), y, zr), (X_SHOUL(y), y, Z_SHOUL(y)),
             (X_MID(y), y, zb + (Z_SHOUL(y) - zb) * .52), (X_LOW(y), y, zb + .10), (X_LOW(y) - .05, y, zb), (0, y, zb)]
+    pts = fillet(pts, {3: (.10, 3), 4: (.11, 3), 5: (.16, 2), 6: (.07, 2)})
+    e = min(NOSE - y, y - TAIL)
+    if e < FOLD[0]:
+        k = 1 - math.sqrt(max(0, 1 - (1 - e / FOLD[0]) ** 2)); zm = (zc + zb) / 2
+        fx = 1 - k * FOLD[1] / X_SHOUL(y); fz = 1 - k * FOLD[2] / ((zc - zb) / 2)
+        pts = [(x * fx, y, zm + (z - zm) * (fz if z > zm else 1 - (1 - fz) * .5)) for x, y, z in pts]
+    return pts
 
 
 def nose_tail(v):
@@ -228,11 +239,11 @@ def body_shell(mats):
     bm = loft([section(y) for y in STATIONS])
     for f in bm.faces: f.material_index = MI['paint']
     side = lambda f: abs(f.normal.x) > .55
-    front = lambda f: f.normal.y > .8
-    rear = lambda f: f.normal.y < -.8
+    front = lambda f: f.normal.y > .3 and f.calc_center_median().y > NOSE - FOLD[0] * 1.05
+    rear = lambda f: f.normal.y < -.3 and f.calc_center_median().y < TAIL + FOLD[0] * 1.05
     top = lambda f: f.normal.z > .5
     # grid the two end caps, so the bow and rake have points to work with
-    for test in (front, rear):
+    for test in (lambda f: f.normal.y > .98, lambda f: f.normal.y < -.98):
         for x in (-.7, -.5, -.25, 0, .25, .5, .7): cut(bm, [f for f in bm.faces if test(f)], (x, 0, 0), (1, 0, 0))
         for z in (.36, .46, .60, .70, .80): cut(bm, [f for f in bm.faces if test(f)], (0, 0, z), (0, 0, 1))
     # stripes: one wide, one slim, offset to the driver's side
@@ -266,7 +277,7 @@ def body_shell(mats):
         n = 24
         ring = [(ya + (ARCH_R + .045) * math.cos(2 * math.pi * k / n), WHEEL_R + .01 + (ARCH_R + .045) * math.sin(2 * math.pi * k / n)) for k in range(n)]
         for s in (-1, 1):
-            fs = region(bm, ring, 'x', lambda f, s=s: f.normal.x * s > .55)
+            fs = region(bm, ring, 'x', lambda f, s=s: f.normal.x * s > .45)
             inset(bm, fs, .012, .012)
             paint([f for f in fs if f.is_valid], 'paint')
     for v in bm.verts: v.co = nose_tail(v.co)
@@ -282,7 +293,7 @@ def body_shell(mats):
     for f in cb.faces: f.material_index = MI['trim']
     cu = obj('CUT_wells', cb, mats)
     m = ob.modifiers.new('Wells', 'BOOLEAN'); m.object = cu; m.solver = 'EXACT'; m.operation = 'DIFFERENCE'
-    b = ob.modifiers.new('Bevel', 'BEVEL'); b.width = .011; b.segments = 2; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(24)
+    b = ob.modifiers.new('Bevel', 'BEVEL'); b.width = .011; b.segments = 2; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(32)
     finish(ob)
     bpy.data.objects.remove(cu, do_unlink=True)
     return ob
@@ -308,11 +319,11 @@ def glasshouse(mats):
         zb = min(Z_BELT(y), zr - .02)
         h = zr - zb
         crown = min(.022, h * .3)
-        secs.append([(0, y, zr), (xr * .55, y, zr - crown * .3), (xr, y, zr - crown), (xr + min(.045, (xb - xr) * .4), y, zr - crown - min(.05, h * .25)),
-                     (xb, y, zb), (xb, y, zb - .12), (0, y, zb - .12)])
+        secs.append(fillet([(0, y, zr), (xr * .5, y, zr - crown * .22), (xr + min(.02, (xb - xr) * .2), y, zr - crown - min(.012, h * .1)),
+                            (xb, y, zb), (xb, y, zb - .12), (0, y, zb - .12)], {2: (min(.14, h * .55), 4)}))
     bm = loft(secs)
     for f in bm.faces: f.material_index = MI['paint']
-    up = lambda f: f.normal.z > .25 and abs(f.normal.x) < .45
+    up = lambda f: f.normal.z > .25 and abs(f.normal.x) < .72
     for a, b in ((-.42, -.13), (-.085, -.045)):
         paint(region(bm, [(a, 2.6), (b, 2.6), (b, -2.6), (a, -2.6)], 'z', up), 'paint_2')
     # windscreen and rear window (seen from above)
@@ -333,7 +344,7 @@ def glasshouse(mats):
         v.co.y -= w * .15 * (abs(v.co.x) / .7) ** 2
         w = smooth((-1.2 - y) / .6)
         v.co.y += w * .10 * (abs(v.co.x) / .55) ** 2
-    return finish(obj('glasshouse', bm, mats, bevel=.009, seg=2, angle=26))
+    return finish(obj('glasshouse', bm, mats, bevel=.009, seg=2, angle=32))
 
 
 # ---- details ----
@@ -386,7 +397,7 @@ def details(mats):
         parts.append(e)
         # door mirror, handle
         parts.append(box((.05, .05, .07), (s * .835, .43, .935), 'trim', Matrix.Rotation(s * .6, 3, 'Y')))
-        parts.append(box((.165, .10, .10), (s * .925, .41, .985), 'paint_2', Matrix.Rotation(-s * .18, 3, 'Z'), (.86, .8)))
+        parts.append(kit_pod((.165, .12, .105), (s * .925, .41, .985), 'paint_2', Matrix.Rotation(-s * .18, 3, 'Z')))
         parts.append(box((.012, .17, .024), (s * .908, -.50, .775), 'trim'))
     ob = finish(obj('details', merge(parts), mats, bevel=.006, seg=1, angle=40))
     # mirror glass faces back
@@ -409,45 +420,9 @@ def lights(mats):
 
 
 def wheel(name, mats, side):
-    """Tyre, barrel, 5 twin spokes; hub centre at the object origin, spins around local X."""
-    R, W = WHEEL_R, WHEEL_W
-    parts = []
-
-    def spin(prof, mat, n):
-        bm = bmesh.new(); rows = []
-        for k in range(n):
-            a = 2 * math.pi * k / n
-            rows.append([bm.verts.new((x, r * math.cos(a), r * math.sin(a))) for x, r in prof])
-        for k in range(n):
-            A, B = rows[k], rows[(k + 1) % n]
-            for i in range(len(prof) - 1): bm.faces.new((A[i], B[i], B[i + 1], A[i + 1]))
-        for f in bm.faces: f.material_index = MI[mat]
-        return bm
-    h = W / 2
-    o = side
-    tyre = spin([(o * h * .80, .262), (o * h, .285), (o * h, .325), (o * h * .82, R), (-o * h * .82, R), (-o * h, .325), (-o * h, .262)], 'tyre', 28)
-    rim = spin([(o * h * .80, .264), (o * (h * .86), .256), (o * h * .70, .238), (-o * h * .6, .225), (-o * h * .9, .262)], 'rim', 28)
-    disc = spin([(o * .03, .19), (o * .03, .02)], 'trim', 20)
-    parts += [tyre, rim, disc]
-    face = o * h * .62
-    for k in range(5):
-        for off in (-.15, .15):
-            a = 2 * math.pi * k / 5
-            p0 = Vector((face + o * .012, 0, 0)); bm = bmesh.new()
-            a0, a1 = a + off * 1.9, a + off
-            c0 = Vector((0, math.cos(a0) * .052, math.sin(a0) * .052)); c1 = Vector((0, math.cos(a1) * .246, math.sin(a1) * .246))
-            d = (c1 - c0).normalized(); t = Vector((1, 0, 0)).cross(d) * 1.0
-            vs = []
-            for c, wd, xo in ((c0, .017, 0), (c1, .014, o * .012)):
-                for sx, sw in ((0, 1), (0, -1), (-o * .034, -1.25), (-o * .034, 1.25)):
-                    vs.append(bm.verts.new(c + t * wd * sw + Vector((face + sx + xo, 0, 0))))
-            for i in range(4): bm.faces.new((vs[i], vs[(i + 1) % 4], vs[4 + (i + 1) % 4], vs[4 + i]))
-            bm.faces.new(vs[:4]); bm.faces.new(vs[4:][::-1])
-            for f in bm.faces: f.material_index = MI['rim']
-            parts.append(bm)
-    parts.append(spin([(face + o * .018, .0001), (face + o * .018, .040), (face + o * .006, .062), (face - o * .034, .066)], 'rim', 15))
-    ob = obj(name, merge(parts), mats, sharp=34)
-    return finish(ob)
+    """Twin-spoke wheel from the kit (same material order: checked here)."""
+    assert ORDER == KIT_ORDER[:len(ORDER)]
+    return kit_wheel(name, mats, side, WHEEL_R, WHEEL_W, 'twin', .738)
 
 
 def join_objects(name, obs):
