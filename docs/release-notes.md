@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Mileage for every car and explorer
+## Next · Rounder cars, softer driving
+- All 16 cars and all traffic have rounder bodies, tyres and mirrors instead of hard edges. The car pictures in the menus are new too.
+- The body of every car now moves on its springs: it leans in bends, dips when you brake and shakes after a crash. Steering, grip and speed are the same as before.
+- Cars stand on the road now. Before, their wheels were 20 cm deep in it.
+- Benches, bins, signs, lamps, traffic lights and containers have rounded edges.
+
+## 1.82 · 2026-12-24 · Mileage for every car and explorer
 - Every car you own now has its own mileage: see it in Career, Garage, Cars, and on the main screen for the car you have picked.
 - Every idle explorer has his own mileage too, on the Explorers page and in the report after a break.
 - Signed in, the km you drive on your phone and on your computer are added up per car.

@@ -77,6 +77,7 @@ Models live in `props.js` (built in code, nothing to download). Rules, from the 
 - **Real size in metres**, origin on the ground at the middle of the foot. Check against a 1.75 m person.
 - **Shape first:** it must be recognisable as a flat silhouette from the driver's seat. No detail smaller than about 2 cm.
 - **Triangles:** 60-250 for anything that stands in every street, up to about 500 for rare or large objects.
+- **No hard edges:** `Kit.box` rounds every box of 6.5 cm or more by itself (`softBox`, 44 triangles, blended normals); use `Kit.plate`, `Kit.dome` and `roundRect` for signs, lids and caps. Leave thin slats and posts as plain boxes.
 - **One material:** vertex colours in the trees' material, so a tile draws all objects together. A second material only for things that light up (lamp lens).
 - **Colours:** anthracite `#4b5259`, zinc `#a9afb4`, wood `#a06f45` / `#8d5f3a`, concrete `#a7a39a`, sign red `#c4122e`, sign blue `#1f5fae`. Bright colour only where the real object has it (container lids, signs, playground). Lamp posts are neutral grey.
 - **Darker toward the ground** (`paint()`): a contact shadow that costs nothing.

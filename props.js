@@ -133,11 +133,11 @@ export const PROP_BUILDERS = {
   // Park / street bench with a back, 1.8 m. Long side along x, you look toward -z when sitting.
   bench(k) {
     for (const x of [-0.68, 0.68]) {
-      k.box(0.06, 0.43, 0.06, x, 0.215, -0.2, C.iron, { name: 'legF' });
+      k.box(0.06, 0.426, 0.06, x, 0.213, -0.2, C.iron, { name: 'legF' });
       k.box(0.06, 0.88, 0.06, x, 0.43, 0.22, C.iron, { rx: 0.16, name: 'legB' });
-      k.box(0.05, 0.05, 0.42, x, 0.405, 0.01, C.iron, { name: 'rail' });
+      k.box(0.05, 0.05, 0.42, x, 0.407, 0.01, C.iron, { name: 'rail' });
       k.box(0.07, 0.04, 0.42, x, 0.64, 0.02, C.wood2, { name: 'arm' });
-      k.box(0.05, 0.22, 0.05, x, 0.53, -0.16, C.iron, { name: 'armPost' });
+      k.box(0.044, 0.22, 0.044, x, 0.53, -0.16, C.iron, { name: 'armPost' });
     }
     for (let i = 0; i < 3; i++) k.box(1.8, 0.04, 0.125, 0, 0.45, -0.17 + i * 0.15, i & 1 ? C.wood2 : C.wood, { name: 'slat' });
     for (let i = 0; i < 2; i++) k.box(1.8, 0.13, 0.035, 0, 0.62 + i * 0.17, 0.205 + i * 0.028, i & 1 ? C.wood2 : C.wood, { rx: 0.16, name: 'back' });
