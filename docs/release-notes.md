@@ -10,7 +10,15 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Smile, speed camera!
+## Next · Search an address and drive there
+- The map has a search box now, in 2D and 3D: type an address or a place, pick it from the list and the way is drawn. Places near you come first, with their distance.
+- For every destination the map tells you how far it is by road and about how long the drive takes at the speed limits, however you picked it.
+- "Drive there" closes the map and starts the turn arrows.
+- The way to places far away is right from the first metre. Before, it could lead you to the edge of the loaded streets first.
+- If no road leads there, or only a ferry or car train, the map says so.
+- The car and the destination pin sit exactly on the street on the 2D map. They were drawn a little too far right.
+
+## 2.05 · 2026-12-24 · Smile, speed camera!
 - Real speed cameras from OpenStreetMap now stand at the roadside, about 80,000 worldwide. Pass one more than 5 km/h too fast and it flashes.
 - You get a ticket with a title, from "Slightly Late" and "Speedster" to "Time Traveller". The fine is €1 for every km/h over the limit and €2 for each one beyond 50, up to €300, and never more than half of your money.
 - From 200 m away the speed limit sign shows a small camera. The maps show cameras too; you can hide them in the map filter.

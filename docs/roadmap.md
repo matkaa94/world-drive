@@ -129,6 +129,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] 3D map loads what you look at — zoom out to 8 km and drag up to 15 km away, and the whole route is shown (December 2026)
 - [x] Streets under the fog — every known street shows through the fog on all maps, so you can see where there is still something to discover (December 2026)
 - [x] Addresses — tap or hover a street on the map for its name and house number
+- [x] Search on the map — type an address or place on the 2D or 3D map and the way is drawn, with the distance and about how long the drive takes at the speed limits; works for far-away cities too (December 2026)
 - [x] GPS — set a destination and follow the route; the line shows only what is still ahead and disappears when you arrive
 - [x] Phone — see-through touch controls, fullscreen, install as an app
 - [x] One look for every window — loading, map, pause, settings and the driving screen share one design and one set of icons (December 2026)

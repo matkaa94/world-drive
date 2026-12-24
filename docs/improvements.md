@@ -1016,3 +1016,13 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - Checked in central Vienna, Paris and London: right camera, direction and limit; parallel road 40 m away gives nothing. Real FPS not measured; headless about 0.01 ms per game step, no extra material.
 - Tests: `__WD_CAMS()`, `__WD_CAM_PASS(i, kmh, dir, off)`; scripts in /mnt/project-files/world-drive-tests/speed-cameras/.
 - Device cache key p17.
+
+## Address search and driving time on the map (2026-12-24, Matej: "search for address and navigate, tell distance and estimated duration")
+- [x] Search box in the header of the G map (2D and 3D), same `addressSearch` as the start picker, with `near()`: Nominatim is asked directly with a box of ~30 km around the car, because the shared cache knows no "near me". One request per search, never while typing. Shared cache and Photon are the fallback.
+- [x] `gpsMapLine`: distance and time under the map for every destination. Each route point has metres and seconds from the point before (`m`, `t`), `routeSums` adds what is left (`rm`, `rt`), `routeLeft()` reads it. Set a route only with `setGpsPath()`.
+- Time: OSRM's own (follows maxspeed, bends, lights) for far targets; on loaded roads metres / (`postedMs` x `ETA_PACE` 0.8) + 4 s per corner. Compared in central Vienna: 32 against OSRM's 30 km/h average.
+- [x] Far targets: the route came from the loaded roads only and led to their edge. Now `gpsFar()` targets use the OSRM line (`gps.edge` = still waiting for it). `gpsWhole` is gone, `gpsAhead()` is the whole way.
+- [x] No road (OSRM snaps more than 5 km away) or a ferry on the way: the map says so with the straight-line distance, no route.
+- [x] The route corridor is downloaded 6 km ahead (`ROUTE_PREFETCH_M`), not the whole way at once.
+- [x] Pins on the 2D map were half their width too far right (a leftover CSS rule).
+- Ferries are only noticed when two route points are over 1.5 km apart; a short river ferry still counts as road.

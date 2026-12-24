@@ -247,7 +247,6 @@
     .wd-car-mark { position: relative; transform-origin: 50% 50%; }
     .wd-tri-ring { position: absolute; left: 0; top: 0; animation: wd-tri-pulse 1.25s ease-in-out infinite; }
     @keyframes wd-tri-pulse { 0%, 100% { transform: scale(0.88); } 50% { transform: scale(1.12); } }
-    .leaflet-marker-icon.wd-car-icon { margin-left: 0 !important; }
     .leaflet-container { background: #0e1730; font: inherit; }
     /* Phone long-press must never select HUD/button text or open the callout menu (Matej's TRAFFIC button bug). */
     button, #touch-ui, #touch-ui *, #hud, #hud *, canvas {
@@ -1035,7 +1034,8 @@
     #map3d-labels, #map3d-dist, #wd-map-labels { position: absolute; left: 0; top: 0; pointer-events: none; }
     #drive-map.map3d { background: transparent; align-items: flex-start; }
     #drive-map.map3d .card { position: relative; z-index: 2; margin-top: max(8px, env(safe-area-inset-top)); width: auto; height: auto; max-width: 96vw; flex-direction: row; flex-wrap: wrap; justify-content: center; background: var(--deep); }
-    #drive-map.map3d .win-b, #drive-map.map3d .win-f p { display: none; } #drive-map.map3d .win-h { border: 0; } #drive-map.map3d .win-f { border: 0; padding-left: 0; }
+    #drive-map.map3d .card { z-index: 3; overflow: visible; } #drive-map.map3d .win-b, #drive-map.map3d .win-f .muted { display: none; } #drive-map.map3d:not(.has-dest) .win-f { display: none; }
+    #drive-map.map3d .win-f { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(30px, env(safe-area-inset-bottom)); max-width: calc(100vw - 96px); padding: 8px 8px 8px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--deep); } #drive-map.map3d.has-dest #map3d-load { bottom: max(104px, env(safe-area-inset-bottom)); } #drive-map.map3d .win-h { border: 0; }
     #map3d-ctl { display: none; position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 2; flex-direction: column; gap: 6px; }
     #drive-map.map3d #map3d-ctl { display: flex; }
     #map3d-ctl button { min-width: 48px; min-height: 44px; padding: 4px 8px; font-size: 18px; background: rgba(8,13,28,.86); }
@@ -1091,12 +1091,17 @@
     /* start location + map: the map gets all the room */
     .map-win { width: min(1100px, 96vw); height: min(760px, 94dvh); max-height: none; } .map-win .win-b { padding: 0; overflow: hidden; isolation: isolate; } #place-map, #drive-map-el { width: 100%; height: 100%; }
     .map-win .mf-btn { min-height: 44px; font-size: 14px; white-space: nowrap; }
-    #place-search { position: relative; flex: 1 1 260px; display: flex; min-width: 0; } #place-picker .win-h h2 { flex: none; }
-    #place-q { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-right: 0; border-radius: var(--r-btn) 0 0 var(--r-btn); background: var(--field); color: var(--ink); font: inherit; font-size: 16px; } #place-q::placeholder { color: var(--muted); } #place-find { min-height: 44px; padding: 0 14px; border-radius: 0 var(--r-btn) var(--r-btn) 0; line-height: 0; }
+    #place-search, #map-search { position: relative; flex: 1 1 260px; display: flex; min-width: 0; } #place-picker .win-h h2 { flex: none; }
+    #place-q, #map-q { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-right: 0; border-radius: var(--r-btn) 0 0 var(--r-btn); background: var(--field); color: var(--ink); font: inherit; font-size: 16px; } #place-q::placeholder, #map-q::placeholder { color: var(--muted); } #place-find, #map-find { min-height: 44px; padding: 0 14px; border-radius: 0 var(--r-btn) var(--r-btn) 0; line-height: 0; }
     .addr-list { position: absolute; z-index: 1200; left: 0; right: 0; top: calc(100% + 6px); max-height: 46vh; overflow: auto; list-style: none; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-box); background: #0c1429; box-shadow: 0 18px 50px rgba(0,0,0,.6); } .addr-list button[type] { display: block; width: 100%; min-height: 0; padding: 11px 10px; border: 0; border-radius: 7px; background: none; box-shadow: none; color: inherit; font: inherit; font-size: 14px; text-align: left; } .addr-list button[type]:hover, .addr-list button[type]:focus-visible { background: rgba(120,175,255,.14); } .addr-list p { padding: 11px 10px; font-size: 14px; }
     #place-picker .win-b { position: relative; } #place-locate { position: absolute; z-index: 1000; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; font-size: 14px; background: var(--deep); } #place-locate .ic { color: var(--blue); font-size: 18px; } #place-hint.must { color: var(--gold); }
     .wd-me { box-sizing: border-box; border: 3px solid #fff; border-radius: 50%; background: #1f7bff; box-shadow: 0 0 0 7px rgba(31,123,255,.28), 0 1px 5px rgba(0,0,0,.5); }
     .map-win .win-h { position: relative; z-index: 2; } #drive-map-el .leaflet-bar a, .wd-dist-fit { color: var(--ink); border-color: var(--line); }
+
+    #drive-pin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .win-f #drive-eta { color: #9ad8ff; font-size: 15px; font-variant-numeric: tabular-nums; }
+    #drive-btns { flex: none; display: flex; gap: 8px; } #drive-map:not(.has-dest) #drive-btns, #drive-map.has-dest .win-f .muted { display: none; }
+
+    .addr-list button.addr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; } .addr b, .addr span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .addr span { grid-row: 2; font-size: 12px; color: var(--muted); } .addr em { grid-area: 1 / 2 / 3 / 3; align-self: center; font-style: normal; font-size: 13px; color: #9ad8ff; }
 
     /* trip screens (loading, ready): the car on the planet, the way to go as a road that gets painted */
     .trip { background: #05070e url(assets/logo/menu-planet.webp) 30% 100% / cover no-repeat; }
@@ -1139,7 +1144,7 @@
     }
     @media (orientation: portrait), (max-width: 559px) {
       .set-b { columns: 1; } .pause-b { grid-template-columns: 1fr; } .help { columns: 1; } .trip { background-size: auto 130%; } .trip-go { grid-template-columns: minmax(0, 1fr); } #load-chunks { justify-self: start; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; text-align: left; } #load-grid { margin: 0; width: 72px; } #load-chunk-msg { margin: 0; } #btn-stream-drive { min-width: 0; width: 100%; }
-      #place-picker .win-h { flex-wrap: wrap; } #place-picker .win-h h2 { flex: 1; } #place-search { order: 9; flex-basis: 100%; } .map-win .win-f { flex-wrap: wrap; } .map-win .win-f button { flex: 1 1 auto; } #drive-map .win-h h2, #drive-map .win-h > .ic { display: none; } #drive-map .map-modes { margin-right: auto; }
+      #place-picker .win-h { flex-wrap: wrap; } #place-picker .win-h h2 { flex: 1; } #drive-map .win-h { flex-wrap: wrap; } #place-search, #map-search { order: 9; flex-basis: 100%; } .map-win .win-f { flex-wrap: wrap; } .map-win .win-f button { flex: 1 1 auto; } #drive-map .win-h h2, #drive-map .win-h > .ic { display: none; } #drive-map .map-modes { margin-right: auto; } #drive-map.map3d .card { width: calc(100vw - 16px); } #drive-map.map3d .win-h { flex: 1; min-width: 0; } #drive-btns { flex: 1 1 100%; } #drive-map #drive-btns button { padding: 8px 10px; font-size: 14px; white-space: nowrap; } #drive-map.map3d.has-dest #map3d-load { bottom: 190px; }
       .trip-logo { height: auto; width: min(38vw, 260px); }
     }
     @media (max-width: 720px) and (orientation: landscape) { #cr-skills { grid-template-columns: minmax(0, 1fr) 178px; } .sk-road { grid-template-columns: 54px minmax(0, 1fr); } #career .sk { --d: 34px; } .sk b { max-width: 100%; font-size: 10px; hyphens: auto; overflow-wrap: anywhere; } }
@@ -1341,9 +1346,11 @@
     </div></div>
     <div id="map-filter" role="dialog" aria-label="Map filter" hidden></div>
     <div id="drive-map" class="screen" hidden><div class="card win map-win" role="dialog" aria-label="Map">
-      <header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><h2>Map</h2><div class="map-modes"><button type="button" data-mm="2d" class="on">2D</button><button type="button" data-mm="3d">3D</button></div><button type="button" class="mf-btn" id="map-filter-btn" aria-expanded="false" aria-controls="map-filter">Filter</button><button type="button" class="win-x" id="drive-map-close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>Close</span></button></header>
+      <header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><h2>Map</h2>
+        <div id="map-search"><input id="map-q" type="text" placeholder="Search address or place" aria-label="Search address or place" autocomplete="off" enterkeyhint="search" /><button id="map-find" type="button" aria-label="Search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button><ul id="map-results" class="addr-list" aria-live="polite" hidden></ul></div>
+        <div class="map-modes"><button type="button" data-mm="2d" class="on">2D</button><button type="button" data-mm="3d">3D</button></div><button type="button" class="mf-btn" id="map-filter-btn" aria-expanded="false" aria-controls="map-filter">Filter</button><button type="button" class="win-x" id="drive-map-close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>Close</span></button></header>
       <div class="win-b"><div id="drive-map-el"></div></div>
-      <footer class="win-f"><div><p id="drive-pin">No destination set</p><p class="muted">Tap the map to set a destination.</p></div><button id="drive-map-clear" type="button">Clear destination</button></footer>
+      <footer class="win-f"><div><p id="drive-pin">No destination set</p><p id="drive-eta" role="status" hidden></p><p class="muted">Tap the map to set a destination.</p></div><div id="drive-btns"><button id="drive-map-clear" type="button">Clear destination</button><button id="drive-map-go" class="primary" type="button">Drive there</button></div></footer>
     </div>
     <div id="map3d-layer" hidden><canvas id="map3d-dist"></canvas><canvas id="map3d-labels"></canvas><div id="map3d-load" role="status" hidden><i aria-hidden="true"></i><span></span></div></div>
     <div id="map3d-ctl"><button type="button" id="map3d-rot-l" title="Rotate" aria-label="Rotate left"><svg class="ic" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button><button type="button" id="map3d-rot-r" title="Rotate" aria-label="Rotate right"><svg class="ic" aria-hidden="true"><use href="#i-rotate-cw"/></svg></button><button type="button" id="map3d-in">+</button><button type="button" id="map3d-out">−</button><button type="button" id="map3d-center">Car</button></div>
@@ -10892,6 +10899,7 @@ function lookaheadKeys() {
 
 // GPS: fetch the OSM data for the whole route corridor in the background (network only; meshes are
 // built when the car gets within ~1.5 km). The worker batches tiles into 600 m blocks and throttles.
+const ROUTE_PREFETCH_M = 6000; // a route to another city would otherwise download every street on the way at once
 const routePrefetch = { keys: [], sent: 0, at: 0 };
 function prefetchRouteCorridor(pts) {
   const seen = new Set(), keys = [];
@@ -10973,20 +10981,38 @@ function pumpRoutePrefetch() {
   if (routePrefetch.sent >= routePrefetch.keys.length) return;
   const now = performance.now();
   if (now - routePrefetch.at < 900 || inflightChunks.size > 4) return;
+  if (chunkKeyDist(routePrefetch.keys[routePrefetch.sent]) > ROUTE_PREFETCH_M) return; // the rest of a long way follows while driving
   routePrefetch.at = now;
   const batch = routePrefetch.keys.slice(routePrefetch.sent, routePrefetch.sent + 9);
   routePrefetch.sent += batch.length;
   ensureGeoWorker().postMessage({ type: 'prefetch', keys: batch });
 }
 
+// Street route from OSRM: points with the metres and seconds from the point before (see routeSums). Its times follow the
+// speed limits, or the usual speed of the road type, and count bends and lights. An error with .noRoad = there is no way by car.
+const ROUTE_SNAP_M = 5000; // OSRM moves a target to the nearest road it can reach, for New York from Vienna that is a coast of Europe
 async function fetchOsrmRoute(lat0, lon0, lat1, lon1) {
-  const url = 'https://router.project-osrm.org/route/v1/driving/' + lon0 + ',' + lat0 + ';' + lon1 + ',' + lat1 + '?overview=full&geometries=geojson';
-  const res = await fetch(url);
+  const noRoad = (why) => Object.assign(new Error(why), { noRoad: why });
+  const url = 'https://router.project-osrm.org/route/v1/driving/' + lon0.toFixed(6) + ',' + lat0.toFixed(6) + ';' + lon1.toFixed(6) + ',' + lat1.toFixed(6);
+  const res = await fetch(url + '?overview=full&geometries=geojson&annotations=duration,distance');
+  const j = await res.json().catch(() => null);
+  if (j && j.code === 'NoRoute') throw noRoad('No road leads there');
   if (!res.ok) throw new Error('OSRM ' + res.status);
-  const j = await res.json();
-  const coords = j && j.routes && j.routes[0] && j.routes[0].geometry && j.routes[0].geometry.coordinates;
+  const r = j && j.routes && j.routes[0], coords = r && r.geometry && r.geometry.coordinates;
   if (!coords || !coords.length) throw new Error('no route');
-  return coords.map(([lon, lat]) => { const w = latLonToWorld(lat, lon); return { x: w.x, z: w.z, name: '' }; });
+  if (j.waypoints && j.waypoints[1] && j.waypoints[1].distance > ROUTE_SNAP_M) throw noRoad('No road leads there');
+  const an = (r.legs && r.legs[0] && r.legs[0].annotation) || {}, ok = an.duration && an.duration.length === coords.length - 1 && an.distance;
+  // two points of a street are never this far apart, on the water they are: look if a part goes by ship
+  if (ok && an.distance.some((m) => m > 1500)) {
+    const st = await fetch(url + '?overview=false&steps=true&geometries=polyline').then((q) => q.json()).catch(() => null);
+    if (st && st.routes && st.routes[0].legs[0].steps.some((q) => q.mode === 'ferry')) throw noRoad('Only a ferry or a car train goes there');
+  }
+  const pts = coords.map(([lon, lat]) => { const w = latLonToWorld(lat, lon); return { x: w.x, z: w.z, name: '' }; });
+  if (ok) {
+    const k = r.duration / Math.max(1, an.duration.reduce((q, t) => q + t, 0)); // the total also holds the turns, the pieces do not
+    for (let i = 1; i < pts.length; i++) { pts[i].m = an.distance[i - 1]; pts[i].t = an.duration[i - 1] * k; }
+  }
+  return pts;
 }
 
 // ---- Long sessions: forget what lies far behind the car ----
@@ -19888,7 +19914,7 @@ function ttRouteLine(d) {
   const from = r.s[Math.min(r.s.length - 1, Math.round(d))]; let acc = 0;
   gps.path = [{ x: from.x, z: from.z, name: '' }];
   for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i]; acc += Math.hypot(b.x - a.x, b.z - a.z); if (acc > d + 1) gps.path.push({ x: b.x, z: b.z, name: '' }); }
-  gps.at = null; gps.osrm = null; gps.arrived = false;
+  setGpsPath(gps.path); gps.osrm = null; gps.arrived = gps.none = gps.wait = gps.edge = false; gps.fail = '';
   updateGpsNav(false); syncDriveMapGps(false);
 }
 function ttEnd(quiet) {
@@ -24540,6 +24566,7 @@ function drawMinimap() {
     ctx.beginPath();
     let first = true;
     for (const p of ahead) {
+      if (ahead[1].rm - p.rm > 8000) break; // the rest of a long way is never in this picture
       const x = p.x * sc, z = p.z * sc;
       if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
       if (first) { ctx.moveTo(x, z); first = false; } else ctx.lineTo(x, z);
@@ -24600,7 +24627,9 @@ function nearestStreetName(x, z) {
 
 const NAV_SKIP_NAME = { raceway: 1, service: 1, parking_aisle: 1, parking: 1, driveway: 1 };
 const GPS_COL = '#8ec4b8';
-const gps = { dest: null, path: [], at: null, remain: 0, instr: '', turnM: null, arrived: false, sign: 'straight' };
+const gps = { dest: null, path: [], at: null, remain: 0, instr: '', turnM: null, arrived: false, sign: 'straight',
+  // edge: the route ends where the loaded roads end, the real one is on its way; none: no road leads there; fail: why
+  wait: false, edge: false, none: false, fail: '' };
 let gpsRerouteAt = 0, gpsOsrmAt = 0;
 let driveDestMarker = null, driveRouteLine = null, driveRouteCasing = null;
 
@@ -24641,19 +24670,19 @@ function buildNavGraph() {
     else { n.x = (n.x + x) * 0.5; n.z = (n.z + z) * 0.5; }
     return n;
   }
-  function link(a, b, c, name, ow) {
+  function link(a, b, c, name, ow, v) {
     if (a.k === b.k || !(c > 0.4)) return;
-    a.e.push({ to: b.k, c, name });
-    if (!ow) b.e.push({ to: a.k, c, name });
+    a.e.push({ to: b.k, c, name, v });
+    if (!ow) b.e.push({ to: a.k, c, name, v });
   }
   const roads = collectNavRoads();
   for (const row of roads) {
     const ow = !!row[2];
-    const name = roadName(row);
+    const name = roadName(row), v = postedMs(row);
     for (let i = 7; i < row.length; i += 2) {
       const a = node(row[i - 2], row[i - 1]);
       const b = node(row[i], row[i + 1]);
-      link(a, b, Math.hypot(row[i] - row[i - 2], row[i + 1] - row[i - 1]), name, ow);
+      link(a, b, Math.hypot(row[i] - row[i - 2], row[i + 1] - row[i - 1]), name, ow, v);
     }
   }
   return { nodes, SNAP, roads };
@@ -24739,7 +24768,7 @@ function astarNav(g, sk, ek) {
       const ng = gs + e.c;
       if (ng >= (gsc.has(e.to) ? gsc.get(e.to) : 1e15)) continue;
       gsc.set(e.to, ng);
-      came.set(e.to, { prev: k, name: e.name });
+      came.set(e.to, { prev: k, name: e.name, v: e.v });
       open.push([ng + Math.hypot(t.x - goal.x, t.z - goal.z), e.to]);
     }
   }
@@ -24750,6 +24779,7 @@ function astarNav(g, sk, ek) {
   while (cur !== sk) {
     const c = came.get(cur);
     if (!c) break;
+    path[path.length - 1].v = c.v; // speed limit on the way to this point
     cur = c.prev;
     const n = nodes.get(cur);
     path.push({ x: n.x, z: n.z, name: c.name || '' });
@@ -24766,10 +24796,10 @@ function attachNavHit(g, hit) {
   const i = hit.i;
   const aN = navKey(row[i - 2], row[i - 1], g.SNAP);
   const bN = navKey(row[i], row[i + 1], g.SNAP);
-  const name = roadName(row);
+  const name = roadName(row), v = postedMs(row);
   function conn(fromK, toK, c) {
     if (!g.nodes.has(fromK) || !g.nodes.has(toK) || fromK === toK || !(c > 0.2)) return;
-    g.nodes.get(fromK).e.push({ to: toK, c, name });
+    g.nodes.get(fromK).e.push({ to: toK, c, name, v });
   }
   const ca = Math.hypot(hit.x - row[i - 2], hit.z - row[i - 1]);
   const cb = Math.hypot(hit.x - row[i], hit.z - row[i + 1]);
@@ -24793,9 +24823,9 @@ function routeGps(x, z, dx, dz) {
   const ek = attachNavHit(g, b);
   const path = astarNav(g, sk, ek);
   if (!path || !path.length) return null;
-  if (Math.hypot(path[0].x - a.x, path[0].z - a.z) > 1) path.unshift({ x: a.x, z: a.z, name: path[0].name });
+  if (Math.hypot(path[0].x - a.x, path[0].z - a.z) > 1) { path[0].v = postedMs(a.row); path.unshift({ x: a.x, z: a.z, name: path[0].name }); }
   const last = path[path.length - 1];
-  if (Math.hypot(last.x - b.x, last.z - b.z) > 1) path.push({ x: b.x, z: b.z, name: last.name });
+  if (Math.hypot(last.x - b.x, last.z - b.z) > 1) path.push({ x: b.x, z: b.z, name: last.name, v: postedMs(b.row) });
   return path;
 }
 
@@ -24803,6 +24833,40 @@ function fmtGpsM(m) {
   if (!(m >= 0)) return '';
   if (m < 1000) return Math.max(5, Math.round(m / 5) * 5) + ' m';
   return (m / 1000).toFixed(1) + ' km';
+}
+
+// Every route point knows the metres (m) and seconds (t) from the point before; here each one gets what is left from
+// there to the end (rm, rt). Our own routes have the speed limit (v) of each piece instead of a time.
+const ETA_PACE = 0.8;   // nobody averages the limit itself: bends, lights, other cars
+const ETA_TURN_S = 4;   // slowing down for a corner
+function routeSums(path) {
+  let rm = 0, rt = 0;
+  for (let i = path.length - 1; i >= 0; i--) {
+    const p = path[i], a = path[i - 1], b = path[i + 1];
+    p.rm = rm; p.rt = rt;
+    if (!a) break;
+    if (p.m === undefined) p.m = Math.hypot(p.x - a.x, p.z - a.z);
+    if (p.t === undefined) {
+      p.t = p.m / ((p.v || 50) / 3.6 * ETA_PACE);
+      if (b && p.m > 0 && Math.cos(gpsHeading(p.x, p.z, b.x, b.z) - gpsHeading(a.x, a.z, p.x, p.z)) < 0.7) p.t += ETA_TURN_S;
+    }
+    rm += p.m; rt += p.t;
+  }
+  return path;
+}
+function setGpsPath(path) { gps.path = routeSums(path || []); gps.at = null; }
+// what is left from the car's spot on the route: { m, s }, or null without a route
+function routeLeft() {
+  const p = gps.path, b = p[1], at = gps.at;
+  if (!gps.dest || p.length < 2 || p[0].rm === undefined) return null;
+  if (!at) return { m: p[0].rm, s: p[0].rt };
+  const f = Math.min(1, Math.hypot(b.x - at.x, b.z - at.z) / Math.max(0.1, Math.hypot(b.x - p[0].x, b.z - p[0].z)));
+  return { m: b.rm + b.m * f, s: b.rt + b.t * f };
+}
+function fmtDist(m) { return m < 1000 ? fmtGpsM(m) : m < 99500 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 1000).toLocaleString('en') + ' km'; }
+function fmtDrive(s) {
+  const n = Math.max(1, Math.round(s / 60));
+  return n < 60 ? n + ' min' : Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + n % 60 + ' min' : '');
 }
 
 function gpsHeading(x0, z0, x1, z1) {
@@ -24832,6 +24896,7 @@ function locateOnRoute() {
         if (!near || hit.score < near.score) near = hit;
       } else if (!far || hit.score < far.score) far = hit;
     }
+    if (near && along > GPS_WINDOW_M) break; // found: no need to walk the rest of a long way every frame
     along += len;
   }
   return near || far || any;
@@ -24844,36 +24909,37 @@ function gpsAhead() {
   return gps.at && path.length > 1 ? [gps.at, ...path.slice(1)] : path;
 }
 
-// The big maps show far more than the loaded roads, and gps.path ends where those end: the rest of the
-// way to the destination comes from the OSRM line.
-function gpsWhole() {
-  const path = gpsAhead(), far = gps.osrm, end = path[path.length - 1];
-  if (!gps.dest || !far || far.length < 2 || !end) return path;
-  const goal = far[far.length - 1];
-  if (Math.hypot(end.x - goal.x, end.z - goal.z) < 60) return path;
-  const near = (x, z) => { let at = 0, bd = 1e9; for (let i = 1; i < far.length; i++) { const d = distToSeg(x, z, far[i - 1].x, far[i - 1].z, far[i].x, far[i].z).d; if (d < bd) { bd = d; at = i; } } return { at, d: bd }; };
-  const e = near(end.x, end.z);
-  if (e.d < 80) return path.concat(far.slice(e.at));
-  return [{ x: drive.x, z: drive.z }, ...far.slice(near(drive.x, drive.z).at)]; // the two went different ways: one clean line
+// Is the target outside the loaded map? The loaded roads can then only lead to their edge, the way comes from OSRM.
+function gpsFar() {
+  const d = gps.dest;
+  return !!d && playMode === 'stream' && !TT.run && !chunkIndex.has(Math.floor(d.x / CHUNK) + ',' + Math.floor(d.z / CHUNK));
 }
-
-// OSRM route from where the car is now. Fallback for when the loaded roads cannot make a route.
+// OSRM route from where the car is now: the way to far targets, and the fallback when the loaded roads cannot make a route.
 function requestOsrmRoute() {
   const dest = gps.dest;
   gpsOsrmAt = performance.now();
+  gps.wait = true;
   const here = worldToLatLon(drive.x, drive.z);
   fetchOsrmRoute(here.lat, here.lon, dest.lat, dest.lon).then((line) => {
     if (gps.dest !== dest) return;
+    gps.wait = false; gps.fail = '';
     prefetchRouteCorridor(line);
     gps.osrm = line;
     const hit = locateOnRoute();
-    if (!hit || hit.d > GPS_OFF_M) {
-      const first = !hit;
-      gps.path = line; gps.at = null;
+    if (gps.edge || !hit || hit.d > GPS_OFF_M) {
+      gps.edge = false;
+      setGpsPath(line);
       updateGpsNav(false);
-      syncDriveMapGps(first);
+      syncDriveMapGps(true);
     } else if (mapOpen) syncDriveMapGps(true);
-  }).catch((err) => console.warn('route prefetch', err));
+  }).catch((err) => {
+    if (gps.dest !== dest) return;
+    gps.wait = false;
+    gps.fail = err.noRoad || 'The way could not be looked up. Trying again while you drive';
+    if (err.noRoad && gpsFar()) { gps.none = true; gps.edge = false; gps.path = []; gps.at = null; updateGpsNav(false); }
+    if (mapOpen) syncDriveMapGps(false);
+    console.warn('route', err);
+  });
 }
 
 function updateGpsNav(forceReroute) {
@@ -24885,18 +24951,20 @@ function updateGpsNav(forceReroute) {
   }
   const now = performance.now();
   let hit = locateOnRoute();
-  if (!TT.run && (forceReroute || !gps.path.length || ((!hit || hit.d > GPS_OFF_M) && now - gpsRerouteAt > 900))) {
+  if (gps.none && !gpsFar()) { gps.none = false; gps.fail = ''; } // the player found a way there after all
+  if (!TT.run && !gps.none && (forceReroute || ((!hit || hit.d > GPS_OFF_M) && now - gpsRerouteAt > 900))) {
     gpsRerouteAt = now;
     const fresh = routeGps(drive.x, drive.z, gps.dest.x, gps.dest.z);
-    if (fresh) gps.path = fresh;
+    if (fresh) { setGpsPath(fresh); gps.edge = gpsFar(); }
     else {
-      if (!gps.path.length) gps.path = gps.osrm || [];
-      if (playMode === 'stream' && now - gpsOsrmAt > 10000) requestOsrmRoute();
+      if (!gps.path.length) setGpsPath(gps.osrm);
+      if (playMode === 'stream' && !gps.wait && now - gpsOsrmAt > 10000) requestOsrmRoute();
     }
     gps.at = null;
     hit = locateOnRoute();
     syncDriveMapGps();
   }
+  if (gps.edge && !gps.wait && !TT.run && now - gpsOsrmAt > 10000) { if (gpsFar()) requestOsrmRoute(); else gps.edge = false; }
   // Forget the part already driven, so it can never show up again when the car comes back to the route.
   if (hit && hit.d <= GPS_OFF_M) {
     if (hit.i > 1) { gps.path = gps.path.slice(hit.i - 1); hit.i = 1; }
@@ -24915,7 +24983,7 @@ function updateGpsNav(forceReroute) {
   }
   gps.arrived = false;
   if (!path.length) {
-    gps.instr = 'No through-road route';
+    gps.instr = gps.fail || 'No through-road route';
     gps.sign = 'straight';
     gps.remain = Math.hypot(drive.x - gps.dest.x, drive.z - gps.dest.z);
     if (gEl) { gEl.hidden = true; }
@@ -24932,15 +25000,12 @@ function updateGpsNav(forceReroute) {
     return;
   }
   const bestI = hit.i, bx = hit.x, bz = hit.z;
-  let remain = Math.hypot(path[bestI].x - bx, path[bestI].z - bz);
-  for (let i = bestI + 1; i < path.length; i++) {
-    remain += Math.hypot(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z);
-  }
+  const remain = path[bestI].rm + Math.hypot(path[bestI].x - bx, path[bestI].z - bz);
   gps.remain = remain;
   let curH = gpsHeading(path[bestI - 1].x, path[bestI - 1].z, path[bestI].x, path[bestI].z);
   let dist = Math.hypot(path[bestI].x - bx, path[bestI].z - bz);
   let turn = null;
-  for (let i = bestI; i < path.length - 1; i++) {
+  for (let i = bestI; i < path.length - 1 && dist < 1000; i++) { // a turn further off is not shown yet
     const nh = gpsHeading(path[i].x, path[i].z, path[i + 1].x, path[i + 1].z);
     let d = nh - curH;
     while (d > Math.PI) d -= Math.PI * 2;
@@ -24976,8 +25041,9 @@ function gpsRoadEnd() {
   const fresh = routeGps(drive.x, drive.z, d.x, d.z); // streets loaded since then may lead closer
   let m = 0; // no way on from here (one-way streets): this is as close as it gets
   for (let i = 1; fresh && i < fresh.length; i++) m += Math.hypot(fresh[i].x - fresh[i - 1].x, fresh[i].z - fresh[i - 1].z);
-  if (m < 25) return Math.hypot(e.x - d.x, e.z - d.z) < 250;
-  gps.path = fresh; gps.at = null;
+  const f = fresh && fresh[fresh.length - 1], left = Math.hypot(e.x - d.x, e.z - d.z);
+  if (m < 25 || left - Math.hypot(f.x - d.x, f.z - d.z) < 25) return left < 250; // no loop just to stand on the other side of the street
+  setGpsPath(fresh);
   return false;
 }
 // Arrived: the route goes away (a running job gets its own back). Kept until they are done: the route of the job
@@ -25000,21 +25066,17 @@ function setGpsDest(lat, lon, label, fuel) {
   const w = latLonToWorld(lat, lon);
   gps.dest = { lat, lon, x: w.x, z: w.z, label: label || placeLabel(lat, lon, 'Pin'), fuel: !!fuel };
   gps.arrived = false;
-  gps.osrm = null;
-  gps.at = null;
-  gps.path = routeGps(drive.x, drive.z, w.x, w.z) || [];
+  gps.osrm = null; gps.none = gps.wait = false; gps.fail = '';
+  setGpsPath(routeGps(drive.x, drive.z, w.x, w.z));
+  gps.edge = gps.path.length > 0 && gpsFar(); // only up to the edge of the loaded roads until OSRM answers
   gpsRerouteAt = performance.now();
   if (playMode === 'stream') requestOsrmRoute();
   updateGpsNav(false);
   syncDriveMapGps(true);
-  const el = $('drive-pin');
-  if (el) el.textContent = gps.path.length
-    ? ('Destination: ' + gps.dest.label)
-    : ('No through-road route to ' + gps.dest.label);
 }
 
 function clearGps() {
-  routePrefetch.keys = []; routePrefetch.sent = 0; gps.osrm = null;
+  routePrefetch.keys = []; routePrefetch.sent = 0; gps.osrm = null; gps.none = gps.wait = gps.edge = false; gps.fail = '';
   gps.dest = null;
   gps.path = [];
   gps.at = null;
@@ -25023,8 +25085,6 @@ function clearGps() {
   gps.arrived = false;
   gps.turnM = null;
   syncDriveMapGps(false);
-  const el = $('drive-pin');
-  if (el) el.textContent = 'No destination set';
   const gEl = $('gps-line');
   if (gEl) { gEl.hidden = true; gEl.textContent = ''; }
   renderGpsHud();
@@ -25890,8 +25950,10 @@ function ensurePlaceMap() {
 
 // Address search for any map window: input + search button + <ul class="addr-list"> around one pick(lat, lon, name).
 // Every step shows in the list: searching, results, nothing found, no answer. Returns { run(), close() }.
+// near() = { lat, lon } of the car: places around it come first ("Main Street 5" means the one in this town) and every
+// result says how far it is. Such an answer is only good for this spot, so it is not asked from the shared cache.
 // A list that hangs over a Leaflet map needs `isolation: isolate` on the map's box, or the map is painted above it.
-function addressSearch(input, find, box, pick) {
+function addressSearch(input, find, box, pick, near) {
   let last = 0;
   const close = () => { last++; box.hidden = true; };
   const run = async () => {
@@ -25909,6 +25971,13 @@ function addressSearch(input, find, box, pick) {
         return { display_name: [...new Set([p.name, street, p.district, p.city, p.country])].filter(Boolean).join(', '), lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] };
       })
     ];
+    if (near) ways.unshift(async () => {
+      const c = near(), wait = Math.max(0, nomiNext - Date.now());
+      nomiNext = Date.now() + wait + 1100; // Nominatim policy: at most 1 request / s
+      if (wait) await sleepMs(wait);
+      const box = [c.lon - 0.4, c.lat + 0.27, c.lon + 0.4, c.lat - 0.27].map((v) => v.toFixed(1)).join(','); // ~30 km around, rounded
+      return get(NOMI + 'search?format=jsonv2&limit=8&addressdetails=1&accept-language=en&viewbox=' + box + '&q=' + encodeURIComponent(query));
+    });
     let hits = [], answered = false;
     for (const way of ways) {
       try { hits = await way(); answered = true; } catch (e) { console.warn('[search]', e && e.message); }
@@ -25919,17 +25988,28 @@ function addressSearch(input, find, box, pick) {
       say(answered ? 'Nothing found. Check the spelling, or try the street and town only.' : 'The address search does not answer right now. Try again in a moment, or tap your street on the map.');
       return;
     }
+    if (near && /\d/.test(query)) hits.sort((a, b) => !!a.name - !!b.name || airM(+a.lat, +a.lon) - airM(+b.lat, +b.lon)); // a house number was asked for: the house before the shops in it, the nearest first
     const seen = new Set(), rows = [];
     for (const h of hits) {
       const name = h.display_name || h.name || 'Result', parts = name.split(', ');
       if (seen.has(name)) continue;
       seen.add(name);
       const li = document.createElement('li'), b = document.createElement('button');
-      b.type = 'button'; b.textContent = name;
-      b.onclick = () => {
-        close();
-        pick(+h.lat, +h.lon, /^\d+\S*$/.test(parts[0]) && parts[1] ? parts[1] + ' ' + parts[0] : parts[0]);
-      };
+      const numFirst = /^(gb|ie|us|ca|au|nz|za|in|fr|lu)$/.test((h.address || {}).country_code); // "5 High Street", but "Opernring 5"
+      const title = /^\d+\S*$/.test(parts[0]) && parts[1] ? (numFirst ? parts[0] + ' ' + parts[1] : parts[1] + ' ' + parts[0]) : parts[0];
+      b.type = 'button';
+      if (near) {
+        const a = h.address || {}, town = a.city || a.town || a.village || a.municipality || '';
+        const street = a.road && !title.includes(a.road) ? a.road + (a.house_number ? ' ' + a.house_number : '') : '';
+        const sub = h.address ? [street, a.city_district || a.suburb, town, a.state !== town && !town && a.state, a.country] : parts.slice(title === parts[0] ? 1 : 2).filter((q) => !/^\d|^Katastralgemeinde/.test(q));
+        const t = document.createElement('b'), s = document.createElement('span'), d = document.createElement('em');
+        t.textContent = title; s.textContent = [...new Set(sub)].filter((q) => q && q !== title).join(', '); d.textContent = fmtDist(airM(+h.lat, +h.lon));
+        b.className = 'addr'; b.title = name; b.append(t, s, d);
+        const key = title + '|' + s.textContent;
+        if (seen.has(key)) continue; // the same street or place in several pieces
+        seen.add(key);
+      } else b.textContent = name;
+      b.onclick = () => { close(); pick(+h.lat, +h.lon, title); };
       li.append(b); rows.push(li);
     }
     box.replaceChildren(...rows);
@@ -25938,6 +26018,7 @@ function addressSearch(input, find, box, pick) {
   find.onclick = run;
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); run(); }
+    if (e.key === 'Escape') { close(); input.blur(); }
     e.stopPropagation(); // typing must not drive the car
   });
   input.addEventListener('keyup', (e) => e.stopPropagation());
@@ -26212,7 +26293,28 @@ function ensureDriveMap() {
   return driveLeaflet;
 }
 
+// Under the map: where to, how far and how long at the speed limits. The same for every target, however it was chosen.
+function gpsMapLine() {
+  const on = !!gps.dest, left = !gps.edge && !gps.none && routeLeft();
+  $('drive-pin').textContent = on ? gps.dest.label : 'No destination set';
+  const el = $('drive-eta'); el.hidden = !on;
+  if (on) {
+    const air = airM(gps.dest.lat, gps.dest.lon);
+    el.textContent = left ? fmtDist(left.m) + ' · about ' + fmtDrive(left.s) + ' at the speed limits'
+      : gps.none || (gps.fail && !gps.wait) ? gps.fail + '. ' + fmtDist(air) + ' in a straight line.'
+      : gps.wait ? 'Finding the way…' : air < 60 ? 'You are there' : 'No street leads there. ' + fmtDist(air) + ' in a straight line.';
+  }
+  $('drive-map').classList.toggle('has-dest', on);
+}
+// straight line from the car in real metres (the game's flat map stretches far away)
+function airM(lat, lon) {
+  const a = worldToLatLon(drive.x, drive.z), r = Math.PI / 180;
+  const h = Math.sin((lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(lat * r) * Math.sin((lon - a.lon) * r / 2) ** 2;
+  return 12742000 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
 function syncDriveMapGps(fit) {
+  gpsMapLine();
   if (!driveLeaflet) return;
   if (!driveRouteCasing) driveRouteCasing = L.polyline([], { color: '#163a36', weight: 16, opacity: 0.55, lineJoin: 'round', lineCap: 'round' });
   if (!driveRouteLine) driveRouteLine = L.polyline([], { color: GPS_COL, weight: 10, opacity: 1, lineJoin: 'round', lineCap: 'round' });
@@ -26225,7 +26327,7 @@ function syncDriveMapGps(fit) {
   }
   if (gps.dest) {
     let dlat = gps.dest.lat, dlon = gps.dest.lon;
-    const way = gpsWhole();
+    const way = gps.edge ? [] : gpsAhead();
     if (way.length) {
       const last = way[way.length - 1];
       const ll = worldToLatLon(last.x, last.z);
@@ -26241,6 +26343,7 @@ function syncDriveMapGps(fit) {
     driveRouteLine.setLatLngs(ll);
     if (!driveLeaflet.hasLayer(driveRouteCasing)) driveRouteCasing.addTo(driveLeaflet);
     if (!driveLeaflet.hasLayer(driveRouteLine)) driveRouteLine.addTo(driveLeaflet);
+    if (fit && !ll.length && mapOpen && !gps.wait) driveLeaflet.setView([dlat, dlon], Math.min(16, Math.max(13, driveLeaflet.getZoom() || 15)));
     if (fit && ll.length > 1) {
       try { driveLeaflet.fitBounds(driveRouteLine.getBounds(), { padding: [36, 36], maxZoom: 17 }); } catch { /* empty */ }
     }
@@ -26258,6 +26361,13 @@ function syncDriveMapMarker() {
   const ll = worldToLatLon(drive.x, drive.z);
   setMarkerCar(driveCarMarker, ll.lat, ll.lon, drive.heading);
 }
+
+// Address search on the map: the pick is the new destination, with the way, distance and driving time.
+const mapSearch = addressSearch($('map-q'), $('map-find'), $('map-results'), (lat, lon, name) => {
+  $('map-q').value = '';
+  setGpsDest(lat, lon, name);
+  if (map3d.on) map3dFrame();
+}, () => worldToLatLon(drive.x, drive.z));
 
 function openDriveMap() {
   mfOpen(null);
@@ -26289,6 +26399,7 @@ function openDriveMap() {
 
 function closeDriveMap() {
   if (!mapOpen) return;
+  mapSearch.close(); $('map-q').value = '';
   map3dExit();
   mfOpen(null);
   mapOpen = false;
@@ -26806,7 +26917,7 @@ function map3dSyncIcons() {
   }
 }
 function map3dRoute() {
-  const o = map3d.objs, path = gpsWhole();
+  const o = map3d.objs, path = gpsAhead();
   const W = Math.max(5, Math.round(map3d.dist / 60) / 4), key = W + ':' + M3.hVer + ':' + path.length + ':' + (path[0] ? path[0].x.toFixed(0) + ',' + path[0].z.toFixed(0) : '') + ':' + (path.length ? path[path.length - 1].x.toFixed(0) : '');
   if (key === map3d.routeKey) return;
   map3d.routeKey = key;
@@ -26839,15 +26950,18 @@ function map3dClouds() {
   x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgba(28,34,46,0.86)'; x.fillRect(0, 0, 512, 512); x.globalCompositeOperation = 'source-over';
   o.tex.needsUpdate = true;
 }
+function map3dFrame() {
+  map3d.tx = drive.x; map3d.tz = drive.z; map3d.dist = 520; map3d.yaw = 0; map3d.pitch = 0.95;
+  if (!gps.dest) return;
+  const dd = Math.hypot(gps.dest.x - drive.x, gps.dest.z - drive.z); // car + destination (job pickup / drop-off) together
+  map3d.dist = Math.min(M3_MAXD, Math.max(520, dd * 1.25));
+  if (dd * 1.25 > M3_MAXD) return; // too far for one picture: stay at the car, the line shows where to go
+  map3d.tx = (drive.x + gps.dest.x) / 2; map3d.tz = (drive.z + gps.dest.z) / 2;
+}
 function map3dEnter() {
   const o = map3dBuild();
   map3d.on = true;
-  map3d.tx = drive.x; map3d.tz = drive.z; map3d.dist = 520; map3d.yaw = 0; map3d.pitch = 0.95;
-  if (gps.dest) { // frame car + destination (job pickup / drop-off) together
-    const dd = Math.hypot(gps.dest.x - drive.x, gps.dest.z - drive.z);
-    map3d.tx = (drive.x + gps.dest.x) / 2; map3d.tz = (drive.z + gps.dest.z) / 2;
-    map3d.dist = Math.min(M3_MAXD, Math.max(520, dd * 1.25));
-  }
+  map3dFrame();
   map3d.saved = [camera.fov, camera.near, camera.far]; camera.fov = 45; camera.updateProjectionMatrix();
   o.grp.visible = true;
   map3dSyncIcons(); map3d.routeKey = ''; map3d.lblKey = ''; M3.openAt = M3.idleAt = performance.now(); map3dRoute();
@@ -27147,6 +27261,7 @@ window.__WD_MAP3D_STREET = (cx, cy) => { const r = map3dStreet(cx, cy); return r
 
 $('drive-map-close').onclick = () => closeDriveMap();
 $('drive-map-clear').onclick = () => clearGps();
+$('drive-map-go').onclick = () => closeDriveMap();
 $('btn-golden').onclick = () => { if (invUse('orpass')) gmMenuSync(); };
 // The map picker serves three jobs: the first home garage, a trip with a ticket, and a new area for an explorer.
 // what: 'home' | 'travel' | explorer number. Opened from the main screen or from Career (also while driving, paused).
@@ -28456,6 +28571,7 @@ window.__WD_GPS = function () {
     turnM: gps.turnM != null ? +Number(gps.turnM).toFixed(1) : null,
     arrived: !!gps.arrived,
     pts: (gps.path || []).length,
+    left: routeLeft(), edge: gps.edge, none: gps.none, fail: gps.fail,
     ahead: gpsAhead().map((p) => [+p.x.toFixed(1), +p.z.toFixed(1)]),
     through: collectNavRoads().length
   };
