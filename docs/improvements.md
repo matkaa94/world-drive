@@ -14,6 +14,7 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]` = open.
 
 - [x] Cars and objects look too edgy and stiff (Matej 2026-12-24) → rounded cars, traffic and street objects, body on springs, cars stood 20 cm deep in the road. Details: docs/car-pipeline.md "Rounder cars on springs"
+- [x] Tyres move strangely on PC (Matej 2026-12-24) → crashes bent the wheel meshes, spokes strobed at speed, too much body lean. Details: docs/car-pipeline.md "Rounder cars on springs"
 - [ ] People on pavements are drawn about 20 cm too low (found 2026-12-24 while fixing the car height)
 - [x] Version number + last update time on the main screen (build label from the Pages workflow)
 - [x] M map shows where north is (N chip + compass, round 3)
@@ -604,6 +605,7 @@ Test (headless, network faults injected with Playwright routes): cache 503 + OSM
 - Saves: everything lives in `wd-career-v1` (`career.inv`, `career.boost`, `career.pack`, `career.orPass`, `stats.packs`), so it rides along with the cloud save (career record = the one with more XP; two devices opening the free pack on the same day before a sync could each get one).
 - Test hook: `__WD_PACK()` state, `('free')`, `('buy')`, `('reset')` (free pack ready again), `('use', key)`, `('odds')`, `('sim', n)`, `('fuel', L)`.
 - [ ] Later: car cards (new cars, legendary builds); the 16 cars are in the game since 1.38.
+- [x] New look + opening animation (Matej 2026-12-24 "make nice animation and cards nicer and use our design and skills"). Used docs/design-style.md "Game screens" plus the installed skills game-ui-ux, threejs-game-ui-designer and gamedev-craft-loot (rarity must read without colour: shape + label + pips; anticipation before the reveal). Pack drops in and shakes → tears open with a flash (auto after 1.5 s, tap = sooner) → cards dealt face down from the pack → flip with a rarity ring, legendary rays, rising notes (`CARD_SFX`, pitch +1 per card), buzz on epic+. Epic/legendary backs shimmer before the flip. Summary line after the last card. CSS only (transform/opacity), loops limited to the waiting pack and shimmering backs. Pitfalls: `filter` on `.pk-in` flattens the 3D flip (backs showed mirrored); removing `.pop` replayed the deal animation, so the row gets `.still` on the first flip. Globe art: assets/ui/globe-128/256.webp (from the logo export).
 
 ### GPS line only ahead of the car (Matej 2026-12-21)
 - [x] The blue line kept the whole route from where it was planned, so the driven part stayed on the maps and showed again after leaving and rejoining. The driven part is now dropped as you go (`locateOnRoute`, `gpsAhead`), on the minimap, big map, 2D and 3D map. Any new drawing of the route must use `gpsAhead()`, not `gps.path`.
@@ -920,9 +922,27 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - [x] Landmarks page asked for its data only while driving, and opening it pauses the game, so it could show "none within 25 km".
 - [x] Cars page: next car and money to go. Job line: "stop in the ring" under 30 m.
 - Tests: `__WD_COACH()`, `('start')`, `('tick')`; for a gamepad replace `navigator.getGamepads` by a stub. The driving bench gives the same numbers as before.
-- [ ] Rain and city sounds. Daily challenges: being built since 2026-12-24. Horn: declined by Matej 2026-12-24.
+- [x] Job offers (and banners, and the driving help on phones sideways) hid the street name and goal (Matej 2026-12-24: "job offers make street name and stuff disappear, fix it and take care of design"). The top middle is now one column, `hudStack()` + `HUD_STACK`: each thing hangs under what is above it, measured with a ResizeObserver, nothing per frame. New pop-up there = add its id, no fixed `top`. `--hud-y` = end of the column, for drift, cruise and reward texts.
+- [ ] Rain and city sounds.
 
 ## To-do list check (2026-12-24, Matej: "to do list seems not to be up to date")
 - [x] docs/roadmap.md compared with all release notes, this file and the code. Every thread had added its own line, but nobody re-read "Planned", and only the release notes were checked at a push.
 - [x] New: `.github/scripts/check-roadmap.mjs` warns in the deploy log when a release note goes out while the roadmap is the same as the live one. `tools/todo-copy.sh` writes Matej's pinned copy.
 - Matej's older ideas that were only in this file are now on the roadmap: XP far from cities, things to collect, real phone drives, races with contact, house numbers, saving the home area, one-tap problem report.
+
+## Daily challenges (2026-12-24, Matej: "daily rewards which give more money and xp ... fun and not too boring and not always same daily tasks")
+- [x] Three a day, one per list in `DAILY` (work 9, explore 10, thrill 11), the same for everybody on that date. `dayOrder` plays each list to its end in two shuffled halves, so nothing returns for at least 5 days (below level 3 taxi has a stand-in, which can come sooner). Each has 1 to 3 targets.
+- New challenge = one line in `DAILY` with `on: {event: (a, x) => new progress}`. Events come from `dayEv(name, x)`: job, street, road, landmark, block, drift, chain, near, stop, trial, race, crash, drive (every frame), sec. Adding a line changes the order of that list from then on, nothing else.
+- Numbers (first guess, not confirmed by Matej), at level 1: effort 1 / 2 / 3 = 60 / 100 / 150 euro and 120 / 200 / 300 XP, golden = double, all three = 150 euro + 300 XP + stamp, 5 stamps = 1 skill point. All of it + 4 % per level, at most x2.2. 2x cards count.
+- One swap a day. Ends at local midnight. Saved in `career.day`, `career.stats.daily`, `career.stats.fullDays`, inside the career save.
+- Goal line: starter goals first, then today's open challenges in turn, then the endless goals. Page: Career, Drive, Daily, also "Daily" on the main screen.
+- Not possible in a race visit: everything that needs the career, only finished courses and races count there.
+- Test hook `__WD_DAY(cmd, x, y)`: 'ev', 'set', 'swap', 'plan', 'new', 'letter'.
+
+## Trees fall (2026-12-24, Matej: "trees should fall off if hit multiple times or keeping driving into them")
+- [x] `FELL`, `treeBump`, `updateFelling`. Each hit adds `treeWear(speed into the trunk, tree height, car mass)`, pushing with the gas (or reverse) adds time; at 1 the tree breaks. Numbers (first guess, not confirmed by Matej): 9 m tree = 3 hits at 40 km/h, 2 at 80, 1 above about 110 km/h, or 2 s of pushing.
+- A touched tree leaves its tile's instances and is one loose mesh until it is calm again (back into the tile, still leaning) or cleared (14 s on the ground, then it sinks). Nothing runs while no tree is touched. Stumps: one instanced mesh, newest 48.
+- Falls away from the car, turned up to 60 degrees where a house stands; with no room it leans on the wall. Follows the slope.
+- Traffic and trams stop for a lying tree (`fellGap`); the player drives through the branches and is slowed.
+- Felled trees stay away for the visit (`FELL.gone`), not saved, not shared with other players online.
+- Tests: hook `__WD_FELL()`, scripts in /mnt/project-files/world-drive-tests/trees/.

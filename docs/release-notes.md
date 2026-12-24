@@ -10,7 +10,38 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Internal
+## Next · Wheels stay round
+- Fixed: after a crash the wheels were bent too, wobbled while turning and stuck out of the body. Now only the body dents, and the wings stay over the wheels.
+- Fixed: at speed, and when the game lagged, the spokes seemed to stand still or turn backwards. Now they blur, as on a real car.
+- The handbrake locks the rear wheels, and the wheels of other players' cars turn as well.
+- Cars lean a little less in bends, so the body no longer covers the tyres.
+
+## 1.91 · 2026-12-24 · New look for card packs
+- Opening a pack is now a little show: the pack drops in and shakes, tears open with a flash, and the five cards are dealt face down. Tap the pack to open it sooner.
+- Cards look like road signs in the game's colours. Rarity shows in the colour, in the badge shape (circle, square, hexagon, star) and in one to four diamonds, so you can tell them apart even without colour.
+- Epic and legendary cards shimmer before you turn them. Turning a card plays a note that climbs with each card. Rare and better cards glow, and a legendary one sends out golden rays.
+- "Turn all" turns the cards one after another. Afterwards one line sums up what went to your wallet, skill points, tickets and inventory.
+
+## 1.90 · 2026-12-24 · Job offers no longer hide the street name
+- A job offer now opens under the street name and goal line. Both stay visible the whole time.
+- The offer shows the full route, from pickup to drop-off, in larger text.
+- Road works warnings, driving help, big banners and the explorer report follow the same rule and line up below the street name.
+- The street name has a dark panel behind it, so you can read it in front of bright buildings and signs.
+- On PC the route arrow stands to the left of the street name, so the road stays clear.
+
+## 1.89 · 2026-12-24 · Trees fall
+- Trees are no longer unbreakable. Hit one several times, or keep pushing against it, and it topples over. The faster you hit it and the smaller it is, the sooner it falls.
+- It falls away from your car, not into houses, and loses leaves. Driving through its branches slows you down, and traffic waits until it is cleared.
+- A stump stays behind. Knocking over a tree still does not end a drift.
+
+## 1.88 · 2026-12-24 · Daily challenges
+- Three new challenges every day: one for work and careful driving, one for exploring, one for thrills like drifts, near misses, races and speed. There are 30 different ones, and it takes days before one returns.
+- Each pays extra money and XP, more at higher levels. One of the three is golden and pays double.
+- Finish all three for a bonus and a stamp. Five stamps give a skill point, and a missed day never costs you a stamp.
+- One does not suit you? Swap one a day.
+- Find them under Daily on the main screen or in Career, Drive. While you drive, the line under the street name shows how far you are.
+
+## 1.87 · 2026-12-24 · Internal
 - To-do list: the picture-to-3D test is closed, no change in the game.
 
 ## 1.86 · 2026-12-24 · Internal
