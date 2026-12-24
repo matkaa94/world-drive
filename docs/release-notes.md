@@ -10,7 +10,16 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Manage your garages
+## Next · Badges for your streaks
+
+- Drift, crash-free and steady driving now show as badges instead of text, each with its own shape and symbol.
+- The border of a badge shows how many hits you have left: cars on the left half, lights and signs on the right. A used piece turns red and comes back after 30 seconds. The skill Steel nerves adds pieces.
+- The colour inside a badge fills up until your next XP. On a drift chain it runs down, so you see how long you have for the next drift.
+- When a streak is over, its badge turns red and falls off.
+- XP texts are now a symbol and a number. The name stands next to it the first three times.
+- The top bar is softer and lets more of the view through.
+
+## 2.16 · 2026-12-24 · Manage your garages
 - New page: Career, Garage, My garages. You also get there with Manage on the main screen.
 - Once a day you can move a garage: stop at the new place and it moves to where your car stands. Any garage can move, not only your home.
 - Or remove a garage. Its slot stays yours and you can build a new one there and then. Both are free, and both count as the change of the day.
