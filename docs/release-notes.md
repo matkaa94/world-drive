@@ -10,7 +10,11 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Round pad for both hands
+## Next · Houses without holes
+- Fixed worldwide: houses next to another house could miss a whole wall, so you could look right through them. This happened when the neighbour was lower, shorter or further down a hill. Every house now has all its walls.
+- Where a wide part of such a wall is free, it now has windows.
+
+## 2.12 · 2026-12-24 · Round pad for both hands
 - Fixed: "Steering side" in Settings now works for the round pad too. Left or right, the pad, Drift, the speedometer and the small map swap sides.
 - Fixed: on small phones the Ghost run button no longer covers the edge of the round pad.
 
