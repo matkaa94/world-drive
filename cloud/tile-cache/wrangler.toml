@@ -4,7 +4,9 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 
 [vars]
-REFRESH_DAYS = "21"        # serve stored squares, refetch them in the background after this many days
+REFRESH_DAYS = "45"        # serve stored squares, refetch them in the background after this many days
+MAX_R2_GB = "9"            # with R2 on (see below): R2 is free up to 10 GB
+MAX_PLACES_MB = "60"       # place names, outlines, searches (always in D1)
 MAX_DB_MB = "380"          # free D1 database = 500 MB; above this the least-used squares are dropped
 ALLOW_ORIGIN = "*"         # or "https://matkaa94.github.io" to allow only the game
 CONTACT_URL = "https://matkaa94.github.io/world-drive/about/"  # sent to Overpass in the User-Agent (their usage policy)
@@ -15,7 +17,8 @@ binding = "DB"
 database_name = "world-drive-tiles"
 database_id = "c1f43878-6935-48e2-90f2-6c35de530d14"   # world-drive-tiles, region EEUR (created 2026-12-16)
 
-# Optional, later (needs R2 enabled on the account): keep tile bodies in R2 instead of D1.
+# Bigger storage: switch R2 on in the Cloudflare dashboard, run `npx wrangler r2 bucket create world-drive-tiles`, remove
+# the "# " in front of the next three lines, deploy. Squares already stored in D1 move over by themselves.
 # [[r2_buckets]]
 # binding = "TILES_R2"
 # bucket_name = "world-drive-tiles"
