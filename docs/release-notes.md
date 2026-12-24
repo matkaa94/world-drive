@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Internal
+## Next · Daily challenges
+- Three new challenges every day: one for work and careful driving, one for exploring, one for thrills like drifts, near misses, races and speed. There are 30 different ones, and it takes days before one returns.
+- Each pays extra money and XP, more at higher levels. One of the three is golden and pays double.
+- Finish all three for a bonus and a stamp. Five stamps give a skill point, and a missed day never costs you a stamp.
+- One does not suit you? Swap one a day.
+- Find them under Daily on the main screen or in Career, Drive. While you drive, the line under the street name shows how far you are.
+
+## 1.87 · 2026-12-24 · Internal
 - To-do list: the picture-to-3D test is closed, no change in the game.
 
 ## 1.86 · 2026-12-24 · Internal

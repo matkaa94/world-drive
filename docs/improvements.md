@@ -920,9 +920,18 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - [x] Landmarks page asked for its data only while driving, and opening it pauses the game, so it could show "none within 25 km".
 - [x] Cars page: next car and money to go. Job line: "stop in the ring" under 30 m.
 - Tests: `__WD_COACH()`, `('start')`, `('tick')`; for a gamepad replace `navigator.getGamepads` by a stub. The driving bench gives the same numbers as before.
-- [ ] Rain and city sounds. Daily challenges: being built since 2026-12-24. Horn: declined by Matej 2026-12-24.
+- [ ] Rain and city sounds.
 
 ## To-do list check (2026-12-24, Matej: "to do list seems not to be up to date")
 - [x] docs/roadmap.md compared with all release notes, this file and the code. Every thread had added its own line, but nobody re-read "Planned", and only the release notes were checked at a push.
 - [x] New: `.github/scripts/check-roadmap.mjs` warns in the deploy log when a release note goes out while the roadmap is the same as the live one. `tools/todo-copy.sh` writes Matej's pinned copy.
 - Matej's older ideas that were only in this file are now on the roadmap: XP far from cities, things to collect, real phone drives, races with contact, house numbers, saving the home area, one-tap problem report.
+
+## Daily challenges (2026-12-24, Matej: "daily rewards which give more money and xp ... fun and not too boring and not always same daily tasks")
+- [x] Three a day, one per list in `DAILY` (work 9, explore 10, thrill 11), the same for everybody on that date. `dayOrder` plays each list to its end in two shuffled halves, so nothing returns for at least 5 days (below level 3 taxi has a stand-in, which can come sooner). Each has 1 to 3 targets.
+- New challenge = one line in `DAILY` with `on: {event: (a, x) => new progress}`. Events come from `dayEv(name, x)`: job, street, road, landmark, block, drift, chain, near, stop, trial, race, crash, drive (every frame), sec. Adding a line changes the order of that list from then on, nothing else.
+- Numbers (first guess, not confirmed by Matej), at level 1: effort 1 / 2 / 3 = 60 / 100 / 150 euro and 120 / 200 / 300 XP, golden = double, all three = 150 euro + 300 XP + stamp, 5 stamps = 1 skill point. All of it + 4 % per level, at most x2.2. 2x cards count.
+- One swap a day. Ends at local midnight. Saved in `career.day`, `career.stats.daily`, `career.stats.fullDays`, inside the career save.
+- Goal line: starter goals first, then today's open challenges in turn, then the endless goals. Page: Career, Drive, Daily, also "Daily" on the main screen.
+- Not possible in a race visit: everything that needs the career, only finished courses and races count there.
+- Test hook `__WD_DAY(cmd, x, y)`: 'ev', 'set', 'swap', 'plan', 'new', 'letter'.
