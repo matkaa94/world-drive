@@ -880,3 +880,7 @@ Matej: rework the page with web design skills, categorise and highlight the main
 - [x] Main screen: a line under the logo with players online, players near your car and the three busiest towns. It replaces the small line at the bottom. Technique and cost: docs/cloud-saves.md "Player counts".
 - [x] "Invite" in the main menu row: share (the phone's own share window) or copy the link. "Meet near my car" is off every time the window opens; only when switched on does the link carry a place, rounded to 0.01 degrees (about 1 km), behind the # so no server sees it.
 - [x] Whoever opens such a link gets "Start near your friend" (new players, becomes the home garage) or "Travel to your friend" (needs a travel ticket). Both open the map there and the player picks the street.
+
+## Release notes (2026-12-24, Matej: "keep track of release notes ... for all versions you can")
+- [x] `docs/release-notes.md` = one section per version, 0.01 to now, traced from the deploy logs and commits of each run. Shown at `/about/releases.html`.
+- Every push adds a `## Next · Title` section on top. `.github/scripts/stamp-notes.mjs` gives it the version and date in the published copy, and warns in the deploy log when it is missing. The next change replaces that heading with the real one, copied from the live `/about/release-notes.md`.
