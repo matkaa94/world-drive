@@ -14,6 +14,7 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]` = open.
 
 - [x] Cars and objects look too edgy and stiff (Matej 2026-12-24) → rounded cars, traffic and street objects, body on springs, cars stood 20 cm deep in the road. Details: docs/car-pipeline.md "Rounder cars on springs"
+- [x] Tyres move strangely on PC (Matej 2026-12-24) → crashes bent the wheel meshes, spokes strobed at speed, too much body lean. Details: docs/car-pipeline.md "Rounder cars on springs"
 - [ ] People on pavements are drawn about 20 cm too low (found 2026-12-24 while fixing the car height)
 - [x] Version number + last update time on the main screen (build label from the Pages workflow)
 - [x] M map shows where north is (N chip + compass, round 3)
@@ -212,6 +213,14 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - [ ] **Stunt ramps** (Matej 2026-12-24, later): ramps that let players "fly" over whole blocks. Matej named two ways to get them: the player wins a ramp and places it, or ramps spawn at random. Not decided yet whether one or both.
   - To find out then: how a ramp is won (card pack, goal, race), where one may stand (enough run-up, a clear landing, never blocking a street), air physics and landing damage, whether flown-over streets count as uncovered, and whether other players online see and use a placed ramp.
   - Related: "jumps over crests" was noted as not built in the steering pass, and needs the same air physics.
+
+## Real race tracks, course maps, race loading (Matej 2026-12-24)
+- Tracks: `TRACK_COURSES` (index.html), made by `tools/tracks/make.py` from OSM `highway=raceway`. Named after the place, not the circuit (circuit names and logos are brands); corner names are not shown. Never change a course under the same id.
+- `raceway` roads: sealed car circuits only (`raceTags`), no traffic, lamps, pavements, GPS or jobs on them; kerbs from `raceKerbs`; long ways are cut into 220-380 m pieces (`raceCut`), because a road belongs to the map square of its middle. Where a track passes under a track bridge the ground is lowered (`buildDips`, Suzuka).
+- Course maps: `assets/courses` (913 squares, 55 MB, 15.6 MB compressed; one visit loads about 0.3 to 4 MB), made by `tools/tracks/map.py`. New course: add it, run the script, commit. The worker uses them on race visits only (`COURSES`, `courseGet`), then the shared tile cache, then OSM. Not from our side yet: height tiles (AWS open data).
+- Loading: `evPlan` lists every square on and beside the course (200 m, 90 m for courses over 9 km), `evLoad` builds them all and keeps them until the visit ends. No start, solo or online, before `EV.ready`. Test (software rendering): 22 to 94 s.
+- Checkpoint bug (New York, 14 of 25): while the map was still loading, the time trial skipped its whole step, also the checkpoint test, so a gate crossed in that moment was lost. Then nothing said so, and the turn sign pointed at the finish line. Now it counts; a missed one is reported (`ttMissed`) and R goes back (`ttBack`).
+- Tests: scripted lap with the real car physics on all 16 courses, every checkpoint counted. Not tested: real phones, two real players on the new tracks.
 
 ## Mileage per car and explorer (Matej 2026-12-24)
 Matej: mileage for each car, so the player can track the km with each one; explorers show theirs individually.
@@ -604,6 +613,7 @@ Test (headless, network faults injected with Playwright routes): cache 503 + OSM
 - Saves: everything lives in `wd-career-v1` (`career.inv`, `career.boost`, `career.pack`, `career.orPass`, `stats.packs`), so it rides along with the cloud save (career record = the one with more XP; two devices opening the free pack on the same day before a sync could each get one).
 - Test hook: `__WD_PACK()` state, `('free')`, `('buy')`, `('reset')` (free pack ready again), `('use', key)`, `('odds')`, `('sim', n)`, `('fuel', L)`.
 - [ ] Later: car cards (new cars, legendary builds); the 16 cars are in the game since 1.38.
+- [x] New look + opening animation (Matej 2026-12-24 "make nice animation and cards nicer and use our design and skills"). Used docs/design-style.md "Game screens" plus the installed skills game-ui-ux, threejs-game-ui-designer and gamedev-craft-loot (rarity must read without colour: shape + label + pips; anticipation before the reveal). Pack drops in and shakes → tears open with a flash (auto after 1.5 s, tap = sooner) → cards dealt face down from the pack → flip with a rarity ring, legendary rays, rising notes (`CARD_SFX`, pitch +1 per card), buzz on epic+. Epic/legendary backs shimmer before the flip. Summary line after the last card. CSS only (transform/opacity), loops limited to the waiting pack and shimmering backs. Pitfalls: `filter` on `.pk-in` flattens the 3D flip (backs showed mirrored); removing `.pop` replayed the deal animation, so the row gets `.still` on the first flip. Globe art: assets/ui/globe-128/256.webp (from the logo export).
 
 ### GPS line only ahead of the car (Matej 2026-12-21)
 - [x] The blue line kept the whole route from where it was planned, so the driven part stayed on the maps and showed again after leaving and rejoining. The driven part is now dropped as you go (`locateOnRoute`, `gpsAhead`), on the minimap, big map, 2D and 3D map. Any new drawing of the route must use `gpsAhead()`, not `gps.path`.

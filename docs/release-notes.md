@@ -10,7 +10,35 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Job offers no longer hide the street name
+## Next · Ready for more players
+- The game asks the public map servers for much less: area names come from the map you already have, the weather is asked every 10 minutes instead of every 2, and a new start no longer sends extra questions.
+- Other drivers near you move as smoothly as before. When nobody is near, your car sends its position only now and then.
+- In a crowd you see the 20 nearest players on PC and the 10 nearest on phones.
+- A game left in a background tab for a minute no longer counts as online. It is back as soon as you return.
+
+## 1.93 · 2026-12-24 · Real race tracks, and races load completely first
+- Eight real race tracks in their true shape, with hills and kerbs: Nürburg (20.8 km), Stavelot, Monza, Silverstone, Suzuka, Spielberg, Monterey and São Paulo. Drive a time trial or race other players online.
+- The race list has two groups now: race tracks and street races.
+- The whole course is loaded before you can start, with a progress bar. Nothing has to load during the race any more.
+- The maps of all 16 courses come with the game, so races load faster and no longer depend on the map servers.
+- After a race, or when you quit, you are back where you were. The car only moves during the race itself.
+- Checkpoints: one driven through while the map was loading did not count. Fixed. When you miss one, the game says so, and "Go back" (R) puts you at the last one that counted. If you leave the course, you are put back too.
+- The mechanic's window no longer stays open when the car is moved away, and never shows during a race.
+- Road works are cleared from race courses.
+
+## 1.92 · 2026-12-24 · Wheels stay round
+- Fixed: after a crash the wheels were bent too, wobbled while turning and stuck out of the body. Now only the body dents, and the wings stay over the wheels.
+- Fixed: at speed, and when the game lagged, the spokes seemed to stand still or turn backwards. Now they blur, as on a real car.
+- The handbrake locks the rear wheels, and the wheels of other players' cars turn as well.
+- Cars lean a little less in bends, so the body no longer covers the tyres.
+
+## 1.91 · 2026-12-24 · New look for card packs
+- Opening a pack is now a little show: the pack drops in and shakes, tears open with a flash, and the five cards are dealt face down. Tap the pack to open it sooner.
+- Cards look like road signs in the game's colours. Rarity shows in the colour, in the badge shape (circle, square, hexagon, star) and in one to four diamonds, so you can tell them apart even without colour.
+- Epic and legendary cards shimmer before you turn them. Turning a card plays a note that climbs with each card. Rare and better cards glow, and a legendary one sends out golden rays.
+- "Turn all" turns the cards one after another. Afterwards one line sums up what went to your wallet, skill points, tickets and inventory.
+
+## 1.90 · 2026-12-24 · Job offers no longer hide the street name
 - A job offer now opens under the street name and goal line. Both stay visible the whole time.
 - The offer shows the full route, from pickup to drop-off, in larger text.
 - Road works warnings, driving help, big banners and the explorer report follow the same rule and line up below the street name.

@@ -79,6 +79,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ### Racing
 - [x] Time trials — a lap on real streets near you, against a ghost of your best time
 - [x] Races around the world — New York, London, Tokyo, Paris, Rome, San Francisco, Berlin and the Vienna Ring, as a time trial or online against other players
+- [x] Race tracks — eight real race tracks in their true shape, from 3.6 to 20.8 km, as a time trial or online; the race list is split into race tracks and street races (December 2026)
 
 ### Career
 - [x] Uncover the world — the map starts under fog and every street you drive is revealed and counted
@@ -108,7 +109,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Explorer jobs — a new Tycoon skill: your idle explorers can also deliver food and drive taxi customers while you are away. Better explorers do more jobs for better pay, without extra skill points, and the report shows what they earned (December 2026)
 - [x] Explorer orders — a new Explorers page in Career: choose for each explorer whether he explores (the default) or does jobs, and whether he works around your home garage, around another of your garages (free) or anywhere on the world map (1 travel ticket) (December 2026)
 - [x] Daily challenges — three new ones every day from a pool of 30: work and careful driving, exploring, and thrills like drifts and races. One is golden and pays double, one can be swapped, and all three give a bonus and a stamp; five stamps are a skill point (December 2026)
-- [x] Daily card pack and inventory — one free pack of 5 cards every day, extra packs for in-game money. Every pack has a fuel refill (common 10 L up to legendary 40 L), plus money, free repairs (1×–5×), 2× XP or 2× money boosts, skill points, travel tickets and the legendary golden ticket (24 h free travel). Items wait in your inventory until you use them; a fuel card can also be used right from the "Out of fuel" box (December 2026)
+- [x] Daily card pack and inventory — one free pack of 5 cards every day, extra packs for in-game money. Every pack has a fuel refill (common 10 L up to legendary 40 L), plus money, free repairs (1×–5×), 2× XP or 2× money boosts, skill points, travel tickets and the legendary golden ticket (24 h free travel). Items wait in your inventory until you use them; a fuel card can also be used right from the "Out of fuel" box. Opening a pack is a little show: it tears open and deals road-sign cards, rarity told by colour, badge shape and diamonds (December 2026)
 - [x] Fair boxes — the daily pack stays free and separate from anything paid; an "i" button shows the exact chance of every reward and rarity; items can never be traded or sold for real money; extra packs cost in-game money only; no packs for real money without a legal check first (paid loot boxes count as gambling in some countries, e.g. Belgium, possibly Austria) (December 2026)
 
 ### Modes
@@ -138,9 +139,6 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### Multiplayer
 - [ ] Multiplayer — see other players who are online and driving near you, live on the street and on the map. It is switched on; we are still testing it with more players
-
-### Racing and rewards
-- [ ] Race tracks — races on real race tracks from the map, sorted into tracks and street races
 
 ### Looks and speed
 - [ ] Every OSM object in the game — more shops, amenities and points of interest get their own look
@@ -210,7 +208,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### Waiting for a decision
 - [ ] Broken ground in three places — the crossing in Shibuya, the cable car street in San Francisco and the mountain roads above Hallstatt
-- [ ] Ready for many players — bigger limits on the servers for maps, online play and saves
+- [ ] Bigger server limits — more room for maps, online play and saves; the game itself is prepared
 - [ ] More exact ground heights — laser-measured height data where it is free; tested, not in the game
 
 ### Behind the scenes
