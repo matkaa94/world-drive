@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Trees fall
+## Next · Wheels stay round
+- Fixed: after a crash the wheels were bent too, wobbled while turning and stuck out of the body. Now only the body dents, and the wings stay over the wheels.
+- Fixed: at speed, and when the game lagged, the spokes seemed to stand still or turn backwards. Now they blur, as on a real car.
+- The handbrake locks the rear wheels, and the wheels of other players' cars turn as well.
+- Cars lean a little less in bends, so the body no longer covers the tyres.
+
+## 1.89 · 2026-12-24 · Trees fall
 - Trees are no longer unbreakable. Hit one several times, or keep pushing against it, and it topples over. The faster you hit it and the smaller it is, the sooner it falls.
 - It falls away from your car, not into houses, and loses leaves. Driving through its branches slows you down, and traffic waits until it is cleared.
 - A stump stays behind. Knocking over a tree still does not end a drift.
