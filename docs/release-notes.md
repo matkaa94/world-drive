@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · No more floating buildings
+## Next · Coverage from district to world
+- The top bar takes turns between your district, the city, the country and the whole world, each with the % you have uncovered and the length of the streets you discovered there.
+- A green ▲ beside the % and the length shows what you gained since yesterday, like a share price.
+- A district counts its streets. City, country and world count the uncovered area of the map.
+- New in Settings: "Units", km or miles. It changes distances, speed and areas in the whole game.
+- Your profile shows the country and the discovered streets as well, and London, New York and other cities made of boroughs now count as one city.
+
+## 2.23 · 2026-12-25 · No more floating buildings
 - Buildings no longer hang in the air. The Haas-Haus in Vienna, for example, was only its glass corner; now the whole house stands there, with the corner over the entrance.
 - Many big buildings have their full size back. A small annex or a floor on the roof in the map data used to replace the whole house. The InterContinental Barclay in New York and the Postpassage in Vienna are two of them.
 - Skyscrapers above 170 m reach their real height, worldwide.

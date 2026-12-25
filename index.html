@@ -1076,7 +1076,10 @@
     #loc { grid-column: 2; min-width: 0; padding: 3px 0; text-align: center; }
     .loc-1 { display: flex; justify-content: center; align-items: baseline; gap: 10px; white-space: nowrap; }
     #street-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 19px; line-height: 1.25; font-weight: 700; color: #fff; }
-    #loc-area, #dist-line { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: #9ad8ff; } .loc-1:has(#dist-line:not([hidden])) #loc-area { display: none; }
+    #loc-area, #dist-line { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: #9ad8ff; }
+    /* the levels lie on top of each other: the line is as wide as the longest, so nothing moves when they take turns */
+    #dist-line:not([hidden]) { display: grid; font-variant-numeric: tabular-nums; } #dist-line > span { grid-area: 1 / 1; display: flex; align-items: baseline; min-width: 0; opacity: 0; transition: opacity .45s; } #dist-line > span.on { opacity: 1; } #dist-line > span[hidden] { display: none; }
+    #dist-line .ic { flex: none; align-self: center; width: 1.05em; height: 1.05em; margin-right: 5px; } #dist-line b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } #dist-line i { flex: none; margin-left: 7px; font-style: normal; color: #eef4ff; } #dist-line u { text-decoration: none; color: #9ee8bc; } #dist-line [data-fit='1'] u, #dist-line [data-fit='2'] :is(u, .k), #dist-line [data-fit='3'] :is(u, s) { display: none; } #dist-line s { margin-left: 5px; text-decoration: none; font-weight: 700; color: #4fe08a; } .loc-1:has(#dist-line:not([hidden])) #loc-area { display: none; }
     #job-line { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13px; line-height: 1.3; color: #fff; white-space: nowrap; } #job-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #job-line .jt { flex: none; }
     #job-line button { position: relative; flex: none; min-width: 0; min-height: 0; padding: 1px 9px; font-size: 11px; pointer-events: auto; } #job-line button::after { content: ''; position: absolute; inset: -12px -8px; }
     #job-line:not([hidden]) ~ #goal-line { display: none; } /* one line of text under the street, never two */
@@ -1103,6 +1106,9 @@
       body.phone #hud-l { left: 100px; } body.phone.steer-right #hud-l { right: 100px; } body.phone #hud-r { right: 112px; } body.phone.steer-right #hud-r { left: 112px; }
       body.phone #perf-hud { position: fixed; left: 8px; top: 52px; z-index: -1; }
     }
+    /* phone: the coverage gets its own line when it does not fit beside the street */
+    body.phone .loc-1 { flex-wrap: wrap; gap: 0 10px; } body.phone #street-name, body.phone #dist-line { max-width: 100%; } body.phone #dist-line { font-size: 11.5px; line-height: 1.25; } body.phone #dist-line > span { justify-content: center; }
+    body.phone #dist-line .ic { margin-right: 3px; } body.phone #dist-line s { margin-left: 3px; } body.phone #dist-line i { margin-left: 5px; }
     @media (orientation: portrait) { /* phone upright: two rows, buttons and money above, way and street below */
       body.phone #top-bar { display: flex; flex-wrap: wrap; gap: 0 10px; padding-bottom: 4px; } body.phone #top-bar::before { content: ''; order: 3; flex-basis: 100%; height: 0; }
       body.phone #tb-l { display: contents; } body.phone #touch-bar { order: 1; } body.phone #touch-bar button { width: 40px; } body.phone #top-right { order: 2; margin-left: auto; } body.phone #gps-hud { order: 4; }
@@ -1269,7 +1275,7 @@
         <h2>Credits</h2>
         <p><b>Map data</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License</a>. Routes: OSRM. Place search: Nominatim. The maps around the race courses come with the game (same data, same licence).</p>
         <p><b>Weather</b> by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p>
-        <p><b>Models, textures, fonts.</b> Buildings, cars and street furniture: our own. Other props: Kenney, KayKit and Quaternius (CC0). Textures: ambientCG and Poly Haven (CC0). Country shapes: Natural Earth. Landmark facts: Wikidata (CC0). Fonts: Orbitron and Inter (OFL). Icons: Lucide (ISC).</p>
+        <p><b>Models, textures, fonts.</b> Buildings, cars and street furniture: our own. Other props: Kenney, KayKit and Quaternius (CC0). Textures: ambientCG and Poly Haven (CC0). Country shapes: Natural Earth. Landmark facts and country areas: Wikidata (CC0). Fonts: Orbitron and Inter (OFL). Icons: Lucide (ISC).</p>
         <details><summary>Terrain heights: Terrain Tiles by Mapzen and others, on AWS</summary>
           <ul>
             <li>ArcticDEM terrain data: DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736</li>
@@ -1367,7 +1373,7 @@
       <div id="tt-res" hidden><b id="tt-r-head"></b><p id="tt-r-sub"></p><div id="tt-r-tab"></div><div class="jo-btns"><button type="button" class="primary" id="tt-r-again">Race again<kbd>T</kbd></button><button type="button" id="tt-r-ok">Done</button></div></div>
       <div id="minimap-wrap"><canvas id="minimap" width="168" height="168"></canvas><span id="minimap-n">N</span><button type="button" class="mf-btn" id="big-filter" aria-expanded="false" aria-controls="map-filter">Filter</button></div>
       <button type="button" id="ghost-btn" class="g-off" hidden aria-label="Ghost run"><span id="ghost-ico"><svg class="ic" aria-hidden="true"><use href="#i-ghost"/></svg></span><span id="ghost-sec">Q</span></button>
-      <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small>km/h</small><span id="n2o-key"><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg>2× W</span></div>
+      <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small id="speed-unit">km/h</small><span id="n2o-key"><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg>2× W</span></div>
       <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud" role="button" tabindex="-1" aria-pressed="false"><span id="fuel-ico"><svg class="ic" aria-hidden="true"><use href="#i-fuel"/></svg></span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">20 / 20 L</span></div></div>
       <div id="hud-l"><div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div><div id="ev-rank" hidden></div><div id="bdgs"><div id="drift-hud" class="bdg" hidden></div><div id="clean-hud" class="bdg" hidden></div><div id="cruise-hud" class="bdg" hidden></div></div><div id="perf-hud" hidden></div></div>
       <div id="hud-r"><div id="boost-chip" hidden></div><div id="pop-layer" aria-live="polite"></div></div>
@@ -1457,6 +1463,7 @@
       <div class="win-b set-b">
         <section class="set-sec"><h3><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg>Game</h3>
           <label class="setting"><span>Traffic</span><select id="set-traffic"><option value="Live" selected>Live</option><option value="Off">Off</option><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option></select></label>
+          <label class="setting"><span>Units<small>Distances, speed and areas in the whole game</small></span><select id="set-units" data-seg><option value="km" selected>km</option><option value="mi">Miles</option></select></label>
           <label class="setting"><span>Crash damage<small>Repair at mechanics</small></span><select id="set-damage" data-seg><option value="on" selected>On</option><option value="off">Off</option></select></label>
           <label class="setting"><span>Delivery and taxi jobs<small>Offers pop up while driving</small></span><select id="set-jobs" data-seg><option value="on" selected>On</option><option value="off">Off</option></select></label>
           <label class="setting"><span>Road works and accidents<small>Live reports from real roads</small></span><select id="set-incidents" data-seg><option value="on" selected>On</option><option value="off">Off</option></select></label>
@@ -1965,7 +1972,40 @@ function loadTrafficSetting() {
   return 'Live';
 }
 
+// ---- kilometres or miles (Settings, Units; Matej 2026-12-25) ----
+// The game counts in km, m and km/h everywhere, also in saves. Only what the player reads goes through these.
+const MI = 0.621371, FT = 3.28084;
+const uMi = () => settings.units === 'mi';
+const uK = (km) => uMi() ? km * MI : km;                 // the bare number
+const uKU = () => uMi() ? ' mi' : ' km';
+const uV = (kmh) => Math.round(uK(kmh));                 // speed
+const uVU = () => uMi() ? ' mph' : ' km/h';
+function uKm(km, dec = 1) { return uK(km).toLocaleString('en', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + uKU(); }
+function uArea(km2, dec = 2) { return (uMi() ? km2 * MI * MI : km2).toLocaleString('en', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + (uMi() ? ' mi²' : ' km²'); }
+// a distance in metres: "350 m", "1.4 km" or "400 ft", "0.9 mi"
+function uDist(m, step = 10, min = 0) {
+  if (!uMi()) return m < 1000 ? Math.max(min, Math.round(m / step) * step) + ' m' : (m / 1000).toFixed(1) + ' km';
+  const f = m * FT, st = f < 100 ? 10 : 50;
+  return f < 1000 ? Math.max(min ? 10 : 0, Math.round(f / st) * st) + ' ft' : (m / 1000 * MI).toFixed(1) + ' mi';
+}
+// a fixed text with metric figures in it ("Drive 5 km", "at 30 km/h or more")
+function uTxt(t) {
+  if (!uMi()) return t;
+  return String(t).replace(/(\d[\d,]*(?:\.\d+)?) ?(km\/h|km²|km|cm|m)(?![\w²/])/g, (all, n, u) => {
+    const v = +n.replace(/,/g, ''), f = (x) => (x < 10 ? Math.round(x * 10) / 10 : Math.round(x)).toLocaleString('en');
+    if (u === 'km/h') return Math.round(v * MI) + ' mph';
+    if (u === 'km²') return f(v * MI * MI) + ' mi²';
+    if (u === 'km') return f(v * MI) + ' mi';
+    if (u === 'cm' || v < 1) return Math.round((u === 'cm' ? v : v * 100) / 2.54) + ' in';
+    return Math.round(v * FT / (v < 30 ? 1 : 10)) * (v < 30 ? 1 : 10) + ' ft';
+  });
+}
+// A posted limit. Signs in miles are kept as km/h rounded to 5 (limitKmh), so where the signs are in miles the
+// next 5 is the real sign again; elsewhere it is worked out exactly.
+const uLim = (kmh) => uMi() && MPH_LANDS.has(distCc(DIST.d[DS.cur])) ? Math.round(kmh * MI / 5) * 5 : uV(kmh);
+
 const settings = {
+  units: (() => { try { return localStorage.getItem('wd-units') === 'mi' ? 'mi' : 'km'; } catch { return 'km'; } })(),
   graphics: (() => { try { const g = localStorage.getItem('wd-graphics'); return ['Low', 'Medium', 'High'].includes(g) ? g : 'Medium'; } catch { return 'Medium'; } })(),
   shadows: (() => { try { return localStorage.getItem('wd-shadows') !== 'off'; } catch { return true; } })(),
   traffic: loadTrafficSetting(),
@@ -5612,7 +5652,7 @@ function renderGpsHud() {
   hud.hidden = false;
   const kind = gps.arrived ? 'arrive' : gps.sign || 'straight';
   const turn = kind === 'left' || kind === 'right' || kind === 'u' ? fmtGpsM(gps.turnM) : ''; // white: the next turn
-  const end = gps.arrived ? '0 m' : gpsEndTxt(); // gold: the whole way still to drive
+  const end = gps.arrived ? uDist(0) : gpsEndTxt(); // gold: the whole way still to drive
   const key = kind + '|' + turn + '|' + end + '|' + toFuel;
   if (hud._k === key) return;
   hud._k = key;
@@ -13604,7 +13644,7 @@ function updateIncidentHud(dt) {
   if (!best) { hud.hidden = true; return; }
   const what = best.type === 'accident' ? 'Accident' : (best.type === 'closure' ? 'Road closed' : 'Road works');
   const where = best.name || (nearestRoad(best.x, best.z).row ? roadName(nearestRoad(best.x, best.z).row) : '');
-  $('inc-txt').textContent = what + ' ' + (bd < 1000 ? Math.round(bd / 10) * 10 + ' m' : (bd / 1000).toFixed(1) + ' km') + (where ? ' · ' + where : ''); // distance first: a long street name is cut
+  $('inc-txt').textContent = what + ' ' + uDist(bd) + (where ? ' · ' + where : ''); // distance first: a long street name is cut
   hud.classList.toggle('acc', best.type === 'accident');
   hud.hidden = false;
 }
@@ -15365,7 +15405,7 @@ function carMenuSync() {
     im.src = sp.img.replace('.webp', '-hero.webp');
     if (!CL.isStock(lk)) carPortrait(carChoice, lk).then((u) => { if (u && im._car === ck) im.src = u; });
   }
-  $('car-info').innerHTML = '<span><b>' + Math.round(sp.vmax * 3.6) + '</b> km/h</span><span><b>' + carSprint(sp).toFixed(1) + '</b> s to 100</span><span><b>' + fmtKm(carKm(carChoice)).replace(' km', '</b> km driven') + '</span><p>' + sp.note + '</p>';
+  $('car-info').innerHTML = '<span><b>' + uV(sp.vmax * 3.6) + '</b>' + uVU() + '</span><span><b>' + carSprint(sp).toFixed(1) + '</b> s to ' + uV(100) + '</span><span><b>' + fmtKm(carKm(carChoice)).replace(uKU(), '</b>' + uKU() + ' driven') + '</span><p>' + sp.note + '</p>';
 }
 function setCarChoice(c, force) {
   c = carId(c);
@@ -16583,7 +16623,7 @@ function syncDriveMapCams() {
   for (const c of list) {
     const ll = worldToLatLon(c.x, c.z);
     camLayer.addLayer(L.marker([ll.lat, ll.lon], { icon: L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-svc cam">' + ico('camera') + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) })
-      .bindTooltip('Speed camera' + (c.lim ? ' · ' + c.lim + ' km/h' : ''), { direction: 'top', offset: [0, -12] }));
+      .bindTooltip('Speed camera' + (c.lim ? ' · ' + uLim(c.lim) + uVU() : ''), { direction: 'top', offset: [0, -12] }));
   }
 }
 function bpPopup(p, ll) { // not bound to the pin: loading more squares redraws the pins and would close it
@@ -16719,7 +16759,7 @@ function mfRender() {
   let h = '<div class="mf-top"><button type="button" data-mfall>Reset</button>' + (gameMode === 'career' ? '<button type="button" data-mfbest>Best sights</button>' : '') + '<button type="button" class="x" data-mfx aria-label="Close filter">' + ico('x') + '</button></div>';
   for (const g of MF_GROUPS) {
     const items = g.items.filter((i) => use.includes(i[0])); if (!items.length) continue;
-    const all = g.off && items.every((i) => mfOn(i[0])), head = '<h2>' + g.h + (g.career ? ' (within 25 km)' : '') + '</h2>';
+    const all = g.off && items.every((i) => mfOn(i[0])), head = '<h2>' + g.h + (g.career ? uTxt(' (within 25 km)') : '') + '</h2>';
     h += (g.off ? '<div class="mf-h">' + head + '<button type="button" data-mfgrp="' + MF_GROUPS.indexOf(g) + '" data-on="' + (all ? 0 : 1) + '">' + (all ? 'All off' : 'All on') + '</button></div>' : head) + '<div class="mf-grid">' + items.map(([k, name, icon, col, ink]) => {
       const t = g.career ? +k[1] : -1;
       return '<button type="button" class="mf-i' + (g.off ? ' opt' : '') + (g.sq ? ' sq' : '') + '" data-mf="' + k + '" aria-pressed="' + mfOn(k) + '" style="--c:' + (t >= 0 ? LM_TIER[t].col + ';--k:' + LM_INK : col + (ink ? ';--k:' + ink : '')) + '"><i aria-hidden="true">' + (icon === '?' ? icon : ico(icon)) + '</i>' + name + (t >= 0 || k === 'players' ? '<small>' + (t >= 0 ? n[t] : live.cars.size) + '</small>' : '') + '</button>';
@@ -16856,7 +16896,7 @@ const SKILL_NOW = {
   engine: (r) => '+' + 5 * r + '% acceleration', grip: (r) => '+' + 4 * r + '% grip', drift: (r) => '+' + 30 * r + '% drift XP', top: (r) => '+' + 4 * r + '% top speed', nerves: (r) => 'lost at car hit ' + (1 + r) + ' or post ' + (POST_LIMIT + r), nitro: (r) => nitroSec(r) + ' s of nitro',
   haggle: (r) => '−' + 7 * r + '% prices', tips: (r) => '+' + 10 * r + '% job pay', eco: (r) => '−' + 8 * r + '% fuel use', rush: (r) => '+' + 25 * r + '% offers, +' + 5 * r + '% pay',
   garage: (r) => r + ' extra garage' + (r === 1 ? '' : 's'),
-  idle: (r) => idleKmh(r) + ' km/h, ' + Math.round(idleCrashKm(r) * 100) / 10 + ' crashes per 10 km, ' + (idleRadius(r) / 1000).toFixed(1) + ' km range, ' + Math.round(idleThrift(r) * 100) + '% fuel use' + (skR('gigs') ? ', up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay' : ''),
+  idle: (r) => uTxt(idleKmh(r) + ' km/h, ' + Math.round(idleCrashKm(r) * 100) / 10 + ' crashes per 10 km, ' + (idleRadius(r) / 1000).toFixed(1) + ' km range, ' + Math.round(idleThrift(r) * 100) + '% fuel use' + (skR('gigs') ? ', up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay' : '')),
   gigs: () => 'Up to ' + idleJobsMax(1) + ' jobs in 8 h at level 1, ' + idleJobsMax(5) + ' at level 5'
 };
 // Extra levels of the hired explorers 2 and 3 (they start at level 1). They count as points of the crew stop, not as
@@ -16942,7 +16982,7 @@ function dayAddDrive(n, km, breaks, from, len) {
 }
 const carKm = (id) => odoSum(career.odo[id]);
 const explorerKm = (n) => +((idleState().odo || {})[n]) || 0;
-const fmtKm = (km) => km.toLocaleString('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km';
+const fmtKm = (km) => uKm(km);
 const career = (() => {
   const d = { v: 1, money: 200, xp: 0, lvl: 1, sp: 0, skills: {}, up: {}, fuel: {}, cars: [FIRST_CAR], stats: { km: 0, newCells: 0, streets: 0, blocks: 0, jobs: 0, taxi: 0, earned: 0, spent: 0, bestDrift: 0, drifts: 0, bestChain: 0, nearMiss: 0, carefulStops: 0, bestSteady: 0, bestClean: 0, crashes: 0, packs: 0 }, inv: {}, boost: { xp: 0, money: 0 }, pack: { day: '', bought: 0 }, orPass: 0, look: {}, odo: {}, odo0: 0, days: {} };
   let c = null;
@@ -16991,12 +17031,12 @@ function partFigure(id, l) {
     const a0 = sp.a0 * m.a0, vmax = sp.vmax * m.vmax;
     let v = 0, t = 0;
     while (v < 100 / 3.6 && t < 60) { v += a0 * (1 - Math.pow(v / vmax, sp.aExp)) * 0.01; t += 0.01; }
-    return '0–100 in ' + t.toFixed(1) + ' s, top ' + Math.round(vmax * 3.6) + ' km/h';
+    return '0–' + uV(100) + ' in ' + t.toFixed(1) + ' s, top ' + uV(vmax * 3.6) + uVU();
   }
   if (id === 'tyres') return (sp.aLat * m.grip / 9.81).toFixed(2) + ' g in corners';
-  if (id === 'brakes') return '100–0 in ' + (Math.pow(100 / 3.6, 2) / (2 * sp.brake * m.brake)).toFixed(1) + ' m';
+  if (id === 'brakes') return uV(100) + '–0 in ' + uTxt((Math.pow(100 / 3.6, 2) / (2 * sp.brake * m.brake)).toFixed(1) + ' m');
   if (id === 'armour') return Math.round(arm * 100) + '% crash damage';
-  if (id === 'nitro') return l ? nitroSec(skR('nitro')) + ' s boost, +' + Math.round(Math.min(sp.vmax * m.vmax * NITRO_TOP, NITRO_TOP_MAX) * 3.6) + ' km/h top speed' : 'no nitro';
+  if (id === 'nitro') return l ? nitroSec(skR('nitro')) + ' s boost, +' + uV(Math.min(sp.vmax * m.vmax * NITRO_TOP, NITRO_TOP_MAX) * 3.6) + uVU() + ' top speed' : 'no nitro';
   return Math.round(tank) + ' L tank';
 }
 // ---- Nitro (Matej 2026-12-24): a kit per car from the mechanic. Held = extra push and a higher top speed. The bottle holds
@@ -17329,7 +17369,7 @@ function noFuelHud() {
 }
 
 // ---- fog of war ----
-const FOG = { dLat: 1e-4, dLon: 1.5e-4, B: 64, blocks: new Map(), canv: new Map(), dirty: new Set(), saveDirty: false, full: null, savedAt: 0, enc: new Map(), encDirty: new Set() };
+const FOG = { dLat: 1e-4, dLon: 1.5e-4, B: 64, blocks: new Map(), canv: new Map(), dirty: new Set(), saveDirty: false, areaN: new Map(), full: null, savedAt: 0, enc: new Map(), encDirty: new Set() };
 (() => {
   try {
     const raw = JSON.parse(localStorage.getItem(FOG_KEY) || 'null');
@@ -17371,7 +17411,7 @@ function fogSet(c, r, v) {
   if (!b) { b = new Uint8Array(4096); FOG.blocks.set(k, b); }
   const i = (r - br * 64) * 64 + (c - bc * 64);
   if (b[i]) return false;
-  b[i] = v; FOG.dirty.add(k); FOG.encDirty.add(k); FOG.saveDirty = true;
+  b[i] = v; FOG.areaN.delete(k); FOG.dirty.add(k); FOG.encDirty.add(k); FOG.saveDirty = true;
   return true;
 }
 function fogRevealAt(x, z, rad) {
@@ -17491,7 +17531,7 @@ function fogDoneSync() {
   const old = FOG_DONE.blocks, out = FOG_DONE.blocks = new Map();
   for (const id of ids) fogRasterRings(distGeo(id), out);
   for (const [k, b] of out) { let n = 0; while (n < 4096 && b[n]) n++; if (n === 4096) out.set(k, FOG_DONE_FULL); }
-  for (const k of new Set([...old.keys(), ...out.keys()])) if (old.get(k) !== out.get(k)) FOG.dirty.add(k);
+  for (const k of new Set([...old.keys(), ...out.keys()])) if (old.get(k) !== out.get(k)) { FOG.dirty.add(k); FOG.areaN.delete(k); }
   fogLeafAt = 0;
 }
 // mark every fog cell whose centre is inside the outline (even-odd scanline, holes stay out)
@@ -17957,7 +17997,7 @@ function idleWorkerSrc() {
   return `
 const OVERPASS = ${JSON.stringify(OVERPASS)}, OSM_MAP = ${JSON.stringify(OSM_MAP)}, DIST_HW = ${JSON.stringify(DIST_HW)}, DIST_HW_RX = new RegExp(DIST_HW), HW_TYPE_NAME = ${HW_TYPE_NAME};
 const IDLE_CRASH_MIN = ${IDLE_CRASH_MIN}, IDLE_REVEAL = ${IDLE_REVEAL}, IDLE_JOB_STOP = ${IDLE_JOB_STOP};
-const FOG = { dLat: ${FOG.dLat}, dLon: ${FOG.dLon}, blocks: new Map(), dirty: new Set(), encDirty: new Set() };
+const FOG = { dLat: ${FOG.dLat}, dLon: ${FOG.dLon}, blocks: new Map(), dirty: new Set(), encDirty: new Set(), areaN: new Map() };
 let cells = [];
 const TILE_CACHE_URL = ${JSON.stringify(TILE_CACHE_URL)}; let placeOff = 0;
 ${[overpassPartial, distOverpass, placeGet, fetchTextT, osmXmlToJson, idleFetchWays, fogGet, fogRevealLL, idleGraph, idleSegUnseen, idleNearest, idleWaysWithin, idleRoute, idleDriver, idleSimulate, ringsHas, distRoadWays, distCellsFromWays].join('\n')}
@@ -18138,11 +18178,11 @@ function idleShowReport(p) {
   const why = many ? crewStops(crew, full) : { time: full ? 'He stopped after his 8 hours.' : 'He drove until you came back.', money: 'He stopped when your money for fuel and repairs ran out.', done: 'He found every new street there and will move on to the next area.', stuck: 'He got stuck at a dead end.', noroads: 'He could not find a street to start on.', nojobs: 'He found no customers there.' }[p.stop] || '';
   el.classList.toggle('many', many);
   $('ir-title').textContent = many ? '🧭 Idle explorers report' : '🧭 Idle explorer report';
-  $('ir-body').innerHTML = 'While you were away (' + idleFmtMin(p.away / 60000) + '), your ' + (many ? crew.length + ' explorers set out' : 'explorer drove <b>' + p.km.toLocaleString('en') + ' km</b>') + (p.from ? ' from ' + escHtml(p.from) : '') + (many ? '. ' : ' in ' + idleFmtMin(p.mins) + '. ') + why +
-    '<div class="ir-grid">' + (many ? '' : '<span>New streets</span><b>' + p.streets + '</b>') + '<span>Map uncovered</span><b>' + (p.km2 || 0).toFixed(2) + ' km²</b>' + (many ? '' : '<span>Crashes</span><b>' + p.crashes + '</b>' + (crew[0] && crew[0].odo ? '<span>His mileage</span><b>' + fmtKm(crew[0].odo) + '</b>' : '')) +
+  $('ir-body').innerHTML = 'While you were away (' + idleFmtMin(p.away / 60000) + '), your ' + (many ? crew.length + ' explorers set out' : 'explorer drove <b>' + uKm(p.km) + '</b>') + (p.from ? ' from ' + escHtml(p.from) : '') + (many ? '. ' : ' in ' + idleFmtMin(p.mins) + '. ') + why +
+    '<div class="ir-grid">' + (many ? '' : '<span>New streets</span><b>' + p.streets + '</b>') + '<span>Map uncovered</span><b>' + uArea(p.km2 || 0) + '</b>' + (many ? '' : '<span>Crashes</span><b>' + p.crashes + '</b>' + (crew[0] && crew[0].odo ? '<span>His mileage</span><b>' + fmtKm(crew[0].odo) + '</b>' : '')) +
     (gig ? '<span>Jobs done</span><b>' + p.jobs + (p.jobs ? ', €' + p.jobEur.toLocaleString('en') : '') + '</b>' : '') +
     '<span>Reward</span><b class="g">+' + p.xp + ' XP' + (p.eur ? ' · +€' + p.eur : '') + '</b><span>Fuel + repairs</span><b class="r">−€' + (p.fuel + p.repair) + '</b>' + (p.lvl ? '<span>Level up</span><b class="g">You are now level ' + p.lvl + '</b>' : '') + '</div>' +
-    (many ? '<table class="ir-crew"><tr><th>Who</th><th>Driven</th><th>New streets</th>' + (gig ? '<th>Jobs</th>' : '') + '<th>Crashes</th></tr>' + crew.map((w) => '<tr><td>Explorer ' + w.n + ' <i>level ' + w.r + '</i>' + (w.job || w.away ? '<small>' + [w.job ? 'Jobs' : '', w.away ? escHtml(w.at) : ''].filter(Boolean).join(', ') + '</small>' : '') + '</td><td>' + w.km.toLocaleString('en') + ' km' + (w.odo ? '<small>' + fmtKm(w.odo) + ' in total</small>' : '') + '</td><td>' + w.streets + '</td>' + col(w.jobs) + '<td>' + w.crashes + '</td></tr>').join('') + '<tr class="all"><td>Together</td><td>' + p.km.toLocaleString('en') + ' km</td><td>' + p.streets + '</td>' + col(p.jobs) + '<td>' + p.crashes + '</td></tr></table>' : '') +
+    (many ? '<table class="ir-crew"><tr><th>Who</th><th>Driven</th><th>New streets</th>' + (gig ? '<th>Jobs</th>' : '') + '<th>Crashes</th></tr>' + crew.map((w) => '<tr><td>Explorer ' + w.n + ' <i>level ' + w.r + '</i>' + (w.job || w.away ? '<small>' + [w.job ? 'Jobs' : '', w.away ? escHtml(w.at) : ''].filter(Boolean).join(', ') + '</small>' : '') + '</td><td>' + uKm(w.km) + (w.odo ? '<small>' + fmtKm(w.odo) + ' in total</small>' : '') + '</td><td>' + w.streets + '</td>' + col(w.jobs) + '<td>' + w.crashes + '</td></tr>').join('') + '<tr class="all"><td>Together</td><td>' + p.km.toLocaleString('en') + ' km</td><td>' + p.streets + '</td>' + col(p.jobs) + '<td>' + p.crashes + '</td></tr></table>' : '') +
     (p.names.length ? '<small>' + p.names.map(escHtml).join(' · ') + (p.streets > p.names.length ? ' …' : '') + '</small>' : '');
   if (p.lvl) bannerDrop($('lvl-banner')); // it would open right behind this card
   el.hidden = false;
@@ -18187,7 +18227,7 @@ const DIST = (() => {
 })();
 const DGEO = (() => { try { return JSON.parse(localStorage.getItem(DIST_GEO_KEY) || '{}') || {}; } catch { return {}; } })();
 const DS = { busy: false, cur: '', lastTry: -1e9, tryLL: null, fails: 0, near: null, roads: new Map(), roadBusy: new Set(), roadFail: new Map(), expBusy: new Set(),
-  cellsAt: -1, tickAt: -1e9, ver: 1, geo: new Map(), world: new Map(), hudKey: '', msg: '', areaCache: null };
+  cellsAt: -1, tickAt: -1e9, ver: 1, geo: new Map(), world: new Map(), msg: '' };
 function distSave() { try { localStorage.setItem(DIST_KEY, JSON.stringify(DIST)); } catch { /* quota */ } DS.ver++; }
 function distGeoSave() { try { localStorage.setItem(DIST_GEO_KEY, JSON.stringify(DGEO)); } catch { /* quota: outlines are only a cache */ } DS.ver++; }
 // ---- outline encoding: rings of [lat,lon,…] as 1e-5° deltas ----
@@ -18595,63 +18635,186 @@ function distTick() {
     const wait = DS.fails ? Math.min(180000, 15000 * DS.fails) : (moved ? 4000 : 60000);
     if (!DS.busy && now - DS.lastTry > wait) distLocate(ll.lat, ll.lon);
   }
-  if (id) distLoadRoads(id);
+  if (id) { distLoadRoads(id); distUpper(); }
   if (career.stats.newCells !== DS.cellsAt) { DS.cellsAt = career.stats.newCells; distCount(); }
   distHud();
 }
+// Top bar: district, city, country and world take turns, each with its % and the km of street discovered there.
+const DIST_LV = [['district', 'map-pin'], ['city', 'building-2'], ['country', 'flag'], ['world', 'compass']], DIST_LV_MS = 6000;
 function distHud() {
   const el = $('dist-line'); if (!el) return;
   const d = DS.cur && DIST.d[DS.cur];
-  const done = Object.values(DIST.d).filter((x) => x.done).length;
-  const txt = !d ? (DS.busy ? 'Finding district…' : '') : d.n + ' · ' + (d.done ? '100% ✓' : d.tot ? (distPct(d) * 100).toFixed(1) + '%' : DS.msg ? 'loading streets…' : '…') + (done ? ' · ' + done + ' done' : '');
-  if (txt === DS.hudKey) return;
-  DS.hudKey = txt; el.textContent = txt; el.hidden = !txt;
+  if (!d) { DS.lv = null; const t = DS.busy ? 'Finding district…' : ''; if (el.textContent !== t) el.textContent = t; el.hidden = !t; return; }
+  if (!DS.lv || DS.lv.id !== DS.cur) { // a new district: write all levels, start with the district
+    DS.lv = { id: DS.cur, at: performance.now(), on: 'district', txt: {} };
+    el.textContent = '';
+    for (const [k, icon] of DIST_LV) { const q = document.createElement('span'); q.innerHTML = ico(icon) + '<b></b><i></i>'; q.dataset.lv = k; el.append(q); distHudWrite(q, k, d); }
+  }
+  const L = DS.lv, items = [...el.children], cur = items.find((q) => q.dataset.lv === L.on);
+  if (performance.now() - L.at >= DIST_LV_MS) {
+    L.at = performance.now();
+    for (let i = 1, at = items.indexOf(cur); i <= items.length; i++) { const q = items[(at + i) % items.length]; distHudWrite(q, q.dataset.lv, d); if (!q.hidden) { L.on = q.dataset.lv; break; } }
+  } else if (career.stats.newCells !== L.cells || L.on === 'district') { L.cells = career.stats.newCells; for (const q of items) distHudWrite(q, q.dataset.lv, d); } // all of them: the change is counted against the last value of the day
+  for (const q of items) q.classList.toggle('on', q.dataset.lv === L.on);
+  el.hidden = false;
+  const key = [innerWidth, $('gps-hud').hidden, $('street-name').textContent, ...Object.values(L.txt)].join();
+  if (key !== L.fit) { L.fit = key; distHudFit(el); }
+}
+// A narrow bar (small phone, long street, route on screen) leaves out what matters least: the number of finished
+// districts, then the gain in km, then the gain in %. The name keeps room for a few letters.
+function distHudFit(el) {
+  for (const q of el.children) q.dataset.fit = 0;
+  for (let n = 1; n <= 3; n++) {
+    const right = el.getBoundingClientRect().right + 1;
+    const tight = [...el.children].filter((q) => !q.hidden && (q.children[2].getBoundingClientRect().right > right || q.children[1].clientWidth < Math.min(q.children[1].scrollWidth, 36)));
+    if (!tight.length) return;
+    for (const q of tight) q.dataset.fit = n;
+  }
+}
+// ---- change since yesterday, like a share price: the values the day started with against now ----
+// wd-cover-v1 = { d: 'YYYY-MM-DD', b: { key: [%, km] at the start of that day }, l: { key: [%, km] last seen } }, key = "district:r123", "country:at", "world:"
+const COVER_KEY = 'wd-cover-v1';
+const COVER = (() => { try { const j = JSON.parse(localStorage.getItem(COVER_KEY) || 'null'); if (j && j.b && j.l) return j; } catch { /* corrupt: start fresh */ } return { d: '', b: {}, l: {} }; })();
+function coverChange(k, v) {
+  const day = dayKey(), key = k + ':' + (k === 'district' ? DS.cur : k === 'country' ? distCc(DIST.d[DS.cur]) : v.id || ''), d = DIST.d[DS.cur];
+  let save = false;
+  if (COVER.d !== day) { COVER.d = day; COVER.b = Object.assign({}, COVER.b, COVER.l); save = true; }
+  // never seen before: a district found today started at nothing, anything else starts counting now
+  if (!COVER.b[key]) { COVER.b[key] = k === 'district' && d.at && dayKey(d.at) === day ? [0, 0] : [v.p, v.km]; save = true; }
+  const l = COVER.l[key];
+  if (!l || l[0] !== v.p || l[1] !== v.km) { COVER.l[key] = [v.p, v.km]; save = true; }
+  if (save) keepSet(COVER_KEY, JSON.stringify(COVER));
+  return [Math.max(0, v.p - COVER.b[key][0]), Math.max(0, v.km - COVER.b[key][1])];
+}
+let coverShow = 2; // 0 = no change, 1 = beside the %, 2 = beside the % and the km (Matej's pick)
+function distHudWrite(q, k, d) {
+  const v = distLevel(k), wait = k === 'district' && !d.done && !d.tot, up = v && !wait ? coverChange(k, v) : [0, 0];
+  const done = k === 'district' ? Object.values(DIST.d).filter((x) => x.done).length : 0;
+  const num = !v ? '' : (wait ? (DS.msg ? 'loading streets…' : '…') : (k === 'district' ? (d.done ? '100% ✓' : v.p.toFixed(1) + '%') : fmtPct(v.p)) + (coverShow && up[0] > 0 ? '<s>▲ ' + (up[0] >= 0.1 ? up[0].toFixed(1) + '%' : fmtPct(+up[0].toPrecision(1))) + '</s>' : '') + ' · ' + uKm(v.km) + (coverShow > 1 && up[1] >= 0.05 ? '<s class="k">▲ ' + uKm(up[1]) + '</s>' : '')) + (done ? '<u> · ' + done + ' done</u>' : '');
+  const txt = v ? v.n + '|' + num : '';
+  if (DS.lv.txt[k] === txt) return;
+  DS.lv.txt[k] = txt; q.hidden = !v;
+  if (v) { q.children[1].textContent = v.n; q.children[2].innerHTML = num; }
 }
 // ---- uncovered area (km²) inside an outline, from the fog grid ----
 function fogCellKm2(lat) { return FOG.dLat * 111320 * FOG.dLon * 111320 * Math.cos(lat * Math.PI / 180) / 1e6; }
-function fogAreaKm2(g) {
+// g + id = an outline and its id, keep(block) = only some blocks. Every block remembers its counts until something in it
+// is uncovered (FOG.areaN), so the top bar can ask again and again while driving.
+function fogAreaKm2(g, id, keep) {
   let km2 = 0;
   fogDoneSync();
-  for (const k of new Set([...FOG.blocks.keys(), ...FOG_DONE.blocks.keys()])) {
-    const a = FOG.blocks.get(k), dn = FOG_DONE.blocks.get(k); // a finished district counts with its whole area
-    const [bc, br] = k.split(',').map(Number);
-    const n = -br * 64 * FOG.dLat, s = -(br + 1) * 64 * FOG.dLat, w = bc * 64 * FOG.dLon, e = (bc + 1) * 64 * FOG.dLon;
-    const ck = fogCellKm2((s + n) / 2);
-    if (g && (n < g.bb[0] || s > g.bb[2] || e < g.bb[1] || w > g.bb[3])) continue;
-    let all = !g;
-    if (g) { let inN = 0; for (const [la, lo] of [[s, w], [s, e], [n, w], [n, e], [(s + n) / 2, (w + e) / 2]]) if (ringsHas(g.rings, la, lo)) inN++; all = inN === 5 && !g.rings.some((f) => { for (let i = 0; i < f.length; i += 2) if (f[i] > s && f[i] < n && f[i + 1] > w && f[i + 1] < e) return true; return false; }); }
-    let cnt = 0;
-    for (let i = 0; i < 4096; i++) {
-      if (!(a && a[i]) && !(dn && dn[i])) continue;
-      if (all) { cnt++; continue; }
-      const r = br * 64 + (i >> 6), c = bc * 64 + (i & 63);
-      if (ringsHas(g.rings, -(r + 0.5) * FOG.dLat, (c + 0.5) * FOG.dLon)) cnt++;
+  const add = (k) => {
+    let q = FOG.areaN.get(k);
+    if (!q) {
+      const [bc, br] = k.split(',').map(Number);
+      FOG.areaN.set(k, q = { bc, br, n: -br * 64 * FOG.dLat, s: -(br + 1) * 64 * FOG.dLat, w: bc * 64 * FOG.dLon, e: (bc + 1) * 64 * FOG.dLon, ck: fogCellKm2(-(br + 0.5) * 64 * FOG.dLat), cnt: {} });
     }
-    km2 += cnt * ck;
-  }
+    if (g && (q.n < g.bb[0] || q.s > g.bb[2] || q.e < g.bb[1] || q.w > g.bb[3]) || keep && !keep(k, q)) return;
+    const key = g ? id : '';
+    if (q.cnt[key] === undefined) q.cnt[key] = fogBlockCount(k, q, g);
+    km2 += q.cnt[key] * q.ck;
+  };
+  for (const k of FOG.blocks.keys()) add(k);
+  for (const k of FOG_DONE.blocks.keys()) if (!FOG.blocks.has(k)) add(k); // a finished district counts with its whole area
   return km2;
 }
-function distAreaStats() {
-  const key = fogStats() + '|' + DS.ver;
-  if (DS.areaCache && DS.areaCache.key === key) return DS.areaCache;
-  const cur = DIST.d[DS.cur] || DIST.d[DIST.start] || null;
-  const out = { key, world: fogAreaKm2(null), town: null, state: null };
-  for (const [k, aid] of [['town', cur && cur.t], ['state', cur && cur.s]]) {
-    const a = aid && DIST.a[aid], g = aid && distGeo(aid);
-    if (a && g && a.km2 > 0) out[k] = { n: a.n, km2: a.km2, seen: fogAreaKm2(g) };
+function fogBlockCount(k, q, g) {
+  const a = FOG.blocks.get(k), dn = FOG_DONE.blocks.get(k), { n, s, w, e } = q;
+  let all = !g, cnt = 0;
+  if (g) { let inN = 0; for (const [la, lo] of [[s, w], [s, e], [n, w], [n, e], [(s + n) / 2, (w + e) / 2]]) if (ringsHas(g.rings, la, lo)) inN++; all = inN === 5 && !g.rings.some((f) => { for (let i = 0; i < f.length; i += 2) if (f[i] > s && f[i] < n && f[i + 1] > w && f[i + 1] < e) return true; return false; }); }
+  for (let i = 0; i < 4096; i++) {
+    if (!(a && a[i]) && !(dn && dn[i])) continue;
+    if (all || ringsHas(g.rings, -(q.br * 64 + (i >> 6) + 0.5) * FOG.dLat, (q.bc * 64 + (i & 63) + 0.5) * FOG.dLon)) cnt++;
   }
-  DS.areaCache = out;
-  return out;
+  return cnt;
+}
+// ---- coverage of the district, its city, its country and the world ----
+// The % of a district is its streets (distPct); city, country and world are the uncovered area of the map, as nobody
+// knows how many km of street a whole country has. The km are always streets: what is discovered in the visited districts.
+// Total areas in km², Wikidata (P2046); the outlines of whole countries would be megabytes and include the sea.
+const COUNTRY_KM2 = Object.fromEntries('ad468 ae83600 af652230 ag440 ai98 al28748 am29743 ao1246700 ar2780085 as199 at83879 au7688287 aw193 ax1583 az86600 ba51209 bb439 bd147570 be30688 bf274200 bg110994 bh786 bi27834 bj114763 bl25 bm53 bn5765 bo1098581 bq322 br8509361 bs13878 bt38394 bw581737 by207600 bz22966 ca9984670 cc14 cd2345410 cf622984 cg342000 ch41291 ci322463 ck240 cl756102 cm475442 cn9562910 co1141748 cr51180 cu109884 cv4033 cw444 cx135 cy9242 cz78871 de357588 dj23200 dk42925 dm751 do48671 dz2381741 ec257204 ee45339 eg1010408 eh266000 er117600 es505990 et1129819 fi390905 fj18274 fk12173 fm702 fo1399 fr643801 ga267667 gb242495 gd348 ge69700 gf83534 gg78 gh238535 gi6.8 gl2166086 gm11300 gn245857 gp1628 gq28051 gr131957 gt108889 gu544 gw36125 gy214970 hk2755 hn112492 hr56594 ht27750 hu93036 id1916907 ie69797 il20770 im572 in3287593 iq437072 ir1648195 is103004 it302068 je118 jm10992 jo89341 jp377974 ke581309 kg199951 kh181035 ki811 km2034 kn272 kp120540 kr100295 kw17818 ky262 kz2724910 la236800 lb10452 lc617 li160 lk65610 lr111369 ls32963 lt65300 lu2593 lv64594 ly1759540 ma710850 mc2.1 md33844 me13883 mf56 mg587295 mh181 mk25713 ml1241231 mm676577 mn1564116 mo118 mp464 mq1128 mr1030700 ms102 mt316 mu2040 mv298 mw118484 mx1964375 my330803 mz801590 na825615 nc18576 ne1267000 nf35 ng923768 ni120340 nl42201 no385207 np147181 nr21 nu260 nz268021 om309500 pa74177 pe1285216 pf4167 pg462840 ph343448 pk881913 pl312683 pm242 pn46 pr9104 ps6020 pt92225 pw466 py406756 qa11437 re2512 ro238397 rs88499 ru17125191 rw26338 sa2149690 sb28400 sc459 sd1878000 se528861 sg719 sh394 si20271 sj61399 sk49035 sl71740 sm61 sn196722 so637657 sr163270 ss644329 st1001 sv21041 sx34 sy185180 sz17364 tc417 td1284000 tg56785 th513120 tj143100 tk12 tl14919 tm491210 tn163610 to749 tr783562 tt5128 tv26 tw36197 tz947303 ua603550 ug241038 us9833517 uy176215 uz448978 va0.4 vc389 ve912050 vg153 vi346 vn331690 vu12190 wf142 ws2842 xk10909 ye555000 yt374 za1220813 zm752618 zw390757'.split(' ').map((q) => [q.slice(0, 2), +q.slice(2)]));
+const MPH_LANDS = new Set(['us', 'gb', 'gg', 'im', 'je', 'lr', 'pr', 'gu', 'vi', 'as', 'mp', 'ky', 'vg', 'bs', 'bz', 'ag', 'ai', 'dm', 'gd', 'kn', 'lc', 'ms', 'tc', 'vc', 'fk', 'sh']);
+// Cities whose boroughs are towns of their own in OpenStreetMap: London, New York, Tokyo, Istanbul, Seoul, Moscow,
+// Brussels, Lisbon, Santiago. Everywhere else the town of the district is the city.
+const CITY_OF_TOWNS = new Set(['r175342', 'r175905', 'r1543125', 'r223474', 'r2297418', 'r102269', 'r54094', 'r5400890', 'r1674530']);
+const distCc = (d) => (d && DIST.a[d.s] && DIST.a[d.s].cc) || '';
+function distCityId(d) {
+  const up = (d.par || []).find((x) => CITY_OF_TOWNS.has(x));
+  if (up) return up;
+  const a = DIST.a[d.t];
+  return a && (a.l > 4 || a.km2 < 3000) ? d.t : ''; // Vienna, Berlin and Hamburg are states too, New South Wales is no city
+}
+let ccNames = null;
+function countryName(cc) { try { ccNames = ccNames || new Intl.DisplayNames(['en'], { type: 'region' }); return ccNames.of(cc.toUpperCase()) || cc.toUpperCase(); } catch { return cc.toUpperCase(); } }
+// What the levels need once and is then saved with the districts: the country of each visited state, the outline of a
+// city above its boroughs. One question at a time.
+async function distUpper() {
+  if (DS.upBusy || performance.now() - (DS.upAt ?? -1e9) < (DS.upFails ? Math.min(600000, 20000 * DS.upFails) : 3000)) return;
+  const d = DIST.d[DS.cur]; if (!d || !d.t) return;
+  const up = distCityId(d), needCity = CITY_OF_TOWNS.has(up) && !(DIST.a[up] && DIST.a[up].km2 && DGEO[up]);
+  const id = [DS.cur, ...Object.keys(DIST.d)].find((x) => { const q = DIST.d[x]; return q.s && DIST.a[q.s] && !DIST.a[q.s].cc && distGeo(x); });
+  if (!needCity && !id) return;
+  DS.upBusy = true; DS.upAt = performance.now();
+  try {
+    if (id) {
+      const c = ringCentroid(distGeo(id)), r = await nomiJson('reverse?format=jsonv2&zoom=3&accept-language=en&lat=' + c.lat.toFixed(3) + '&lon=' + c.lon.toFixed(3));
+      const cc = r && r.address && r.address.country_code;
+      if (!cc) throw new Error('no country');
+      DIST.a[DIST.d[id].s].cc = cc; DS.blockCc = null;
+    }
+    if (needCity) {
+      if (!DIST.a[up]) DIST.a[up] = { n: '', l: 5, km2: 0 };
+      if (!DIST.a[up].n) { const h = await distHierarchy(DS.near ? DS.near.lat : ringCentroid(distGeo(DS.cur)).lat, DS.near ? DS.near.lon : ringCentroid(distGeo(DS.cur)).lon), q = h.find((x) => x.id === up); if (q) { DIST.a[up].n = q.n; DIST.a[up].l = q.l; } }
+      await distFetchGeo([up], 0.001);
+      if (!DIST.a[up].km2 && DS['km2_' + up]) DIST.a[up].km2 = +DS['km2_' + up].toFixed(1);
+    }
+    distSave(); DS.upFails = 0; DS.lv = null;
+  } catch (e) { DS.upFails = (DS.upFails || 0) + 1; console.warn('[districts] country', e); }
+  DS.upBusy = false;
+}
+// which country an uncovered block is in: that of the visited district it lies in, or of the nearest one
+function fogInCountry(cc) {
+  const list = Object.keys(DIST.d).filter((x) => distCc(DIST.d[x]) && distGeo(x)).map((x) => ({ g: distGeo(x), cc: distCc(DIST.d[x]) }));
+  if (list.every((x) => x.cc === cc)) return null;
+  if (!DS.blockCc || DS.blockCc.n !== list.length) DS.blockCc = { n: list.length, m: new Map() };
+  const m = DS.blockCc.m;
+  return (k, q) => {
+    let c = m.get(k);
+    if (!c) {
+      const la = (q.n + q.s) / 2, lo = (q.w + q.e) / 2, kx = Math.cos(la * Math.PI / 180); let bd = Infinity;
+      for (const x of list) {
+        const b = x.g.bb, dy = Math.max(b[0] - la, la - b[2], 0), dx = Math.max(b[1] - lo, lo - b[3], 0) * kx, d = dx * dx + dy * dy;
+        if (d < bd || d === 0) { if (d === 0 && geoHas(x.g, la, lo)) { c = x.cc; break; } if (d < bd) { bd = d; c = x.cc; } }
+      }
+      m.set(k, c);
+    }
+    return c === cc;
+  };
+}
+// km of street discovered in the districts that pass the test; a finished district counts with all of its streets
+function distStreetKm(test) { let km = 0; for (const id in DIST.d) { const d = DIST.d[id]; if (d.km && test(d, id)) km += d.done ? d.km : d.km * distCover(d); } return km; }
+// one level for the top bar and the profile: { n: name, seen, tot: km² (not for the district), p: %, km } or null
+function distLevel(k, id = DS.cur) {
+  const d = DIST.d[id];
+  if (k === 'world') { const seen = fogAreaKm2(null); return { n: 'World', seen, tot: WORLD_LAND_KM2, p: seen / WORLD_LAND_KM2 * 100, km: distStreetKm(() => true) }; }
+  if (!d) return null;
+  if (k === 'district') return { n: d.n, p: distPct(d) * 100, km: distStreetKm((x) => x === d) };
+  if (k === 'country') {
+    const cc = distCc(d), tot = COUNTRY_KM2[cc]; if (!tot) return null;
+    const seen = Math.min(tot, fogAreaKm2(null, '', fogInCountry(cc)));
+    return { n: countryName(cc), seen, tot, p: seen / tot * 100, km: distStreetKm((x) => distCc(x) === cc) };
+  }
+  const aid = k === 'state' ? d.s : distCityId(d), a = DIST.a[aid], g = aid && distGeo(aid);
+  if (!a || !g || !(a.km2 > 0) || (k === 'city' && aid === id)) return null; // a village is district and town in one
+  const seen = Math.min(a.km2, fogAreaKm2(g, aid));
+  return { id: aid, n: a.n, seen, tot: a.km2, p: seen / a.km2 * 100, km: distStreetKm((x) => (k === 'state' ? x.s : x.t && distCityId(x)) === aid) };
 }
 function fmtPct(p) { if (p <= 0) return '0%'; if (p >= 10) return p.toFixed(1) + '%'; if (p >= 0.01) return p.toFixed(2) + '%'; return p.toFixed(Math.min(12, 1 - Math.floor(Math.log10(p)))) + '%'; }
 function distProfileHtml() {
-  const a = distAreaStats();
-  const card = (lab, name, seen, tot) => '<div class="pf-card dist-card"><span>' + lab + '</span><b>' + escHtml(name) + '</b><div class="dist-bar"><i style="width:' + Math.min(100, seen / tot * 100).toFixed(2) + '%"></i></div><small>' + fmtPct(seen / tot * 100) + ' discovered · ' + seen.toFixed(2) + ' of ' + Math.round(tot).toLocaleString('en') + ' km²</small></div>';
-  let h = '<div class="cr-h">Discovery</div><div class="pf dist-pf">' + card('World', 'Earth (land)', a.world, WORLD_LAND_KM2);
-  const same = a.town && a.state && a.town.n === a.state.n;
-  if (a.state) h += card(same ? 'State · town' : 'State', a.state.n, a.state.seen, a.state.km2);
-  if (a.town && !same) h += card('Town', a.town.n, a.town.seen, a.town.km2);
-  h += '</div>';
+  const id = DIST.d[DS.cur] ? DS.cur : DIST.start, L = (k) => distLevel(k, id), city = L('city'), state = L('state'), country = L('country');
+  const card = (lab, v) => !v ? '' : '<div class="pf-card dist-card"><span>' + lab + '</span><b>' + escHtml(v.n) + '</b><div class="dist-bar"><i style="width:' + Math.min(100, v.p).toFixed(2) + '%"></i></div><small>' + fmtPct(v.p) + ' of the map · ' + uArea(v.seen) + ' of ' + uArea(v.tot, 0) + '<br>' + uKm(v.km) + ' of streets</small></div>';
+  const same = city && state && city.id === state.id;
+  let h = '<div class="cr-h">Discovery</div><div class="pf dist-pf">' + card('World', Object.assign(L('world'), { n: 'Earth (land)' })) + card('Country', country) + card(same ? 'State · city' : 'State', state) + (same ? '' : card('City', city)) + '</div>';
   const list = Object.entries(DIST.d).sort((x, y) => (y[0] === DS.cur) - (x[0] === DS.cur) || !!y[1].done - !!x[1].done || distPct(y[1]) - distPct(x[1]) || x[1].n.localeCompare(y[1].n));
   const done = list.filter((x) => x[1].done).length;
   h += '<div class="cr-h">Districts · ' + done + ' of ' + list.length + ' discovered</div><div class="dist-list">';
@@ -18659,7 +18822,7 @@ function distProfileHtml() {
   for (const [id, d] of list) {
     const p = distPct(d) * 100;
     h += '<div class="dist-row' + (d.done ? ' done' : '') + (id === DS.cur ? ' cur' : '') + '"><b>' + escHtml(d.n) + (id === DS.cur ? ' <em>you are here</em>' : '') + '</b><span class="dist-bar"><i style="width:' + Math.min(100, p).toFixed(1) + '%"></i></span><span class="dist-p">' +
-      (d.done ? '✓ 100%' : d.tot ? p.toFixed(1) + '%' : 'not visited') + '</span><small>' + (d.km ? d.km.toFixed(1) + ' km streets · bonus ' + distBonus(d).xp.toLocaleString('en') + ' XP + €' + distBonus(d).money.toLocaleString('en') : d.km2 ? d.km2.toFixed(1) + ' km²' : '') + '</small></div>';
+      (d.done ? '✓ 100%' : d.tot ? p.toFixed(1) + '%' : 'not visited') + '</span><small>' + (d.km ? uKm(distStreetKm((x) => x === d)) + ' of ' + uKm(d.km) + ' streets · bonus ' + distBonus(d).xp.toLocaleString('en') + ' XP + €' + distBonus(d).money.toLocaleString('en') : d.km2 ? uArea(d.km2, 1) : '') + '</small></div>';
   }
   return h + '</div>';
 }
@@ -18753,7 +18916,16 @@ window.__WD_DIST = (cmd, arg) => {
   for (const id in DIST.d) { const d = DIST.d[id]; list[id] = { n: d.n, l: d.l, pct: +(distPct(d) * 100).toFixed(2), cover: +(distCover(d) * 100).toFixed(2), tot: d.tot, seen: d.seen, km: d.km, km2: d.km2, done: !!d.done, nb: d.nb ? d.nb.length : null, geo: !!DGEO[id], roads: DS.roads.has(id) }; }
   return { cur: DS.cur, start: DIST.start, busy: DS.busy, fails: DS.fails, msg: DS.msg, areas: DIST.a, list, roadBusy: [...DS.roadBusy], expBusy: [...DS.expBusy] };
 };
-window.__WD_DIST_AREAS = () => { DS.areaCache = null; const a = distAreaStats(); return { world: a.world, town: a.town, state: a.state }; };
+// test: show one level now, with (1, 2) or without (0) the change; 'base' = the day starts here
+window.__WD_COVER = (k, v) => {
+  if (k === 'base') { COVER.d = ''; for (const [q] of DIST_LV) { const x = distLevel(q); if (x) coverChange(q, x); } COVER.d = ''; return COVER; }
+  if (v !== undefined) coverShow = v;
+  DS.lv = null; distHud();
+  if (k) { DS.lv.on = k; DS.lv.at = performance.now() + 1e4; distHud(); }
+  const t0 = performance.now(); for (const [q] of DIST_LV) distLevel(q);
+  return { ms: +(performance.now() - t0).toFixed(2), blocks: FOG.blocks.size, w: Math.round($('dist-line').offsetWidth), text: [...$('dist-line').children].map((q) => (q.hidden ? '-' : q.textContent)), clip: [...$('dist-line').querySelectorAll('.on b')].map((q) => q.scrollWidth > q.clientWidth + 1), street: $('street-name').textContent + ($('street-name').scrollWidth > $('street-name').clientWidth + 1 ? ' (cut)' : '') };
+};
+window.__WD_DIST_AREAS = () => Object.fromEntries(['district', 'city', 'state', 'country', 'world'].map((k) => [k, distLevel(k)]));
 
 // ---- service stations: pay for fuel and repairs, buy upgrades at mechanics ----
 function nearestServiceCap(x, z, cap) {
@@ -18863,7 +19035,7 @@ function updateService(dt) {
       btns.push('<button type="button" data-svc="upgrades">Upgrades<kbd>U</kbd></button><button type="button" data-svc="look">Paint &amp; style<kbd>P</kbd></button>');
     } else if (fuel && dmg.v > 0.05 && settings.damage !== 'off') {
       const r = nearestServiceCap(drive.x, drive.z, 'repair');
-      btns.push('<button type="button" disabled>Repairs: mechanic ' + (r ? (r.d < 1000 ? Math.round(r.d / 10) * 10 + ' m' : (r.d / 1000).toFixed(1) + ' km') : 'none near') + '</button>');
+      btns.push('<button type="button" disabled>Repairs: mechanic ' + (r ? uDist(r.d) : 'none near') + '</button>');
     }
     if (sells) btns.push('<button type="button"' + (s.kind === 'dealer' ? ' class="primary"' : '') + ' data-svc="cars">Cars for sale<kbd>B</kbd></button>');
     $('svc-btns').innerHTML = btns.join('');
@@ -19348,7 +19520,7 @@ function renderJobs(note) {
       '<div class="jb-act"><button type="button" data-jb="cancel">Cancel job</button></div></div>';
   } else if (o) {
     const K = JOB_KIND[o.kind];
-    h += '<div class="jb-card live"><span class="jb-ico">' + K.ico + '</span><div class="ui"><b>' + K.label + ' · €' + o.pay + '+ · ' + o.xp + ' XP</b><p>' + escHtml(o.from.label) + ' → ' + escHtml(o.to.label) + '</p><p>' + o.km.toFixed(1) + ' km · bonus if done in ' + fmtClock(o.par) + '</p></div>' +
+    h += '<div class="jb-card live"><span class="jb-ico">' + K.ico + '</span><div class="ui"><b>' + K.label + ' · €' + o.pay + '+ · ' + o.xp + ' XP</b><p>' + escHtml(o.from.label) + ' → ' + escHtml(o.to.label) + '</p><p>' + uKm(o.km) + ' · bonus if done in ' + fmtClock(o.par) + '</p></div>' +
       '<div class="jb-act"><button type="button" class="primary" data-jb="accept">Accept</button><button type="button" data-jb="skip">Skip</button></div></div>';
   } else {
     h += '<div class="jb-card"><span class="jb-ico">📋</span><div class="ui"><b>No job right now</b><p>' + (note || (on ? 'Wait for an offer, or ask for one now.' : 'You can still ask for a single job.')) + '</p></div>' +
@@ -19384,7 +19556,7 @@ function offerJob(force) {
   const K = JOB_KIND[j.kind];
   putUi($('jo-ico'), K.ico); $('jo-kind').textContent = K.label; $('jo-pay').textContent = '€' + j.pay + '+';
   $('jo-route').textContent = j.from.label + '  →  ' + j.to.label;
-  $('jo-meta').textContent = j.km.toFixed(1) + ' km · ' + j.xp + ' XP · bonus under ' + fmtClock(j.par) + (runN() ? ' · ' + runTxt() : '');
+  $('jo-meta').textContent = uKm(j.km) + ' · ' + j.xp + ' XP · bonus under ' + fmtClock(j.par) + (runN() ? ' · ' + runTxt() : '');
   putUi($('jo-meta'), $('jo-meta').textContent);
   $('job-offer').hidden = false; document.body.classList.add('has-offer'); sfx('offer');
 }
@@ -19587,7 +19759,7 @@ const GOAL_LOOP = [
   { v: (s) => s.landmarks | 0, n: 2, t: 'Find 2 landmarks', eur: 60, xp: 80, on: hasLm },
   { v: (s) => s.carefulStops | 0, n: 3, t: 'Make 3 full stops at red lights or STOP signs', eur: 50, xp: 80 },
   { v: (s) => s.nearMiss | 0, n: 3, t: 'Get 3 near misses', eur: 50, xp: 80 },
-  { v: (s) => Math.floor(s.km), n: 5, t: 'Drive 5 km', eur: 40, xp: 60 }
+  { v: (s) => Math.floor(s.km), n: 5, km: true, t: 'Drive 5 km', eur: 40, xp: 60 }
 ];
 let goalAt = 0, goalKey = '';
 function goalSkipDone() { const g = career.goal; while (g.i < GOAL_START.length && ((GOAL_START[g.i].on && !GOAL_START[g.i].on()) || GOAL_START[g.i].v(career.stats) >= GOAL_START[g.i].n)) g.i++; }
@@ -19599,8 +19771,9 @@ function goalNow() {
   for (let i = 0; i < GOAL_LOOP.length && GOAL_LOOP[g.k % GOAL_LOOP.length].on && !GOAL_LOOP[g.k % GOAL_LOOP.length].on(); i++) { g.k = (g.k + 1) % GOAL_LOOP.length; g.b = null; }
   const q = GOAL_LOOP[g.k % GOAL_LOOP.length], v = q.v(st);
   if (g.b == null || g.b > v) g.b = v; // new goal, or a cloud save with lower numbers was loaded
-  return { q, t: q.t, h: '', have: Math.min(q.n, v - g.b), step: 0 };
+  return { q, t: uTxt(q.t), h: '', have: Math.min(q.n, v - g.b), step: 0 };
 }
+const goalCount = (a) => a.q.km && uMi() ? (a.have * MI).toFixed(1) + '/' + (a.q.n * MI).toFixed(1) : a.have + '/' + a.q.n;
 function goalNext(done) {
   const g = career.goal;
   if (g.i < GOAL_START.length) { g.i++; goalSkipDone(); }
@@ -19618,14 +19791,14 @@ function goalTick(now, force) {
     coinBurst(12, 0x9ce8b0);
     return;
   }
-  const txt = career.goal.off || cs.job || gameMode === 'open' || !$('gps-line').hidden ? '' : (!a.step && dayLine()) || '🎯 ' + a.t + (a.q.n > 1 ? ' · ' + a.have + '/' + a.q.n : a.h ? ' · ' + a.h : '');
+  const txt = career.goal.off || cs.job || gameMode === 'open' || !$('gps-line').hidden ? '' : (!a.step && dayLine()) || '🎯 ' + a.t + (a.q.n > 1 ? ' · ' + goalCount(a) : a.h ? ' · ' + a.h : '');
   if (txt === goalKey) return;
   goalKey = txt; putUi(el, txt); el.hidden = !txt;
   document.body.classList.toggle('has-goal', !!txt);
 }
 function goalCard() {
   const a = goalNow(), off = career.goal.off;
-  return '<div class="jb-card"><span class="jb-ico">🎯</span><div class="ui"><b>' + (off ? 'Goals are off' : a.t + ' · ' + a.have + '/' + a.q.n) + '</b><p>' +
+  return '<div class="jb-card"><span class="jb-ico">🎯</span><div class="ui"><b>' + (off ? 'Goals are off' : a.t + ' · ' + goalCount(a)) + '</b><p>' +
     (off ? 'Turn them on for a small next step with a reward.' : (a.step ? 'First steps ' + a.step + ' of ' + GOAL_START.length + ' · ' : '') + 'Reward €' + a.q.eur + ' · ' + a.q.xp + ' XP' + (a.h ? ' · ' + a.h : '')) + '</p></div>' +
     '<div class="jb-act">' + (off ? '' : '<button type="button" data-jb="gskip">Skip</button>') + '<button type="button" data-jb="goff">' + (off ? 'Turn on' : 'Turn off') + '</button></div></div>';
 }
@@ -19642,7 +19815,8 @@ window.__WD_GOAL = (cmd) => { if (cmd === 'skip') goalNext(false); if (cmd === '
 // The game reports what happens with dayEv(name, x); a challenge listens in `on` and returns its new progress.
 const DAY = { slots: ['work', 'explore', 'thrill'], stamps: 5, eur: [0, 60, 100, 150], xp: [0, 120, 200, 300], allEur: 150, allXp: 300, lvl: 0.04, lvlMax: 2.2 };
 const dayAdd = (a) => a.v + 1;
-const dayKm = (v) => (Math.floor(v * 10) / 10).toFixed(1).replace('.0', '');
+const dayKm = (v) => uMi() ? String(Math.round(v * MI * 10) / 10) : (Math.floor(v * 10) / 10).toFixed(1).replace('.0', '');
+const daySpeed = (v) => uMi() ? uV(v) : Math.floor(v), dayM = (v) => uMi() ? Math.round(v * FT / 10) * 10 : Math.floor(v);
 // p: possible targets, w: effort 1-3 (reward), one: the target is a condition, done once; show: progress as text; go: Career page that helps
 const DAILY = {
   work: [
@@ -19653,20 +19827,20 @@ const DAILY = {
     { id: 'early', p: [20, 30, 40], w: 2, one: 1, t: (n) => 'Finish a job with ' + n + ' seconds to spare', h: 'Know a short cut?', go: 'jobs', on: { job: (a, j) => a.v + (j.left >= a.p) } },
     { id: 'earn', p: [80, 100, 120], w: 2, t: (n) => 'Earn €' + n + ' with jobs', h: 'Quick and careful jobs pay more.', go: 'jobs', show: (v) => '€' + Math.floor(v), on: { job: (a, j) => a.v + j.pay } },
     { id: 'stops', p: [3, 4, 5], w: 2, t: (n) => 'Make ' + n + ' full stops', h: 'Stand still for a second at a red light or a STOP sign.', on: { stop: dayAdd } },
-    { id: 'clean', p: [3, 4, 5], w: 2, t: (n) => 'Drive ' + n + ' km without a crash', h: 'A crash starts the count again.', show: dayKm, on: { drive: (a, x) => a.v + x.km, crash: () => 0 } },
+    { id: 'clean', p: [3, 4, 5], w: 2, t: (n) => uTxt('Drive ' + n + ' km without a crash'), h: 'A crash starts the count again.', show: dayKm, on: { drive: (a, x) => a.v + x.km, crash: () => 0 } },
     { id: 'steady', p: [40, 50, 60], w: 1, t: (n) => 'Drive steadily for ' + n + ' seconds', h: 'Just below the speed limit, without stopping or crashing.', show: Math.floor, on: { drive: (a, x) => Math.max(a.v, x.steady) } }
   ],
   explore: [
     { id: 'streets', p: [6, 8, 10], w: 2, t: (n) => 'Discover ' + n + ' new streets', h: 'Dark parts of the map have the most.', on: { street: dayAdd } },
     { id: 'lm', p: [1, 2], w: 2, ok: () => hasLm(), t: (n) => n > 1 ? 'Find ' + n + ' landmarks' : 'Find a landmark', h: 'The Landmarks page shows what is near.', go: 'lm', on: { landmark: dayAdd } },
     { id: 'blocks', p: [2, 3], w: 2, t: (n) => 'Uncover ' + n + ' blocks', h: 'Drive all the way around a block of houses.', on: { block: dayAdd } },
-    { id: 'compass', p: [4], w: 2, t: () => 'Drive 400 m north, east, south and west', h: (a) => ['north', 'east', 'south', 'west'].map((c, i) => c + ' ' + Math.min(400, Math.floor((a.m && a.m[i] || 0) / 10) * 10) + ' m').join(' · '),
+    { id: 'compass', p: [4], w: 2, t: () => uTxt('Drive 400 m north, east, south and west'), h: (a) => ['north', 'east', 'south', 'west'].map((c, i) => c + ' ' + Math.min(400, Math.floor((a.m && a.m[i] || 0) / 10) * 10) + ' m').map(uTxt).join(' · '),
       on: { drive: (a, x) => { if (!a.m) a.m = [0, 0, 0, 0]; if (x.sp > 2) a.m[x.dir] = Math.round((a.m[x.dir] + x.km * 1000) * 100) / 100; return a.m.filter((d) => d >= 400).length; } } },
     { id: 'letters', p: [5, 6, 7], w: 2, t: (n) => 'Drive on streets with ' + n + ' different first letters', h: (a) => a.m && a.m.length ? 'So far: ' + a.m.join(' · ') : 'Known streets count too.',
       on: { road: (a, name) => dayNote(a, dayLetter(name)) } },
     { id: 'roads', p: [10, 12, 15], w: 1, t: (n) => 'Drive on ' + n + ' different streets', h: 'Known streets count too.', on: { road: (a, name) => dayNote(a, name) } },
-    { id: 'away', p: [1.5, 2, 2.5], w: 2, t: (n) => 'Get ' + n + ' km away from where you started', h: 'In a straight line. Travelling with a ticket does not count.', show: dayKm, on: { sec: dayAway } },
-    { id: 'km', p: [6, 8, 10], w: 2, t: (n) => 'Drive ' + n + ' km', h: 'Anywhere you like.', show: dayKm, on: { drive: (a, x) => a.v + x.km } },
+    { id: 'away', p: [1.5, 2, 2.5], w: 2, t: (n) => uTxt('Get ' + n + ' km away from where you started'), h: 'In a straight line. Travelling with a ticket does not count.', show: dayKm, on: { sec: dayAway } },
+    { id: 'km', p: [6, 8, 10], w: 2, t: (n) => uTxt('Drive ' + n + ' km'), h: 'Anywhere you like.', show: dayKm, on: { drive: (a, x) => a.v + x.km } },
     { id: 'rush', p: [3, 4], w: 3, t: (n) => 'Discover ' + n + ' new streets within 3 minutes', h: 'Zigzag through an area you do not know yet.',
       on: { street: (a) => { const t = cs.clock || 0; a.m = (a.m || []).filter((q) => q <= t && t - q < 180); a.m.push(Math.round(t)); return a.m.length; } } },
     { id: 'narrow', p: [3, 4, 5], w: 1, t: (n) => 'Discover ' + n + ' new streets without a crash', h: 'A crash starts the count again.', on: { street: dayAdd, crash: () => 0 } }
@@ -19675,14 +19849,14 @@ const DAILY = {
     { id: 'drift', p: [12, 16, 20], w: 2, t: (n) => 'Drift for ' + n + ' seconds in total', h: 'Handbrake into a fast corner. A crash voids the drift.', show: Math.floor, on: { drift: (a, x) => a.v + x.t } },
     { id: 'long', p: [2.5, 3, 3.5], w: 2, t: (n) => 'Hold one drift for ' + n + ' seconds', h: 'Wide junctions and car parks are good for this.', show: (v) => v.toFixed(1), on: { drift: (a, x) => Math.max(a.v, x.t) } },
     { id: 'chain', p: [3, 4], w: 3, t: (n) => 'Link ' + n + ' drifts in a chain', h: 'Start the next drift within 2.5 seconds.', on: { chain: (a, x) => Math.max(a.v, x.n) } },
-    { id: 'near', p: [4, 5, 6], w: 2, t: (n) => 'Get ' + n + ' near misses', h: 'Pass a car closely at 30 km/h or more.', on: { near: dayAdd } },
+    { id: 'near', p: [4, 5, 6], w: 2, t: (n) => 'Get ' + n + ' near misses', h: () => uTxt('Pass a car closely at 30 km/h or more.'), on: { near: dayAdd } },
     { id: 'near3', p: [3], w: 3, t: (n) => 'Get ' + n + ' near misses without a crash', h: 'A crash starts the count again.', on: { near: dayAdd, crash: () => 0 } },
-    { id: 'hair', p: [1, 2], w: 3, t: (n) => n > 1 ? 'Pass ' + n + ' cars by less than 40 cm' : 'Pass a car by less than 40 cm', h: 'At 30 km/h or more, without touching it.', on: { near: (a, x) => a.v + (x.g < 0.4) } },
+    { id: 'hair', p: [1, 2], w: 3, t: (n) => uTxt(n > 1 ? 'Pass ' + n + ' cars by less than 40 cm' : 'Pass a car by less than 40 cm'), h: () => uTxt('At 30 km/h or more, without touching it.'), on: { near: (a, x) => a.v + (x.g < 0.4) } },
     { id: 'race', p: [1, 2], w: 2, t: (n) => n > 1 ? 'Finish ' + n + ' races' : 'Finish a race', h: 'Time trials and online races both count.', go: 'races', on: { trial: dayAdd, race: dayAdd } },
     { id: 'medal', p: [1], w: 3, t: () => 'Win a medal in a time trial', h: 'Bronze is enough. Any course counts.', go: 'races', on: { trial: (a, x) => a.v + (x.medal > 0) } },
     { id: 'famous', p: [1], w: 3, t: () => 'Finish a famous course', h: 'Career, Races, Races around the world.', go: 'races', on: { trial: (a, x) => a.v + x.famous, race: dayAdd } },
-    { id: 'fast', p: [100, 110, 120], w: 1, t: (n) => 'Reach ' + n + ' km/h', h: 'Find a long straight road.', show: Math.floor, on: { drive: (a, x) => Math.max(a.v, x.sp * 3.6) } },
-    { id: 'back', p: [100, 150, 200], w: 1, t: (n) => 'Drive ' + n + ' m backwards', h: 'In as many goes as you like.', show: Math.floor, on: { drive: (a, x) => a.v + (x.fwd < -0.5 ? x.km * 1000 : 0) } }
+    { id: 'fast', p: [100, 110, 120], w: 1, t: (n) => uTxt('Reach ' + n + ' km/h'), h: 'Find a long straight road.', show: daySpeed, on: { drive: (a, x) => Math.max(a.v, x.sp * 3.6) } },
+    { id: 'back', p: [100, 150, 200], w: 1, t: (n) => uTxt('Drive ' + n + ' m backwards'), h: 'In as many goes as you like.', show: dayM, on: { drive: (a, x) => a.v + (x.fwd < -0.5 ? x.km * 1000 : 0) } }
   ]
 };
 const DAY_ICO = { work: 'briefcase', explore: 'compass', thrill: 'flame' }, DAY_KIND = { work: 'Work and road', explore: 'Explore', thrill: 'Thrill' };
@@ -20141,10 +20315,10 @@ function renderLandmarks() {
   let h = '<div class="pf lm-pf">' + LM_TIER.slice().reverse().map((T, i) => '<div class="pf-card" style="--c:' + T.col + '"><span>' + T.name + '</span><b style="color:' + T.col + '">' + got.filter((g) => g[2] === 3 - i).length + '</b><small>+' + T.xp + ' XP · €' + T.money + ' each</small></div>').join('') + '</div>' +
     '<p class="cr-note">Real sights are hidden as a <b class="lm-q">?</b> on your maps and in the streets; the color shows how famous they are, as above. Drive up to one to find out what it is. ' + (lm.idx ? got.length.toLocaleString('en') + ' of ' + lm.idx.n.toLocaleString('en') + ' found worldwide.' : '') + '</p><div class="cr-h">Nearest to find</div><div class="gr-list">';
   const open = lm.near.filter((q) => !q.found).slice(0, 8);
-  if (!open.length) h += '<p class="cr-note">' + (lm.err ? 'The landmark list could not be loaded (offline?). It tries again by itself.' : !lm.idx || [...lm.tiles.values()].some((t) => !t.length) ? 'Loading…' : 'No unfound landmarks within 25 km.') + '</p>';
+  if (!open.length) h += '<p class="cr-note">' + (lm.err ? 'The landmark list could not be loaded (offline?). It tries again by itself.' : !lm.idx || [...lm.tiles.values()].some((t) => !t.length) ? 'Loading…' : uTxt('No unfound landmarks within 25 km.')) + '</p>';
   for (const q of open) {
     const dir = dirs[(Math.round(Math.atan2(q.x - drive.x, -(q.z - drive.z)) / (Math.PI / 4)) + 8) % 8];
-    h += '<div class="gr-row lm-row" style="--c:' + LM_TIER[q.tier].col + '"><span class="gi"><b class="lm-q">?</b></span><div class="gt"><b>' + escHtml(lmLabel(q)) + '</b><p>' + (q.d < 1000 ? Math.round(q.d / 10) * 10 + ' m ' : (q.d / 1000).toFixed(1) + ' km ') + dir + ' · +' + LM_TIER[q.tier].xp + ' XP, +€' + LM_TIER[q.tier].money + '</p></div><button type="button" data-lmroute="' + q.id + '">Route</button></div>';
+    h += '<div class="gr-row lm-row" style="--c:' + LM_TIER[q.tier].col + '"><span class="gi"><b class="lm-q">?</b></span><div class="gt"><b>' + escHtml(lmLabel(q)) + '</b><p>' + uDist(q.d) + ' ' + dir + ' · +' + LM_TIER[q.tier].xp + ' XP, +€' + LM_TIER[q.tier].money + '</p></div><button type="button" data-lmroute="' + q.id + '">Route</button></div>';
   }
   h += '</div><div class="cr-h">Your collection · ' + got.length + '</div><div class="gr-list">';
   if (!got.length) h += '<p class="cr-note">Nothing found yet. Pick one from the list and follow the route.</p>';
@@ -20615,7 +20789,7 @@ function renderRaces() {
   const car = (CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR]).label, why = ttBlock();
   const card = (tr, btns, live) => {
     const tg = ttTargets(tr, carChoice), b = tr.best[carChoice], l = ttPts(tr)[0], d = Math.hypot(l.x - drive.x, l.z - drive.z);
-    return '<div class="jb-card' + (live ? ' live' : '') + '">' + ttSvg(tr) + '<div class="ui"><b>' + escHtml(tr.name) + '</b><p>' + (tr.len / 1000).toFixed(1) + ' km · ' + (tr.g.length - 1) + ' checkpoints' + (live ? '' : ' · start ' + (d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km') + ' away') + '</p>' +
+    return '<div class="jb-card' + (live ? ' live' : '') + '">' + ttSvg(tr) + '<div class="ui"><b>' + escHtml(tr.name) + '</b><p>' + uKm(tr.len / 1000) + ' · ' + (tr.g.length - 1) + ' checkpoints' + (live ? '' : ' · start ' + uDist(d) + ' away') + '</p>' +
       (b ? '<p class="tt-best">' + (TT_MEDAL[ttMedal(tr, carChoice, b.t)] || { ico: '🏁' }).ico + ' Your best ' + ttFmt(b.t) + '</p>' : '') + '<p>🥇 ' + ttFmt(tg[3]).slice(0, -3) + ' · 🥈 ' + ttFmt(tg[2]).slice(0, -3) + ' · 🥉 ' + ttFmt(tg[1]).slice(0, -3) + '</p></div><div class="jb-act tt-act">' + btns + '</div></div>';
   };
   const off = why ? ' disabled' : '';
@@ -20627,7 +20801,7 @@ function renderRaces() {
   for (const q of all) {
     if (!!q.track !== track) continue;
     const b = q.best[carChoice], on = EVPEEK.map.get(q.n), n = on ? on.wait : 0;
-    h += '<div class="jb-card">' + ttSvg(q) + '<div class="ui"><b>' + q.flag + ' ' + escHtml(q.name) + '</b><p>' + (q.len / 1000).toFixed(1) + ' km · 🥇 ' + ttFmt(ttTargets(q, carChoice)[3]).slice(0, -3) + '</p>' +
+    h += '<div class="jb-card">' + ttSvg(q) + '<div class="ui"><b>' + q.flag + ' ' + escHtml(q.name) + '</b><p>' + uKm(q.len / 1000) + ' · 🥇 ' + ttFmt(ttTargets(q, carChoice)[3]).slice(0, -3) + '</p>' +
       (b ? '<p class="tt-best">' + (TT_MEDAL[ttMedal(q, carChoice, b.t)] || { ico: '🏁' }).ico + ' Your best ' + ttFmt(b.t) + '</p>' : '') +
       (n || on && on.race ? '<p class="ev-on">' + [n && n + (n === 1 ? ' driver waiting' : ' drivers waiting'), on.race && on.race + ' racing now'].filter(Boolean).join(' · ') + '</p>' : '') +
       '</div><div class="jb-act"><button type="button" class="primary" data-tt="ev" data-id="' + q.id + '"' + off + '>Go there</button></div></div>';
@@ -20849,7 +21023,7 @@ function evCard() {
     const pc = Math.min(99, Math.floor(EV.got / EV.keys.length * 100)), slow = EV.gotAt && performance.now() - EV.gotAt > 25000;
     h += '<p>' + (slow ? 'The map is not coming in. Check your internet connection, it goes on by itself.' : 'Loading the whole course before you start · <strong>' + pc + ' %</strong>') + '</p><div class="ev-load" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc + '"><i style="width:' + pc + '%"></i></div><div class="jo-btns">' + btn('home', evBackLabel()) + '</div>';
   } else {
-    h += '<p>' + (EV.msg ? escHtml(EV.msg) : (tr.len / 1000).toFixed(1) + ' km · 🥇 ' + ttFmt(ttTargets(tr, carChoice)[3]).slice(0, -3) + (b ? ' · your best ' + ttFmt(b.t) : '')) + '</p><div class="jo-btns">' +
+    h += '<p>' + (EV.msg ? escHtml(EV.msg) : uKm(tr.len / 1000) + ' · 🥇 ' + ttFmt(ttTargets(tr, carChoice)[3]).slice(0, -3) + (b ? ' · your best ' + ttFmt(b.t) : '')) + '</p><div class="jo-btns">' +
       btn('solo', 'Time trial', true) + (net ? btn('online', EV.on === 'join' ? 'Connecting…' : 'Race online', true) : '') + btn('home', evBackLabel()) + '</div>';
   }
   if (h !== EV.html) { EV.html = h; el.innerHTML = uiEmo(h); }
@@ -20936,7 +21110,7 @@ const evNth = (n) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !=
 function evBoard() {
   const o = evOrder(), top = o[0], mine = o.find((q) => q.me), race = EV.on === 'race';
   const line = (q, i) => '<div' + (q.me ? ' class="me"' : '') + '><i>' + (q.state === 3 ? '–' : i + 1) + '</i><span>' + escHtml(q.me ? 'You' : q.name) + '</span>' +
-    (q.state === 2 ? (i || race ? (i ? '+' + ((q.val - top.val) / 1000).toFixed(2) : '🏁') : ttFmt(q.val / 1000)) : q.state === 3 ? 'left' : race ? (q.me || !mine ? '' : (q.val >= mine.val ? '+' : '−') + Math.abs(Math.round(q.val - mine.val)) + ' m') : Math.min(99, Math.floor(q.val / EV.tr.len * 100)) + ' %') + '</div>';
+    (q.state === 2 ? (i || race ? (i ? '+' + ((q.val - top.val) / 1000).toFixed(2) : '🏁') : ttFmt(q.val / 1000)) : q.state === 3 ? 'left' : race ? (q.me || !mine ? '' : (q.val >= mine.val ? '+' : '−') + uTxt(Math.abs(Math.round(q.val - mine.val)) + ' m')) : Math.min(99, Math.floor(q.val / EV.tr.len * 100)) + ' %') + '</div>';
   const h = o.map(line).join(''), el = race ? $('ev-rank') : $('tt-r-tab');
   if (el.innerHTML !== h) el.innerHTML = h;
   $('ev-rank').hidden = !race;
@@ -21214,7 +21388,7 @@ function nearMissEnd(ai, sp) {
   const xp = base * Math.min(2, Math.max(1, m.v * 3.6 / 50));
   career.stats.nearMiss = (career.stats.nearMiss || 0) + 1; dayEv('near', m);
   sfxWhoosh();
-  addXp(xp, 'Near miss · ' + Math.max(0.1, m.g).toFixed(1) + ' m');
+  addXp(xp, 'Near miss · ' + uTxt(Math.max(0.1, m.g).toFixed(1) + ' m'));
 }
 // ---- Speed cameras ----
 // Real ones from OpenStreetMap (camRows), each with an object at the roadside (placeStreetFurniture). Too fast past one: flash, a
@@ -21271,7 +21445,7 @@ function camFlash(c, kmh, lim) {
   st.camN = (st.camN | 0) + 1; st.camTop = Math.max(st.camTop | 0, kmh); st.camOver = Math.max(st.camOver | 0, over); st.camPaid = (st.camPaid | 0) + fee;
   if (fee > 0) addMoney(-fee, 'Speeding fine', true); else cs.dirty = true;
   $('ct-name').textContent = CAM_RANK[n][1];
-  $('ct-sub').textContent = kmh + ' km/h, limit ' + lim + (fee < want ? ' · fine reduced' : '');
+  $('ct-sub').textContent = uV(kmh) + uVU() + ', limit ' + uLim(lim) + (fee < want ? ' · fine reduced' : '');
   $('ct-fee').textContent = fee > 0 ? '−€' + fee : 'Free';
   const el = $('cam-ticket'), f = $('cam-flash');
   el.hidden = true; void el.offsetWidth; el.hidden = false; hudStack();
@@ -21388,7 +21562,7 @@ function cruiseHud() {
   const c = cs.cruise;
   // only one of steady and crash-free is counting at a time: that one is shown
   if (!c || !(c.on || c.arm > 0.6) || mode !== 'play' || gameMode === 'open' || cs.cleanSeen) return badge('cruise-hud', null);
-  badge('cruise-hud', { fill: c.on ? 1 : c.arm / CRUISE.arm, val: c.on ? '+' + Math.round(c.xp) : (c.lim - CRUISE.band) + '–' + c.lim, paused: c.on && !c.inBand, name: 'Steady driving' });
+  badge('cruise-hud', { fill: c.on ? 1 : c.arm / CRUISE.arm, val: c.on ? '+' + Math.round(c.xp) : uV(c.lim - CRUISE.band) + '–' + uLim(c.lim), paused: c.on && !c.inBand, name: 'Steady driving' });
 }
 // Crash-free run (Matej 2026-12-24): seconds of fast driving and of drifting add up. Every CLEAN.step of them pay at once,
 // more each time (CLEAN.xp, the last one repeats). Slowing down only pauses the run, a crash (car / 3rd post) starts it over.
@@ -21424,7 +21598,7 @@ function cleanHud() {
   const c = cs.clean, steady = cs.cruise && (cs.cruise.on || cs.cruise.arm > 0.6);
   const show = !!c && c.t > 1 && mode === 'play' && gameMode !== 'open' && (c.on || (c.idle < CLEAN.linger && !steady));
   if (show !== !!cs.cleanSeen) { cs.cleanSeen = show; cruiseHud(); }
-  badge('clean-hud', show ? { fill: c.t / CLEAN.step - c.n, val: c.on ? '+' + cleanXp(c.n) : c.need + ' km/h', paused: !c.on, name: 'Crash-free' + (c.drift ? ' drift' : '') } : null);
+  badge('clean-hud', show ? { fill: c.t / CLEAN.step - c.n, val: c.on ? '+' + cleanXp(c.n) : uV(c.need) + uVU(), paused: !c.on, name: 'Crash-free' + (c.drift ? ' drift' : '') } : null);
 }
 // test hook: seq = [[kmh, seconds, drifting] | ['crash'] | ['post'] | ['ghost', on] | ['nerves', level]] through the drift, steady and crash-free ticks at 30 Hz
 window.__WD_CLEAN = (seq, lim) => {
@@ -21493,7 +21667,7 @@ function partBlock(u) {
 }
 function partRouteHtml() {
   const r = cs.job ? null : nearestServiceCap(drive.x, drive.z, 'repair'); // a running job keeps its own route
-  return r ? '<button type="button" class="primary" data-uproute="1">Route to mechanic · ' + (r.d < 1000 ? Math.max(10, Math.round(r.d / 10) * 10) + ' m' : (r.d / 1000).toFixed(1) + ' km') + '</button>' : '';
+  return r ? '<button type="button" class="primary" data-uproute="1">Route to mechanic · ' + uDist(r.d, 10, 10) + '</button>' : '';
 }
 function buyPart(id) {
   const u = UPGRADES.find((q) => q.id === id);
@@ -21544,13 +21718,13 @@ function nextCar() {
 }
 function renderCars() {
   const at = cs.svc && cs.svc.dealer, swap = canSwapCar(), bar = (v, lo, hi) => '<i style="--v:' + Math.round(Math.max(0.06, Math.min(1, (v - lo) / (hi - lo))) * 100) + '%"></i>';
-  const dl = at ? null : nearestDealer(drive.x, drive.z), far = dl && (dl.d < 1000 ? Math.max(10, Math.round(dl.d / 10) * 10) + ' m' : (dl.d / 1000).toFixed(1) + ' km');
+  const dl = at ? null : nearestDealer(drive.x, drive.z), far = dl && uDist(dl.d, 10, 10);
   let h = '<div class="up-msg' + (carMsg ? ' ' + carMsg.cls : '') + '" id="car-msg"><span>' + (carMsg ? escHtml(carMsg.text) : at ? 'At ' + escHtml(cs.svc.name) + ': pick a car.' : nextCar() + 'Buy cars at a car dealer (🚗 on the map). Change cars at a dealer, in your garages or in the main menu.') + '</span>' +
     (dl && !cs.job ? '<button type="button" class="primary" data-carroute="1">Route to dealer · ' + far + '</button>' : '') + '</div><div class="cars">';
   for (const id in CAR_SPECS) {
     const c = CAR_SPECS[id], own = ownsCar(id), cur = id === carChoice, price = carPrice(id), can = at && career.money >= price;
     h += '<div class="car-it' + (cur ? ' cur' : own ? ' own' : '') + '"><img src="' + c.img + '" alt="" loading="lazy" width="480" height="240"><b>' + c.label + '</b><p>' + c.note + '</p>' +
-      '<div class="cst"><span>Speed</span>' + bar(c.vmax * 3.6, 130, 342) + '<em>' + Math.round(c.vmax * 3.6) + ' km/h</em><span>0–100</span>' + bar(1 / carSprint(c), 0.05, 0.42) + '<em>' + carSprint(c).toFixed(1) + ' s</em><span>Grip</span>' + bar(c.aLat, 8.6, 14.6) + '<em>' + (c.aLat / 9.81).toFixed(2) + ' g</em><span>Body</span>' + bar(1.25 - c.fragile, 0.05, 0.7) + '<em>' + (c.fragile < 0.75 ? 'tough' : c.fragile < 0.95 ? 'solid' : 'normal') + '</em></div>' + (own ? '<div class="odo"><span>Mileage</span><b>' + fmtKm(carKm(id)) + '</b></div>' : '') +
+      '<div class="cst"><span>Speed</span>' + bar(c.vmax * 3.6, 130, 342) + '<em>' + uV(c.vmax * 3.6) + uVU() + '</em><span>0–' + uV(100) + '</span>' + bar(1 / carSprint(c), 0.05, 0.42) + '<em>' + carSprint(c).toFixed(1) + ' s</em><span>Grip</span>' + bar(c.aLat, 8.6, 14.6) + '<em>' + (c.aLat / 9.81).toFixed(2) + ' g</em><span>Body</span>' + bar(1.25 - c.fragile, 0.05, 0.7) + '<em>' + (c.fragile < 0.75 ? 'tough' : c.fragile < 0.95 ? 'solid' : 'normal') + '</em></div>' + (own ? '<div class="odo"><span>Mileage</span><b>' + fmtKm(carKm(id)) + '</b></div>' : '') +
       (cur ? '<button type="button" disabled>You drive this one</button>' : own ? '<button type="button" data-cardrive="' + id + '"' + (swap ? ' class="primary"' : ' class="off"') + '>Drive it</button>' : '<button type="button" data-carbuy="' + id + '"' + (can ? ' class="primary"' : ' class="off"') + '>Buy · €' + price.toLocaleString('en') + (price > career.money ? '<small>€' + (price - career.money).toLocaleString('en') + ' to go</small>' : '') + '</button>') + '</div>';
   }
   const old = career.stats.km - odoAll(career.odo);
@@ -21822,7 +21996,7 @@ function renderExplorers() {
     const o = idleOrder(n), task = (job, icon, label) => '<button type="button" data-xt="' + n + ':' + job + '"' + (o.job === !!job ? ' class="on"' : '') + ' aria-pressed="' + (o.job === !!job) + '"' + (job && !jobs ? ' disabled' : '') + '>' + ico(icon) + label + '</button>';
     h += '<div class="xp-card"><header>' + ico('bot') + '<b>Explorer ' + n + '</b><small>Level ' + r + ' of 5</small></header>' +
       '<div class="seg" role="group" aria-label="Task of explorer ' + n + '">' + task(0, 'compass', 'Explore') + task(1, jobs ? 'briefcase' : 'lock', 'Jobs') + '</div>' +
-      '<p>' + (o.job ? 'Up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay.' : idleKmh(r) + ' km/h, ' + (idleRadius(r) / 1000).toFixed(1) + ' km range. ' + ((idleState().moves || {})[idlePlaceKey(o.start || { lat: 0, lon: 0 })] ? 'Now in area ' + (idleState().moves[idlePlaceKey(o.start)] + 1) + ' around this place.' : 'Moves on when all streets are found.')) + '</p>' +
+      '<p>' + (o.job ? 'Up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay.' : uTxt(idleKmh(r) + ' km/h, ' + (idleRadius(r) / 1000).toFixed(1) + ' km range. ') + ((idleState().moves || {})[idlePlaceKey(o.start || { lat: 0, lon: 0 })] ? 'Now in area ' + (idleState().moves[idlePlaceKey(o.start)] + 1) + ' around this place.' : 'Moves on when all streets are found.')) + '</p>' +
       '<div class="odo"><span>Mileage</span><b>' + fmtKm(explorerKm(n)) + '</b></div>' +
       '<label><span>Where</span><select data-xw="' + n + '">' + (gl.length ? gl.map((g, i) => '<option value="' + gmEsc(g.id) + '"' + (!o.away && (o.g ? o.g === g.id : g.home) ? ' selected' : '') + '>' + garageName(g, i) + ', ' + gmEsc(g.label) + '</option>').join('') : '<option value="">Where you parked</option>') +
       (o.away ? '<option value="away" selected>' + gmEsc(o.start.label) + '</option>' : '') + '</select></label>' +
@@ -21858,18 +22032,18 @@ function renderDays() {
   const total = days.reduce((a, q) => a + q.sum, 0), hired = idleCrewList().map((w) => w.n);
   const who = [0, 1, 2, 3].filter((w) => !w || hired.includes(w) || days.some((q) => q.km[w] > 0));
   // axis: 2 to 4 round steps above the longest day
-  const top = Math.max(1, ...days.map((q) => q.sum)), raw = top / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find((v) => v * p10 >= raw) * p10, max = Math.ceil(top / step - 1e-9) * step;
+  const ku = uK(1), top = Math.max(1, ...days.map((q) => q.sum * ku)), raw = top / 4, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find((v) => v * p10 >= raw) * p10, max = Math.ceil(top / step - 1e-9) * step;
   const long = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
   const num = (v) => v.toLocaleString('en', { maximumFractionDigits: v < 100 ? 1 : 0 }), pick = days.find((q) => q.k === V.pick), week = V.n === 7;
   let h = '<div class="km-top"><div class="seg" role="group" aria-label="Period">' + [7, 30].map((n) => '<button type="button" data-kmn="' + n + '"' + (V.n === n ? ' class="on"' : '') + ' aria-pressed="' + (V.n === n) + '">' + n + ' days</button>').join('') + '</div>' +
     '<div class="km-nav"><button type="button" data-kmp="1" aria-label="Earlier days"' + (days[0].k <= first ? ' disabled' : '') + '>‹</button><span>' + long(days[0].d) + ' to ' + (V.page ? long(days[V.n - 1].d) : 'today') + '</span><button type="button" data-kmp="-1" aria-label="Later days"' + (V.page ? '' : ' disabled') + '>›</button></div></div>';
   h += '<div class="km-day" aria-live="polite"><b>' + (pick.k === dayKey() ? 'Today' : long(pick.d)) + '</b><b>' + fmtKm(pick.sum) + '</b></div><ul class="km-leg">' +
     who.map((w) => '<li><i style="background:' + KM_COL[w] + '"></i>' + KM_WHO[w] + '<b>' + fmtKm(pick.km[w]) + '</b></li>').join('') + '</ul>';
-  h += '<div class="km-plot' + (week ? ' week' : '') + '"><div class="km-grid" aria-hidden="true">' + Array.from({ length: Math.round(max / step) + 1 }, (_, i) => '<i style="bottom:' + i * step / max * 100 + '%"><span>' + num(i * step) + (i * step === max ? ' km' : '') + '</span></i>').join('') + '</div><div class="km-bars">' +
-    days.map((q, i) => '<button type="button" data-kmd="' + q.k + '" class="' + (q.k === V.pick ? 'on' : '') + '" aria-pressed="' + (q.k === V.pick) + '" aria-label="' + long(q.d) + ': ' + fmtKm(q.sum) + who.map((w) => ', ' + KM_WHO[w] + ' ' + fmtKm(q.km[w])).join('') + '"><span class="km-bar" style="height:' + q.sum / max * 100 + '%">' +
-      (week && q.sum >= 0.05 ? '<em>' + num(q.sum) + '</em>' : '') + who.filter((w) => q.km[w] > 0).reverse().map((w) => '<i style="flex-grow:' + q.km[w].toFixed(3) + ';background:' + KM_COL[w] + '"></i>').join('') + '</span>' +
+  h += '<div class="km-plot' + (week ? ' week' : '') + '"><div class="km-grid" aria-hidden="true">' + Array.from({ length: Math.round(max / step) + 1 }, (_, i) => '<i style="bottom:' + i * step / max * 100 + '%"><span>' + num(i * step) + (i * step === max ? uKU() : '') + '</span></i>').join('') + '</div><div class="km-bars">' +
+    days.map((q, i) => '<button type="button" data-kmd="' + q.k + '" class="' + (q.k === V.pick ? 'on' : '') + '" aria-pressed="' + (q.k === V.pick) + '" aria-label="' + long(q.d) + ': ' + fmtKm(q.sum) + who.map((w) => ', ' + KM_WHO[w] + ' ' + fmtKm(q.km[w])).join('') + '"><span class="km-bar" style="height:' + q.sum * ku / max * 100 + '%">' +
+      (week && q.sum >= 0.05 ? '<em>' + num(q.sum * ku) + '</em>' : '') + who.filter((w) => q.km[w] > 0).reverse().map((w) => '<i style="flex-grow:' + q.km[w].toFixed(3) + ';background:' + KM_COL[w] + '"></i>').join('') + '</span>' +
       '<small>' + (week ? q.d.toLocaleDateString('en-GB', { weekday: 'short' }) + '<br>' + q.d.getDate() : (V.n - 1 - i) % 7 === 0 ? q.d.getDate() : '') + '</small></button>').join('') + '</div></div>';
-  h += '<p class="cr-note">' + V.n + ' days together: ' + fmtKm(total) + '. Tap a day to see who drove how far.' + (first >= days[0].k ? ' Daily km are counted since ' + long(new Date(first + 'T12:00')) + '; for the days before, the game only kept totals.' : '') + '</p>';
+  h += '<p class="cr-note">' + V.n + ' days together: ' + fmtKm(total) + '. Tap a day to see who drove how far.' + (first >= days[0].k ? ' Daily' + (uMi() ? ' miles' : ' km') + ' are counted since ' + long(new Date(first + 'T12:00')) + '; for the days before, the game only kept totals.' : '') + '</p>';
   $('cr-days').innerHTML = h;
 }
 $('cr-days').addEventListener('click', (e) => {
@@ -21901,7 +22075,7 @@ function renderSkills() {
   }
   const q = rows.find((w) => w.s.id === skillPick), s = q.s, now = SKILL_NOW[s.id], pts0 = skPts(s) < skPtsMax(s);
   const crew = s.id === 'crew', why = q.r >= s.max ? (crew ? 'All explorers hired' : 'Fully learned') : q.locked ? 'Needs ' + q.req.name : career.sp < 1 ? 'No skill points' : '';
-  h += '</div><aside class="sk-info" style="--c:' + q.br.col + '" aria-live="polite"><h3>' + ico(SKILL_ICO[s.id] || 'route') + '<span>' + s.name + '<small>' + q.br.label + (crew ? ', ' + (q.locked ? 0 : q.r + 1) + ' of 3 explorers' : ', level ' + q.r + ' of ' + s.max) + '</small></span></h3><div class="sk-txt"><p>' + (s.id === 'ghost' ? ghostSkillText(q.r, s.max) : s.id === 'range' ? s.d + '. Your tank now: ' + Math.round(tankL()) + ' L' : s.d) + '</p>';
+  h += '</div><aside class="sk-info" style="--c:' + q.br.col + '" aria-live="polite"><h3>' + ico(SKILL_ICO[s.id] || 'route') + '<span>' + s.name + '<small>' + q.br.label + (crew ? ', ' + (q.locked ? 0 : q.r + 1) + ' of 3 explorers' : ', level ' + q.r + ' of ' + s.max) + '</small></span></h3><div class="sk-txt"><p>' + (s.id === 'ghost' ? ghostSkillText(q.r, s.max) : s.id === 'range' ? s.d + '. Your tank now: ' + Math.round(tankL()) + ' L' : uTxt(s.d)) + '</p>';
   if (['idle', 'crew', 'gigs'].includes(s.id) && skR('idle')) h += '<button type="button" class="sk-goto" data-goto="explorers">' + ico('bot') + 'Give them orders</button>';
   if (crew) h += crewHtml(q);
   else if (now) h += '<dl><dt>Now</dt><dd>' + (q.r ? now(q.r) : 'Not learned') + '</dd>' + (q.r < s.max ? '<dt>Next</dt><dd class="nx">' + now(q.r + 1) + '</dd>' : '') + '</dl>';
@@ -21968,9 +22142,9 @@ function renderCareer() {
       '<div class="pf-card"><span>Car</span><b>' + spec.label + '</b></div>' +
       '<div class="pf-card"><span>Parts fitted</span><b>' + parts + ' / ' + partsMax + '</b></div>' +
       '<div class="pf-card"><span>Skill points</span><b><i class="sp">' + spIco(career.sp) + '</i> free, ' + spent + ' spent</b></div>' + pf + '</div>' + distProfileHtml() + '<div class="cr-h">Career stats</div>';
-    const rows = [['Distance driven', st.km.toFixed(1) + ' km'], ['Map uncovered', fogAreaKm2(null).toFixed(2) + ' km²'], ['Districts discovered', (st.districts || 0)], ['Landmarks found', lmCount()], ['Streets discovered', st.streets], ['Streets by your idle explorer', (st.idleStreets || 0) + ' · ' + (st.idleKm || 0).toFixed(1) + ' km'], ['Jobs by your explorers', st.idleJobs || 0], ['Blocks uncovered', st.blocks],
+    const rows = [['Distance driven', uKm(st.km)], ['Map uncovered', uArea(fogAreaKm2(null))], ['Districts discovered', (st.districts || 0)], ['Landmarks found', lmCount()], ['Streets discovered', st.streets], ['Streets by your idle explorer', (st.idleStreets || 0) + ' · ' + uKm(st.idleKm || 0)], ['Jobs by your explorers', st.idleJobs || 0], ['Blocks uncovered', st.blocks],
       ['Deliveries', st.jobs - st.taxi], ['Taxi rides', st.taxi], ['Longest clean job run', st.bestRun || 0], ['Time trials finished', st.trials || 0], ['Daily challenges done', st.daily || 0], ['Days with all three', st.fullDays || 0], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
-      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', st.nearMiss || 0], ['Careful stops', st.carefulStops || 0], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Longest crash-free run', (st.bestClean || 0) + ' s'], ['Crashes', st.crashes || 0], ['Speed camera photos', st.camN || 0], ['Best speed title', st.camN ? CAM_RANK[camRank(st.camOver || 0)][1] : 'None yet'], ['Fastest camera photo', (st.camTop || 0) + ' km/h'], ['Speeding fines paid', '€' + (st.camPaid || 0).toLocaleString('en')], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
+      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', st.nearMiss || 0], ['Careful stops', st.carefulStops || 0], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Longest crash-free run', (st.bestClean || 0) + ' s'], ['Crashes', st.crashes || 0], ['Speed camera photos', st.camN || 0], ['Best speed title', st.camN ? CAM_RANK[camRank(st.camOver || 0)][1] : 'None yet'], ['Fastest camera photo', uV(st.camTop || 0) + uVU()], ['Speeding fines paid', '€' + (st.camPaid || 0).toLocaleString('en')], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
     $('cr-stats').innerHTML = head + '<div class="pf">' + rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
       '<div class="st"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div></div>';
     const rb = $('btn-career-reset');
@@ -21986,7 +22160,7 @@ function renderCareer() {
 // ---- leaderboards (Matej 2026-12-19): most km, most districts, longest drift, most money earned, most
 // streets discovered. Shared through Firestore (cloud.js WDCloud.board); needs Google sign-in to take part.
 const BOARDS = [
-  { id: 'km', label: 'Most km driven', fmt: (v) => v.toLocaleString('en', { maximumFractionDigits: 1 }) + ' km', mine: () => career.stats.km },
+  { id: 'km', label: 'Longest distance driven', fmt: (v) => uKm(v), mine: () => career.stats.km },
   { id: 'districts', label: 'Most districts', fmt: (v) => String(v), mine: () => career.stats.districts || 0 },
   { id: 'drift', label: 'Longest drift', fmt: (v) => v.toFixed(1) + ' s', mine: () => career.stats.bestDrift || 0 },
   { id: 'earned', label: 'Most earnings', fmt: (v) => '€' + Math.round(v).toLocaleString('en'), mine: () => career.stats.earned || 0 },
@@ -22263,7 +22437,7 @@ function invSync() {
   const on = $('inv-meet').checked;
   $('inv-meet-row').hidden = !invSpot();
   $('inv-url').value = invUrl();
-  $('inv-meet-note').textContent = on ? 'The link shows where your car is, to about 1 km' : 'Off: the link does not say where you are';
+  $('inv-meet-note').textContent = on ? uTxt('The link shows where your car is, to about 1 km') : 'Off: the link does not say where you are';
   $('inv-msg').textContent = '';
 }
 async function invCopy() {
@@ -22627,7 +22801,7 @@ function garageBlock(skipId) {
   if (carriageGap(drive.x, drive.z, null) >= 1) return 'Park on a street first';
   if (Math.abs(drive.speed) >= 3) return 'Stop the car first';
   const gl = garagesGet().list, i = gl.findIndex((g) => g.id !== skipId && garDist(g) < 300);
-  return i < 0 ? '' : 'Less than 300 m from ' + garageName(gl[i], i).toLowerCase();
+  return i < 0 ? '' : uTxt('Less than 300 m from ') + garageName(gl[i], i).toLowerCase();
 }
 function garageHere() {
   const ll = worldToLatLon(drive.x, drive.z), area = $('loc-area') ? $('loc-area').textContent : '';
@@ -23093,7 +23267,7 @@ function towToRoad() {
   if (fee > 0) addMoney(-fee, 'Towing service');
   career.stats.towed = (career.stats.towed | 0) + 1; cs.dirty = true;
   const street = roadName(n.row) || 'the nearest street';
-  const msg = '<b>Towed out of the water</b><span>to ' + street.replace(/[<>&]/g, '') + ' · ' + Math.round(dist) + ' m · ' + (fee > 0 ? 'fee €' + fee + ' paid' : 'free (empty wallet)') + (fee < want && fee > 0 ? ' (all you had)' : '') + '</span>';
+  const msg = '<b>Towed out of the water</b><span>to ' + street.replace(/[<>&]/g, '') + ' · ' + uTxt(Math.round(dist) + ' m') + ' · ' + (fee > 0 ? 'fee €' + fee + ' paid' : 'free (empty wallet)') + (fee < want && fee > 0 ? ' (all you had)' : '') + '</span>';
   drownOverlay(0.85, msg);
   syncCarMesh(); snapCamera();
   if (playMode === 'stream') streamTick();
@@ -25618,8 +25792,7 @@ function routeGps(x, z, dx, dz) {
 
 function fmtGpsM(m) {
   if (!(m >= 0)) return '';
-  if (m < 1000) return Math.max(5, Math.round(m / 5) * 5) + ' m';
-  return (m / 1000).toFixed(1) + ' km';
+  return uDist(m, 5, 5);
 }
 
 // Every route point knows the metres (m) and seconds (t) from the point before; here each one gets what is left from
@@ -25650,7 +25823,7 @@ function routeLeft() {
   const f = Math.min(1, Math.hypot(b.x - at.x, b.z - at.z) / Math.max(0.1, Math.hypot(b.x - p[0].x, b.z - p[0].z)));
   return { m: b.rm + b.m * f, s: b.rt + b.t * f };
 }
-function fmtDist(m) { return m < 1000 ? fmtGpsM(m) : m < 99500 ? (m / 1000).toFixed(1) + ' km' : Math.round(m / 1000).toLocaleString('en') + ' km'; }
+function fmtDist(m) { return uK(m) < 99500 ? fmtGpsM(m) : uKm(m / 1000, 0); }
 function fmtDrive(s) {
   const n = Math.max(1, Math.round(s / 60));
   return n < 60 ? n + ' min' : Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + n % 60 + ' min' : '');
@@ -25901,7 +26074,7 @@ let hiSlow = 0;
 const _hudTxt = {};
 function hudText(id, t) { if (_hudTxt[id] === t) return; const el = $(id); if (el) { _hudTxt[id] = t; el.textContent = t; } }
 function updateHUD(dt) {
-  const loopNow = performance.now(), kmhTxt = String(Math.round(finite(drive.speed) * 3.6));
+  const loopNow = performance.now(), kmhTxt = String(uV(finite(drive.speed) * 3.6));
   if (kmhTxt !== updateHUD.kmh) ui.speed.textContent = updateHUD.kmh = kmhTxt;
   if (!ui.dmg) ui.dmg = { box: $('dmg-hud'), lbl: $('dmg-lbl'), fill: $('dmg-fill'), last: -1, rep: null };
   const dPct = Math.round(dmg.v * 100);
@@ -25909,7 +26082,7 @@ function updateHUD(dt) {
     ui.dmg.last = dPct; ui.dmg.rep = dmg.repairing;
     ui.dmg.box.hidden = dPct <= 0;
     let hint = '';
-    if (dPct >= 25 && !TT.run && !EV) { const n = nearestServiceCap(drive.x, drive.z, 'repair'); hint = n ? ' · mechanic ' + (n.d < 1000 ? Math.round(n.d / 10) * 10 + ' m' : (n.d / 1000).toFixed(1) + ' km') : ''; }
+    if (dPct >= 25 && !TT.run && !EV) { const n = nearestServiceCap(drive.x, drive.z, 'repair'); hint = n ? ' · mechanic ' + uDist(n.d) : ''; }
     ui.dmg.lbl.textContent = dmg.repairing ? 'Repairing… ' + dPct + '%' : 'Damage ' + dPct + '%' + hint;
     ui.dmg.fill.style.width = dPct + '%';
   }
@@ -25933,7 +26106,7 @@ function updateHUD(dt) {
       const cam = gameMode !== 'open' && cs.camAhead; // a speed camera ahead: its limit, with a camera on the sign
       const tagged = cam || (info && info[3] > 0);
       const lim = cam ? cam.lim : tagged ? info[3] | 0 : info ? postedMs(info) : 0;
-      if (lim) { limEl.hidden = false; limEl.textContent = String(lim); limEl.classList.toggle('est', !tagged); limEl.classList.toggle('cam', !!cam); limEl.title = cam ? 'Speed camera ahead' : tagged ? 'Speed limit (OSM)' : 'Usual limit for this road type (not tagged in OSM)'; }
+      if (lim) { limEl.hidden = false; limEl.textContent = String(uLim(lim)); limEl.classList.toggle('est', !tagged); limEl.classList.toggle('cam', !!cam); limEl.title = cam ? 'Speed camera ahead' : tagged ? 'Speed limit (OSM)' : 'Usual limit for this road type (not tagged in OSM)'; }
       else limEl.hidden = true;
     }
   }
@@ -28055,7 +28228,7 @@ function pickPlace(what, at) {
   $('career').hidden = true; document.body.classList.remove('career-open');
   const cost = orPassOn() ? '' : ' · 1 ticket', man = typeof what === 'number';
   $('place-title').textContent = man ? 'Send explorer ' + what : what === 'travel' ? 'Travel anywhere' : 'Start location';
-  placeHintText = man ? 'Tap a street. He drives up to ' + (idleRadius(idleLevel(what)) / 1000).toFixed(1) + ' km around it until you move him.' : 'Tap a street to start there. Tap the car to turn it around.';
+  placeHintText = man ? 'Tap a street. He drives up to ' + uKm(idleRadius(idleLevel(what)) / 1000) + ' around it until you move him.' : 'Tap a street to start there. Tap the car to turn it around.';
   placeMeClear(); placeSearch.close(); $('place-q').value = '';
   $('place-go').textContent = man ? 'Send him here' + cost : what === 'travel' ? 'Travel here' + cost : 'Build home garage here';
   if (man) { const s = idleOrder(what).start; if (s) placePin = { lat: s.lat, lon: s.lon, label: s.label }; }
@@ -28179,6 +28352,14 @@ if ($('btn-load-anyway')) $('btn-load-anyway').onclick = () => {
 $('set-buildings').value = settings.newBuildings ? 'new' : 'old';
 $('set-buildings').onchange = (e) => setNewBuildings(e.target.value === 'new');
 const keepSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
+$('set-units').value = settings.units;
+$('speed-unit').textContent = uVU().trim();
+$('set-units').onchange = (e) => {
+  settings.units = e.target.value === 'mi' ? 'mi' : 'km'; keepSet('wd-units', settings.units);
+  $('speed-unit').textContent = uVU().trim();
+  updateHUD.kmh = goalKey = ''; ui.dmg = null; if ($('gps-hud')) $('gps-hud')._k = ''; // written again with the new unit
+  DS.lv = null; distHud(); setCarChoice(carChoice); driveMapServicesDirty = true;
+};
 $('set-graphics').value = settings.graphics;
 $('set-graphics').onchange = (e) => { settings.graphics = e.target.value; keepSet('wd-graphics', settings.graphics); applyGraphics(); };
 $('car-sel').onchange = (e) => { setCarChoice(e.target.value); audioUi(); };

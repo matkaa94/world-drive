@@ -214,6 +214,16 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
   - To find out then: how a ramp is won (card pack, goal, race), where one may stand (enough run-up, a clear landing, never blocking a street), air physics and landing damage, whether flown-over streets count as uncovered, and whether other players online see and use a placed ramp.
   - Related: "jumps over crests" was noted as not built in the steering pass, and needs the same air physics.
 
+## Coverage from district to world, km or miles (Matej 2026-12-25)
+- Top bar (`distHud`): district, city, country and world take turns every 6 s (`DIST_LV`). The levels lie on top of each other, so the bar does not move.
+- `distLevel(k)` is the one source for top bar and profile. District % = streets, the others = uncovered map area. Km = streets discovered in the visited districts (`distStreetKm`), a finished district counts in full.
+- Country: looked up once per state (Nominatim, zoom 3) and saved as `DIST.a[state].cc`. Its area comes from `COUNTRY_KM2` (Wikidata), no country outlines are loaded. City = town of the district, or the city above it for boroughs that are towns of their own (`CITY_OF_TOWNS`: add a city there).
+- `fogAreaKm2` counts per 64x64 block and remembers it (`FOG.areaN`): 3,600 blocks take 1 ms. Code that changes fog cells must go through `fogSet`.
+- Change since yesterday: `coverChange`, saved on the device in `wd-cover-v1`. "Yesterday" = the last value before today. `coverShow` 0/1/2 = none / beside the % / also beside the km.
+- Narrow bars: `distHudFit` leaves out the number of done districts, then the km gain, then the % gain.
+- Units: saves and logic stay metric. New text with a distance, speed or area uses `uKm`, `uDist`, `uV` + `uVU`, `uArea`, or `uTxt('Drive 5 km')` for fixed sentences. Posted limits use `uLim`. Fuel stays in litres.
+- Test: `__WD_COVER(level, 0|1|2)`, `__WD_DIST_AREAS()`.
+
 ## Choosing the start address (Matej 2026-12-24)
 - [x] "When address typed in, nothing happens": the search worked, but its result list was painted under the map since the one-design change. The window head got `z-index: 2`, which locked the list into that layer, while Leaflet's panes (400 and up) sat one level higher. The map box is now its own layer (`isolation: isolate` on `.map-win .win-b`). Same window, so travel and explorer orders are fixed too.
 - [x] The list says "Searching…", nothing found, or no answer; the phone keyboard closes so it does not cover the list; a later search or a closed window cancels an older one.

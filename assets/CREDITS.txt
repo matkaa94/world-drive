@@ -50,3 +50,6 @@ Licence: SIL Open Font License 1.1 (site/fonts/OFL-overpass.txt)
 Race course maps (assets/courses, built by tools/tracks/map.py)
   © OpenStreetMap contributors, Open Database License 1.0 (opendatacommons.org/licenses/odbl).
   Extract of the streets, buildings and nature around the 16 race courses. The lines of the race tracks in index.html come from the same data.
+
+Total areas of countries (COUNTRY_KM2 in index.html)
+  Wikidata, property P2046, CC0.
