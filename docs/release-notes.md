@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Every skill can be tapped
+## Next · How far to go
+- The top bar shows how far it is to your destination, in gold right under the next turn. It counts the way by road.
+- Works for taxi rides, deliveries, gas stations, races and every place you pick on the map.
+- On the way to a gas station during a job, the job line shows how far the passenger or the delivery is.
+- Taxi rides now say "Drop off" instead of "Deliver".
+- Phone held upright in a race: the timer and its buttons fit on one row with the rest of the bar.
+
+## 2.21 · 2026-12-25 · Every skill can be tapped
 - Skill tree: every skill can be picked with a finger again. The roads drawn between the skills took the taps, so Sticky tyres, for example, opened Ghost run instead.
 - On narrow phones the skill names no longer run into each other.
 

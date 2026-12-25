@@ -554,6 +554,7 @@
     #job-line[hidden] { display: none !important; }
     body.gm-open #goal-line { display: none !important; }
     #job-line .jt { font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 9px; background: rgba(8,13,28,.6); color: #9cf0a0; }
+    #job-line .jd { flex: none; color: #ffd98a; font-weight: 700; }
     #job-line .jt.late { color: #ffb09a; }
     body.career-open #gps-hud, body.career-open #job-offer, body.career-open #svc-panel, body.career-open #nofuel, body.career-open #pop-layer { display: none !important; }
     body.phone #svc-panel, body.phone #job-offer, body.phone #nofuel { bottom: max(8px, env(safe-area-inset-bottom)); min-width: 0; width: min(360px, 44vw); padding: 8px 10px 10px; }
@@ -1070,6 +1071,7 @@
     #touch-bar button[hidden] { display: none !important; }
     #gps-hud { display: flex; align-items: center; gap: 7px; text-shadow: none; } #gps-hud[hidden] { display: none !important; }
     #gps-sign { display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; border: 2px solid #eef4ff; border-radius: 10px; background: rgba(10,17,34,.7); color: #eef4ff; } #gps-sign svg { display: block; width: 30px; height: 30px; }
+    .gps-m { line-height: 1.15; } #gps-dist:empty { display: none; } #gps-end { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #ffd98a; font-variant-numeric: tabular-nums; white-space: nowrap; } #gps-end .ic { width: 1.1em; height: 1.1em; } #gps-dist:empty + #gps-end { font-size: 17px; }
     #gps-dist { min-width: 3.4em; font-size: 17px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #loc { grid-column: 2; min-width: 0; padding: 3px 0; text-align: center; }
     .loc-1 { display: flex; justify-content: center; align-items: baseline; gap: 10px; white-space: nowrap; }
@@ -1088,7 +1090,7 @@
     .wd-pop { box-sizing: border-box; max-width: min(340px, 44vw); padding: 1px 9px; border-radius: 9px; background: rgba(8,13,28,.4); font-weight: 700; font-size: 16px; line-height: 1.35; text-align: right; color: #fff; text-shadow: 0 1px 3px #000; animation: wdPop 2.2s ease-out forwards; }
     .wd-pop small { margin-left: 7px; font-size: 12px; font-weight: 600; color: #dbe6f8; } .wd-pop.money { color: #9cf0a0; } .wd-pop.minus { color: #ffb09a; }
     @keyframes wdPop { 0% { opacity: 0; transform: translateX(16px); } 10%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
-    body.phone #gps-sign { width: 36px; height: 36px; } body.phone #gps-sign svg { width: 27px; height: 27px; } body.phone #gps-dist { font-size: 14px; } body.phone #tb-info { display: none; } @media (max-width: 1150px) { #tb-info { display: none; } }
+    body.phone #gps-sign { width: 36px; height: 36px; } body.phone #gps-sign svg { width: 27px; height: 27px; } body.phone #gps-end { font-size: 12px; } body.phone #gps-dist, body.phone #gps-dist:empty + #gps-end { font-size: 14px; } body.phone #tb-info { display: none; } @media (max-width: 1150px) { #tb-info { display: none; } }
     body.phone #top-bar { min-height: calc(46px + env(safe-area-inset-top)); gap: 0 12px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); } body.phone #tb-l { gap: 8px; }
     body.phone #street-name { font-size: 15px; } body.phone #loc-area, body.phone #dist-line, body.phone #job-line, body.phone #goal-line { font-size: 12px; } body.phone #top-right { gap: 8px; font-size: 11px; }
     body.phone #career-chip { gap: 5px; padding: 8px 2px; font-size: 12px; } body.phone #cc-bar { width: 40px; } body.phone #cc-money { min-width: 0; }
@@ -1104,7 +1106,7 @@
     @media (orientation: portrait) { /* phone upright: two rows, buttons and money above, way and street below */
       body.phone #top-bar { display: flex; flex-wrap: wrap; gap: 0 10px; padding-bottom: 4px; } body.phone #top-bar::before { content: ''; order: 3; flex-basis: 100%; height: 0; }
       body.phone #tb-l { display: contents; } body.phone #touch-bar { order: 1; } body.phone #touch-bar button { width: 40px; } body.phone #top-right { order: 2; margin-left: auto; } body.phone #gps-hud { order: 4; }
-      body.phone #loc, body.phone #tt-hud { order: 5; flex: 1 1 0; } body.phone #tt-hud { justify-content: center; } body.phone #cc-bar { width: 26px; } body.phone #inc-hud { max-width: 46vw; } body.phone.racing #gps-dist { display: none; } body.phone #tt-hud { gap: 6px; } body.phone #tt-time { min-width: 0; font-size: 16px; } body.phone #tt-hud button { padding: 3px 7px; }
+      body.phone #loc, body.phone #tt-hud { order: 5; flex: 1 1 0; } body.phone #tt-hud { justify-content: center; } body.phone #cc-bar { width: 26px; } body.phone #inc-hud { max-width: 46vw; } body.phone.racing #career-chip { display: none; } body.phone.racing #gps-hud { order: 1; } body.phone #tt-hud { gap: 6px; } body.phone #tt-time { min-width: 0; font-size: 16px; } body.phone #tt-hud button { padding: 3px 7px; }
     }
     #ir-title { display: flex; align-items: center; } #svc-title, #ir-title { font-size: 16px; color: #fff; } #svc-panel, #job-offer, #nofuel, #idle-report, #tt-res, #ev-card { background: var(--deep); border-radius: 14px; }
     @media (max-height: 500px) and (orientation: landscape) { #career #cr-sp-dot.sp { top: 1px; right: 3px; font-size: 11px; gap: 1px; } }
@@ -1347,7 +1349,7 @@
           </div>
           <div id="gps-hud" hidden>
             <div id="gps-sign" aria-hidden="true"></div>
-            <div id="gps-dist"></div>
+            <div class="gps-m"><div id="gps-dist"></div><div id="gps-end"></div></div>
           </div>
           <div id="tb-info"><div id="loc-coords"></div><div id="traffic-line">Live traffic</div></div>
         </div>
@@ -5591,6 +5593,12 @@ function gpsSignSvg(kind) {
   return '<svg viewBox="0 0 64 64"><path d="M32 12 V52" fill="none" stroke="' + stroke + '" stroke-width="8" stroke-linecap="round"/><path d="M18 26 L32 12 L46 26" fill="none" stroke="' + stroke + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 
+// Metres left along the route; "~" = straight line, while the way is still being looked up or no road leads there.
+function gpsEndTxt() {
+  const left = !gps.edge && !gps.none && routeLeft();
+  return left ? fmtDist(left.m) : '~' + fmtDist(playMode === 'stream' ? airM(gps.dest.lat, gps.dest.lon) : gps.remain);
+}
+
 function renderGpsHud() {
   const hud = $('gps-hud');
   const sign = $('gps-sign');
@@ -5602,11 +5610,16 @@ function renderGpsHud() {
   if (!hud) return;
   if (!gps.dest) { hud.hidden = true; return; }
   hud.hidden = false;
-  let kind = gps.sign || 'straight', metres = gps.remain;
-  if (gps.arrived) { kind = 'arrive'; metres = 0; }
-  else if (gps.turnM != null && gps.sign && gps.sign !== 'straight' && gps.sign !== 'arrive') metres = gps.turnM;
+  const kind = gps.arrived ? 'arrive' : gps.sign || 'straight';
+  const turn = kind === 'left' || kind === 'right' || kind === 'u' ? fmtGpsM(gps.turnM) : ''; // white: the next turn
+  const end = gps.arrived ? '0 m' : gpsEndTxt(); // gold: the whole way still to drive
+  const key = kind + '|' + turn + '|' + end + '|' + toFuel;
+  if (hud._k === key) return;
+  hud._k = key;
   if (sign) sign.innerHTML = gpsSignSvg(kind);
-  if (dist) dist.textContent = gps.arrived ? '0 m' : fmtGpsM(metres);
+  if (dist) dist.textContent = turn;
+  const e = $('gps-end');
+  if (e) { e.innerHTML = ico(toFuel ? 'fuel' : 'flag'); e.append(end); e.title = 'Distance to ' + gps.dest.label; }
 }
 
 function nearestRoadIn(x, z, rows) {
@@ -19354,15 +19367,18 @@ function updateJobs(dt) {
   const line = $('job-line');
   if (line) {
     const K = JOB_KIND[j.kind];
-    const txt = (j.phase === 'pickup' ? (j.kind === 'food' ? 'Pick up · ' : 'Passenger · ') + j.from.label : 'Deliver · ' + j.to.label) + ' · ' + (d < 30 ? 'stop in the ring' : d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km');
-    const k = txt + '|' + Math.ceil(left);
+    const txt = d < 30 ? 'Stop in the ring · ' + at.label : (j.phase === 'pickup' ? (j.kind === 'food' ? 'Pick up · ' : 'Passenger · ') : j.kind === 'food' ? 'Deliver · ' : 'Drop off · ') + at.label;
+    // the way to go stands next to the turn arrow; here only while the arrow leads somewhere else (gas station)
+    const far = gps.dest && Math.hypot(gps.dest.x - at.x, gps.dest.z - at.z) < 2 ? '' : '~' + fmtDist(d);
+    const k = txt + far + '|' + Math.ceil(left);
     if (line._k !== k) {
       line._k = k;
       line.innerHTML = '';
       const a = document.createElement('span'); putUi(a, K.ico + ' ' + txt);
       const b = document.createElement('span'); b.className = 'jt' + (left < 0 ? ' late' : ''); b.textContent = left >= 0 ? fmtClock(left) : '+' + fmtClock(-left);
       const c = document.createElement('button'); c.type = 'button'; c.textContent = 'Cancel'; c.onclick = cancelJob;
-      line.append(a, b, c);
+      const f = document.createElement('span'); f.className = 'jd'; f.textContent = far;
+      line.append(a, ...(far ? [f] : []), b, c);
     }
     line.hidden = false;
   }
