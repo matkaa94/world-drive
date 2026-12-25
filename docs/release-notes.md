@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · How far to go
+## Next · No more floating buildings
+- Buildings no longer hang in the air. The Haas-Haus in Vienna, for example, was only its glass corner; now the whole house stands there, with the corner over the entrance.
+- Many big buildings have their full size back. A small annex or a floor on the roof in the map data used to replace the whole house. The InterContinental Barclay in New York and the Postpassage in Vienna are two of them.
+- Skyscrapers above 170 m reach their real height, worldwide.
+- Free-standing roofs and halls over a street stand on columns.
+
+## 2.22 · 2026-12-25 · How far to go
 - The top bar shows how far it is to your destination, in gold right under the next turn. It counts the way by road.
 - Works for taxi rides, deliveries, gas stations, races and every place you pick on the map.
 - On the way to a gas station during a job, the job line shows how far the passenger or the delivery is.

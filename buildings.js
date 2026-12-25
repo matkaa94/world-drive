@@ -255,7 +255,8 @@ function calm(c) { // tagged colours keep their hue but lose the neon: saturatio
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
       if (only && (x0 > only[1] || x1 < only[0] || z0 > only[3] || z1 < only[2])) return;
       const t = row._bt || {}; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-      bl.push({ row, p, x0, x1, z0, z1, cx, cz, t, area: Math.abs(area(p)), skip, base: base || 0, H: base ? +row[1] : row[0], pt: t.pt || row._hasParts ? 1 : 0, low: row._hasParts ? 1 : 0,
+      bl.push({ row, p, x0, x1, z0, z1, cx, cz, t, area: Math.abs(area(p)), skip, base: base || 0, H: base ? +row[1] : row[0], pt: t.pt || row._hasParts ? 1 : 0, low: row._hasParts && !row._body ? 1 : 0, whole: row._body === 2, // _body (houseBodies): 2 = nothing cut out or standing on it, it keeps its roof
+
         s: t.s != null ? t.s : Math.abs(Math.round(cx * 7.3) * 31 + Math.round(cz * 7.3)) % 99991 });
     };
     for (const row of rows) addRow(row, 0, false); for (const row of ov) addRow(row, +row[0], false);
@@ -270,7 +271,7 @@ function calm(c) { // tagged colours keep their hue but lose the neon: saturatio
   const RGd = new Map(); for (const r of roads) for (let i = 5; i + 3 < r.length; i += 2) { const n = Math.ceil(Math.hypot(r[i + 2] - r[i], r[i + 3] - r[i + 1]) / 6); for (let k = 0; k <= n; k++) { const x = r[i] + (r[i + 2] - r[i]) * k / n, z = r[i + 1] + (r[i + 3] - r[i + 1]) * k / n, g = gk(x, z); if (x < box1[0] || x > box1[1] || z < box1[2] || z > box1[3]) continue; (RGd.get(g) || RGd.set(g, []).get(g)).push([x, z]); } }
   const street = (x, z, nx, nz) => { let best = 99; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of RGd.get(gk(x + a * 40, z + b * 40)) || []) { const dx = q[0] - x, dz = q[1] - z, d = Math.hypot(dx, dz); if (d < best && d < 26 && (dx * nx + dz * nz) > .72 * d) best = d; } return best; };
   // 1) class + height
-  for (const b of bl) { const t = b.t; b.levels = b.base || b.low ? 0 : t.l || 0; b.hTag = b.base || b.pt ? 0 : t.h || 0; b.ty = t.ty || 'yes'; }
+  for (const b of bl) { const t = b.t; b.levels = b.base || b.low ? 0 : t.l || 0; b.hTag = b.base || b.pt && !b.whole ? 0 : t.h || 0; b.ty = t.ty || 'yes'; }
   for (const b of bl) { const n = b.p.length / 2; let tot = 0, touch = 0; b.e = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, x = b.p[i * 2], z = b.p[i * 2 + 1], dx = b.p[j * 2] - x, dz = b.p[j * 2 + 1] - z, l = Math.hypot(dx, dz) || 1e-6, nx = dz / l, nz = -dx / l; const e = { l, nx, nz, ux: dx / l, uz: dz / l, party: false, rp: false, st: 99, fromT: 0 }; b.e.push(e); tot += l;
       if (b.pt || nKin.get(b.s) > 1) { // same building next door: plain wall, a darker passage wall below a raised piece
         const o = [.2, .5, .8].map((k) => at(x + dx * k + nx * .5, z + dz * k + nz * .5, b, true)).filter(Boolean);
@@ -311,7 +312,7 @@ function calm(c) { // tagged colours keep their hue but lose the neon: saturatio
     const trim = rg.cornCol && X.corn ? lin(rg.cornCol) : wc.map((v) => Math.min(.9, v * .55 + .36));
     // roof
     const shp = t.rs || ''; const pit = house ? rg.hPitch || rg.pitch : rg.pitch; const roofs = house && rg.hRoof || rg.roof, roofLay = house && (rg.hRoofL || rg.hPitch && 'rSlate') || rg.roofL; let rk; const bigFlat = lev > 7 || sk === 'cw' || sk === 'of' || sk === 'ind' || (sk === 'mo') || (sk === 'jp');
-    if (b.low) rk = 'flat'; else if (shp && !(b.base && !b.pt)) rk = /pyramid|cone|conical|spire|dome|onion|helm/.test(shp) && b.p.length <= 72 ? 'pyr' : /flat/.test(shp) ? 'flat' : /gabled|saltbox|gambrel|round/.test(shp) ? 'gable' : /skillion/.test(shp) ? 'flat' : 'hip'; else rk = b.c === 'gar' ? (r2 < .5 && b.area > 60 ? 'gable' : 'flat') : b.pt || b.c === 'kiosk' || bigFlat && !house || !pit ? 'flat' : b.c === 'house' ? (r2 < .65 ? 'gable' : 'hip') : (sk === 'pw' && r2 < .25 ? 'flat' : 'hip');
+    if (b.low || b.row._body === 1) rk = 'flat'; else if (shp && !(b.base && !b.pt)) rk = /pyramid|cone|conical|spire|dome|onion|helm/.test(shp) && b.p.length <= 72 ? 'pyr' : /flat/.test(shp) ? 'flat' : /gabled|saltbox|gambrel|round/.test(shp) ? 'gable' : /skillion/.test(shp) ? 'flat' : 'hip'; else rk = b.c === 'gar' ? (r2 < .5 && b.area > 60 ? 'gable' : 'flat') : b.pt && !b.whole || b.c === 'kiosk' || bigFlat && !house || !pit ? 'flat' : b.c === 'house' ? (r2 < .65 ? 'gable' : 'hip') : (sk === 'pw' && r2 < .25 ? 'flat' : 'hip');
     const rcT = t.rc; const rMatT = t.rm || ''; const rl = rk === 'flat' ? 'rFlat' : /slate/.test(rMatT) ? 'rSlate' : /metal|copper/.test(rMatT) ? 'rMetal' : roofLay === 'rFlat' ? 'rSlate' : roofLay;
     const hexc = (s) => { s = String(s).trim(); if (/^#[0-9a-f]{6}$/i.test(s)) return parseInt(s.slice(1), 16); return ({ red: 0xa8503c, grey: 0x77797c, gray: 0x77797c, black: 0x3a3c40, brown: 0x7a5240, white: 0xe6e6e2, green: 0x5f7a66 })[s] ?? null; };
     const rcH = rcT != null ? hexc(rcT) : null; const rc = lin(rcH != null ? calm(rcH) : rk === 'flat' ? [0x9c9a94, 0xaaa69c, 0x8e8c88][Math.floor(r2 * 3)] : roofs[Math.floor(r2 * roofs.length)]);

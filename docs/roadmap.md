@@ -29,6 +29,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Houses without holes — walls next to a lower, shorter or downhill neighbour are no longer missing, worldwide (December 2026)
 - [x] Houses off the street — every street is as wide as the real gap between its houses, with pavements that get slimmer or stop where there is no room, worldwide (December 2026)
 - [x] Buildings in the air — station halls and skyways over streets start at their real height, you drive underneath
+- [x] No floating buildings — every raised part stands on its house, on the ground or on columns, houses with an annex or a bay keep their full body, and skyscrapers reach their real height, worldwide (December 2026)
 - [x] Open passages — drive through the gateways and arcades of big blocks (December 2026)
 - [x] Real terrain — hills and valleys from elevation data; the ground loads before anything is placed, nothing floats
 - [x] Bridges and viaducts — drivable bridge decks with piers, railway viaducts

@@ -5165,7 +5165,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p18:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p19:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -7798,7 +7798,7 @@ function classify(tags, pts, b,r,w,p,tr, osmId){
     if (tags.height){ var hh=parseFloat(tags.height); if(!isNaN(hh)) h=hh; }
     else if (tags['building:levels']){ var lv=parseFloat(String(tags['building:levels']).split(';')[0]); if(!isNaN(lv)) h=lv*3.5; }
     else if (tinyOk && area(pts)<30) h=3;
-    h=Math.max(tinyOk?2.6:3.5, Math.min(h,260));
+    h=Math.max(tinyOk?2.6:3.5, Math.min(h,MAX_BLD));
     var col=wallColour(tags);
     var roof=roofCode(tags);
     b.push([+h.toFixed(1), col, roof].concat(pts)); b[b.length-1]._bt=bldTags(tags, osmId);
@@ -8640,7 +8640,7 @@ function overpassQ(bbox, core, more){
   var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
   var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["railway"~"^(rail|subway|light_rail|narrow_gauge|monorail|preserved|funicular)$"]["bridge"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];node["natural"="tree"];way["natural"="tree_row"];node["amenity"="recycling"];way["landuse"="construction"];way["highway"="construction"];relation["type"="restriction"];node["shop"];way["shop"="car_repair"];node["amenity"="vehicle_inspection"];node["craft"="car_repair"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
-  var moreBits = 'way["landuse"~"^(greenfield|greenery|flowerbed)$"];way["leisure"="golf_course"];relation["leisure"~"^(garden|common|recreation_ground|golf_course|pitch)$"];relation["landuse"~"^(village_green|recreation_ground|orchard|allotments|vineyard)$"];relation["natural"~"^(grassland|scrub|heath)$"];node["amenity"~"^(bench|waste_basket)$"];nw["amenity"="shelter"]["shelter_type"="public_transport"];node["highway"="bus_stop"];node["public_transport"="platform"];node["tourism"~"^(hotel|hostel|guest_house|motel|apartment|museum|gallery)$"];nwr["amenity"~"^(hospital|school|university|college|clinic)$"];node["amenity"~"^(nightclub|food_court|courthouse|arts_centre|university|college|marketplace)$"];node["leisure"~"^(fitness_centre|sports_centre|bowling_alley)$"];node["healthcare"];node["office"];node["highway"="speed_camera"];relation["type"="enforcement"]["enforcement"="maxspeed"];';
+  var moreBits = 'relation["building:part"];way["landuse"~"^(greenfield|greenery|flowerbed)$"];way["leisure"="golf_course"];relation["leisure"~"^(garden|common|recreation_ground|golf_course|pitch)$"];relation["landuse"~"^(village_green|recreation_ground|orchard|allotments|vineyard)$"];relation["natural"~"^(grassland|scrub|heath)$"];node["amenity"~"^(bench|waste_basket)$"];nw["amenity"="shelter"]["shelter_type"="public_transport"];node["highway"="bus_stop"];node["public_transport"="platform"];node["tourism"~"^(hotel|hostel|guest_house|motel|apartment|museum|gallery)$"];nwr["amenity"~"^(hospital|school|university|college|clinic)$"];node["amenity"~"^(nightclub|food_court|courthouse|arts_centre|university|college|marketplace)$"];node["leisure"~"^(fitness_centre|sports_centre|bowling_alley)$"];node["healthcare"];node["office"];node["highway"="speed_camera"];relation["type"="enforcement"]["enforcement"="maxspeed"];';
   var bits = core==='more' ? moreBits : core ? coreBits : (coreBits + extraBits + (more ? moreBits : ''));
   return '[out:json][timeout:'+(core?25:40)+'][maxsize:268435456][bbox:'+box+'];('+bits+');out geom;';
 }
@@ -9143,7 +9143,7 @@ function elevBase(tags, h){
   if (pb>=2.5){
     var ml=parseFloat(tags['building:min_level']);
     var t2 = hasH && h>pb ? h : (lv>0 ? (lv>ml ? lv*3.5 : pb+lv*3.5) : pb+3.5);
-    return [+pb.toFixed(1), +Math.min(260, Math.max(t2, pb+2)).toFixed(1)];
+    return [+pb.toFixed(1), +Math.min(MAX_BLD, Math.max(t2, pb+2)).toFixed(1)];
   }
   if (tags.building==='bridge'){
     var t3 = h>=7.5 ? h : 8;
@@ -9152,6 +9152,176 @@ function elevBase(tags, h){
   return null;
 }
 function ptInPoly(pts,x,z){ var c=false; for(var i=0,j=pts.length-2;i<pts.length;j=i,i+=2){ var xi=pts[i],zi=pts[i+1],xj=pts[j],zj=pts[j+1]; if(((zi>z)!==(zj>z)) && x<(xj-xi)*(z-zi)/((zj-zi)||1e-9)+xi) c=!c; } return c; }
+var MAX_BLD = 900; // metres; the tallest building in the world is 828 m (tops of skyscrapers used to hover over a cut at 170 / 260 m)
+// height=200' or "656 ft" -> metres
+function metricHeights(tags){
+  ['height','min_height','roof:height'].forEach(function(k){
+    var m=/^\\s*([\\d.]+)\\s*(?:'|ft|feet)\\s*(?:(\\d+)\\s*")?/i.exec(tags[k]||'');
+    if (m) tags[k]=String(+((+m[1]+(+m[2]||0)/12)*0.3048).toFixed(1));
+  });
+}
+function boxOf(row, off){ var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for (var i=off;i+1<row.length;i+=2){ x0=Math.min(x0,row[i]); x1=Math.max(x1,row[i]); z0=Math.min(z0,row[i+1]); z1=Math.max(z1,row[i+1]); } return [x0,x1,z0,z1]; }
+function signedArea(p){ var s=0; for (var i=0,j=p.length-2;i<p.length;j=i,i+=2) s+=p[j]*p[i+1]-p[i]*p[j+1]; return s/2; }
+// a simple polygon as counter-clockwise convex pieces (triangles, joined again while they stay convex)
+function convexPieces(pts){
+  if (signedArea(pts)<0){ var rv=[]; for (var v=pts.length-2;v>=0;v-=2) rv.push(pts[v],pts[v+1]); pts=rv; }
+  var tri=bldEarClip(pts), out=[], sum=0;
+  for (var i=0;i+2<tri.length;i+=3){ var t=[pts[tri[i]*2],pts[tri[i]*2+1],pts[tri[i+1]*2],pts[tri[i+1]*2+1],pts[tri[i+2]*2],pts[tri[i+2]*2+1]], ta=signedArea(t); sum+=Math.abs(ta); if (ta>0.01) out.push(t); }
+  if (Math.abs(sum-area(pts))>1+0.02*sum) return []; // outline crosses itself
+  function join(a,c){
+    var n=a.length, m=c.length;
+    for (var i=0;i<n;i+=2) for (var j=0;j<m;j+=2){
+      var i2=(i+2)%n, j2=(j+2)%m;
+      if (a[i]!==c[j2]||a[i+1]!==c[j2+1]||a[i2]!==c[j]||a[i2+1]!==c[j+1]) continue;
+      var r=[], k;
+      for (k=0;k<n;k+=2) r.push(a[(i2+k)%n],a[(i2+k)%n+1]);
+      for (k=4;k<m;k+=2) r.push(c[(j+k)%m],c[(j+k)%m+1]);
+      for (k=0;k<r.length;k+=2){ var p=(k+2)%r.length, q=(k+4)%r.length; if ((r[p]-r[k])*(r[q+1]-r[p+1])-(r[p+1]-r[k+1])*(r[q]-r[p]) < -0.01) return null; }
+      return r;
+    }
+    return null;
+  }
+  for (var a=0;a<out.length;a++) for (var c=a+1;c<out.length;c++){ var u=join(out[a],out[c]); if (u){ out[a]=u; out.splice(c,1); c=a; } }
+  return out;
+}
+// polys minus the footprint pts, or null when the cut does not work out
+function cutOut(polys, pts){
+  var cv=convexPieces(pts); if (!cv.length || cv.length>8) return null;
+  for (var ci=0;ci<cv.length;ci++){
+    var q=cv[ci], next=[], qb=boxOf(q,0);
+    for (var pi=0;pi<polys.length;pi++){
+      var pb=boxOf(polys[pi],0); if (pb[0]>=qb[1]||pb[1]<=qb[0]||pb[2]>=qb[3]||pb[3]<=qb[2]){ next.push(polys[pi]); continue; }
+      var rest=[polys[pi]], outs=[];
+      for (var e=0;e<q.length && rest.length;e+=2){
+        var f=(e+2)%q.length, nx=-(q[f+1]-q[e+1]), nz=q[f]-q[e], l=Math.hypot(nx,nz); if (l<0.05) continue;
+        nx/=l; nz/=l; var c=nx*q[e]+nz*q[e+1], nr=[];
+        for (var ri=0;ri<rest.length;ri++){
+          var o=cutHalf(rest[ri],-nx,-nz,-c), inn=cutHalf(rest[ri],nx,nz,c); if (!o || !inn) return null;
+          outs=outs.concat(o); nr=nr.concat(inn);
+        }
+        rest=nr;
+      }
+      var gone=0; rest.forEach(function(p){ gone+=area(p); });
+      next=gone<0.5 ? next.concat([polys[pi]]) : next.concat(outs);
+    }
+    polys=next;
+  }
+  // strips left between two outlines that nearly share an edge are no building
+  return polys.filter(function(p){ var len=0; for (var i=0,j=p.length-2;i<p.length;j=i,i+=2) len+=Math.hypot(p[i]-p[j],p[i+1]-p[j+1]); return area(p)>=4 && area(p)/len>0.3; });
+}
+// Buildings with mapped parts (OSM Simple 3D Buildings). The rule book says the parts replace the whole outline, but
+// mappers often add only one: a bay, a low annex, a floor on the roof. The outline then still is the house. It used to be
+// dropped (parts in the air) or lowered to the lowest part (parts on the ground), so the Haas-Haus in Vienna was only its
+// corner bay, hanging 6 m above the street. What counts now is how much of the outline the parts really cover.
+function houseBodies(b, bparts, up, roads){
+  if (!bparts.length && !up.length) return;
+  var parts=bparts.map(function(q){ return {row:q, y0:0, y1:q[0]+(q[2]&&q._bt&&q._bt.rh||0)}; }).concat(up.map(function(q){ return {row:q, y0:q[0], y1:q[1], up:1}; }));
+  parts.forEach(function(q){ q.p=q.row.slice(3); q.b=boxOf(q.p,0); q.a=area(q.p); var x=0,z=0; for (var i=0;i<q.p.length;i+=2){ x+=q.p[i]; z+=q.p[i+1]; } q.x=x/(q.p.length/2); q.z=z/(q.p.length/2); });
+  var n0=b.length;
+  for (var bi=0;bi<n0;bi++){
+    var row=b[bi], bx=boxOf(row,3), near=parts.filter(function(q){ return q.b[0]<bx[1]&&q.b[1]>bx[0]&&q.b[2]<bx[3]&&q.b[3]>bx[2]; });
+    if (!near.length) continue;
+    var pts=row.slice(3), A=area(pts), st=Math.max(1, Math.min(8, Math.sqrt(A/250))), S=[], x, z;
+    for (x=bx[0]+st/2;x<bx[1];x+=st) for (z=bx[2]+st/2;z<bx[3];z+=st) if (ptInPoly(pts,x,z)) S.push([x,z]);
+    near=near.filter(function(q){ q.hit=S.map(function(s){ return s[0]>q.b[0]&&s[0]<q.b[1]&&s[1]>q.b[2]&&s[1]<q.b[3]&&ptInPoly(q.p,s[0],s[1]); }); var n=q.hit.filter(Boolean).length; return ptInPoly(pts,q.x,q.z) || n*st*st>=q.a*0.5; });
+    if (!near.length) continue;
+    near.forEach(function(q){ if (q.row._bt) bldKin(q.row, row); });
+    var H=row[0], known=row._bt && (row._bt.h||row._bt.l), bare=0, tall=0, low=1e9, base=1e9;
+    S.forEach(function(s,i){ var c=0,t=0; near.forEach(function(q){ if (q.hit[i]){ c=1; if (q.y1>=H*0.9 && q.y1<=H*1.1) t=1; } }); if (!c) bare++; if (t) tall++; });
+    near.forEach(function(q){ if (q.up) base=Math.min(base,q.y0); else low=Math.min(low,q.row[0]); });
+    row._hasParts=1;
+    var body = known && bare>S.length*0.1 && bare*st*st>25 && tall<bare; // more bare ground than parts that explain the height (parts far above it do not: a church with its tower)
+    if (!body){
+      if (low===1e9 && bare<=S.length*0.1 && roadThrough(pts, roads)){ row._drop=1; continue; } // a hall over the street (Alterlaa station)
+      row[0]=Math.min(H, Math.max(2, low<1e9 ? low-0.5 : base)); row[2]=0;
+    }
+    // walls on a common edge would share one plane with the walls of the parts (flickering facades): 0.3 m in
+    if (!body || near.some(function(q){ return q.y1>H+0.5 && q.y0<H-1; })){
+      var cx=0, cz=0, n2=pts.length/2; for (var i=0;i<pts.length;i+=2){ cx+=pts[i]/n2; cz+=pts[i+1]/n2; }
+      for (var j=3;j+1<row.length;j+=2){ var dx=row[j]-cx, dz=row[j+1]-cz, dl=Math.hypot(dx,dz); if (dl>0.8){ row[j]=+(cx+dx*(1-0.3/dl)).toFixed(2); row[j+1]=+(cz+dz*(1-0.3/dl)).toFixed(2); } }
+    }
+    if (!body) continue;
+    // the house keeps its body; lower parts and bays get their own place in it
+    var polys=[row.slice(3)], cut=0;
+    near.forEach(function(q){
+      if (q.a<12 || (q.up ? !(q.y0<H-1 && q.y1<=H+3) : q.y1>H+0.5)) return;
+      var c=cutOut(polys, q.p); if (c && c.length && c.length<=16){ polys=c; cut=1; }
+    });
+    row._body = cut || near.some(function(q){ return q.y1>H+0.5; }) ? 1 : 2;
+    if (row._body===1) row[2]=0;
+    if (!cut) continue;
+    polys.sort(function(a,c){ return area(c)-area(a); });
+    polys.forEach(function(p,k){
+      var nr=row.slice(0,3).concat(p); ['_lay','_civ','_hasParts','_body','_bt'].forEach(function(f){ if (row[f]) nr[f]=row[f]; });
+      if (k) b.push(nr); else b[bi]=nr;
+    });
+  }
+}
+// Nothing hangs in the air: every raised piece must reach the ground over other pieces that touch it. One that does not
+// (a floor or a podium is missing in OSM, or an open ground floor) goes down to the piece below it, down to the ground,
+// or gets columns when it is low or late (streets are cut free by then). extra: rows that carry too (rail viaducts).
+function holdUp(b, bparts, ov, extra, roads, late){
+  if (!ov.length) return;
+  var TOL=0.8, P=[], G={}, CELL=40, todo=[];
+  function add(row, y0, y1, ok){
+    var p=row.slice(3), q={row:row, y0:y0, y1:y1, p:p, b:boxOf(p,0), ok:ok}; P.push(q);
+    for (var x=Math.floor((q.b[0]-1)/CELL);x<=Math.floor((q.b[1]+1)/CELL);x++) for (var z=Math.floor((q.b[2]-1)/CELL);z<=Math.floor((q.b[3]+1)/CELL);z++) (G[x+','+z]=G[x+','+z]||[]).push(q);
+    if (ok) todo.push(q); return q;
+  }
+  function rim(q){
+    if (q.s) return q.s; var p=q.p, o=[];
+    for (var i=0,j=p.length-2;i<p.length;j=i,i+=2){ var n=Math.max(1,Math.ceil(Math.hypot(p[i]-p[j],p[i+1]-p[j+1])/3)); for (var k=0;k<n;k++) o.push(p[j]+(p[i]-p[j])*k/n, p[j+1]+(p[i+1]-p[j+1])*k/n); }
+    return q.s=o;
+  }
+  function close(p,x,z){ // inside or at most TOL beside it
+    if (ptInPoly(p,x,z)) return true;
+    for (var i=0,j=p.length-2;i<p.length;j=i,i+=2){ var dx=p[i]-p[j], dz=p[i+1]-p[j+1], t=Math.max(0,Math.min(1,((x-p[j])*dx+(z-p[j+1])*dz)/(dx*dx+dz*dz||1))); if (Math.hypot(x-p[j]-dx*t, z-p[j+1]-dz*t)<TOL) return true; }
+    return false;
+  }
+  function plan(a,c){
+    if (a.b[0]>c.b[1]+TOL||c.b[0]>a.b[1]+TOL||a.b[2]>c.b[3]+TOL||c.b[2]>a.b[3]+TOL) return false;
+    return [[a,c],[c,a]].some(function(w){ var s=rim(w[0]), o=w[1]; for (var i=0;i<s.length;i+=2) if (s[i]>o.b[0]-TOL&&s[i]<o.b[1]+TOL&&s[i+1]>o.b[2]-TOL&&s[i+1]<o.b[3]+TOL&&close(o.p,s[i],s[i+1])) return true; return false; });
+  }
+  function around(q){ var out=new Set(); for (var x=Math.floor(q.b[0]/CELL);x<=Math.floor(q.b[1]/CELL);x++) for (var z=Math.floor(q.b[2]/CELL);z<=Math.floor(q.b[3]/CELL);z++) (G[x+','+z]||[]).forEach(function(o){ if (o!==q) out.add(o); }); return out; }
+  function flood(){ while (todo.length){ var q=todo.pop(); around(q).forEach(function(o){ if (!o.ok && o.y0<=q.y1+TOL && q.y0<=o.y1+TOL && plan(o,q)){ o.ok=1; todo.push(o); } }); } }
+  b.concat(late ? [] : bparts).forEach(function(row){ if (!row._drop) add(row, 0, row[0]+(row._bt&&row._bt.pt&&row._bt.rh||0), 1); });
+  ov.concat(extra).forEach(function(row){ add(row, row[0], row[1], row[0]<0.5 ? 1 : 0); });
+  flood();
+  P.filter(function(q){ return !q.ok; }).sort(function(a,c){ return a.y0-c.y0; }).forEach(function(q){
+    if (q.ok || extra.indexOf(q.row)>=0) return;
+    var row=q.row, below=0;
+    if (row._bt) around(q).forEach(function(o){ if (o.ok && o.y1<=q.y0 && o.y1>below && plan(o,q)) below=o.y1; });
+    if (below>0) row[0]=q.y0=+below.toFixed(1);
+    else if (!row._bt || late || q.y0<=6.5){
+      // a leftover over a street with no room for a single column is no building
+      if (!columns(row, ov, roads) && row._bt && area(q.p)<60) { ov.splice(ov.indexOf(row),1); return; }
+    }
+    else {
+      var nr=[+q.y1.toFixed(1), row[2], 0].concat(q.p); nr._bt=row._bt; nr._bt.pt=1; bparts.push(nr);
+      ov.splice(ov.indexOf(row),1); q.y0=0;
+    }
+    q.ok=1; q.held=1; todo.push(q); flood();
+  });
+  // a wide roof that only leans on something with a corner needs columns too
+  if (!late) P.forEach(function(q){
+    if (q.row._bt || q.held || q.y0<2 || q.y0>9 || extra.indexOf(q.row)>=0 || area(q.p)<60) return;
+    var s=rim(q), near=[], n=0; around(q).forEach(function(o){ if (o.ok && o.y0<=q.y1+TOL && q.y0<=o.y1+TOL) near.push(o); });
+    for (var i=0;i<s.length;i+=2) if (near.some(function(o){ return s[i]>o.b[0]-TOL&&s[i]<o.b[1]+TOL&&s[i+1]>o.b[2]-TOL&&s[i+1]<o.b[3]+TOL&&close(o.p,s[i],s[i+1]); })) n++;
+    if (n<s.length/2*0.2) columns(q.row, ov, roads);
+  });
+}
+function columns(row, ov, roads){
+  var p=row.slice(3), h=row[0], s=h<5 ? 0.2 : h<12 ? 0.35 : 0.6, at=[], inw=signedArea(p)>0 ? 1 : -1;
+  function put(x,z){ if (at.length>=24 || !ptInPoly(p,x,z) || segRoadDist(x,z,roads)<0.8 || at.some(function(q){ return Math.hypot(q[0]-x,q[1]-z)<3.5; })) return; at.push([x,z]); }
+  for (var i=0;i<p.length;i+=2){
+    var j=(i+2)%p.length, dx=p[j]-p[i], dz=p[j+1]-p[i+1], l=Math.hypot(dx,dz); if (l<1.5) continue;
+    var ux=dx/l, uz=dz/l, d=s+0.3, n=Math.max(1,Math.round((l-2*d)/9));
+    for (var k=0;k<=n;k++){ var t=d+(l-2*d)*k/n; put(p[i]+ux*t-uz*d*inw, p[i+1]+uz*t+ux*d*inw); }
+  }
+  if (!at.length){ var b=boxOf(p,0); put((b[0]+b[1])/2,(b[2]+b[3])/2); }
+  at.forEach(function(q){ ov.push([0, h, 0xb9b6ae].concat([q[0]-s,q[1]-s,q[0]+s,q[1]-s,q[0]+s,q[1]+s,q[0]-s,q[1]+s].map(function(v){ return +v.toFixed(2); }))); });
+  return at.length;
+}
 // Building passages (tunnel=building_passage, covered=yes: a gate through a big block,
 // Gemeindebau courtyard entrances, arcades): the street runs through the ground floor. The building
 // used to be one solid block with the road ending in its wall. Cut every outline (and building part)
@@ -9379,10 +9549,11 @@ function roadExtra(row, tags){
   if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
 }
 function fromOverpass(json){
-  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], mp=[], bparts=[], upParts=[], xo=[], ov=[], railBr=[], passW=[], elevParts=[], wood=[], wHole=[], rivers=[], lakes=[], flows=[];
-  var els=(json&&json.elements)||[];
+  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], mp=[], bparts=[], xo=[], ov=[], railBr=[], passW=[], elevParts=[], wood=[], wHole=[], rivers=[], lakes=[], flows=[];
+  var els=((json&&json.elements)||[]).slice();
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=raceTags(el.tags||{});
+    metricHeights(tags);
     var mr0=placeRow(el, tags, project); if (mr0) mp.push(mr0);
     if (el.type==='relation' && isWaterArea(tags)){
       var wr=mpRings(el, project);
@@ -9405,7 +9576,7 @@ function fromOverpass(json){
         var h=10.5;
         if (tags.height){ var hh=parseFloat(tags.height); if(!isNaN(hh)) h=hh; }
         else if (tags['building:levels']){ var lv=parseFloat(String(tags['building:levels']).split(';')[0]); if(!isNaN(lv)) h=lv*3.5; }
-        h=Math.max(3.5, Math.min(h,260));
+        h=Math.max(3.5, Math.min(h,MAX_BLD));
         var el0=elevBase(tags, h);
         if (el0) { ov.push([el0[0], el0[1], wallColour(tags)].concat(pts)); if (!OPEN_BLD.test(tags.building)) ov[ov.length-1]._bt=bldTags(tags, el.id); return; }
         b.push([+h.toFixed(1), wallColour(tags), roofCode(tags)].concat(pts)); b[b.length-1]._bt=bldTags(tags, el.id);
@@ -9447,9 +9618,19 @@ function fromOverpass(json){
       if (isFuel(tags)) continue;
       var nk=poiKind(tags); if (nk && el.type==='node'){ pf.push({k:nk, n:tags.name||tags.brand||'', sub:tags.shop||tags.amenity||'', cx:qn[0], cz:qn[1]}); continue; }
     }
-    if(!el.geometry||el.geometry.length<2) continue;
-    var pts=[];
-    for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon); pts.push(q[0], q[1]); }
+    var pts=el._ring;
+    if (!pts){
+      if (el.type==='relation' && !tags.building && tags['building:part'] && tags['building:part']!=='no'){
+        // a building part mapped as a relation (a ring with a courtyard, or several rings)
+        var pm=mpRings(el, project);
+        pm.outer.forEach(function(ring){ if (ring.length>=6) els.push({type:'way', id:el.id, tags:el.tags, _ring:ring}); });
+        pm.inner.forEach(function(ring){ if (ring.length>=6 && area(ring)>=12) bh.push(simp(ring,1.0,36)); });
+        continue;
+      }
+      if(!el.geometry||el.geometry.length<2) continue;
+      pts=[];
+      for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon); pts.push(q[0], q[1]); }
+    }
     if (tags.amenity==='shelter'){ var sx=0, sz=0, sn=pts.length/2; for (var si=0;si<pts.length;si+=2){ sx+=pts[si]/sn; sz+=pts[si+1]/sn; } var sh=streetObjRow(tags, +sx.toFixed(1), +sz.toFixed(1), true); if (sh) xo.push(sh); }
     if (tags.highway==='construction' && pts.length>=4){
       var hwL=0, hwN=0, hwAcc=0;
@@ -9502,16 +9683,16 @@ function fromOverpass(json){
         // street, overhangs): drawn floating from min_height up, nothing solid underneath
         var ml2=parseFloat(tags['building:min_level']);
         var top = ph>pb ? ph : (lv2>0 ? (lv2>ml2 ? lv2*3.5 : pb+lv2*3.5) : pb+3.5);
-        ov.push([+pb.toFixed(1), +Math.min(top, 260).toFixed(1), wallColour(tags)].concat(pts));
-        if (!OPEN_BLD.test(tags['building:part'])) { var ot=ov[ov.length-1]._bt=bldTags(tags, el.id); ot.pt=1; upParts.push(ov[ov.length-1]); }
-        elevParts.push(pts);
+        ov.push([+pb.toFixed(1), +Math.min(top, MAX_BLD).toFixed(1), wallColour(tags)].concat(pts));
+        if (!OPEN_BLD.test(tags['building:part'])) { var ot=ov[ov.length-1]._bt=bldTags(tags, el.id); ot.pt=1; }
+        elevParts.push(ov[ov.length-1]);
         continue;
       }
       if (!(ph>0)) ph = lv2>0 ? lv2*3.5 : NaN;
       if (!(ph>0)) continue;
       var rc=roofCode(tags), rh=parseFloat(tags['roof:height']);
       var wh = rc && rh>0 && rh<ph ? ph-rh : ph;
-      bparts.push([+Math.max(2, Math.min(wh, 170)).toFixed(1), wallColour(tags), rc].concat(pts)); bparts[bparts.length-1]._bt=bldTags(tags, el.id); bparts[bparts.length-1]._bt.pt=1;
+      bparts.push([+Math.max(2, Math.min(wh, MAX_BLD)).toFixed(1), wallColour(tags), rc].concat(pts)); bparts[bparts.length-1]._bt=bldTags(tags, el.id); bparts[bparts.length-1]._bt.pt=1;
       continue;
     }
     if (tags.building && !isFuel(tags)){
@@ -9522,7 +9703,7 @@ function fromOverpass(json){
       if (tags.height){ var hh=parseFloat(tags.height); if(!isNaN(hh)) h=hh; }
       else if (tags['building:levels']){ var lv=parseFloat(String(tags['building:levels']).split(';')[0]); if(!isNaN(lv)) h=lv*3.5; }
       else if (tinyOk && area(pts)<30) h=3; // kiosk / stall default (was a 10.5 m block)
-      h=Math.max(tinyOk?2.6:3.5, Math.min(h,260));
+      h=Math.max(tinyOk?2.6:3.5, Math.min(h,MAX_BLD));
       var col=wallColour(tags);
       var el1=elevBase(tags, h);
       if (el1) { ov.push([el1[0], el1[1], col].concat(pts)); if (!OPEN_BLD.test(tags.building)) ov[ov.length-1]._bt=bldTags(tags, el.id); continue; }
@@ -9587,41 +9768,7 @@ function fromOverpass(json){
       if (mm.ms>0) sg.push([pts[0], pts[1], mm.ms]);
     }
   }
-  if (bparts.length){
-    // outlines that contain parts drop to the lowest part height so the parts show (row index kept
-    // because POIs point at it)
-    var inside=function(pts,x,z){ var c=false; for(var i=0,j=pts.length-2;i<pts.length;j=i,i+=2){ var xi=pts[i],zi=pts[i+1],xj=pts[j],zj=pts[j+1]; if(((zi>z)!==(zj>z)) && x<(xj-xi)*(z-zi)/((zj-zi)||1e-9)+xi) c=!c; } return c; };
-    b.forEach(function(row){
-      var pts=row.slice(3), minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9, low=1e9;
-      for (var i=0;i<pts.length;i+=2){ minx=Math.min(minx,pts[i]); maxx=Math.max(maxx,pts[i]); minz=Math.min(minz,pts[i+1]); maxz=Math.max(maxz,pts[i+1]); }
-      bparts.forEach(function(pr){
-        var sx=0,sz=0,n=0; for (var k=3;k<pr.length;k+=2){ sx+=pr[k]; sz+=pr[k+1]; n++; }
-        var cx=sx/n, cz=sz/n;
-        if (cx<minx||cx>maxx||cz<minz||cz>maxz) return;
-        if (inside(pts,cx,cz)) { low=Math.min(low, pr[0]); bldKin(pr, row); }
-      });
-      upParts.forEach(function(pr){ if (pr._bt.kin) return; var ux=0,uz=0,un=0; for (var k=3;k<pr.length;k+=2){ ux+=pr[k]; uz+=pr[k+1]; un++; } if (ux/un>=minx&&ux/un<=maxx&&uz/un>=minz&&uz/un<=maxz&&inside(pts,ux/un,uz/un)) bldKin(pr, row); });
-      if (low<1e9){ row[0]=Math.min(row[0], Math.max(2, low-0.5)); row[2]=0; row._hasParts=1;
-        // its walls shared the plane of the part walls on every common edge (flickering facades): pull them 0.3 m in
-        var ocx=0, ocz=0, on2=pts.length/2; for (var oi=0;oi<pts.length;oi+=2){ ocx+=pts[oi]; ocz+=pts[oi+1]; } ocx/=on2; ocz/=on2;
-        for (var oj=3; oj+1<row.length; oj+=2){ var odx=row[oj]-ocx, odz=row[oj+1]-ocz, odl=Math.hypot(odx,odz); if (odl>0.8){ row[oj]=+(ocx+odx*(1-0.3/odl)).toFixed(2); row[oj+1]=+(ocz+odz*(1-0.3/odl)).toFixed(2); } } }
-    });
-  }
-  if (elevParts.length){
-    // an outline whose parts all float (Alterlaa station: hall from level 2 up, the street runs
-    // underneath) is only the footprint of those parts: drop it instead of a solid block to the ground
-    b.forEach(function(row){
-      if (row._hasParts) return;
-      var pts=row.slice(3), minx=1e9,maxx=-1e9,minz=1e9,maxz=-1e9;
-      for (var i=0;i<pts.length;i+=2){ minx=Math.min(minx,pts[i]); maxx=Math.max(maxx,pts[i]); minz=Math.min(minz,pts[i+1]); maxz=Math.max(maxz,pts[i+1]); }
-      for (var e=0;e<elevParts.length;e++){
-        var ep=elevParts[e], sx=0,sz=0,n=0; for (var k=0;k<ep.length;k+=2){ sx+=ep[k]; sz+=ep[k+1]; n++; }
-        var cx=sx/n, cz=sz/n;
-        if (cx<minx||cx>maxx||cz<minz||cz>maxz) continue;
-        if (ptInPoly(pts,cx,cz)) { row._drop=1; return; }
-      }
-    });
-  }
+  houseBodies(b, bparts, elevParts, r);
   // A building above the street (layer >= 1) that a road runs through is a deck/hall on stilts or a
   // passage over the road: keep the street free under it, draw it from clearance height up.
   b.forEach(function(row){
@@ -9632,6 +9779,7 @@ function fromOverpass(json){
     ov.push([base, Math.max(top, base+2), row[1]].concat(pts)); if (row._bt) ov[ov.length-1]._bt=row._bt;
     row._drop=1;
   });
+  if (ov.length){ var rv=[]; railViaducts(railBr, r, rv); holdUp(b, bparts, ov, rv, r, false); }
   // Streets at ground level that run through a building with no passage tag (or only part of the way
   // tagged, Karl-Marx-Hof Halteraugasse/Felix-Braun-Gasse): no house stands on a carriageway, so they
   // are cut the same way (checked per building: centre line >= 3 m inside the outline).
@@ -9656,6 +9804,7 @@ function fromOverpass(json){
     b=nb;
   }
   railViaducts(railBr, r, ov);
+  holdUp(b, bparts, ov, [], r, true);
   if (bparts.length){
     bparts.forEach(function(pr){ b.push(pr); });
   }
