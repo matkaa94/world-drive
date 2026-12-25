@@ -10,7 +10,11 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Driving beside a street counts
+## Next · Every skill can be tapped
+- Skill tree: every skill can be picked with a finger again. The roads drawn between the skills took the taps, so Sticky tyres, for example, opened Ghost run instead.
+- On narrow phones the skill names no longer run into each other.
+
+## 2.20 · 2026-12-24 · Driving beside a street counts
 - Driving next to a street now uncovers the map as well: on the pavement, the grass or a field, up to 20 m from the edge of the street. Further away does not count.
 - Only the street nearest to you counts, and only on your level: a bridge above you or a tunnel below you no longer gives "New street".
 

@@ -1086,3 +1086,8 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - Both use `streetByCar()` now: the street under the car, else the nearest within `STREET_NEAR` = 20 m of its edge (first guess, Matej to confirm), same level only (`STREET_LEVEL`). Beside a street the map is uncovered around the street's middle line, so a parallel street gets nothing extra.
 - Steady driving, careful stops and speed limits still need the car on the street (0.8 m).
 - Checked in Vienna, San Francisco, Brussels and Hallstatt: about 1,290 street pieces at 8 distances, 360 bridge pieces, 66 tunnel pieces.
+
+## Skills that can't be tapped (2026-12-25, Matej: "When on phone in skill tree i cant click some skills like sticky tires, analyze and fix")
+- [x] Cause: the road in front of a skill is a `::before` of that skill's button, so it took taps for it. The loop from Tuned engine to Ghost run lies over the four skills in between; the short roads reach the sign before. With a finger 12 of 20 skills picked another one, upright and sideways. The road has `pointer-events: none` now.
+- Rule: a drawn part of a button that reaches outside the button gets `pointer-events: none`, unless it is there to make the button bigger.
+- Tests: `/mnt/project-files/world-drive-tests/skills/` (`skills.cjs` taps every skill in six screen sizes, `sweep.cjs` checks all buttons of the main menu and the Career pages, `learn.cjs` learns one by touch). Serve the repo on port 8099.

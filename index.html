@@ -850,9 +850,10 @@
     .sk-map { display: grid; align-content: space-evenly; gap: 6px; min-width: 0; }
     .sk-road { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; } .sk-road h3 { font-size: 16px; color: var(--c); } .sk-road h3 small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--muted); }
     .sk-stops { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-top: 18px; }
-    #career .sk { --d: 58px; position: relative; display: grid; justify-items: center; align-content: start; gap: 1px; min-width: 0; padding: 0 1px 4px; border: 0; background: none; color: var(--ink); line-height: 1.2; }
-    /* the road: asphalt with a centre line; it lights up in the branch colour once the stop before is learned */
-    .sk.next::before, .sk.loop::before { content: ""; position: absolute; z-index: 0; right: 50%; width: calc(100% * var(--span)); }
+    #career .sk { --d: 58px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 1px; min-width: 0; padding: 0 1px 4px; border: 0; background: none; color: var(--ink); line-height: 1.2; }
+    /* the road: asphalt with a centre line; it lights up in the branch colour once the stop before is learned.
+       Picture only (pointer-events): it is part of the next stop's button and lies over the stops in between, so it took their taps. */
+    .sk.next::before, .sk.loop::before { content: ""; position: absolute; z-index: 0; pointer-events: none; right: 50%; width: calc(100% * var(--span)); }
     .sk.next::before { top: calc(var(--d) / 2 - 6px); height: 12px; background: linear-gradient(90deg, transparent 50%, var(--rl) 0) 0 50% / 16px 2px repeat-x, var(--rd); --rd: color-mix(in srgb, var(--c) 42%, #0a1122); --rl: #fff; }
     .sk.loop::before { top: -13px; height: calc(var(--d) / 2 + 12px); border: 6px solid color-mix(in srgb, var(--c) 42%, #0a1122); border-bottom: 0; border-radius: 22px 22px 0 0; }
     .sk.next.locked::before { --rd: #1b2438; --rl: #55617a; } .sk.loop.locked::before { border-color: #1b2438; }
@@ -1126,7 +1127,7 @@
       .trip-logo { height: auto; width: min(38vw, 260px); }
     }
     @media (max-width: 720px) and (orientation: landscape) { #cr-skills { grid-template-columns: minmax(0, 1fr) 178px; } .sk-road { grid-template-columns: 54px minmax(0, 1fr); } #career .sk { --d: 34px; } .sk b { max-width: 100%; font-size: 10px; hyphens: auto; overflow-wrap: anywhere; } }
-    @media (max-width: 380px) { .setting { flex-wrap: wrap; } }
+    @media (max-width: 380px) { .setting { flex-wrap: wrap; } .sk b { font-size: 10px; letter-spacing: -.03em; } }
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>

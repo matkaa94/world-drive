@@ -104,7 +104,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Goals — one small next step with a reward, first the basics, then new short goals; skip them or turn them off in the Jobs tab (December 2026)
 - [x] Money, fuel and repairs — wallet, fuel tank, fill up at real petrol stations, repair at real garages
 - [x] Skill tree — Explorer, Racer and Tycoon branches
-- [x] New main menu and skill map — your car on a planet of real streets, skills as stops along a road
+- [x] New main menu and skill map — your car on a planet of real streets, skills as stops along a road; every skill can be tapped on the phone, upright and sideways (December 2026)
 - [x] Car upgrades — engine, tyres, brakes, armour and a bigger fuel tank, with figures before and after
 - [x] Fuel tank upgrades — every car starts with a 20 L tank; the Explorer skill "Long range" and the garage part "Bigger tank" add 5 L per level (December 2026)
 - [x] Fuel gauge shows litres left and tank size; every skill card says what it gives now and at the next level (December 2026)
