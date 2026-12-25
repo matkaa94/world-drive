@@ -10,7 +10,10 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Coverage from district to world
+## Next · A globe for the world
+- The world in the top bar has a globe as its symbol instead of a compass.
+
+## 2.24 · 2026-12-25 · Coverage from district to world
 - The top bar takes turns between your district, the city, the country and the whole world, each with the % you have uncovered and the length of the streets you discovered there.
 - A green ▲ beside the % and the length shows what you gained since yesterday, like a share price.
 - A district counts its streets. City, country and world count the uncovered area of the map.
