@@ -53,3 +53,6 @@ Race course maps (assets/courses, built by tools/tracks/map.py)
 
 Total areas of countries (COUNTRY_KM2 in index.html)
   Wikidata, property P2046, CC0.
+
+Countries that drive on the left (sides.js, built by tools/sides/build.py)
+  Driving side: Wikidata, property P1622, CC0. Outlines: Natural Earth 1:10m (public domain), from the npm package world-atlas.
