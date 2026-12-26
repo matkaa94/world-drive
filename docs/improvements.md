@@ -1152,6 +1152,12 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - [x] `otherLevel(y)`: crash, near miss, ghost end and AI braking ignore cars more than 2.5 m above or below.
 - Checked: Hallstatt, Brussels, Tokyo (420 m through each, straight and pressed against both walls: height off by 0.04 m at most, never outside), San Francisco (8 ramps, no drop; AI cars at the wrong height on bridges 11 of 12 before, 0 of 17 after), Suzuka (unchanged). Headless cost: one game step about the same, tunnels rebuilt in 0.3-6 ms.
 - Device cache key p16.
+- [x] Spiky motorway in a cutting (Matej's video 2026-12-26: "at the end road is quite spikey"). Cause: `levelAt` averaged the height data over 6 m along the road only. The data blurs cutting walls into the lanes, each carriageway got its own bumps (27 % slope measured), and the 6.25 m ground cells pulled the bank between two carriageways into the lanes.
+  - `bedAt`: the road height is a line fitted along the road over `BED_H` metres to both sides (motorway 70, primary 35, other streets 20). Motorway carriageways are fitted together, slip roads keep close to the motorway beside them and are smoothed a second time (`bedFit(..., again)`). Bridge ends of motorways use it too (`roadBase`).
+  - Squares with a motorway or trunk road have 3.125 m ground cells beside it (`fineGrid`, `fineIndex`, `conformTris` with `fineNear`; worker: `setFine`). Always read the grid as `groundGrid(ix, iz)` = `{ h, n }`, n = 32 or 64.
+  - Measured: that motorway 27 % -> 5 % steepest, places where the slope jumps by 8 % or more 5.2 % -> 0, false jumps in a drive over 24 roads 22 -> 2. Genoa 21 -> 16 jumps, San Francisco 3 -> 2. No height step between squares (Genoa, San Francisco, Hallstatt).
+  - Cost, headless: about 11 % more ground triangles and up to 19 % more in flat parts where a motorway runs, nothing elsewhere. One ground square 0.7 -> 1.5 ms on average, worst 12 ms. Phone FPS not measured.
+  - Known rest: very short steep slip roads (up to about 20 %), steep ramps onto viaducts in Genoa.
 - [ ] Bridges that cross without a joint can sit at nearly the same height: OSM `layer` is not used for the deck height yet.
 - [ ] Phone FPS in tunnels not measured.
 

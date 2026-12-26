@@ -10,7 +10,12 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Smoother drifts on phones
+## Next · Even motorways
+- Motorways, main roads and slip roads climb evenly now, worldwide. Rough height data used to give them waves, steps and jagged edges, worst where a motorway runs in a cutting or between two tunnels.
+- Lanes of a motorway are level from side to side, and slip roads rise beside it without a step.
+- Fast roads no longer throw your car into the air at bumps that do not exist in real life. Real crests, like the hills of San Francisco, still make you jump.
+
+## 2.37 · 2026-12-26 · Smoother drifts on phones
 - Drifting is smoother: all tyre smoke and sparks are drawn in one go now, not puff by puff. In our test, slowed down to the speed of a phone, a drive with the handbrake pulled went from about 22 to 30 frames per second.
 - The texts and numbers on the driving screen cost the browser much less work.
 - Building the map ahead of you only takes the time that is left in a frame.

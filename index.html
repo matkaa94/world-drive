@@ -2807,7 +2807,7 @@ const TERRAIN_SEGS = 32;
 function colorTerrainChunk(ix, iz) {
   const mesh = terrainChunks.get(ix + ',' + iz);
   if (!mesh) return;
-  const segs = TERRAIN_SEGS, verts = segs + 1, geo = mesh.geometry;
+  const geo = mesh.geometry, segs = geo.userData.segs, verts = segs + 1;
   let col = geo.attributes.color;
   if (!col) { col = new THREE.BufferAttribute(new Float32Array(verts * verts * 3), 3); geo.setAttribute('color', col); }
   const c = new THREE.Color();
@@ -2930,7 +2930,7 @@ const GRID_V = TERRAIN_SEGS + 1, GRID_PAD = 4, GRID_C = CHUNK / TERRAIN_SEGS;
 function groundGrid(ix, iz) {
   const key = (ix + 32768) * 65536 + (iz + 32768);
   let g = groundGrids.get(key);
-  if (g && (!g.miss || performance.now() - g.miss < 300)) return g.h;
+  if (g && (!g.miss || performance.now() - g.miss < 300)) return g;
   if (bridgeDirty) rebuildBridges();
   const N = GRID_V + 2 * GRID_PAD, x0 = ix * CHUNK, z0 = iz * CHUNK, raw = new Float32Array(N * N), m0 = hMissAt;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) raw[j * N + i] = groundBase(x0 + (i - GRID_PAD) * GRID_C, z0 + (j - GRID_PAD) * GRID_C);
@@ -2938,6 +2938,11 @@ function groundGrid(ix, iz) {
   for (let j = 1; j < N && !steep; j++) for (let i = 1; i < N; i++) {
     const a = raw[j * N + i];
     if (Math.abs(a - raw[j * N + i - 1]) > LEVEL_S0 * GRID_C || Math.abs(a - raw[(j - 1) * N + i]) > LEVEL_S0 * GRID_C) { steep = true; break; }
+  }
+  // a road bed reaches further than the padding (BED_H): look around once more, coarsely
+  for (let j = -6; j <= 22 && !steep; j++) for (let i = -6; i <= 22; i++) {
+    const x = x0 + i * 12.5, z = z0 + j * 12.5, a = groundBase(x, z);
+    if (Math.abs(a - groundBase(x + 12.5, z)) > LEVEL_S0 * 12.5 || Math.abs(a - groundBase(x, z + 12.5)) > LEVEL_S0 * 12.5) { steep = true; break; }
   }
   const h = new Float32Array(GRID_V * GRID_V), segs = steep ? levelSegs(x0, z0) : null, ab = abutGrid.size > 0;
   for (let j = 0; j < GRID_V; j++) for (let i = 0; i < GRID_V; i++) {
@@ -2947,18 +2952,44 @@ function groundGrid(ix, iz) {
     if (ab) y = abutFill(x, z, y);
     h[j * GRID_V + i] = dips.length ? dipCut(x, z, y) : y;
   }
+  const fine = segs && segs.some((g) => g.kind.fast && g.near) ? fineGrid(h, x0, z0, segs, ab) : null;
   if (groundGrids.size > 900) groundGrids.clear();
-  groundGrids.set(key, { h, ix, iz, miss: hMissAt !== m0 ? performance.now() : 0 });
-  return h;
+  g = { h: fine ? fine.H : h, cells: fine && fine.cells, n: fine ? 2 * TERRAIN_SEGS : TERRAIN_SEGS, ix, iz, miss: hMissAt !== m0 ? performance.now() : 0 };
+  groundGrids.set(key, g);
+  return g;
+}
+// Squares with a motorway get cells of half the size: carriageways and slip roads lie a few metres apart at different
+// heights, with 6.25 m cells the bank between them reached into the lanes and made their edges jagged. Away from the
+// motorway the extra points lie exactly on the big triangles, so neighbour squares and all flat parts still fit.
+function fineGrid(h, x0, z0, segs, ab) {
+  const n = 2 * TERRAIN_SEGS, V = n + 1, c = GRID_C / 2, H = new Float32Array(V * V), S = TERRAIN_SEGS, cells = new Uint8Array(S * S); // cells: 1 = has small triangles
+  const mark = (a, b) => { if (a >= 0 && b >= 0 && a < S && b < S) cells[b * S + a] = 1; };
+  const fast = segs.filter((g) => g.kind.fast && g.near);
+  for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) {
+    const a = i >> 1, b = j >> 1, o = b * GRID_V + a;
+    if (!(i & 1) && !(j & 1)) { H[j * V + i] = h[o]; continue; }
+    const x = x0 + i * c, z = z0 + j * c, mid = i & 1 ? (j & 1 ? [o + 1, o + GRID_V] : [o, o + 1]) : [o, o + GRID_V];
+    let near = false;
+    for (const g of fast) {
+      const dx = x - g.ax, dz = z - g.az, s = Math.max(0, Math.min(g.L, dx * g.ux + dz * g.uz)), ex = dx - g.ux * s, ez = dz - g.uz * s, r = g.hw + LEVEL_SIDE + LEVEL_FALL;
+      if (ex * ex + ez * ez < r * r) { near = true; break; }
+    }
+    if (!near) { H[j * V + i] = (h[mid[0]] + h[mid[1]]) / 2; continue; }
+    mark(a, b); if (!(i & 1)) mark(a - 1, b); if (!(j & 1)) mark(a, b - 1); // a point on an edge belongs to both cells
+    let y = levelRoads(segs, x, z, groundBase(x, z));
+    if (ab) y = abutFill(x, z, y);
+    H[j * V + i] = dips.length ? dipCut(x, z, y) : y;
+  }
+  return { H, cells };
 }
 function groundY(x, z) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return 0;
-  const ix = Math.floor(x / CHUNK), iz = Math.floor(z / CHUNK), h = groundGrid(ix, iz);
-  const fx = (x - ix * CHUNK) / GRID_C, fz = (z - iz * CHUNK) / GRID_C;
-  const i = Math.min(TERRAIN_SEGS - 1, fx | 0), j = Math.min(TERRAIN_SEGS - 1, fz | 0), u = fx - i, v = fz - j, o = j * GRID_V + i;
-  if (u + v <= 1) return h[o] + (h[o + 1] - h[o]) * u + (h[o + GRID_V] - h[o]) * v;
-  const d = h[o + GRID_V + 1];
-  return d + (h[o + GRID_V] - d) * (1 - u) + (h[o + 1] - d) * (1 - v);
+  const ix = Math.floor(x / CHUNK), iz = Math.floor(z / CHUNK), g = groundGrid(ix, iz), h = g.h, n = g.n, V = n + 1;
+  const fx = (x - ix * CHUNK) * n / CHUNK, fz = (z - iz * CHUNK) * n / CHUNK;
+  const i = Math.min(n - 1, fx | 0), j = Math.min(n - 1, fz | 0), u = fx - i, v = fz - j, o = j * V + i;
+  if (u + v <= 1) return h[o] + (h[o + 1] - h[o]) * u + (h[o + V] - h[o]) * v;
+  const d = h[o + V + 1];
+  return d + (h[o + V] - d) * (1 - u) + (h[o + 1] - d) * (1 - v);
 }
 function dropGroundGrids(box) {
   if (!box) { groundGrids.clear(); return; }
@@ -2972,7 +3003,74 @@ function dropGroundGrids(box) {
 // road edge (more than one ground cell, so the cells under the road are flat) take the height of the
 // road's centre line, then the ground runs back to the hill over LEVEL_FALL. Only where the hill
 // really falls across the road (LEVEL_S0..S1 = no effect .. full effect); flat towns are untouched.
+const LEVEL_FINE = 4.6; // same for a motorway, which has the smaller cells
 const LEVEL_SIDE = 7, LEVEL_FALL = 9, LEVEL_S0 = 0.04, LEVEL_S1 = 0.1;
+// Road beds. A real road climbs evenly; the height data does not know that. It has a point every few metres, blurs the
+// walls of a cutting into the lanes and gives every carriageway its own bumps, so a motorway in a cutting got waves and
+// steps (gradients up to 27 %). The bed height is a line fitted through the height data along the road, over BED_H
+// metres to both sides. Carriageways and slip roads of a motorway that run next to each other are fitted together.
+const BED_H = { motorway: 70, trunk: 60, motorway_link: 45, trunk_link: 40, primary: 35, secondary: 28, primary_link: 25, secondary_link: 25, service: 14, track: 12 };
+const bedKind = (row) => row._bed || (row._bed = { H: BED_H[row._hw] || 20, fast: /^(motorway|trunk)/.test(row._hw || ''), link: /_link$/.test(row._hw || '') });
+const bedCells = new Map();
+let bedN = -1, bedV = -1, bedMiss = 0;
+function bedCell(cx, cz) { // height data every ~5 m along the streets of one ROAD_CELL
+  const key = cx + ':' + cz;
+  let c = bedCells.get(key);
+  if (c) return c;
+  bedCells.set(key, c = [[], []]); // [other streets, motorways]
+  const list = roadGrid.get(key);
+  for (let k = 0; list && k < list.length; k += 6) {
+    const row = list[k];
+    if (row._br || row._tun || row._hw === 'raceway') continue;
+    const ax = list[k + 1], az = list[k + 2], dx = list[k + 3] - ax, dz = list[k + 4] - az, L = Math.hypot(dx, dz);
+    if (L < 0.05) continue;
+    const n = Math.max(1, Math.round(L / 5)), kind = bedKind(row);
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n, x = ax + dx * t, z = az + dz * t;
+      if ((x / ROAD_CELL | 0) !== cx || (z / ROAD_CELL | 0) !== cz) continue; // a long piece is listed in several cells
+      c[kind.fast ? 1 : 0].push({ x, z, ux: dx / L, uz: dz / L, w: L / n, hw: list[k + 5] / 2, y: groundBase(x, z), kind });
+    }
+  }
+  return c;
+}
+// height of the road bed at (x, z) for a street of this kind that runs along (ux, uz); NaN without a street
+function bedAt(x, z, ux, uz, kind, hw) {
+  const y = bedFit(x, z, ux, uz, kind, hw, false);
+  if (!kind.fast || !kind.link || !Number.isFinite(y)) return y;
+  const y2 = bedFit(x, z, ux, uz, kind, hw, true); // once more over the results, so a slip road does not climb all at once
+  return Number.isFinite(y2) ? y2 : y;
+}
+function bedFit(x, z, ux, uz, kind, hw, again) {
+  if (!again) rebuildRoadGrid();
+  if (bedN !== roadGridN || bedV !== terrainVer || bedMiss !== hMissAt) { bedCells.clear(); bedN = roadGridN; bedV = terrainVer; bedMiss = hMissAt; }
+  const H = again ? kind.H * 1.4 : kind.H, P = again ? 13 : kind.fast ? 22 : 8, ramp = kind.fast && kind.link && !again;
+  let main = null, md = 40, S0 = 0, S1 = 0, S2 = 0, T0 = 0, T1 = 0;
+  for (let cx = (x - H) / ROAD_CELL | 0; cx <= ((x + H) / ROAD_CELL | 0); cx++) for (let cz = (z - H) / ROAD_CELL | 0; cz <= ((z + H) / ROAD_CELL | 0); cz++) {
+    for (const q of bedCell(cx, cz)[kind.fast ? 1 : 0]) {
+      if (again && !q.kind.link) continue;
+      const dx = q.x - x, dz = q.z - z;
+      if (ramp && !q.kind.link) { const d = Math.hypot(dx, dz) - q.hw; if (d < md && Math.abs(ux * q.ux + uz * q.uz) > 0.75) { md = d; main = q; } }
+      const s = (dx * ux + dz * uz) / H, n = (dx * uz - dz * ux) / P;
+      if (s >= 1 || s <= -1 || n >= 1 || n <= -1) continue;
+      const al = Math.abs(ux * q.ux + uz * q.uz);
+      if (al < 0.75) continue;
+      const a = 1 - s * s, b = 1 - n * n, w = a * a * b * b * al * al * q.w * (q.kind.link && !kind.link ? 0.15 : 1);
+      let qy = q.y;
+      if (again) { if (q.y2 == null) { const v = bedFit(q.x, q.z, q.ux, q.uz, q.kind, q.hw, false); q.y2 = Number.isFinite(v) ? v : q.y; } qy = q.y2; }
+      S0 += w; S1 += w * s; S2 += w * s * s; T0 += w * qy; T1 += w * s * qy;
+    }
+  }
+  if (S0 < 0.5) return NaN;
+  S2 += S0 * 0.01; // a street seen from its very end: rather the average than a steep line
+  const y = (S2 * T0 - S1 * T1) / (S0 * S2 - S1 * S1);
+  if (!main) return y;
+  // A slip road climbs away from the motorway: right beside it there is no room for a bank, so it is about as high.
+  // Its raw heights are too high there, they are blurred with the wall of the cutting.
+  const t = (x - main.x) * main.ux + (z - main.z) * main.uz, mx = main.x + main.ux * t, mz = main.z + main.uz * t;
+  const gap = Math.max(0, Math.hypot(x - mx, z - mz) - main.hw - (hw || 0)), lim = 0.16 * gap + 0.07 * gap * gap, m = bedAt(mx, mz, main.ux, main.uz, main.kind);
+  if (!(Math.abs(y - m) > lim)) return y;
+  return m + Math.sign(y - m) * lim;
+}
 function levelSegs(x0, z0) {
   rebuildRoadGrid();
   const pad = 30, out = [], seen = new Set();
@@ -2989,22 +3087,23 @@ function levelSegs(x0, z0) {
         if (seen.has(id)) continue;
         seen.add(id);
         const L = Math.hypot(bx - ax, bz - az);
-        if (L > 0.05) out.push({ ax, az, ux: (bx - ax) / L, uz: (bz - az) / L, L, hw: list[k + 5] / 2, y: new Map() });
+        if (L > 0.05) out.push({ ax, az, ux: (bx - ax) / L, uz: (bz - az) / L, L, hw: list[k + 5] / 2, kind: bedKind(row), st: bedKind(row).fast ? 8 : 3, y: new Map(),
+          near: Math.max(ax, bx) + r >= x0 && Math.min(ax, bx) - r <= x0 + CHUNK && Math.max(az, bz) + r >= z0 && Math.min(az, bz) - r <= z0 + CHUNK });
       }
     }
   }
   return out;
 }
-// centre line height and strength at s metres along a segment (every 3 m, in between interpolated)
+// centre line height and strength at s metres along a segment (every 3 m, a motorway every 8 m, in between interpolated)
 function levelAt(g, k) {
   let q = g.y.get(k);
   if (q) return q;
-  const s = Math.min(g.L, k * 3), x = g.ax + g.ux * s, z = g.az + g.uz * s;
-  let y = 0;
-  for (let i = -2; i <= 2; i++) y += groundBase(x + g.ux * i * 3, z + g.uz * i * 3) * (3 - Math.abs(i));
+  const s = Math.min(g.L, k * g.st), x = g.ax + g.ux * s, z = g.az + g.uz * s;
+  const y0 = groundBase(x, z), bed = bedAt(x, z, g.ux, g.uz, g.kind, g.hw), y = Number.isFinite(bed) ? bed : y0;
   const cs = Math.abs(groundBase(x - g.uz * 8, z + g.ux * 8) - groundBase(x + g.uz * 8, z - g.ux * 8)) / 16;
-  const t = Math.max(0, Math.min(1, (cs - LEVEL_S0) / (LEVEL_S1 - LEVEL_S0)));
-  g.y.set(k, q = [y / 9, t * t * (3 - 2 * t)]);
+  const t = Math.max(0, Math.min(1, (cs - LEVEL_S0) / (LEVEL_S1 - LEVEL_S0))), b = Math.max(0, Math.min(1, (Math.abs(y - y0) - 0.06) / 0.2));
+  const m = Math.max(t, b);
+  g.y.set(k, q = [y, m * m * (3 - 2 * m)]);
   return q;
 }
 function levelRoads(segs, x, z, h) {
@@ -3012,12 +3111,13 @@ function levelRoads(segs, x, z, h) {
   for (const g of segs) {
     const dx = x - g.ax, dz = z - g.az, s = Math.max(0, Math.min(g.L, dx * g.ux + dz * g.uz));
     const ex = dx - g.ux * s, ez = dz - g.uz * s, d = Math.sqrt(ex * ex + ez * ez) - g.hw;
-    if (d >= LEVEL_SIDE + LEVEL_FALL) continue;
-    const k = Math.min(Math.floor(s / 3), Math.floor(g.L / 3)), f = Math.min(1, (s - k * 3) / Math.max(0.01, Math.min(3, g.L - k * 3)));
+    const side = g.kind.fast ? LEVEL_FINE : LEVEL_SIDE;
+    if (d >= side + LEVEL_FALL) continue;
+    const st = g.st, k = Math.min(Math.floor(s / st), Math.floor(g.L / st)), f = Math.min(1, (s - k * st) / Math.max(0.01, Math.min(st, g.L - k * st)));
     const a = levelAt(g, k), b = f > 0 ? levelAt(g, k + 1) : a;
-    const u = d <= LEVEL_SIDE ? 1 : 1 - (d - LEVEL_SIDE) / LEVEL_FALL, c = (a[1] + (b[1] - a[1]) * f) * u * u * (3 - 2 * u);
+    const u = d <= side ? 1 : 1 - (d - side) / LEVEL_FALL, c = (a[1] + (b[1] - a[1]) * f) * u * u * (3 - 2 * u);
     // two roads close together (hairpins): the nearer one decides, blended so the ground stays in one piece
-    const w = 1 / Math.pow(Math.max(0, d) + 1, 3);
+    const q = 1 / (Math.max(0, d) + 0.5), w = q * q * q * q;
     sw += w; sy += w * (h + (a[0] + (b[0] - a[0]) * f - h) * c);
     if (c > top) top = c;
   }
@@ -3028,14 +3128,14 @@ function noteRoadBeds(rows) {
   let any = false;
   for (const row of rows || []) {
     if (!row || row._br || row._tun || row._hw === 'raceway' || row.length < 9 || !isDriveRow(row)) continue;
-    const r = (+row[0] || 6.5) / 2 + LEVEL_SIDE + LEVEL_FALL + GRID_C;
+    const r = (+row[0] || 6.5) / 2 + LEVEL_SIDE + LEVEL_FALL + GRID_C + bedKind(row).H * 1.4; // its heights count for the neighbours too
     for (let i = 7; i + 1 < row.length; i += 2) {
       const ax = row[i - 2], az = row[i - 1], bx = row[i], bz = row[i + 1], L = Math.hypot(bx - ax, bz - az) || 1, n = Math.ceil(L / 8);
       const ux = (bx - ax) / L, uz = (bz - az) / L;
       let hit = false;
       for (let k = 0; k <= n && !hit; k++) {
         const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n;
-        hit = Math.abs(groundBase(x - uz * 8, z + ux * 8) - groundBase(x + uz * 8, z - ux * 8)) > LEVEL_S0 * 16;
+        hit = Math.abs(groundBase(x - uz * 8, z + ux * 8) - groundBase(x + uz * 8, z - ux * 8)) > LEVEL_S0 * 16 || Math.abs(groundBase(x - ux * 15, z - uz * 15) + groundBase(x + ux * 15, z + uz * 15) - 2 * groundBase(x, z)) > 0.3;
       }
       if (hit) { noteGroundChange([Math.min(ax, bx) - r, Math.max(ax, bx) + r, Math.min(az, bz) - r, Math.max(az, bz) + r]); any = true; }
     }
@@ -3350,30 +3450,59 @@ async function preloadTerrainBBox(bbox, waitMs) {
   }
 }
 
+// (re)sizes a ground mesh to segs x segs cells; index and uv are shared by all squares of one size
+const terrainShared = new Map();
+function terrainGeo(geo, segs) {
+  const verts = segs + 1;
+  let q = terrainShared.get(segs);
+  if (!q) {
+    const idx = [], uvs = new Float32Array(verts * verts * 2);
+    for (let j = 0; j < segs; j++) for (let i = 0; i < segs; i++) {
+      const a = j * verts + i, b = a + 1, c = a + verts, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+    for (let j = 0; j < verts; j++) for (let i = 0; i < verts; i++) { const o = (j * verts + i) * 2; uvs[o] = i / segs; uvs[o + 1] = 1 - j / segs; }
+    terrainShared.set(segs, q = { idx, uvs });
+  }
+  if (geo.index) geo.dispose(); // new sizes need new buffers on the graphics card
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts * verts * 3), 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(q.uvs, 2));
+  geo.setIndex(q.idx);
+  geo.deleteAttribute('normal'); geo.deleteAttribute('color');
+  geo.userData.segs = segs; geo.userData.cells = null;
+}
+// Triangles of a square with small cells: small ones only next to the motorway. A big cell beside small ones also uses
+// the middle of the common edge, so no gap opens.
+function fineIndex(geo, cells) {
+  const old = geo.userData.cells;
+  if (old && old.every((v, i) => v === cells[i])) return;
+  const S = TERRAIN_SEGS, V = 2 * S + 1, idx = [], at = (a, b) => a >= 0 && b >= 0 && a < S && b < S && cells[b * S + a];
+  const tri = (A, B, C, ab, bc, ca) => { // corners and, where needed, the middles of the edges
+    if (ab < 0 && bc < 0 && ca < 0) idx.push(A, B, C);
+    else if (ab >= 0) { if (bc >= 0) { idx.push(ab, B, bc); tri(A, ab, bc, -1, -1, -1); tri(A, bc, C, -1, -1, ca); } else { tri(A, ab, C, -1, -1, ca); idx.push(ab, B, C); } }
+    else if (bc >= 0) { tri(A, B, bc, -1, -1, -1); tri(A, bc, C, -1, -1, ca); }
+    else { idx.push(A, B, ca, ca, B, C); }
+  };
+  for (let b = 0; b < S; b++) for (let a = 0; a < S; a++) {
+    const o = 2 * b * V + 2 * a, p = o + 2 * V;
+    if (at(a, b)) {
+      for (const q of [o, o + 1, o + V, o + V + 1]) idx.push(q, q + V, q + 1, q + 1, q + V, q + V + 1);
+    } else {
+      tri(o, p, o + 2, at(a - 1, b) ? o + V : -1, -1, at(a, b - 1) ? o + 1 : -1);
+      tri(o + 2, p, p + 2, -1, at(a, b + 1) ? p + 1 : -1, at(a + 1, b) ? o + 2 + V : -1);
+    }
+  }
+  geo.setIndex(idx);
+  geo.userData.cells = cells;
+}
 function ensureTerrainChunk(ix, iz) {
   const key = ix + ',' + iz;
   let mesh = terrainChunks.get(key);
   if (mesh) return mesh;
-  const segs = TERRAIN_SEGS;
-  const verts = segs + 1;
-  let created = true;
+  const segs = groundGrid(ix, iz).n;
   if (!mesh) {
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts * verts * 3), 3));
-    const idx = [];
-    for (let j = 0; j < segs; j++) {
-      for (let i = 0; i < segs; i++) {
-        const a = j * verts + i, b = a + 1, c = a + verts, d = c + 1;
-        idx.push(a, c, b, b, c, d);
-      }
-    }
-    geo.setIndex(idx);
-    const uvs = new Float32Array(verts * verts * 2);
-    for (let j = 0; j < verts; j++) for (let i = 0; i < verts; i++) {
-      const o = (j * verts + i) * 2;
-      uvs[o] = i / segs; uvs[o + 1] = 1 - j / segs;
-    }
-    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    terrainGeo(geo, segs);
     mesh = new THREE.Mesh(geo, terrainMat);
     mesh.receiveShadow = true;
     mesh.userData.skipDrape = true;
@@ -3388,7 +3517,9 @@ function ensureTerrainChunk(ix, iz) {
 function rebuildTerrainHeights(ix, iz) {
   const mesh = terrainChunks.get(ix + ',' + iz);
   if (!mesh) return;
-  const segs = TERRAIN_SEGS, verts = segs + 1;
+  const grid = groundGrid(ix, iz), segs = grid.n, verts = segs + 1;
+  if (mesh.geometry.userData.segs !== segs) terrainGeo(mesh.geometry, segs);
+  if (grid.cells) fineIndex(mesh.geometry, grid.cells);
   const pos = mesh.geometry.attributes.position;
   for (let j = 0; j < verts; j++) {
     for (let i = 0; i < verts; i++) {
@@ -3567,11 +3698,14 @@ function noteBridgeRows(rows) {
 const ABUT_LEN = 24, ABUT_FALL = 9, ABUT_MAXUP = 8, ABUT_SIDE = 7.5;
 let abutGrid = new Map(), terrainVer = 0;
 const abutKey = (gx, gz) => (gx + 32768) * 65536 + (gz + 32768);
+// height of the street that leads to a bridge end: its even bed (bedAt), not the raw ground with its bumps
+function roadBase(x, z, a) { const y = a.kind ? bedAt(x, z, a.ux, a.uz, a.kind, a.hw - ABUT_SIDE) : NaN; return Number.isFinite(y) ? y : groundBase(x, z); }
 function abutEndY(a) {
   if (a.e) { bridgeJoints(); return a.e.j ? a.e.j.y : groundBase(a.x, a.z); }
   if (a.ver === terrainVer) return a.y;
-  const base = groundBase(a.x, a.z);
+  const base = roadBase(a.x, a.z, a);
   let y = base;
+  if (a.kind && a.kind.fast) { a.y = y; a.ver = terrainVer; return y; } // the bed is already even: the highest point ahead only made a hump there
   if (a.path) {
     // street level: highest ground along the approach road itself
     const P = a.path;
@@ -3580,10 +3714,10 @@ function abutEndY(a) {
       for (let k = 1; k <= n; k++) {
         const t = k / n, sv = P[i - 1] + L * t;
         if (sv < 3 || sv > ABUT_LEN) continue;
-        y = Math.max(y, groundBase(P[i - 3] + (P[i] - P[i - 3]) * t, P[i - 2] + (P[i + 1] - P[i - 2]) * t));
+        y = Math.max(y, roadBase(P[i - 3] + (P[i] - P[i - 3]) * t, P[i - 2] + (P[i + 1] - P[i - 2]) * t, a));
       }
     }
-  } else for (let s = 3; s <= ABUT_LEN; s += 3) y = Math.max(y, groundBase(a.x + a.ux * s, a.z + a.uz * s));
+  } else for (let s = 3; s <= ABUT_LEN; s += 3) y = Math.max(y, roadBase(a.x + a.ux * s, a.z + a.uz * s, a));
   a.y = Math.min(y, base + ABUT_MAXUP); a.ver = terrainVer;
   return a.y;
 }
@@ -3818,7 +3952,7 @@ function rebuildBridges() {
         Q = q; if (Math.hypot(q[0] - P[0], q[1] - P[1]) >= 3) break;
       }
       const L = Math.hypot(P[0] - Q[0], P[1] - Q[1]) || 1;
-      const a = { x: P[0], z: P[1], ux: (P[0] - Q[0]) / L, uz: (P[1] - Q[1]) / L, hw: c.w / 2 + ABUT_SIDE, y: 0, ver: -1, path: null };
+      const a = { x: P[0], z: P[1], ux: (P[0] - Q[0]) / L, uz: (P[1] - Q[1]) / L, hw: c.w / 2 + ABUT_SIDE, y: 0, ver: -1, path: null, kind: c.row ? bedKind(c.row) : null };
       const e = c.ends[end];
       if (e.n > 2 || (e.n === 2 && !e.gnd)) { a.e = e; c.ab.push(a); continue; } // meets other bridges in mid-air: no fill
       a.path = abutPath(P, a.ux, a.uz);
@@ -8083,7 +8217,7 @@ function conformTris(pos, idx, cell) {
   cell = cell || 6.25;
   var inv = 1 / cell, P = [], I = [], vmap = new Map();
   function vid(x, y, z) {
-    var k = Math.round(x * 100) + ',' + Math.round(z * 100) + ',' + Math.round(y * 1000);
+    var k = Math.round(x * 100 + 0.237) + ',' + Math.round(z * 100 + 0.237) + ',' + Math.round(y * 1000); // + 0.237: grid lines (3.125 m) would sit right between two keys, and a point split in two gets a wrong normal (dark line)
     var v = vmap.get(k);
     if (v === undefined) { v = P.length / 3; P.push(x, y, z); vmap.set(k, v); }
     return v;
@@ -8103,18 +8237,16 @@ function conformTris(pos, idx, cell) {
     return [lo, hi];
   }
   var fams = [function (p) { return p[0] * inv; }, function (p) { return p[2] * inv; }, function (p) { return (p[0] + p[2]) * inv; }];
-  for (var t = 0; t < idx.length; t += 3) {
-    var A = idx[t] * 3, B = idx[t + 1] * 3, C = idx[t + 2] * 3;
-    var pieces = [[[pos[A], pos[A + 1], pos[A + 2]], [pos[B], pos[B + 1], pos[B + 2]], [pos[C], pos[C + 1], pos[C + 2]]]];
+  function split(pieces, m) { // m = 2: the half-size cells
     for (var fi = 0; fi < 3; fi++) {
       var f = fams[fi], out = [];
       for (var pi = 0; pi < pieces.length; pi++) {
         var poly = pieces[pi], mn = Infinity, mx = -Infinity;
-        for (var q = 0; q < poly.length; q++) { var v = f(poly[q]); if (v < mn) mn = v; if (v > mx) mx = v; }
+        for (var q = 0; q < poly.length; q++) { var v = f(poly[q]) * m; if (v < mn) mn = v; if (v > mx) mx = v; }
         var k0 = Math.floor(mn) + 1, k1 = Math.ceil(mx) - 1;
         if (k1 - k0 > 400) { out.push(poly); continue; } // absurd sliver/huge triangle: leave as is
         for (var k = k0; k <= k1; k++) {
-          var sp = cut(poly, f, k);
+          var sp = cut(poly, f, k / m);
           if (sp[0].length >= 3) out.push(sp[0]);
           poly = sp[1];
           if (poly.length < 3) break;
@@ -8122,6 +8254,36 @@ function conformTris(pos, idx, cell) {
         if (poly.length >= 3) out.push(poly);
       }
       pieces = out;
+    }
+    return pieces;
+  }
+  // first ring of big cells around the small ones: same points along the common edges, or hairline gaps show
+  function edgePoints(poly) {
+    var out = [], c = [0, 0, 0], n = poly.length;
+    for (var i = 0; i < n; i++) {
+      var a = poly[i], b = poly[(i + 1) % n], ts = [];
+      c[0] += a[0] / n; c[1] += a[1] / n; c[2] += a[2] / n;
+      fams.forEach(function (f) {
+        var fa = f(a) * 2, fb = f(b) * 2, lo = Math.min(fa, fb), hi = Math.max(fa, fb);
+        for (var k = Math.floor(lo + 1e-4) + 1; k < hi - 1e-4; k++) ts.push((k - fa) / (fb - fa));
+      });
+      out.push(a);
+      ts.sort(function (x, y) { return x - y; }).forEach(function (t, j) { if (!j || t - ts[j - 1] > 1e-4) out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); });
+    }
+    if (out.length === n) return poly;
+    out.push(out[0]); out.unshift(c); // fan around the middle
+    return out;
+  }
+  for (var t = 0; t < idx.length; t += 3) {
+    var A = idx[t] * 3, B = idx[t + 1] * 3, C = idx[t + 2] * 3;
+    var pieces = [[[pos[A], pos[A + 1], pos[A + 2]], [pos[B], pos[B + 1], pos[B + 2]], [pos[C], pos[C + 1], pos[C + 2]]]];
+    pieces = split(pieces, 1);
+    if (fineAny()) for (var pc = pieces, pn = 0, pieces = []; pn < pc.length; pn++) {
+      var c0 = pc[pn], sx = 0, sz = 0;
+      for (var ci = 0; ci < c0.length; ci++) { sx += c0[ci][0]; sz += c0[ci][2]; }
+      var fn = fineNear(sx / c0.length, sz / c0.length);
+      if (fn === 2) pieces.push.apply(pieces, split([c0], 2));
+      else pieces.push(fn ? edgePoints(c0) : c0);
     }
     for (var m = 0; m < pieces.length; m++) {
       var pg = pieces[m], v0 = vid(pg[0][0], pg[0][1], pg[0][2]);
@@ -8137,6 +8299,34 @@ function conformTris(pos, idx, cell) {
   return { pos: P, idx: I };
 }
 // The same for a finished flat geometry (paths, driveways): positions and index only.
+// The half-size cells (see groundGrid): is (x, z) close enough to a motorway? Its own version in the stream worker.
+const fineCells = new Map();
+let fineN = -1, fineCount = 0;
+function fineAny() {
+  rebuildRoadGrid();
+  if (fineN !== roadGridN) { fineN = roadGridN; fineCells.clear(); fineCount = 0; for (const r of roadIndex) if (isFineRow(r)) fineCount++; }
+  return fineCount > 0;
+}
+function isFineRow(row) { return !row._br && !row._tun && /^(motorway|trunk)/.test(row._hw || ''); }
+function fineNear(x, z) {
+  const key = (x / ROAD_CELL | 0) + ':' + (z / ROAD_CELL | 0);
+  let L = fineCells.get(key);
+  if (!L) {
+    L = []; fineCells.set(key, L);
+    const cx = x / ROAD_CELL | 0, cz = z / ROAD_CELL | 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const q = roadGrid.get((cx + a) + ':' + (cz + b)); for (let k = 0; q && k < q.length; k += 6) if (isFineRow(q[k])) L.push(q[k + 1], q[k + 2], q[k + 3], q[k + 4], q[k + 5]); }
+  }
+  return fineHit(L, x, z);
+}
+function fineHit(L, x, z) { // L = [x0,z0,x1,z1,width,...]; 2 = small cells, 1 = the ring around them, 0 = far
+  var ring = 0;
+  for (var i = 0; i < L.length; i += 5) {
+    var dx = L[i + 2] - L[i], dz = L[i + 3] - L[i + 1], t = Math.max(0, Math.min(1, ((x - L[i]) * dx + (z - L[i + 1]) * dz) / (dx * dx + dz * dz || 1))), ex = x - L[i] - dx * t, ez = z - L[i + 1] - dz * t, r = L[i + 4] / 2 + 22, d = ex * ex + ez * ez;
+    if (d < r * r) return 2;
+    if (d < (r + 7) * (r + 7)) ring = 1;
+  }
+  return ring;
+}
 function conformGeom(g0) {
   if (!g0) return null;
   const c = conformTris(g0.attributes.position.array, g0.index.array);
@@ -8431,6 +8621,17 @@ ${fitRoads.toString()}
 ${roadWAt.toString()}
 ${roadShape.toString()}
 ${conformTris.toString()}
+${fineHit.toString()}
+${isFineRow.toString()}
+var FINE=[];
+function fineAny(){ return FINE.length>0; }
+function fineNear(x,z){ return fineHit(FINE,x,z); }
+function setFine(key){ // motorways of this square and the ones around it
+  FINE=[]; var p=key.split(','), cx=+p[0], cz=+p[1];
+  for (var a=-1;a<=1;a++) for (var b=-1;b<=1;b++) ((index[(cx+a)+','+(cz+b)]||{}).r||[]).forEach(function(row){
+    if (isFineRow(row)) for (var i=7;i+1<row.length;i+=2) FINE.push(row[i-2],row[i-1],row[i],row[i+1],row[0]);
+  });
+}
 ${roadSegGrid.toString()}
 ${roadSegsNear.toString()}
 ${offCarriageway.toString()}
@@ -10983,6 +11184,7 @@ function waterShoreParts(key, data, wp){
   return {flow:flow, pos:pos, idx:idx, sflow:sflow, shore:shore, anc:anc};
 }
 function postChunk(key, data, source){
+  setFine(key);
   posted[key]=1;
   varyWallColours(data.b||[]); varyWallColours(data.bh||[]);
   var parts=[], transfer=[];
