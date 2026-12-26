@@ -898,7 +898,7 @@
     #cr-look:not([hidden]) { display: grid; grid-template: "stage side" minmax(0, 1fr) "bar bar" auto / minmax(0, 1.35fr) minmax(280px, 1fr); gap: 12px 16px; height: calc(100% - 62px); min-height: 230px; }
     .lk-stage { grid-area: stage; position: relative; min-height: 0; border-radius: 14px; overflow: hidden; background: #131d38; } #lk-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; } #lk-cv:active { cursor: grabbing; }
     #lk-car { position: absolute; left: 14px; top: 11px; font-size: 15px; pointer-events: none; } #lk-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; color: var(--muted); pointer-events: none; } #lk-wait[hidden] { display: none; }
-    .lk-side { grid-area: side; display: flex; flex-direction: column; min-width: 0; min-height: 0; } .lk-tabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .lk-side { grid-area: side; display: flex; flex-direction: column; min-width: 0; min-height: 0; } .lk-tabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .lk-tabs.four { grid-template-columns: repeat(4, 1fr); } #career .lk-tabs button[hidden] { display: none; } .seg.lk-seg { flex: none; display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 8px; }
     #career .lk-tabs button, #career .lk-ch button { min-height: 44px; padding: 4px 10px; border: 1px solid var(--line); background: none; color: var(--ink); font-size: 14px; font-weight: 600; } #career .lk-tabs button { padding: 4px; }
     #career .lk-tabs button[aria-pressed="true"] { background: #1c5f9c; border-color: #1c5f9c; color: #fff; } #career .lk-ch button[aria-pressed="true"] { border-color: #fff; background: rgba(120,175,255,.2); color: #fff; }
     #lk-opts { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 6px 2px; } #lk-opts h4 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 14px 0 8px; font-size: 14px; font-weight: 600; } #lk-opts h4 small { font-size: 13px; font-weight: 500; color: var(--gold); white-space: nowrap; }
@@ -911,7 +911,7 @@
     @media (max-height: 500px) and (orientation: landscape) {
       #cr-look:not([hidden]) { grid-template: "stage side" minmax(0, 1fr) "bar side" auto / minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; height: calc(100% - 50px); min-height: 0; } #lk-car { left: 10px; top: 7px; font-size: 13px; }
       #career .lk-tabs button { min-height: 38px; font-size: 12.5px; } .lk-tabs { gap: 4px; } #lk-opts h4 { margin: 8px 0 5px; font-size: 13px; } #lk-opts h4 small { font-size: 12px; } #career .lk-ch button { min-height: 40px; font-size: 13px; }
-      #lk-bar { display: block; } #lk-bar p { font-size: 12px; max-height: 2.7em; overflow: hidden; margin-bottom: 4px; } #lk-bar div { flex-wrap: nowrap; } #career #lk-bar button { flex: 1; min-height: 42px; padding: 4px 8px; font-size: 13px; }
+      #lk-bar { display: block; } #lk-bar p { font-size: 12px; max-height: 2.7em; overflow: hidden; margin-bottom: 4px; } #lk-bar div { flex-wrap: nowrap; } #career #lk-bar button { flex: 1; min-height: 42px; padding: 4px 8px; font-size: 13px; } #career #lk-bar button.primary { flex: 1.7; } .seg.lk-seg { margin-bottom: 5px; } body.phone .lk-seg button { min-height: 36px; }
     }
     @media (orientation: portrait), (max-width: 559px) {
       #cr-look:not([hidden]) { grid-template: "stage" minmax(150px, 34%) "side" minmax(0, 1fr) "bar" auto / minmax(0, 1fr); gap: 8px; height: calc(100% - 60px); } #lk-bar { display: block; } #lk-bar p { margin-bottom: 6px; } #career #lk-bar button { flex: 1; }
@@ -1163,6 +1163,7 @@
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js" crossorigin />
   <link rel="modulepreload" href="./props.js" />
   <link rel="modulepreload" href="./carlook.js" />
+  <link rel="modulepreload" href="./carparts.js" />
   <link rel="modulepreload" href="./buildings.js" />
   <link rel="modulepreload" href="./sides.js" />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.min.js" crossorigin />
@@ -22015,11 +22016,15 @@ $('cr-cars').addEventListener('click', (e) => {
 });
 // ---- Paint & style: how the car looks (carlook.js). Try everything anywhere, it is fitted and paid at a mechanic ----
 // Prices are before the car's price factor (upMul) and the Haggler skill. Taking something off is free.
-const LOOK_PRICE = { c: 150, f: 200, chrome: 600, a: 120, t: 140, w: 300, r: 60, g: 90, p: 50 };
+const LOOK_PRICE = { c: 150, f: 200, chrome: 600, a: 120, t: 140, w: 300, r: 60, g: 90, p: 50,
+  e: 350, b: 400, d: 300, k: 250, h: 250, o: 500, q: 200, y: 300, v: 60 };
+const LOOK_PARTS = [['e', 'spoiler'], ['b', 'front bumper'], ['d', 'rear bumper'], ['k', 'side skirts'], ['h', 'bonnet'], ['o', 'arches'], ['q', 'roof'], ['y', 'ride height']];
 const LOOK_PAGES = [ // id, title, camera [turn, height, closeness, aim y, aim z (-1 nose … 1 tail)]
   ['c', 'Paint', [0.72, 0.2, 1, 0.42, 0]], ['a', 'Second colour', [0.72, 0.42, 1, 0.42, 0]], ['t', 'Stripes', [0.55, 0.5, 1, 0.42, 0]],
-  ['w', 'Wheels', [1.15, 0.08, 0.62, 0.3, -0.35]], ['g', 'Windows', [0.95, 0.24, 0.9, 0.5, 0]], ['p', 'Plate', [0.3, 0.14, 0.62, 0.35, -0.5]]];
-const LK = { page: 'c', draft: null, kind: '', msg: null, stage: null, cam: null, to: null, raf: 0, built: false, urls: new Map() };
+  ['w', 'Wheels', [1.15, 0.08, 0.62, 0.3, -0.35]], ['g', 'Windows', [0.95, 0.24, 0.9, 0.5, 0]], ['p', 'Plate', [0.3, 0.14, 0.62, 0.35, -0.5]],
+  ['xf', 'Front', [0.5, 0.24, 0.9, 0.45, -0.3], 1], ['xr', 'Rear', [2.55, 0.26, 1, 0.55, 0.1], 1], ['xs', 'Sides', [1.12, 0.12, 0.95, 0.36, 0], 1], ['xt', 'Roof', [0.8, 0.36, 1.02, 0.55, 0], 1]]; // 1 = body parts
+const lookPart = () => !!LOOK_PAGES.find((q) => q[0] === LK.page)[3];
+const LK = { page: 'c', last: ['c', 'xr'], draft: null, kind: '', msg: null, stage: null, cam: null, to: null, raf: 0, built: false, urls: new Map() };
 const lookSame = (a, b) => CL.encode(a) === CL.encode(b) && a.n === b.n;
 // what changes between the fitted look and the draft: [name, price]
 function lookBill(now, d) {
@@ -22031,6 +22036,8 @@ function lookBill(now, d) {
   if (now.w !== d.w) add('rims', d.w ? LOOK_PRICE.w : 0);
   if (now.r !== d.r) add('rim colour', d.r ? LOOK_PRICE.r : 0);
   if (now.g !== d.g) add('window tint', d.g ? LOOK_PRICE.g : 0);
+  for (const [f, name] of LOOK_PARTS) if (now[f] !== d[f]) add(name, d[f] ? LOOK_PRICE[f] : 0);
+  if (now.v !== d.v && CL.hasParts(d)) add('part colour', LOOK_PRICE.v);
   if (now.n !== d.n || (d.n && now.p !== d.p)) add('number plate', d.n ? LOOK_PRICE.p : 0);
   return out;
 }
@@ -22139,6 +22146,12 @@ function lookOptions() {
   if (p === 't') return lkHead('Design', lookEuro('t')) + lkChips('t', CL.STRIPES, CL.hasFactoryStripes(LK.kind) ? 'Factory' : 'None') + (d.t > 1 ? lkHead('Colour: ' + lkName(CL.COLOURS, d.u, ''), 'included') + lkSwatches('u', CL.COLOURS) : '');
   if (p === 'w') return lkHead('Rims', lookEuro('w')) + lkChips('w', CL.RIMS, 'Factory') + lkHead('Rim colour: ' + lkName(CL.RIM_COLOURS, d.r, 'factory'), lookEuro('r')) + lkSwatches('r', CL.RIM_COLOURS, true);
   if (p === 'g') return lkHead('Tint: ' + lkName(CL.TINTS, d.g, 'factory'), lookEuro('g')) + lkSwatches('g', CL.TINTS, true);
+  if (p[0] === 'x') {
+    const part = (f, title, list, zero) => lkHead(title, lookEuro(f)) + lkChips(f, list, zero || 'Factory');
+    return (p === 'xf' ? part('b', 'Front bumper', CL.FRONTS) + part('h', 'Bonnet', CL.HOODS) : p === 'xr' ? part('e', 'Spoiler', CL.SPOILERS) + part('d', 'Rear bumper', CL.REARS)
+      : p === 'xs' ? part('k', 'Side skirts', CL.SKIRTS) + part('o', 'Wheel arches', CL.ARCHES) + part('y', 'Ride height', CL.HEIGHTS) : part('q', 'On the roof', CL.ROOFS)) +
+      (CL.hasParts(d) ? lkHead('Colour of all parts', lookEuro('v')) + lkChips('v', CL.PART_COLOURS) : '') + '<p class="lk-hint">Parts change the looks only, not the driving.</p>';
+  }
   return lkHead('<label for="lk-plate">Your text</label>', lookEuro('p')) + '<input id="lk-plate" type="text" maxlength="' + CL.PLATE_MAX + '" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="No plate" value="' + escHtml(d.n) + '"><p class="lk-hint" id="lk-ph">Up to ' + CL.PLATE_MAX + ' letters and digits. Other players can read it.</p>' + lkHead('Style', 'included') + lkChips('p', CL.PLATES);
 }
 function lookBar() {
@@ -22152,18 +22165,22 @@ function renderLook() {
   if (!LK.draft || LK.kind !== carChoice) { LK.kind = carChoice; LK.draft = lookOf(carChoice); }
   if (!LK.built) {
     LK.built = true;
-    el.innerHTML = '<div class="lk-stage"><canvas id="lk-cv" role="img"></canvas><b id="lk-car"></b><span id="lk-wait">Loading your car…</span></div><div class="lk-side"><div class="lk-tabs" role="group" aria-label="What to change">' +
+    el.innerHTML = '<div class="lk-stage"><canvas id="lk-cv" role="img"></canvas><b id="lk-car"></b><span id="lk-wait">Loading your car…</span></div><div class="lk-side"><div class="seg lk-seg" role="group" aria-label="Paint or body parts"><button type="button" data-lkg="0">Paint and wheels</button><button type="button" data-lkg="1">Body parts</button></div><div class="lk-tabs" role="group" aria-label="What to change">' +
       LOOK_PAGES.map((q) => '<button type="button" data-lkp="' + q[0] + '">' + q[1] + '</button>').join('') + '</div><div id="lk-opts"></div></div><div id="lk-bar"></div>';
     lookWire(el);
   }
   $('lk-car').textContent = CAR_SPECS[LK.kind].label; $('lk-cv').setAttribute('aria-label', 'Preview of your ' + CAR_SPECS[LK.kind].label + '. Drag to turn it.');
-  for (const b of el.querySelectorAll('[data-lkp]')) b.setAttribute('aria-pressed', String(b.dataset.lkp === LK.page));
+  const parts = lookPart();
+  for (const b of el.querySelectorAll('[data-lkp]')) { b.setAttribute('aria-pressed', String(b.dataset.lkp === LK.page)); b.hidden = !!LOOK_PAGES.find((q) => q[0] === b.dataset.lkp)[3] !== parts; }
+  el.querySelector('.lk-tabs').classList.toggle('four', parts);
+  for (const b of el.querySelectorAll('[data-lkg]')) { const on = !!+b.dataset.lkg === parts; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
   $('lk-opts').innerHTML = lookOptions(); lookBar();
   if (!LK.cam) lookMove(LOOK_PAGES.find((q) => q[0] === LK.page)[2]); else lookPaint();
 }
 function lookPick(f, v) {
   const d = LK.draft; d[f] = v; LK.msg = null;
   if (f === 'a') d.s = v ? d.s || 5 : 0;
+  if (!CL.hasParts(d)) d.v = 0;
   if (f === 't') d.u = v > 1 ? d.u || (d.c === 1 ? 5 : 1) : 0;
   renderLook();
   const b = document.querySelector('#lk-opts [data-lk="' + f + ':' + v + '"]'); if (b) b.focus({ preventScroll: true });
@@ -22186,7 +22203,8 @@ function lookFit() {
 function lookWire(el) {
   el.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.lkp) { LK.page = b.dataset.lkp; LK.msg = null; renderLook(); $('lk-opts').scrollTop = 0; lookMove(LOOK_PAGES.find((q) => q[0] === LK.page)[2]); } else if (b.dataset.lk) { const [f, v] = b.dataset.lk.split(':'); lookPick(f, +v); } else if (b.dataset.lkdo === 'fit') lookFit();
+    if (b.dataset.lkg) { LK.last[lookPart() ? 1 : 0] = LK.page; b.dataset.lkp = LK.last[+b.dataset.lkg]; }
+    if (b.dataset.lkp) { LK.page = b.dataset.lkp; if (b.dataset.lkg) delete b.dataset.lkp; LK.msg = null; renderLook(); $('lk-opts').scrollTop = 0; lookMove(LOOK_PAGES.find((q) => q[0] === LK.page)[2]); } else if (b.dataset.lk) { const [f, v] = b.dataset.lk.split(':'); lookPick(f, +v); } else if (b.dataset.lkdo === 'fit') lookFit();
     else if (b.dataset.lkdo) { LK.draft = b.dataset.lkdo === 'stock' ? CL.stock() : lookOf(LK.kind); LK.msg = null; renderLook(); }
   });
   el.addEventListener('keydown', (e) => { if (e.target.id === 'lk-plate') { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); } }); // typing must not drive the car
@@ -23360,7 +23378,7 @@ function syncCarMesh() {
   // The part that comes from the springs turns only the body, when the car model has one (sprung).
   const s = car.activeBody && car.activeBody.userData.sprung, lr = s ? susp.r.x : 0, lp = s ? susp.p.x : 0;
   car.group.rotation.set(-(finite(drive.pitch) - lp), -finite(drive.heading), -(finite(drive.roll) - lr), 'YXZ');
-  if (s) { s.rotation.set(-lp, 0, -lr); s.position.y = 0.45 + susp.h.x; }
+  if (s) { s.rotation.set(-lp, 0, -lr); s.position.y = 0.45 + (car.activeBody.userData.ride || 0) + susp.h.x; }
   for (const s of car.spots) {
     s.target.position.set(s.position.x, 0.15, s.position.z - 18);
   }

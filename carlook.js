@@ -5,11 +5,13 @@
 // - paint, second colour and stripes are worked out inside the car's own two paint materials (a few lines of shader,
 //   the same program for every look), so stripes cost no extra triangles or draw calls and follow dents by themselves;
 // - rims are small meshes built here, shared by all cars with the same wheel size, and replace the rims of the model;
-// - only a number plate adds a draw call (one, both plates together).
+// - a number plate adds one draw call (both plates together), body parts (carparts.js) add two, a light bar one more.
 //
 // A look is a short code, one base-36 digit per field (FIELDS below, first digit = format version), so it fits the save
 // and one database field. 0 = as the car left the factory. New choices go at the END of a list: the numbers are saved.
 import * as THREE from 'three';
+import { SPOILERS, FRONTS, REARS, SKIRTS, HOODS, ARCHES, ROOFS, HEIGHTS, RIDE, PART_COLOURS, hasParts, partGeometry, ownWing } from './carparts.js';
+export { SPOILERS, FRONTS, REARS, SKIRTS, HOODS, ARCHES, ROOFS, HEIGHTS, PART_COLOURS, hasParts };
 
 export const COLOURS = [null,
   ['White', 0xf2f3f0], ['Silver', 0xb4bac1], ['Steel grey', 0x6d757e], ['Graphite', 0x33383f], ['Black', 0x0d0e11],
@@ -32,10 +34,13 @@ export const PLATES = [['White', '#f4f4ef', '#15181c', 1, 1], ['Yellow', '#f3c61
 export const PLATE_MAX = 8;
 
 // field → [list, first digit position]; c paint, f finish, a second colour where, s its colour, t stripe, u its colour,
-// w rims, r rim colour, g glass, p plate style
-const FIELDS = { c: COLOURS, f: FINISHES, a: AREAS, s: COLOURS, t: STRIPES, u: COLOURS, w: RIMS, r: RIM_COLOURS, g: TINTS, p: PLATES };
+// w rims, r rim colour, g glass, p plate style, then the body parts: e rear spoiler, b front bumper, d rear bumper, k side
+// skirts, h bonnet, o arches, q roof, y ride height, v colour of the parts. The order is saved: new fields only at the end,
+// a shorter code from an older save or player simply has none of them. Other players' codes may be 24 characters long.
+const FIELDS = { c: COLOURS, f: FINISHES, a: AREAS, s: COLOURS, t: STRIPES, u: COLOURS, w: RIMS, r: RIM_COLOURS, g: TINTS, p: PLATES,
+  e: SPOILERS, b: FRONTS, d: REARS, k: SKIRTS, h: HOODS, o: ARCHES, q: ROOFS, y: HEIGHTS, v: PART_COLOURS };
 const KEYS = Object.keys(FIELDS), VERSION = '1';
-export const stock = () => ({ c: 0, f: 0, a: 0, s: 0, t: 0, u: 0, w: 0, r: 0, g: 0, p: 0, n: '' });
+export const stock = () => Object.assign(Object.fromEntries(KEYS.map((k) => [k, 0])), { n: '' });
 export function encode(l) { return VERSION + KEYS.map((k) => (l[k] | 0).toString(36)).join(''); }
 // Reads anything (a save, another player's row) into a valid look; unknown values become factory
 export function decode(code, plate) {
@@ -44,7 +49,7 @@ export function decode(code, plate) {
   l.n = plateText(plate).ok;
   return l;
 }
-export const isStock = (l) => !l || (!l.n && KEYS.every((k) => k === 'p' || !l[k]));
+export const isStock = (l) => !l || (!l.n && KEYS.every((k) => k === 'p' || k === 'v' || !l[k]));
 
 // ---- number plate text: other players see it, so it is short, plain capitals and digits, and filtered on both ends
 // (typed text here, received text in decode) ----
@@ -280,9 +285,11 @@ function plateTexture(text, style) {
   const e = { key, tex, used: 1 }; plateTex.set(key, e);
   return e;
 }
-function plateMesh(kind, look, body) {
+function plateMesh(kind, look, body, move) {
   const wide = (PLATES[look.p] || PLATES[0])[3], w = wide ? 0.52 : 0.31, h = wide ? 0.112 : 0.155, d = 0.014;
-  const at = PLATE_AT[kind] || [0.42, body.min.z, 0, 0.62, body.max.z, 0], p = [], uv = [], ix = [];
+  const at = (PLATE_AT[kind] || [0.42, body.min.z, 0, 0.62, body.max.z, 0]).slice(), p = [], uv = [], ix = [];
+  if (move && move.f) at.splice(0, 3, ...move.f); // on the off-road bumper
+  if (move && move.r && at[3] - h / 2 < move.r[0]) at.splice(3, 3, move.r[1], move.r[2], 0);
   const face = (y, z, lean, dir) => { // dir -1 nose, +1 tail; the plate leans with the body
     const c = Math.cos(lean), s = Math.sin(lean), put = (x, v, out, tu, tv) => { p.push(x * dir, y + v * c + out * s, z + dir * (out * c - v * s)); uv.push(tu, tv); };
     const b = p.length / 3, X = w / 2, Y = h / 2;
@@ -341,7 +348,21 @@ export function applyLook(group, kind, look) {
       } else q.o.geometry = q.geo;
     }
   }
-  if (l.n) { st.plate = plateMesh(kind, l, body); const s = group.userData.sprung; if (s) { st.plate.position.y = -s.position.y; s.add(st.plate); } else group.add(st.plate); }
+  const s = group.userData.sprung;
+  if (s) { group.userData.ride = RIDE[l.y] || 0; s.position.y = 0.45 + group.userData.ride; }
+  if (st.bits) for (const m of st.bits) m.removeFromParent();
+  st.bits = [];
+  ownWing(group, kind, !!(l.e && l.e < 5));
+  let plate = null;
+  if (hasParts(l)) {
+    const g = partGeometry(group, kind, l), pc = PART_COLOURS[l.v] || PART_COLOURS[0], add = (geo, mat) => { if (!geo) return; const m = new THREE.Mesh(geo, mat); m.name = 'part'; m.castShadow = true; (s || group).add(m); st.bits.push(m); };
+    const like = (m, q) => { m.color.setHex(q[1]); m.metalness = q[2]; m.roughness = q[3]; return m; }, plain = () => new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
+    let c; if (l.v === 1) { c = own(base.clone()); c.color.copy(col); c.side = THREE.DoubleSide; if (fin) { c.metalness = fin[1]; c.roughness = fin[2]; } } else c = own(like(plain(), pc));
+    add(g.C, c); if (g.K) add(g.K, l.v ? own(like(plain(), PART_COLOURS[0])) : c);
+    if (g.L) { let lamp = null; group.traverse((o) => { if (!lamp && o.isMesh && (/^light_head/.test(o.name) || (o.parent && /^light_head/.test(o.parent.name)))) lamp = o.material; }); add(g.L, lamp || c); } // shines with the headlights
+    plate = g.plate;
+  }
+  if (l.n) { st.plate = plateMesh(kind, l, body, plate); if (s) { st.plate.position.y = -0.45; s.add(st.plate); } else group.add(st.plate); }
   dressWheels(group, kind, l);
   for (const m of old) m.dispose();
 }
@@ -351,6 +372,7 @@ export function disposeLook(group) {
   const st = group.userData.look; if (!st) return;
   for (const m of st.own) m.dispose();
   if (st.plate) { st.plate.geometry.dispose(); st.plate.material.dispose(); dropPlate(st.plate); }
+  if (st.bits) for (const m of st.bits) m.removeFromParent(); // their shapes are shared (carparts.js)
   if (group.userData.blur) { for (const m of group.userData.blur.mats) m.dispose(); for (const d of group.userData.blur.discs) d.removeFromParent(); delete group.userData.blur; }
   delete group.userData.look;
 }

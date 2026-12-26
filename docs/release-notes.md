@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Smoother and faster start
+## Next · Body parts for your car
+- New at the mechanic, under Garage, Paint & style, Body parts: 5 rear spoilers, 3 front bumpers, 2 rear bumpers, 3 side skirts, bonnet scoop or vents, wide wheel arches, roof rails, roof rack and light bar.
+- Lower or raise your car.
+- Every part fits all 16 cars. Choose black, body colour, carbon or five other colours for the parts.
+- Try everything on your car first, wherever you are. You pay when it is fitted at a mechanic, and taking a part off is free.
+- The light bar shines with your headlights. Other players see your parts too.
+
+## 2.30 · 2026-12-26 · Smoother and faster start
 - The game does about a quarter less work per frame in our Vienna test drive, by day, at night and on phones, so there are fewer little stutters.
 - Driving starts sooner: in the same test the "Start driving" button came after 5 seconds instead of 8.
 - New parts of the map come in with less jerking while you drive fast.
