@@ -10,7 +10,11 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Smoother drifts on phones
+## Next · No more houses across tunnel roads
+- Houses that stand on top of a road tunnel no longer block the road at the tunnel entrance. The road now runs through a proper opening with walls, a ceiling and lamps, and the house above keeps its place and size.
+- This works everywhere in the world, also for short tunnels that only pass under one building.
+
+## 2.37 · 2026-12-26 · Smoother drifts on phones
 - Drifting is smoother: all tyre smoke and sparks are drawn in one go now, not puff by puff. In our test, slowed down to the speed of a phone, a drive with the handbrake pulled went from about 22 to 30 frames per second.
 - The texts and numbers on the driving screen cost the browser much less work.
 - Building the map ahead of you only takes the time that is left in a frame.
