@@ -1680,9 +1680,9 @@ function warmScene() {
   }
   set.traverse((o) => { o.castShadow = o.receiveShadow = !o.isSprite; o.frustumCulled = false; });
   set.position.copy(car.group.position); set.position.y -= 1; set.updateMatrixWorld(true);
-  scene.add(set);
+  scene.add(set); warmScene.on = true;
   const frames = new Promise((res) => { let n = 0; const f = () => (++n < 5 ? requestAnimationFrame(f) : res()); requestAnimationFrame(f); });
-  return Promise.all([p, frames]).finally(() => { scene.remove(set); g.dispose(); cg.dispose(); bare.dispose(); for (const o of set.children) if (o.isInstancedMesh || o.isBatchedMesh) o.dispose(); });
+  return Promise.all([p, frames]).finally(() => { warmScene.on = false; scene.remove(set); g.dispose(); cg.dispose(); bare.dispose(); for (const o of set.children) if (o.isInstancedMesh || o.isBatchedMesh) o.dispose(); });
 }
 function warmChunk(key, group) {
   if (chunks.get(key) !== group) return;
@@ -1714,8 +1714,20 @@ function showChunk(group) {
     drapeObjectSliced(group, key, 0, () => { group.userData.redraping = false; showChunk(group); });
     return;
   }
-  group.visible = true;
-  group.userData.shown = true;
+  const ud = group.userData, cx = camera.position.x, cz = camera.position.z;
+  if (key && !ud.kxz) ud.kxz = key.split(',').map(Number);
+  const far = ud.kxz ? Math.hypot(Math.max(0, ud.kxz[0] * CHUNK - cx, cx - (ud.kxz[0] + 1) * CHUNK), Math.max(0, ud.kxz[1] * CHUNK - cz, cz - (ud.kxz[1] + 1) * CHUNK)) : 0;
+  const fogged = mode === 'play' && far > fogCullDist();
+  // grouped before it is shown (see holdForGroup). Right around the car it is shown at once, an empty square would be worse.
+  if (!ud.grouped && !fogged && key && far > (ud.prev ? 0 : 150) && groupFirst() && !ud.batches && !ud.batchBusy && chunks.get(key) === group) {
+    ud.grouped = true;
+    lodTile(key, group, cx, cz, lodReach(), true);
+    enqueueMeshJob(() => { if (chunks.get(key) === group) batchTile(group, key, () => { if (chunks.get(key) === group) showChunk(group); }); }, key, 'batch');
+    return;
+  }
+  ud.fogCulled = fogged;
+  group.visible = !fogged;
+  ud.shown = true;
   const prev = group.userData.prev;
   if (prev) { group.userData.prev = null; disposeGroup(prev); }
 }
@@ -1948,7 +1960,22 @@ function pinPath(name) {
   return o;
 }
 // icon: a symbol name or '?'; o: { col, edge, ink, square }
+// Every pin look is painted once at the sharpness of its map and then copied. Painting all of them again for every
+// picture of the round map cost about a millisecond per frame, and setting ctx.font made the browser style the page.
+const PIN_PICS = new Map();
 function drawPin(ctx, x, y, r, icon, o) {
+  const k = ctx.getTransform().a, q = Math.max(1, Math.round(r * k * 4)), key = icon + '|' + o.col + '|' + (o.edge || '') + '|' + (o.ink || '') + '|' + (o.square ? 1 : 0) + '|' + q;
+  let p = PIN_PICS.get(key);
+  if (!p) {
+    if (PIN_PICS.size > 400) PIN_PICS.clear();
+    p = document.createElement('canvas'); p.width = p.height = Math.ceil(q / 4 * 2.2) + 2;
+    paintPin(p.getContext('2d'), p.width / 2, p.width / 2, q / 4, icon, o);
+    if (icon !== '?' || document.fonts.check('900 12px InterVar')) PIN_PICS.set(key, p); // not kept while the font is still on its way
+  }
+  const w = p.width * r / (q / 4);
+  ctx.drawImage(p, x - w / 2, y - w / 2, w, w);
+}
+function paintPin(ctx, x, y, r, icon, o) {
   ctx.beginPath();
   if (o.square) ctx.roundRect(x - r, y - r, r * 2, r * 2, r * 0.5); else ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fillStyle = o.col; ctx.fill();
@@ -1977,6 +2004,15 @@ function loadTrafficSetting() {
   } catch { /* private mode */ }
   return 'Live';
 }
+
+// For everything on the driving screen that is looked at every frame. Writing textContent or hidden always counts as a
+// change, also with the same value, and a new text node makes the browser restyle the whole HUD (it has :has() rules):
+// about 200 elements per frame before. These two only touch the page when something is different.
+function setTxt(el, t) {
+  const n = el.firstChild;
+  if (n && n.nodeType === 3 && n === el.lastChild) { if (n.data !== t) n.data = t; } else if (el.textContent !== t) el.textContent = t;
+}
+function setHid(el, h) { if (el.hidden !== h) el.hidden = h; }
 
 // ---- kilometres or miles (Settings, Units; Matej 2026-12-25) ----
 // The game counts in km, m and km/h everywhere, also in saves. Only what the player reads goes through these.
@@ -2141,6 +2177,9 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.info.autoReset = false;
+// Reading the shader log back makes the browser wait until the graphics card is done with it: 10-20 ms each time a new
+// kind of object comes into view. For looking for shader mistakes: __WD_SHADER_CHECK = true before the page loads.
+renderer.debug.checkShaderErrors = !!window.__WD_SHADER_CHECK;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 if ('useLegacyLights' in renderer) renderer.useLegacyLights = false;
@@ -3276,7 +3315,8 @@ function tilesCoveringBBox(bbox) {
   const y0 = Math.min(nw.ty, se.ty) - 1, y1 = Math.max(nw.ty, se.ty) + 1;
   const out = [];
   for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) out.push([tx, ty]);
-  return out;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; // middle first: that is where the car starts
+  return out.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
 }
 
 async function preloadTerrainBBox(bbox, waitMs) {
@@ -4611,6 +4651,22 @@ function addDetail(group, obj, r, x, z) {
 // phone, ~20 ms per frame just to submit them (2026-12-19). `fogCulled` is separate from `shown`.
 function fogCullDist() { return Math.max(300, (scene.fog ? scene.fog.far : 1400) + 60); }
 const fogCullStats = { tiles: 0, terrain: 0 };
+// A square that comes out of the fog, or that is new, is grouped first and shown then. It used to be shown in up to 100
+// loose pieces, all of them sent to the graphics card, and again as a group 1.5 s later: while driving the picture had
+// about twice the draw calls of standing still. The fog end hides the short wait.
+// Grouping first costs building time. With slow frames or a long queue (after a jump to another place) the squares
+// themselves matter more: show them at once and group them later, as before.
+function groupFirst() { return TILE_BATCH.on && layersOn() && mode === 'play' && jobFrame.ema < 24 && meshJobQ.length < 24; }
+function holdForGroup(key, g) {
+  const ud = g.userData;
+  if (!groupFirst() || ud.batches || ud.batchBusy || ud.redrapeQueued) return false;
+  ud.holdAt = performance.now(); ud.batchBusy = true;
+  enqueueMeshJob(() => {
+    if (chunks.get(key) !== g) return;
+    batchTile(g, key, () => { if (ud.holdAt) { ud.holdAt = 0; g.visible = !ud.fogCulled; } });
+  }, key, 'batch');
+  return true;
+}
 function fogCullTiles(cx, cz) {
   const D = fogCullDist();
   let nt = 0, nter = 0;
@@ -4626,7 +4682,8 @@ function fogCullTiles(cx, cz) {
     if (!ud.kxz) ud.kxz = key.split(',').map(Number);
     const d = edgeD(ud.kxz[0], ud.kxz[1]);
     const cull = ud.fogCulled ? d > D - 40 : d > D;
-    if (cull !== !!ud.fogCulled) { ud.fogCulled = cull; g.visible = !cull; }
+    if (cull !== !!ud.fogCulled) { ud.fogCulled = cull; ud.holdAt = 0; g.visible = !cull && !holdForGroup(key, g); }
+    else if (ud.holdAt && performance.now() - ud.holdAt > 2500) { ud.holdAt = 0; g.visible = !cull; } // never held back longer than that
     if (cull) nt++;
   }
   for (const [key, m] of terrainChunks) {
@@ -4643,40 +4700,45 @@ function updateLod(force) {
   if (!force && (++LOD.frame % 10) !== 0) return;
   const cx = camera.position.x, cz = camera.position.z;
   if ((mode === 'play' || mode === 'stream-ready') && !(mapOpen && map3d.on)) fogCullTiles(cx, cz);
+  const q = lodReach();
+  for (const [key, g] of chunks) lodTile(key, g, cx, cz, q, force);
+}
+function lodReach() {
   // Phones (not on High): pull detail distances in a bit. Each hidden tile layer
   // saves draw calls, which is what limits phone frame times (Matej 2026-12-19).
   const ph = phoneUi && settings.graphics !== 'High' && !LOD.treeOverride;
   const treeD = LOD.treeOverride || (settings.graphics === 'High' ? 320 : (settings.graphics === 'Low' ? 170 : (ph ? 200 : 240)));
   const layerD = ph ? Math.min(LOD.layerD, 240) : LOD.layerD, detailMax = ph ? Math.min(LOD.detailMax, 160) : LOD.detailMax;
-  for (const [key, g] of chunks) {
-    const ud = g.userData;
-    if (!ud.lod && !ud.detail && !ud.farHide) continue;
-    if (!ud.kxz) ud.kxz = key.split(',').map(Number);
-    const x0 = ud.kxz[0] * CHUNK, z0 = ud.kxz[1] * CHUNK;
-    const dx = cx < x0 ? x0 - cx : (cx > x0 + CHUNK ? cx - x0 - CHUNK : 0);
-    const dz = cz < z0 ? z0 - cz : (cz > z0 + CHUNK ? cz - z0 - CHUNK : 0);
-    const d = Math.hypot(dx, dz);
-    if (ud.lod) {
-      const far = ud.lod.isFar ? d > treeD - 20 : d > treeD;
-      if (far !== ud.lod.isFar || force) {
-        ud.lod.isFar = far;
-        for (const m of ud.lod.near) m.visible = !far;
-        for (const m of ud.lod.far) { m.visible = far; if (far && m.isInstancedMesh) m.computeBoundingSphere(); }
-      }
+  return { treeD, layerD, detailMax };
+}
+function lodTile(key, g, cx, cz, { treeD, layerD, detailMax }, force) {
+  const ud = g.userData;
+  if (!ud.lod && !ud.detail && !ud.farHide) return;
+  if (!ud.kxz) ud.kxz = key.split(',').map(Number);
+  const x0 = ud.kxz[0] * CHUNK, z0 = ud.kxz[1] * CHUNK;
+  const dx = cx < x0 ? x0 - cx : (cx > x0 + CHUNK ? cx - x0 - CHUNK : 0);
+  const dz = cz < z0 ? z0 - cz : (cz > z0 + CHUNK ? cz - z0 - CHUNK : 0);
+  const d = Math.hypot(dx, dz);
+  if (ud.lod) {
+    const far = ud.lod.isFar ? d > treeD - 20 : d > treeD;
+    if (far !== ud.lod.isFar || force) {
+      ud.lod.isFar = far;
+      for (const m of ud.lod.near) m.visible = !far;
+      for (const m of ud.lod.far) { m.visible = far; if (far && m.isInstancedMesh) m.computeBoundingSphere(); }
     }
-    if (ud.farHide) {
-      const hide = ud.farHidden ? d > layerD - 20 : d > layerD;
-      if (hide !== !!ud.farHidden || force) { ud.farHidden = hide; const incOff = settings.incidents === 'off'; for (const m of ud.farHide) m.visible = !hide && !(incOff && m.userData.inc); }
-    }
-    if (ud.detail) {
-      if (d > detailMax) {
-        if (!ud.detailHidden) { for (const e of ud.detail) e.obj.visible = false; ud.detailHidden = true; }
-      } else {
-        ud.detailHidden = false;
-        for (const e of ud.detail) {
-          const v = Math.hypot(e.x - cx, e.z - cz) < e.r;
-          if (e.obj.visible !== v) e.obj.visible = v;
-        }
+  }
+  if (ud.farHide) {
+    const hide = ud.farHidden ? d > layerD - 20 : d > layerD;
+    if (hide !== !!ud.farHidden || force) { ud.farHidden = hide; const incOff = settings.incidents === 'off'; for (const m of ud.farHide) m.visible = !hide && !(incOff && m.userData.inc); }
+  }
+  if (ud.detail) {
+    if (d > detailMax) {
+      if (!ud.detailHidden) { for (const e of ud.detail) e.obj.visible = false; ud.detailHidden = true; }
+    } else {
+      ud.detailHidden = false;
+      for (const e of ud.detail) {
+        const v = Math.hypot(e.x - cx, e.z - cz) < e.r;
+        if (e.obj.visible !== v) e.obj.visible = v;
       }
     }
   }
@@ -4733,7 +4795,7 @@ function matLookKey(m) {
 // each, one draw call per kind) are baked into one mesh. The instanced originals stay in the tile, hidden, as
 // the source of truth: knocking a pole, pruning a tree or a new ground height edits them, the tile falls
 // back to drawing them at once (or at the next check) and is baked again when it has been quiet for a while.
-const TILE_BATCH = { on: !window.__WD_NO_BATCH, maxTris: 4000, quietMs: 1500, built: 0, undone: 0, trimmed: 0, tiles: 0, saved: 0, use: new Map() };
+const TILE_BATCH = { on: !window.__WD_NO_BATCH, maxTris: 4000, quietMs: 700, built: 0, undone: 0, trimmed: 0, tiles: 0, saved: 0, use: new Map() };
 const _tbV = new THREE.Vector3(), _tbM = new THREE.Matrix4(), _tbN = new THREE.Matrix3();
 // Surface layers (2026-12-23, second pass): road, paving, markings, kerbs, walls, roofs, lamps ... use the same
 // material in every tile, but were one draw call per tile each. A settled tile hands these meshes over to one
@@ -4787,7 +4849,16 @@ function slimGeo(geo, m) {
     } else out.setAttribute('normal', A.normal);
   }
   if (A.uv && (m.map || m.normalMap || m.roughnessMap || m.metalnessMap || m.emissiveMap || m.aoMap || m.alphaMap || m.bumpMap)) out.setAttribute('uv', A.uv);
-  if (A.color && m.vertexColors) out.setAttribute('color', A.color);
+  if (A.color && m.vertexColors) { // four bytes instead of three floats: a third less to send and to keep
+    const src = A.color.array, k = A.color.itemSize;
+    let ok = src instanceof Float32Array && !A.color.isInterleavedBufferAttribute;
+    if (ok) for (let i = 0; i < src.length; i++) if (src[i] > 1) { ok = false; break; }
+    if (ok) {
+      const a = new Uint8Array(n * 4);
+      for (let i = 0; i < n; i++) { const q = i * k, w = i * 4; a[w] = src[q] * 255 + 0.5; a[w + 1] = src[q + 1] * 255 + 0.5; a[w + 2] = src[q + 2] * 255 + 0.5; a[w + 3] = k > 3 ? src[q + 3] * 255 + 0.5 : 255; }
+      out.setAttribute('color', new THREE.BufferAttribute(a, 4, true));
+    } else out.setAttribute('color', A.color);
+  }
   if (A.buv) { out.setAttribute('buv', A.buv); out.setAttribute('inf', A.inf); } // new buildings
   if (geo.index) out.setIndex(geo.index);
   if (!geo.boundingSphere) geo.computeBoundingSphere();
@@ -4833,7 +4904,7 @@ function layerDrawList(cam) {
 }
 const geoLayout = (g) => Object.keys(g.attributes).sort().map((k) => { const a = g.attributes[k]; return k + a.itemSize + a.normalized + a.array.constructor.name; }).join() + (g.index ? '|i' : '');
 const layerRound = (n) => { const q = Math.max(16, 1 << Math.max(0, Math.floor(Math.log2(n)) - 2)); return Math.ceil(n / q) * q; }; // 25 % slack at most
-const PAGE_MAX = 262144; // vertices
+const PAGE_MAX = 131072; // vertices
 function pageBytes(p) {
   const g = p.bm.geometry; let n = g.index ? g.index.array.byteLength : 0;
   for (const k in g.attributes) n += g.attributes[k].array.byteLength;
@@ -4850,7 +4921,7 @@ function trimPages() {
   let worst = null, w = 0;
   for (const by of LAYERS.pages.values()) for (const list of by.values()) for (const p of list) {
     const waste = p.bm.unusedVertexCount + p.free.reduce((a, s) => a + s.rv, 0);
-    if (p.cap > 2048 && waste > p.cap * 0.45 && waste * p.bytes / p.cap > w) { worst = p; w = waste * p.bytes / p.cap; }
+    if (waste > p.cap * 0.55 && waste * p.bytes / p.cap > Math.max(w, 7e5) && performance.now() - p.grewAt > 20000) { worst = p; w = waste * p.bytes / p.cap; }
   }
   if (!worst) return;
   const p = worst, bm = p.bm;
@@ -4871,10 +4942,10 @@ function pageRoom(p, rv, ri) {
     pagePack(p);
   }
   if (!fits()) {
-    const cap = Math.min(PAGE_MAX, Math.max(Math.ceil(p.cap * 1.5), p.cap - bm.unusedVertexCount + rv));
+    const cap = Math.min(PAGE_MAX, Math.max(p.cap * 2, p.cap - bm.unusedVertexCount + rv));
     if (cap - (p.cap - bm.unusedVertexCount) < rv) { for (const s of p.all) s.place(); return false; }
     const icap = ri ? Math.max(Math.ceil(p.icap * cap / p.cap), p.icap - bm.unusedIndexCount + ri) : 0;
-    bm.setGeometrySize(cap, icap); p.cap = cap; p.icap = icap; LAYERS.grown++;
+    bm.setGeometrySize(cap, icap); p.cap = cap; p.icap = icap; p.grewAt = performance.now(); LAYERS.grown++;
     pageBytes(p);
   }
   for (const s of p.all) s.place();
@@ -4902,7 +4973,7 @@ function takeLayerSlot(mat, geo, src) {
     bm.castShadow = src.castShadow; bm.receiveShadow = src.receiveShadow; bm.renderOrder = src.renderOrder;
     bm.frustumCulled = false; bm.matrixAutoUpdate = false; bm.userData.skipDrape = true; bm.userData.layerPage = true;
     bm.raycast = () => {}; // the hidden originals still answer
-    p = { bm, cap, icap, list, all: [], free: [], live: [], used: 0, bytes: 0, sortAt: -99 };
+    p = { bm, cap, icap, list, all: [], free: [], live: [], used: 0, bytes: 0, sortAt: -99, grewAt: performance.now() };
     bm.userData.page = p; bm._updateDrawParameters = layerDrawList;
     bm._matricesTexture.dispose(); bm._indirectTexture.dispose();
     [bm._matricesTexture, bm._indirectTexture] = layerTex();
@@ -5051,11 +5122,11 @@ function bakeTileBin(b) {
 }
 // Runs as mesh jobs (one bin per job, inside the normal per-frame build budget). The swap happens in one go
 // at the end, and only if nothing in the tile changed meanwhile.
-function batchTile(g, key) {
+function batchTile(g, key, then) {
   const ud = g.userData, sig = tileBatchSig(g), bins = batchTileGroups(g), done = [];
   ud.batchBusy = true;
   const ok = () => chunks.get(key) === g && tileBatchSig(g) === sig && !ud.redrapeQueued;
-  const drop = () => { ud.batchBusy = false; ud.batchAt = performance.now(); for (const d of done) { if (d.mesh.release) d.mesh.release(); else d.mesh.geometry.dispose(); } };
+  const drop = () => { ud.batchBusy = false; ud.batchAt = performance.now(); for (const d of done) { if (d.mesh.release) d.mesh.release(); else d.mesh.geometry.dispose(); } if (then) then(); };
   const step = (i) => {
     if (!ok()) { drop(); return; }
     if (i < bins.length) {
@@ -5087,6 +5158,7 @@ function batchTile(g, key) {
       for (const d of done) d.ver = batchVer(d.src);
       if (!ud.batches) TILE_BATCH.tiles++;
       ud.batches = (ud.batches || []).concat(done); ud.batchMore = false; ud.batchSig = tileBatchSig(g); ud.batchBusy = false; TILE_BATCH.built++;
+      if (then) then();
     };
     const slots = done.filter((d) => d.mesh.release);
     if (slots.length) { Promise.all(slots.map((d) => d.mesh.page.warm)).then(swap, swap); return; }
@@ -5118,7 +5190,7 @@ function tileUpkeep() {
   if (!tileUpkeep.keys || tileUpkeep.i >= tileUpkeep.keys.length) { tileUpkeep.keys = [...chunks.keys()]; tileUpkeep.i = 0; }
   const now = performance.now();
   if (now - (tileUpkeep.useAt || 0) > 1000) { tileUpkeep.useAt = now; countTileMats(); }
-  if (now - (tileUpkeep.trimAt || 0) > 500) { tileUpkeep.trimAt = now; trimPages(); }
+  if (now - (tileUpkeep.trimAt || 0) > 3000) { tileUpkeep.trimAt = now; trimPages(); }
   for (let n = 0; n < 3 && tileUpkeep.i < tileUpkeep.keys.length; n++) {
     const key = tileUpkeep.keys[tileUpkeep.i++], g = chunks.get(key);
     if (!g || !g.userData.shown) continue;
@@ -5128,7 +5200,7 @@ function tileUpkeep() {
     if (ud.batchBusy) continue;
     const sig = tileBatchSig(g);
     if (sig !== ud.batchSig) { trimBatches(g); ud.batchSig = tileBatchSig(g); continue; }
-    if ((!ud.batches || ud.batchMore) && !ud.fogCulled && !ud.redrapeQueued && now - (ud.batchAt || 0) > TILE_BATCH.quietMs && meshJobQ.length < 4) {
+    if ((!ud.batches || ud.batchMore) && !ud.fogCulled && !ud.redrapeQueued && now - (ud.batchAt || 0) > TILE_BATCH.quietMs * (jobFrame.ema < 24 ? 1 : 2) && meshJobQ.length < 4) {
       if (batchTileGroups(g).length) { ud.batchBusy = true; enqueueMeshJob(() => { if (chunks.get(key) === g) batchTile(g, key); }, key, 'batch'); return; }
       ud.batchAt = now + 5000; ud.batchMore = false;
     }
@@ -5715,12 +5787,12 @@ function renderGpsHud() {
   const sign = $('gps-sign');
   const dist = $('gps-dist');
   const old = $('gps-line');
-  if (old) { old.hidden = true; old.textContent = ''; }
+  if (old) { setHid(old, true); setTxt(old, ''); }
   const tank = $('fuel-hud'), toFuel = fuelRouted();
   if (tank && tank.classList.contains('routing') !== toFuel) { tank.classList.toggle('routing', toFuel); tank.setAttribute('aria-pressed', String(toFuel)); careerHud(true); }
   if (!hud) return;
-  if (!gps.dest) { hud.hidden = true; return; }
-  hud.hidden = false;
+  if (!gps.dest) { setHid(hud, true); return; }
+  setHid(hud, false);
   const kind = gps.arrived ? 'arrive' : gps.sign || 'straight';
   const turn = kind === 'left' || kind === 'right' || kind === 'u' ? fmtGpsM(gps.turnM) : ''; // white: the next turn
   const end = gps.arrived ? uDist(0) : gpsEndTxt(); // gold: the whole way still to drive
@@ -7521,9 +7593,11 @@ function meshJobBudget() {
   const room = Math.max(2.5, Math.min(8, jobFrame.best - jobFrame.work - 2));
   if (meshJobQ.length <= 4) return Math.min(5, room);
   const i = nextMeshJobIndex(), k = meshJobQ[i] && meshJobQ[i]._key;
-  if (!k || chunkKeyDist(k) < 320) return 8; // the car is about to reach it: build it now
+  // Slow devices get a share of their long frames: 3 ms out of 100 took a minute to fill the view after a jump.
+  const slow = jobFrame.ema > 40 ? jobFrame.ema : 0;
+  if (!k || chunkKeyDist(k) < 320) return Math.max(8, slow * 0.25); // the car is about to reach it: build it now
   if (jobFrame.ema < 18) return room;
-  return Math.min(room, jobFrame.ema > 26 ? 3 : 5);
+  return slow ? slow * 0.12 : Math.min(room, jobFrame.ema > 26 ? 3 : 5);
 }
 function pumpMeshJobs(budgetMs) {
   const t0 = performance.now();
@@ -8404,7 +8478,7 @@ self.onmessage = function(ev){
   if (msg.type === 'tc-stat') { postMessage({type:'tc-stat', url: TILE_CACHE, off: TC.off, hash: tcHash(), stat: TC.stat}); return; }
   if (msg.type === 'prefetch') {
     var dropped=[];
-    (msg.keys||[]).forEach(function(k){ var bk=blockOf(k); if(blockDone[bk] || blockInflight[bk] || (index[k] && (index[k]._fetched || sliceHas(k)))) return; if(bgQueued()>=2){ dropped.push(k); return; } fetchBlock(bk, false).catch(function(){}); });
+    (msg.keys||[]).forEach(function(k){ var bk=blockOf(k); if(blockDone[bk] || blockInflight[bk] || (index[k] && (index[k]._fetched || sliceHas(k)))) return; if(bgQueued()>=2){ dropped.push(k); return; } fetchBlock(bk, false, !!msg.quick).catch(function(){}); });
     if (dropped.length) postMessage({type:'prefetch-drop', keys:dropped});
     return;
   }
@@ -8540,12 +8614,12 @@ function netSlot(fn, urgent, tag, quick){
       var wait=Math.max(0, gap-(Date.now()-lastNetAt));
       delay(wait).then(function(){ lastNetAt=Date.now(); return fn(); }).then(resolve, reject).then(function(){ netActive--; pumpNet(); });
     };
-    job.tag=tag; job.urgent=!!urgent;
+    job.tag=tag; job.urgent=!!urgent; job.quick=!!quick;
     if (urgent) { var i=0; while(i<netQ.length && netQ[i].urgent) i++; netQ.splice(i,0,job); } else netQ.push(job);
     pumpNet();
   });
 }
-function pumpNet(){ while(netActive<NET_MAX && netQ.length) netQ.shift()(); }
+function pumpNet(){ while(netQ.length && netActive<(netQ[0].quick && TILE_CACHE && !(Date.now()<TC.off) ? Math.max(4, NET_MAX) : NET_MAX)) netQ.shift()(); } // the start and the 3D map: four at a time from the shared cache
 function bgQueued(){ var n=0; for(var i=0;i<netQ.length;i++) if(!netQ[i].urgent) n++; return n; }
 // A tile is needed now: move its block's queued background request to the front.
 function promoteNet(tag){
@@ -11658,8 +11732,8 @@ function streamTick() {
   metrics.detail = det;
   streaming = inflightChunks.size > 0 || ph > 0;
   if (ui.stream) {
-    ui.stream.hidden = !streaming || mode !== 'play';
-    if (streaming) ui.stream.textContent = ph ? 'Loading map…' : 'Loading nearby…';
+    setHid(ui.stream, !streaming || mode !== 'play');
+    if (streaming) setTxt(ui.stream, ph ? 'Loading map…' : 'Loading nearby…');
   }
   const ck = Math.floor(drive.x / CHUNK) + ',' + Math.floor(drive.z / CHUNK);
   if (ck !== colliderChunk) { colliderChunk = ck; refreshColliders(); }
@@ -11747,12 +11821,15 @@ $('btn-hint').onclick = hintNext;
 // shaders of cars and people are built, and the finished tiles are grouped (batchTile). Both only ran in 'play',
 // so every start began with a few seconds of stutter.
 const SETTLE_MS = 6000;
+// The models are fetched while the player still looks at the main screen, from the first sign that somebody is there.
+for (const ev of ['pointerdown', 'pointermove', 'keydown']) window.addEventListener(ev, () => { if (mode === 'menu' && !(navigator.connection && navigator.connection.saveData)) loadKit().catch(() => {}); }, { once: true, passive: true });
 async function settleStart() {
   mode = 'stream-ready'; // the scene is drawn and looked after as in play; the loading card stays on top
   applyGraphics();
   snapCamera();
   updateLod(true);
   const quiet = TILE_BATCH.quietMs, t0 = performance.now();
+  settleStart.on = true;
   TILE_BATCH.quietMs = 0; // nothing edits these tiles now, so no need to wait for them to calm down
   try {
     const open = () => {
@@ -11772,7 +11849,7 @@ async function settleStart() {
       await sleepMs(16);
     }
     metrics.settleMs = Math.round(performance.now() - t0); metrics.settleLeft = left;
-  } catch (e) { console.warn('[settle]', e); } finally { TILE_BATCH.quietMs = quiet; }
+  } catch (e) { console.warn('[settle]', e); } finally { TILE_BATCH.quietMs = quiet; settleStart.on = false; }
 }
 
 async function startStreamMode() {
@@ -11794,7 +11871,7 @@ async function startStreamMode() {
   hintNext();
   idleBoot(); // his drive is worked out while the map loads, so his report is ready when the game starts
   setLoad(8, 'Loading cars and trees…');
-  await loadKit();
+  const kit = loadKit(); // models and streets come at the same time, the houses wait for both
   setLoad(10, 'Getting ready…');
   setTimeout(() => { purgeOldOsmCache(); }, 20000);
   clearWorldMeshes();
@@ -11804,6 +11881,7 @@ async function startStreamMode() {
   geoWorkerReady = false;
   if (geoWorker) { geoWorker.terminate(); geoWorker = null; workerHasTile.clear(); }
   applyStartOrigin();
+  for (const [tx, ty] of tilesCoveringBBox(BBOX)) requestTerrainTile(tx, ty); // heights come in while the streets are on their way
   let compact = null;
   setLoad(25, customStart.resume ? 'Opening your saved map…' : 'Asking OpenStreetMap for your streets…');
   spawnXZ = { x: 0, z: 0, x2: 0, z2: -12 };
@@ -11815,7 +11893,7 @@ async function startStreamMode() {
     if (customStart.resume || EV) compact = { b: [], r: [], w: [], p: [], t: [], tr: [], fu: [], stats: { buildings: 0, roadKm: 0 } };
     else {
       const got = startSquares(preKeys);
-      ensureGeoWorker().postMessage({ type: 'prefetch', keys: preKeys });
+      ensureGeoWorker().postMessage({ type: 'prefetch', keys: preKeys, quick: true });
       // The shared map cache usually has the streets in a second or two. Only when it does not, the public servers are
       // asked for a quick answer (roads and buildings); before, every single start asked them.
       compact = await got || await fetchPinOsm(preKeys);
@@ -11827,6 +11905,8 @@ async function startStreamMode() {
     fallbackUsed = '';
   }
   worldData = compact;
+  if (!KIT.ready) setLoad(30, 'Loading cars and trees…');
+  await kit;
   setLoad(32, 'Laying tram rails…');
   // the squares bring their tram rails along; only the quick answer has none
   if (!EV && !customStart.resume && !compact.squares) compact.tr = await fetchTramRails(compact);
@@ -14118,7 +14198,7 @@ function* meshTrafficLights(group, rows, hidden) {
   if (!rows || !rows.length) return;
   const O = ownProps(), SIGN = [null, 'signStop', 'signYield', 'signCrossing'];
   const lampG = meshTrafficLights.g || (meshTrafficLights.g = new THREE.CircleGeometry(SIGNAL_LAMPS.r, 12));
-  const signals = [];
+  const signals = [], masts = [];
   const placedXZ = [];
   const bakeRoot = new THREE.Group();
   for (const row of rows) {
@@ -14132,7 +14212,6 @@ function* meshTrafficLights(group, rows, hidden) {
     else {
       if (placedXZ.some(([px, pz]) => Math.hypot(px - x, pz - z) < 14) || nearChunkSignal(x, z)) continue;
       placedXZ.push([x, z]);
-      g.add(new THREE.Mesh(O.signalMast.meshes[0].geometry, signVcMat()));
       const ns = SIG_LAMPS.ns, ew = SIG_LAMPS.ew;
       for (let f = 0; f < 4; f++) {
         const m = f & 1 ? ew : ns, a = f * Math.PI / 2;
@@ -14148,6 +14227,7 @@ function* meshTrafficLights(group, rows, hidden) {
     g.position.set(off.x, paveLift(group, off.x, off.z), off.z);
     if (Number.isFinite(off.heading)) g.rotation.y = -off.heading;
     bakeRoot.add(g);
+    if (g.userData.sig) masts.push(new THREE.Matrix4().makeRotationY(g.rotation.y).setPosition(off.x, groundY(off.x, off.z) + g.position.y, off.z));
     // Big traffic-light masts stay solid. Stop / give-way / blue crossing signs are thin 5 cm posts
     // and snap off like lamp posts (Matej 2026-12-19: they were harder than trees). They stay in the
     // merged mesh; knocking one collapses its vertices there and a loose copy falls over.
@@ -14157,6 +14237,15 @@ function* meshTrafficLights(group, rows, hidden) {
     addPole(group, pole);
   }
   group.userData.signals = signals;
+  // The masts have ~1,000 triangles each. Merged into the tile's mesh they were drawn in full a kilometre away and were
+  // the biggest single item in a city. Now instanced like the trees, with a simple stand-in from the tree distance on.
+  if (masts.length) {
+    O.signalMast.lodGeo = O.signalMast.lodGeo || signalMastFar();
+    const before = group.children.length;
+    instanceKit(group, O.signalMast, masts, null, 'signal');
+    const far = !!(group.userData.lod && group.userData.lod.isFar);
+    for (const m of group.children.slice(before)) { m.userData.signalBake = true; m.visible = !hidden && !!m.userData.lodProxy === far; }
+  }
   // Bake every pole/sign/lamp into one merged mesh per material (was ~14 draw calls per signal).
   bakeRoot.updateMatrixWorld(true);
   const bins = new Map();
@@ -14200,6 +14289,24 @@ function* meshTrafficLights(group, rows, hidden) {
     if (hidden) mesh.visible = false;
     group.add(mesh);
   }
+}
+
+// A traffic-light mast from far away: pole and four heads with their light rim.
+function signalMastFar() {
+  const parts = [], put = (g, hex) => {
+    g = g.toNonIndexed(); g.deleteAttribute('uv');
+    const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(g);
+  };
+  put(new THREE.CylinderGeometry(0.085, 0.13, 5.6, 4, 1, true).translate(0, 2.8, 0), 0x4b5259);
+  for (let f = 0; f < 4; f++) {
+    const a = f * Math.PI / 2;
+    put(new THREE.PlaneGeometry(0.7, 1.98).translate(0, 4.45, 0.26).rotateY(a), 0xeceae4);
+    put(new THREE.BoxGeometry(0.5, 1.78, 0.2).translate(0, 4.45, 0.33).rotateY(a), 0x1b1d20);
+  }
+  const g = mergeGeometries(parts, false); g.userData.keep = true; g.computeBoundingSphere();
+  return g;
 }
 
 function dashedCenter(pts, y) {
@@ -14656,14 +14763,20 @@ function* resignal(g) {
   if (!P || !g.userData.osm || !g.userData.osm.t) return;
   for (const p of P) if (p.kind === 'signal') p.down = true; // drop the old posts from collisions
   g.userData.poles = P.filter((p) => p.kind !== 'signal');
-  const old = g.children.filter((m) => m.userData.signalBake);
+  const old = g.children.filter((m) => m.userData.signalBake), lod = () => g.userData.lod;
   g.userData.signals = [];
   yield* meshTrafficLights(g, g.userData.osm.t, true);
   const fresh = g.children.filter((m) => m.userData.signalBake && !old.includes(m));
-  for (const m of fresh) { yield; if (g.userData.ready && !m.geometry.userData.baseY) drapeGeometry(m.geometry); }
+  for (const m of fresh) { yield; if (g.userData.ready && !m.isInstancedMesh && !m.geometry.userData.baseY) drapeGeometry(m.geometry); }
   // old and new change places in one go
-  for (const m of old) { g.remove(m); m.geometry.dispose(); }
-  for (const m of fresh) m.visible = true;
+  if (old.some((m) => m.isInstancedMesh)) unbatchTile(g); // the lists below hold the tile's own meshes again
+  for (const m of old) {
+    g.remove(m);
+    if (!m.isInstancedMesh) { m.geometry.dispose(); continue; }
+    m.dispose(); // the model itself is shared
+    if (lod()) for (const l of [lod().near, lod().far]) { const i = l.indexOf(m); if (i >= 0) l.splice(i, 1); }
+  }
+  for (const m of fresh) m.visible = !m.isInstancedMesh || !!m.userData.lodProxy === !!(lod() && lod().isFar);
   repoleStats.rebuilt++;
 }
 window.__WD_REPOLE = () => ({ ...repoleStats });
@@ -24059,9 +24172,29 @@ function updateDayNight(dt) {
   else setHeadlights(headlights.on); // off too: its brightness and shadow follow the time of day
   const hh = String(Math.floor(hour) % 24).padStart(2, '0');
   const mm = String(Math.floor((hour % 1) * 60)).padStart(2, '0');
-  ui.tod.textContent = hh + ':' + mm;
+  setTxt(ui.tod, hh + ':' + mm);
   syncTrafficHud();
   updateStreetLights(dusk, night);
+}
+
+// Lamps that are off: three.js still works out where they are seen from the camera and sends that to every shader in
+// every frame (about 900 values, most of them for dark lamps in daylight). The shaders skip dark lamps anyway (see the
+// ShaderChunk patch), so theirs stay at one fixed value and three.js finds nothing to send. Reaches into three r187's
+// light list: re-check on any three.js update.
+const lampsCalm = new WeakSet();
+function calmLamps() {
+  const p = renderer.properties.get(mats.road), u = p && p.uniforms;
+  if (!u || !u.pointLights) return;
+  for (const [list, keys] of [[u.pointLights.value, { position: 'applyMatrix4' }], [u.spotLights.value, { position: 'applyMatrix4', direction: 'transformDirection' }]]) {
+    for (const l of list || []) {
+      if (!l || !l.color || lampsCalm.has(l)) continue;
+      lampsCalm.add(l);
+      for (const k in keys) {
+        const f = keys[k], c = l.color, was = THREE.Vector3.prototype[f];
+        l[k][f] = function (m) { return c.r === 0 && c.g === 0 && c.b === 0 ? this.set(0, 1, 0) : was.call(this, m); };
+      }
+    }
+  }
 }
 
 function updateStreetLights(dusk, night) {
@@ -24073,6 +24206,7 @@ function updateStreetLights(dusk, night) {
   }
   // by day there is nothing to place, by night the nearest lamps are looked up 10 times a second
   const S = updateStreetLights, now = performance.now(), key = (dusk ? 1 : 0) + (night ? 2 : 0) + '|' + settings.graphics + renderer.shadowMap.enabled;
+  if ((shadowFrame & 63) === 0) calmLamps();
   if (S.key === key && lampSpots.length && (!dusk || now - S.at < 100)) return;
   S.key = key; S.at = now;
   const pts = [], cx = car.group.position.x, cz = car.group.position.z;
@@ -24227,16 +24361,16 @@ function syncTrafficHud() {
   const el = $('traffic-line');
   if (!el) return;
   if (settings.traffic === 'Off') {
-    el.textContent = 'Traffic off';
+    setTxt(el, 'Traffic off');
     return;
   }
   if (settings.traffic === 'Live') {
     const v = liveTrafficVolume();
     const { hour, minute } = viennaClock();
-    el.textContent = 'Live traffic ' + Math.round(v * 100) + '% · ' + String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0') + ' Vienna';
+    setTxt(el, 'Live traffic ' + Math.round(v * 100) + '% · ' + String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0') + ' Vienna');
     return;
   }
-  el.textContent = 'Traffic ' + settings.traffic;
+  setTxt(el, 'Traffic ' + settings.traffic);
 }
 
 function setTrafficMode(v) {
@@ -25886,8 +26020,8 @@ const miniPin = { k: 1, css: 0 };
 function drawMinimap() {
   const wrap = $('minimap-wrap') || ui.minimap;
   if (!showMinimap && !bigMap) { wrap.style.display = 'none'; return; }
-  wrap.style.display = 'block';
-  ui.minimap.style.display = 'block';
+  if (wrap.style.display !== 'block') wrap.style.display = 'block';
+  if (ui.minimap.style.display !== 'block') ui.minimap.style.display = 'block';
   const ctx = ui.minimap.getContext('2d');
   const cv = ui.minimap;
   if (!bigMap) { // the round map is laid out in 168 units and painted at screen sharpness
@@ -25963,10 +26097,9 @@ function drawMinimap() {
     const RR = size / 2;
     const nSize = M.nSize;
     const rim = Math.max(6, RR - nSize * 0.22);
-    nEl.style.left = (RR + Math.sin(-hdg) * rim - nSize / 2) + 'px';
-    nEl.style.top = (RR - Math.cos(hdg) * rim - nSize / 2) + 'px';
-    nEl.style.right = 'auto';
-    nEl.style.transform = 'none';
+    // moved with transform: left / top made the browser lay out the page for every small turn
+    const at = 'translate(' + (RR + Math.sin(-hdg) * rim - nSize / 2).toFixed(1) + 'px,' + (RR - Math.cos(hdg) * rim - nSize / 2).toFixed(1) + 'px)';
+    if (M.nAt !== at) { if (!M.nAt) { nEl.style.left = nEl.style.top = '0'; nEl.style.right = 'auto'; } M.nAt = at; nEl.style.transform = at; }
   }
 }
 
@@ -26302,7 +26435,7 @@ function requestOsrmRoute() {
 function updateGpsNav(forceReroute) {
   const gEl = $('gps-line');
   if (!gps.dest) {
-    if (gEl) gEl.hidden = true;
+    if (gEl) setHid(gEl, true);
     renderGpsHud();
     return;
   }
@@ -26469,10 +26602,10 @@ function refreshDistrict() {
 
 let hiSlow = 0;
 const _hudTxt = {};
-function hudText(id, t) { if (_hudTxt[id] === t) return; const el = $(id); if (el) { _hudTxt[id] = t; el.textContent = t; } }
+function hudText(id, t) { if (_hudTxt[id] === t) return; const el = $(id); if (el) { _hudTxt[id] = t; setTxt(el, t); } }
 function updateHUD(dt) {
   const loopNow = performance.now(), kmhTxt = String(uV(finite(drive.speed) * 3.6));
-  if (kmhTxt !== updateHUD.kmh) ui.speed.textContent = updateHUD.kmh = kmhTxt;
+  if (kmhTxt !== updateHUD.kmh) setTxt(ui.speed, updateHUD.kmh = kmhTxt);
   if (!ui.dmg) ui.dmg = { box: $('dmg-hud'), lbl: $('dmg-lbl'), fill: $('dmg-fill'), last: -1, rep: null };
   const dPct = Math.round(dmg.v * 100);
   if (dPct !== ui.dmg.last || dmg.repairing !== ui.dmg.rep) {
@@ -26487,7 +26620,7 @@ function updateHUD(dt) {
   fpsN++; fpsT += Math.min(1, clock.lastRawDt || dt);
   if (fpsT >= 0.4) {
     fps = fpsN / fpsT;
-    ui.fps.textContent = Math.round(fps) + ' FPS';
+    setTxt(ui.fps, Math.round(fps) + ' FPS');
     metrics.fps = fps;
     metrics.fpsMin = Math.min(metrics.fpsMin, fps);
     metrics.fpsSum += fps; metrics.fpsN++;
@@ -26503,8 +26636,8 @@ function updateHUD(dt) {
       const cam = gameMode !== 'open' && cs.camAhead; // a speed camera ahead: its limit, with a camera on the sign
       const tagged = cam || (info && info[3] > 0);
       const lim = cam ? cam.lim : tagged ? info[3] | 0 : info ? postedMs(info) : 0;
-      if (lim) { limEl.hidden = false; limEl.textContent = String(uLim(lim)); limEl.classList.toggle('est', !tagged); limEl.classList.toggle('cam', !!cam); limEl.title = cam ? 'Speed camera ahead' : tagged ? 'Speed limit (OSM)' : 'Usual limit for this road type (not tagged in OSM)'; }
-      else limEl.hidden = true;
+      if (lim) { setHid(limEl, false); setTxt(limEl, String(uLim(lim))); limEl.classList.toggle('est', !tagged); limEl.classList.toggle('cam', !!cam); limEl.title = cam ? 'Speed camera ahead' : tagged ? 'Speed limit (OSM)' : 'Usual limit for this road type (not tagged in OSM)'; }
+      else setHid(limEl, true);
     }
   }
   if (fpsT === 0 || !updateHUD._street) {
@@ -27081,7 +27214,8 @@ function loop() {
   perfAcc._n++;
   renderer.info.reset();
   const pumpT0 = performance.now();
-  pumpMeshJobs(EV && EV.placed && !EV.ready ? 40 : mode === 'play' ? meshJobBudget() : 14);
+  // under the loading screen nobody sees the frames, so the houses go up in one long run
+  pumpMeshJobs((EV && EV.placed && !EV.ready) || mode === 'loading' ? 40 : mode === 'play' ? meshJobBudget() : 14);
   const pumpMs = performance.now() - pumpT0;
   perfAcc.pump += pumpMs;
   if (terrainDirty) { terrainDirty = false; refreshAllTerrain(terrainDirtyBoxes.splice(0)); }
@@ -27160,6 +27294,7 @@ function loop() {
   // town); three keeps the shadow matrix of the last refresh, so shadows only trail by one frame.
   renderer.shadowMap.needsUpdate = settings.graphics === 'High' || (shadowFrame & 1) === 0 || (!phoneUi && Math.abs(drive.speed) > 22 && dynRes.pr > dynRes.max - 0.01); // a computer already short of time takes every 2nd too
   if (mode !== 'play' && (shadowFrame & 31) && document.body.classList.contains('menu-bg')) { /* covered by the menu picture */ }
+  else if ((mode === 'loading' && !warmScene.on && (shadowFrame & 31)) || (settleStart.on && shadowFrame % 3)) { /* covered by the loading screen: half of the start went into pictures nobody saw */ }
   else if (mapOpen && map3d.on) { renderer.shadowMap.needsUpdate = false; renderer.render(mapScene, camera); }
   else if (composer && settings.graphics === 'High') composer.render();
   else renderer.render(scene, camera);

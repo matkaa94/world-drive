@@ -1026,6 +1026,42 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - Felled trees stay away for the visit (`FELL.gone`), not saved, not shared with other players online.
 - Tests: hook `__WD_FELL()`, scripts in /mnt/project-files/world-drive-tests/trees/.
 
+## Speed pass 3 (2026-12-26, Matej: "run a deep dive into performance ... make it better")
+Test drive in headless Chrome, drawing calls stubbed, recorded map data, 110 km/h, old and new one after the other.
+No graphics card there, so this is the game's own work per frame, not the FPS of a real device.
+
+Vienna by day = median of four alternating runs against 2.29. The other rows are one run each against 2.28: this machine is noisy
+(the same build gave 5.7 to 8 ms), so read them as a direction, not as exact numbers.
+
+| | before | after |
+|---|---|---|
+| Work per frame, Vienna, day (average / 95 %) | 8.4 / 15.0 ms | 5.9 / 11.9 ms |
+| Same at night | 9.1 / 16.7 ms | 7.5 / 13.5 ms |
+| Phone layout | 9.1 / 15.3 ms | 6.6 / 11.9 ms |
+| New York | 7.1 / 15.2 ms | 6.6 / 14.1 ms |
+| Frames over 16.7 ms in 12 s (Vienna, day) | 17 | 5 |
+| Sent to the graphics card (Vienna, day) | 24 MB/s | 16 MB/s |
+| Draw calls per frame (Vienna, day) | 265 | 223 |
+| Click to "Start driving" | 8.0 s | 5.0 s |
+| Squares in place after a jump at 5 FPS | 28 of 45 after 14 s | 45 of 45 after 11 s |
+
+What costs less now, and the rules that keep it so:
+- **Driving screen texts:** every text was written again each frame and made the browser lay the page out again. Texts that can
+  change per frame go through `setTxt` / `setHid`, which only touch the page when something is different.
+- **Round map:** pins are painted once and copied (`PIN_PICS`), the N moves by `transform`.
+- **Traffic lights:** masts are instanced with a simple stand-in further away (`signalMastFar`). `resignal` knows about it.
+- **Map squares are grouped before they are shown** when they are over 150 m away (`holdForGroup`, `showChunk`), but only while frames
+  are fast and the queue is short (`groupFirst`): with slow frames or after a jump the squares themselves come first.
+- **Pages:** at most 131,072 vertices, double when they grow, and are cut back rarely. Sending a grown page again was the biggest upload.
+- **Dark lamps** keep fixed position values (`calmLamps`), so three.js does not send them again.
+- **Start:** heights and models load next to the streets instead of after them, four squares at once from the shared cache, and the
+  scene is not drawn under the loading card. The game also starts when every model fails to load (tested).
+- **Slow devices:** building gets 12 to 25 % of a long frame (`meshJobBudget`) instead of a flat 3 to 8 ms.
+- Shader errors are only looked up with `window.__WD_SHADER_CHECK = 1` set before the page loads. Use it when changing a shader.
+
+Tried and dropped: reserving page room behind the loading card (no fewer uploads). Not done: the resolution step of
+`updateDynRes` still costs one long frame (20-30 ms headless), and real FPS on Matej's PC and phone is not measured.
+
 ## PC lag pass (2026-12-24, Matej: "fps or it lags quite often. more than on phone it seems. do a deep dive")
 Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, graphics card work left out. FPS on a real PC still to be reported by Matej.
 - [x] Lamps: a computer has 17 point lights + 4 spotlights, and every lit pixel worked all of them out, also by day at intensity 0. `lights_fragment_begin` / `lights_pars_begin` are patched before the first shader (top of the renderer code) to skip lamps without light. Same pixels by day and night. **Check on a three.js update.**
