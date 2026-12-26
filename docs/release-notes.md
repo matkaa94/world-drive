@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Smoother driving on phones
+## Next · Air bonus
+- Jumps now earn XP. The longer all four wheels are off the ground, the more you get: about 15 XP for 0.7 seconds, 25 for one second, up to 80.
+- Hilltops and crests count, and so does flying off a bank beside the road. Small hops and bumpy ground do not. The same crest pays again after a minute.
+- You have to land it: hitting a car in the air or right after landing cancels the bonus.
+- Your profile shows how many jumps you landed and your longest one.
+
+## 2.35 · 2026-12-26 · Smoother driving on phones
 - Phones have less to do in every frame: the city is drawn in about 40 % fewer pieces, and the round map, the turn sign and the glowing buttons cost less. In our test, slowed down to the speed of a phone, a rainy night drive went from about 18 to 24 frames per second.
 - Building the map no longer takes extra time from every frame while you drive.
 - When the game lowers the sharpness to stay smooth, it no longer jumps back up in the middle of a busy street.
