@@ -64,6 +64,14 @@
       "source": "anthropics/skills",
       "sourceType": "skills.sh"
     },
+    "game-feel": {
+      "downloadedFrom": "https://skills.sh/api/download/gamedev-skills/awesome-gamedev-agent-skills/game-feel",
+      "downloadedAt": "2026-12-26",
+      "registryHash": "3bad0a25e28bcc8c1779a9a2c7d10bed92a4158148a3f9430a1bdc7ab84ee23d",
+      "installMode": "copy",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "skills.sh"
+    },
     "game-ui-ux": {
       "downloadedFrom": "https://skills.sh/api/download/gamedev-skills/awesome-gamedev-agent-skills/game-ui-ux",
       "downloadedAt": "2026-12-23",
