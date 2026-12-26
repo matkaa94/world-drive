@@ -1114,7 +1114,7 @@ built, 32 with four or more still open. Sharpness fell from 1143 x 514 to 800 x 
   restyle about 300 elements. Style work 4.7 -> 0.7 ms per frame (processor slowed 3 times). Classes set by the code instead: `perf-on`, `no-touch`, `pop`, `off`, `none`.
   Do not add `:has()` or `:empty` rules that look at the HUD.
 - **Smoke and sparks** (`fxPool`): one instanced draw per pool, was one sprite with its own material per puff (up to 70). Many of the slowest moments
-  in the video were drifts. Handbrake held in the test drive: 21.8 -> 30.4 FPS (one run each). Same pictures, day and night (difference 0.02 of 255).
+  in the video were drifts. Test drive with as much smoke as a drift (`cmp.sh --drift --hud --smoke`), everything below included, median: 23.0 (5 runs) -> 25.4 FPS (8 runs, 22.5-31.8). A first single pair said 21.8 -> 30.4: luck, always run several pairs. Same pictures, day and night (difference 0.02 of 255).
 - **Skid marks:** only the new mark is sent to the graphics card, not all 700.
 - **Map building** (`meshJobBudget`): `room` also leaves time for the page (`jobFrame.page`, measured all the time by `perfPage`).
 - **Sharpness** (`updateDynRes`): not lowered while the main thread fills more than half of the frame.

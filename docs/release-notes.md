@@ -15,12 +15,16 @@ Never write anything here that is not true of the live game.
 - Lanes of a motorway are level from side to side, and slip roads rise beside it without a step.
 - Fast roads no longer throw your car into the air at bumps that do not exist in real life. Real crests, like the hills of San Francisco, still make you jump.
 
+## 2.40 · 2026-12-26 · Streets come together a bit faster on slow phones
+- On slow phones the game spends a little more time on the streets right ahead of you.
+- Corrected: the drift number in 2.37 was too good. More runs of each version showed about 23 to 25 frames per second, not 22 to 30.
+
 ## 2.38 · 2026-12-26 · No more houses across tunnel roads
 - Houses that stand on top of a road tunnel no longer block the road at the tunnel entrance. The road now runs through a proper opening with walls, a ceiling and lamps, and the house above keeps its place and size.
 - This works everywhere in the world, also for short tunnels that only pass under one building.
 
 ## 2.37 · 2026-12-26 · Smoother drifts on phones
-- Drifting is smoother: all tyre smoke and sparks are drawn in one go now, not puff by puff. In our test, slowed down to the speed of a phone, a drive with the handbrake pulled went from about 22 to 30 frames per second.
+- Drifting is smoother: all tyre smoke and sparks are drawn in one go now, not puff by puff. In our test, slowed down to the speed of a phone, a drive with the handbrake pulled went from about 23 to 25 frames per second.
 - The texts and numbers on the driving screen cost the browser much less work.
 - Building the map ahead of you only takes the time that is left in a frame.
 - The game no longer lowers the sharpness when that would not make it any faster.

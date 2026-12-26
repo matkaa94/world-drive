@@ -7861,7 +7861,7 @@ function meshJobBudget() {
   // Very slow devices (under ~12 FPS) get a share of their long frames: 3 ms out of 100 took a minute to fill the view
   // after a jump. Not at 15-30 FPS: there the share made every frame of a phone longer while driving.
   const slow = jobFrame.ema > 80 ? jobFrame.ema : 0, d = k ? chunkKeyDist(k) : 0;
-  if (d < 320) return Math.max(d < 200 ? 8 : Math.max(5, room), slow * 0.25); // the car is about to reach it: build it now
+  if (d < 320) return Math.max(d < 200 ? 8 : Math.max(6, room), slow * 0.25); // the car is about to reach it: build it now
   if (jobFrame.ema < 18) return room;
   return slow ? slow * 0.12 : Math.min(room, jobFrame.ema > 26 ? 4 : 5);
 }
