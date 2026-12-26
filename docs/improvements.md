@@ -1219,6 +1219,13 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - Checked in the running game, houses with a corner in a lane: Tokyo Shimokitazawa 843 to 2, Lisbon Alfama 628 to 17, Rome Trastevere 132 to 3. Map work per 600 m square: about the same (169 to 206 ms in Tokyo, 132 to 122 ms in Rome). Device map cache key is p18. FPS on real devices not measured.
 - Tests: `/mnt/project-files/world-drive-tests/streets/` (`src.cjs` takes the worker source out of the page, `get.cjs` map data, `audit.cjs` counts, `viz.cjs` draws before/after, `seam.cjs` checks square borders, `game.cjs` + `b.cjs` the running game).
 
+### Houses above a tunnel entrance (2026-12-26, Matej: "in video is again a building in street")
+- [x] Cause: OSM tunnels start at the mouth and houses often stand on the lid right behind it, but our road only starts to go down there (10 %), so for the first ~60 m it is an open ramp with the house wall across it. `fitRoads` and `carvePassages` skip tunnels.
+- `findGates` (main thread, part of `rebuildTunnels`) looks for houses above the part that is not deep enough yet. Such a stretch gets walls, ceiling, lamps and a portal in `meshTunnels`; `roofed(c, s)` replaces the plain roof range for heights and collisions. Tunnels that stay on the surface (`c.flat`) get the same, their street stays as it is.
+- The house leaves the opening out in the shader: `gateMat` is a twin of its material (`matVariant`), used only in the squares of `gateKeys`, so all other houses keep the shader without `discard`. It also covers house walls that reached down into a tunnel whose roof is only just below the ground.
+- Checked in the running game with rays along both lanes at 1.2 m: Stockholm Slussen 49 walls in a lane to 0; Paris La Defense, Brussels and the reported spot 0. Drove through at 65 km/h both ways: no hits, no height jumps. Search time 1 to 9 ms, only when tunnels, houses or heights near one change. FPS on real devices not measured.
+- Tests: `/mnt/project-files/world-drive-tests/streets/` `city.cjs` (counts, pictures), `drive.cjs` (drive through). Debug: `__WD_TUNNELS().gates`.
+
 ## Manage garages (2026-12-24, Matej: "Make garages manageable and once per day you can move", "Or directly move which replaces old garage with actual spot")
 - [x] Career → Garage → My garages (`renderGarages`, tab `homes`, also from the main menu and with Manage on the main screen): start or fast travel, make home, move, remove, build. The list left the Upgrades page.
 - Move = the garage goes to where the car stands (on a street, stopped, 300 m from the other garages). It keeps its id, so explorers sent there move along. No picking on the map: garages are free fast-travel points, so that would be a free travel ticket a day.

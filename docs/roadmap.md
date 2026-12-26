@@ -46,6 +46,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Repaired ground and roads — roads, rails and paths lie exactly on the ground worldwide, mountain roads are level from side to side, underground passages are off the street
 - [x] Real road tunnels — drive through the hill, with portals, walls and lamps; city underpasses go below the street (December 2026)
 - [x] Even motorways and main roads — no waves, steps or jagged edges from rough height data (December 2026)
+- [x] No houses across tunnel roads — where a house stands on top of a tunnel entrance, the road runs through a real opening under it (December 2026)
 - [x] Elevated motorways — they stay up where they split or join, and cars above or below you are on their own level (December 2026)
 
 ### Sky and weather
