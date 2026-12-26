@@ -843,6 +843,20 @@ Skills added in `.claude/skills/`: `find-skills` (Vercel), `prop-artist`, `lowpo
 - The online list on the main screen names the town only; the rounded position is no longer sent (`livePlace`). Exact car positions still go to players within ~1.5 km, that is how they see each other.
 - Pictures and examples for the site, docs and tests: use the city centre or famous places.
 
+## Light and looks pass (2026-12-26, Matej: "change to high effort and just analyze with the various skills the whole game and make it better, visually ...")
+Skills used: gamedev-craft-audit, threejs-game-ui-designer, and from skills.sh (read, not installed) threejs-lighting-and-gi, threejs-exposure-color-grading, threejs-atmosphere-aerial-perspective.
+- **Cause of the flat look:** one downloaded daytime sky picture lit the world at any hour and in any weather, and no street took shadows (`receiveShadow = false` on all street parts from the worker).
+- **`updateSkyLight`**: paints a small sky picture from the same formula as the sky dome (`SKY_COL`), with houses around in town, lit windows at night and what the street throws back, and hands it to `scene.environment`. Only when the sky changed enough, at most every 4 s. The blue is mostly taken out (0.82), as the eye does in the shade.
+- **`updateDayNight`**: `uT` comes from the height of the sun with a real dusk (12 degrees above to 7 below the horizon). Sun against sky light about 4:1 at noon. Haze colour follows the camera: warm towards the low sun. Rain, snow and fog = closed grey sky, no stars. Manual time of day: the sun rises in the east and sets in the west.
+- **Never** tie the number of lights or `castShadow` to the time of day; night is made with `intensity` only.
+- **`carShade`** (one instanced draw) = soft shade under own car, traffic and other players. **`glow`** (one `Points`) = lamps, headlights, tail lights. **`retroU`** = streets and markings throw headlight back at night, less when wet.
+- Streets: `mark`, `zebra`, `kerbRed` are Lambert materials with worn paint. `arrows` draws a 5 m arrow every 40 m, 12 m away from the ends. Tram groove 0.17 m, rail 0.07 m.
+- Shadow map: fades at its edge; 3 samples on phones instead of 5.
+- PC menus: small print at least 13 px from 1000 x 600 on. Garage sign fades from 40 to 26 m.
+- Frame time before and after, same place, one after the other, software renderer: day 263 and 265 ms, night 300 and 289 ms. Not measured on a real graphics card.
+- Not judged yet: how dark the night feels on Matej's phone screen.
+- Open idea: trees that sway in the real wind.
+
 ## Driving feel pass (2026-12-26, Matej: deep dive with the skills, "visually as well as performance, design, physics, anything")
 Skills used: racing-feel, game-feel (new, from skills.sh), web-game-playtest. On asphalt nothing changed: the test bench gives the same numbers as before for all cars.
 - **Jumps** (`AIR`, `airStep`, `landed`): `drive.air`, `drive.sy` = ground under the car, `drive.y` = the car. The ground is made of 6 m triangles; simply letting go made 30 hops per km. The car takes off only when it would be over 0.3 m above the ground 0.32 s ahead, or over a ledge. In the air: no gas, brakes, grip or water, 13 m/s² down. Code that needs the ground level must use `drive.sy` while `drive.air`. Measured in San Francisco: 3 jumps over 0.5 s on 8.5 km of streets at 80 km/h, 19 at 110 km/h.

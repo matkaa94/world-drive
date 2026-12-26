@@ -84,6 +84,12 @@ Models live in `props.js` (built in code, nothing to download). Rules, from the 
 - **Trees:** root flare, a leader through the crown, limbs at different heights turned by the golden angle, smooth bark, crowns lighter on top.
 - **Check before shipping:** the skill's `auditGeometry` on `propParts(name)`; faces of different colours must never lie in the same plane (they flicker).
 
+### Light and surfaces
+- The sky decides: sun, shade, haze and reflections all come from the same sky formula. No fixed sky pictures.
+- Day has a clear sunny and shady side, night is dark with warm lamps and windows. Nothing glows by day.
+- Asphalt is neutral grey, never blue. Greens are calm (grass `#5d8a4a`); the strongest colours belong to cars, signs and shops.
+- Everything touches the ground: a shadow or soft shade under each object.
+
 ## Game screens (menus, windows, driving screen)
 
 One look for everything the player reads or taps (CSS tokens in `:root` of `index.html`).

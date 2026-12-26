@@ -1170,7 +1170,6 @@
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/utils/SkeletonUtils.js" crossorigin />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/meshopt_decoder.module.js" crossorigin />
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/HDRLoader.js" crossorigin />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/EffectComposer.js" crossorigin />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/RenderPass.js" crossorigin />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/SSAOPass.js" crossorigin />
@@ -10046,7 +10045,8 @@ function raceKerbs(pts, w, wp, wi, rp, ri){
   });
 }
 function arrows(pts, y, pos, idx, off){
-  var acc=0; off=off||0;
+  var acc=0, all=0, run=0; off=off||0;
+  for (var k=2;k<pts.length;k+=2) all+=Math.hypot(pts[k]-pts[k-2],pts[k+1]-pts[k-1]);
   for (var i=2;i<pts.length;i+=2){
     var x0=pts[i-2], z0=pts[i-1], x1=pts[i], z1=pts[i+1];
     var seg=Math.hypot(x1-x0,z1-z0)||1;
@@ -10055,7 +10055,7 @@ function arrows(pts, y, pos, idx, off){
     var t=0;
     while(t<seg){
       acc+=Math.min(1, seg-t);
-      if(acc>=40 && t>3 && seg-t>3){
+      if(acc>=40 && t>3 && seg-t>3 && run+t>12 && all-run-t>12){ // not on the crossing at the end of the street
         acc=0;
         var cx=x0+ux*t+ox, cz=z0+uz*t+oz, v=pos.length/3;
         var at=function(f,r){ pos.push(cx+ux*f+px*r, y, cz+uz*f+pz*r); }; // f along the street, r to the side
@@ -10065,6 +10065,7 @@ function arrows(pts, y, pos, idx, off){
       }
       t+=1;
     }
+    run+=seg;
   }
 }
 function offsetLine(pts, off){
