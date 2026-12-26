@@ -10,7 +10,16 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Jumps, grass and new engine sounds
+## Next · New light, real night
+- Night is really dark now. Your headlights light up the road, street lamps, windows and the lights of other cars glow, and road markings shine back at you.
+- Streets have shadows. Houses, trees and cars throw them on the road, and every car has soft shade underneath.
+- Sunrise and sunset colour the sky and the haze: warm towards the sun, violet on the other side. Under rain, snow and fog the sky is properly grey.
+- Reflections on cars, glass and wet streets show the sky you really have, not always the same sunny one. That also saves a 1.5 MB download at the start.
+- Real arrows on one-way streets, thinner tram rails, calmer greens for trees and grass, neutral asphalt.
+- Larger small print in the menus on a computer.
+- The sign over your garage fades when you come close, so it no longer covers the street name.
+
+## 2.28 · 2026-12-26 · Jumps, grass and new engine sounds
 - Hills are ramps now: take a crest fast and the car takes off, lands on its springs and tells you how far you flew. Landing never damages the car, and you can fly over traffic.
 - Grass, fields and forest floor drive differently from asphalt: slower, more slippery, with dust, wheel tracks and a deep rumble. The Trailhead, Outpost and Basecamp keep most of their grip there.
 - Six engine sounds instead of one: small cars, family cars, SUVs, six-cylinders, V8s with their burble, and high-revving super cars. Sporty engines crackle when you let go of the gas, and wet roads hiss.

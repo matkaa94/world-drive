@@ -99,13 +99,13 @@ export function buildingTexture(THREE, size) {
 }
 export function buildingMaterial(THREE, tex, detail, lite) { // lite: phones, one ground-texture sample less per pixel
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-  m.userData.u = { uArr: { value: tex }, uDet: { value: detail }, uNight: { value: 0 }, uSky: { value: new THREE.Color(0x9fc0e6) } };
+  m.userData.u = { uArr: { value: tex }, uDet: { value: detail }, uNight: { value: 0 }, uBounce: { value: 1 }, uSky: { value: new THREE.Color(0x9fc0e6) } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, m.userData.u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 buv; attribute vec4 inf; varying vec2 vB; flat varying vec4 vI; varying vec3 vWp; flat varying vec3 vWn;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vB = buv; vI = inf; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * normal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray; uniform sampler2DArray uArr; uniform sampler2D uDet; uniform float uNight; uniform vec3 uSky;
+precision highp sampler2DArray; uniform sampler2DArray uArr; uniform sampler2D uDet; uniform float uNight; uniform float uBounce; uniform vec3 uSky;
 varying vec2 vB; flat varying vec4 vI; varying vec3 vWp; flat varying vec3 vWn; float wdGlass; vec3 wdRefl; float wdLit; float h1;
 float wdH(vec2 p){ p = fract(p * vec2(0.1031, 0.1130) + 0.071); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }`)
       .replace('#include <map_fragment>', `
@@ -138,10 +138,10 @@ float wdH(vec2 p){ p = fract(p * vec2(0.1031, 0.1130) + 0.071); p += dot(p, p.yx
   float sk = smoothstep(0.02, 0.22, R.y + (wdH(floor(vec2(atan(R.x, R.z) * 9.0, vI.w))) - 0.5) * 0.16);
   wdRefl = mix(vec3(0.16, 0.15, 0.14), mix(uSky, uSky * vec3(0.45, 0.62, 0.9), clamp(R.y, 0.0, 1.0)), sk) * (0.16 + 0.62 * pow(1.0 - max(dot(V, vWn), 0.0), 2.5));`)
       .replace('#include <color_fragment>', '')
-      .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * vec3(0.30, 0.25, 0.19) * (1.0 - uNight) * (1.0 - wdGlass) * (1.0 - abs(vWn.y)); // light bounced off the street
+      .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * vec3(0.30, 0.25, 0.19) * uBounce * (1.0 - wdGlass) * (1.0 - abs(vWn.y)); // light bounced off the street
  outgoingLight += wdGlass * (wdRefl * (1.0 - uNight) + uNight * wdLit * mix(vec3(0.75, 0.36, 0.11), vec3(0.72, 0.46, 0.22), fract(h1 * 7.3)) * (0.45 + 0.4 * h1));\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'wdbld5' + (lite ? 'l' : '');
+  m.customProgramCacheKey = () => 'wdbld6' + (lite ? 'l' : '');
   return m;
 }
 
