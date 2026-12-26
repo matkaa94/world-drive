@@ -10,7 +10,11 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Air bonus
+## Next · No more houses across tunnel roads
+- Houses that stand on top of a road tunnel no longer block the road at the tunnel entrance. The road now runs through a proper opening with walls, a ceiling and lamps, and the house above keeps its place and size.
+- This works everywhere in the world, also for short tunnels that only pass under one building.
+
+## 2.36 · 2026-12-26 · Air bonus
 - Jumps now earn XP. The longer all four wheels are off the ground, the more you get: about 15 XP for 0.7 seconds, 25 for one second, up to 80.
 - Hilltops and crests count, and so does flying off a bank beside the road. Small hops and bumpy ground do not. The same crest pays again after a minute.
 - You have to land it: hitting a car in the air or right after landing cancels the bonus.
