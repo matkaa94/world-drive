@@ -41,7 +41,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/
-          cp config.js cloud.js live.js props.js buildings.js carlook.js sides.js _site/
+          cp config.js cloud.js live.js props.js buildings.js carlook.js carparts.js sides.js _site/
           # every local script the page loads must be published (live.js was missing until 1.26, so multiplayer never ran)
           for f in $(grep -oE '<script src="[^":]+"' index.html | cut -d'"' -f2); do test -f "_site/$f" || { echo "::error::$f is not copied to _site"; exit 1; }; done
           for f in $(grep -oE "from '\./[^']+'" index.html | cut -d"'" -f2); do test -f "_site/$f" || { echo "::error::$f is not copied to _site"; exit 1; }; done

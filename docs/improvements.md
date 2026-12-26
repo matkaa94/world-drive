@@ -843,6 +843,15 @@ Skills added in `.claude/skills/`: `find-skills` (Vercel), `prop-artist`, `lowpo
 - The online list on the main screen names the town only; the rounded position is no longer sent (`livePlace`). Exact car positions still go to players within ~1.5 km, that is how they see each other.
 - Pictures and examples for the site, docs and tests: use the city centre or famous places.
 
+## Body parts (2026-12-26, Matej: "also include the car cosmetics (spoilers, bumpers, ...)")
+- `carparts.js` builds every part from a few shapes, nothing is downloaded. `Shape` cuts the car's body into slices once per model and finds the nose outline, sills, boot lid, end of the roof and the wheels, so parts follow each real body. A new car needs no extra numbers. Exception: a car with its own wing gets a line in `OWN_WING` (it comes off when another spoiler is fitted).
+- Look code: nine new digits at the END (e spoiler, b front, d rear, k skirts, h bonnet, o arches, q roof, y ride height, v part colour), 20 characters now, the database allows 24. Old saves and older players' codes simply have none. New choices go at the end of a list.
+- Cost: at most 3 draw calls and about 2,000 triangles for a car with everything on it. First build of a set 10 to 75 ms, then kept.
+- Parts dent with the body (same code as the body, `carDentMeshes`). The number plate moves onto an off-road bumper when it would be covered. Ride height only moves the body on its springs (`group.userData.ride`).
+- Checked with pictures: all 16 cars, front and rear, sport and off-road set; page on PC and phone; buying at the mechanic, removing everything, an old save, a broken code; dents. Not checked: a second real player (same row as the paint, code length checked), real phone.
+- My choices, not confirmed by Matej: prices (`LOOK_PRICE`, 200 to 500 euro times the car's price factor), looks only, no effect on driving.
+- Ideas: parts as rewards in card packs or for levels; start numbers; headlight colours.
+
 ## Light and looks pass (2026-12-26, Matej: "change to high effort and just analyze with the various skills the whole game and make it better, visually ...")
 Skills used: gamedev-craft-audit, threejs-game-ui-designer, and from skills.sh (read, not installed) threejs-lighting-and-gi, threejs-exposure-color-grading, threejs-atmosphere-aerial-perspective.
 - **Cause of the flat look:** one downloaded daytime sky picture lit the world at any hour and in any weather, and no street took shadows (`receiveShadow = false` on all street parts from the worker).

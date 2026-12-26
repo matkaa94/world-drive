@@ -57,26 +57,26 @@
       "sourceType": "github"
     },
     "frontend-design": {
-      "downloadedFrom": "https://skills.sh/api/download/anthropics/skills/frontend-design",
       "downloadedAt": "2026-12-23",
-      "registryHash": "7e9c2af00fd5b3144f49ce6fb1b16037b392ab9c2f049423b0b6114d99381ba2",
+      "downloadedFrom": "https://skills.sh/api/download/anthropics/skills/frontend-design",
       "installMode": "copy",
+      "registryHash": "7e9c2af00fd5b3144f49ce6fb1b16037b392ab9c2f049423b0b6114d99381ba2",
       "source": "anthropics/skills",
       "sourceType": "skills.sh"
     },
     "game-feel": {
-      "downloadedFrom": "https://skills.sh/api/download/gamedev-skills/awesome-gamedev-agent-skills/game-feel",
       "downloadedAt": "2026-12-26",
-      "registryHash": "3bad0a25e28bcc8c1779a9a2c7d10bed92a4158148a3f9430a1bdc7ab84ee23d",
+      "downloadedFrom": "https://skills.sh/api/download/gamedev-skills/awesome-gamedev-agent-skills/game-feel",
       "installMode": "copy",
+      "registryHash": "3bad0a25e28bcc8c1779a9a2c7d10bed92a4158148a3f9430a1bdc7ab84ee23d",
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "skills.sh"
     },
     "game-ui-ux": {
-      "downloadedFrom": "https://skills.sh/api/download/gamedev-skills/awesome-gamedev-agent-skills/game-ui-ux",
       "downloadedAt": "2026-12-23",
-      "registryHash": "038060117418ba342da34317fa3fbdcbebb5a8778ccd8441aac8d11ed35f37c9",
+      "downloadedFrom": "https://skills.sh/api/download/gamedev-skills/awesome-gamedev-agent-skills/game-ui-ux",
       "installMode": "copy",
+      "registryHash": "038060117418ba342da34317fa3fbdcbebb5a8778ccd8441aac8d11ed35f37c9",
       "source": "gamedev-skills/awesome-gamedev-agent-skills",
       "sourceType": "skills.sh"
     },
@@ -152,6 +152,14 @@
       "source": "rondorkerin/gamestack",
       "sourceType": "github"
     },
+    "threejs-aaa-graphics-builder": {
+      "commit": "def2d5b2525bde4cfc1a4f4be33049f7a09c60c9",
+      "computedHash": "471efa220149fa2719a3507bfcad23c34e701cda81b68976385b818dd8cf42ad",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-aaa-graphics-builder/SKILL.md",
+      "source": "majidmanzarpour/threejs-game-skills",
+      "sourceType": "github"
+    },
     "threejs-asset-pipeline": {
       "commit": "bf10113d5eacc3cbf3332c3e9f0dd55ffe70b146",
       "computedHash": "c018f6898dc67bcdc914ae1b67e640e65d15f4f6c07d9aff2cf00e08d8370d60",
@@ -168,6 +176,14 @@
       "source": "majidmanzarpour/threejs-game-skills",
       "sourceType": "github"
     },
+    "threejs-exposure-color-grading": {
+      "commit": "9384ecd3073733427b21748eb07d10b288142392",
+      "computedHash": "c0eb15a4b280c28cb59ffadff14681278274f3aace82df4d2e68fe404cec11b8",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-exposure-color-grading/SKILL.md",
+      "source": "scottstts/Threejs-Awesome-Graphics-Agent-Skills",
+      "sourceType": "github"
+    },
     "threejs-game-ui-designer": {
       "commit": "def2d5b2525bde4cfc1a4f4be33049f7a09c60c9",
       "computedHash": "23a738e4a17426f9010de7922b926403e3de3c85dbecd21068d6637e5c08548a",
@@ -182,6 +198,14 @@
       "installMode": "copy",
       "skillPath": "skills/threejs-geometry/SKILL.md",
       "source": "cloudai-x/threejs-skills",
+      "sourceType": "github"
+    },
+    "threejs-lighting-and-gi": {
+      "commit": "9384ecd3073733427b21748eb07d10b288142392",
+      "computedHash": "6f1249b025815ebd976cbd63c0b619a3e8bd5ece6fbbdf7dc39c07963f9201bd",
+      "installMode": "copy",
+      "skillPath": "skills/threejs-lighting-and-gi/SKILL.md",
+      "source": "scottstts/Threejs-Awesome-Graphics-Agent-Skills",
       "sourceType": "github"
     },
     "threejs-materials": {
@@ -217,10 +241,10 @@
       "sourceType": "github"
     },
     "web-design-guidelines": {
-      "downloadedFrom": "https://skills.sh/api/download/vercel-labs/agent-skills/web-design-guidelines",
       "downloadedAt": "2026-12-23",
-      "registryHash": "c0a42a031832ef356aa550855ab608eb36f919d0e6460bbca6958f516b022424",
+      "downloadedFrom": "https://skills.sh/api/download/vercel-labs/agent-skills/web-design-guidelines",
       "installMode": "copy",
+      "registryHash": "c0a42a031832ef356aa550855ab608eb36f919d0e6460bbca6958f516b022424",
       "source": "vercel-labs/agent-skills",
       "sourceType": "skills.sh"
     },

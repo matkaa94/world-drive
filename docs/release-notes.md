@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · New light, real night
+## Next · Body parts for your car
+- New at the mechanic, under Garage, Paint & style, Body parts: 5 rear spoilers, 3 front bumpers, 2 rear bumpers, 3 side skirts, bonnet scoop or vents, wide wheel arches, roof rails, roof rack and light bar.
+- Lower or raise your car.
+- Every part fits all 16 cars. Choose black, body colour, carbon or five other colours for the parts.
+- Try everything on your car first, wherever you are. You pay when it is fitted at a mechanic, and taking a part off is free.
+- The light bar shines with your headlights. Other players see your parts too.
+
+## 2.29 · 2026-12-26 · New light, real night
 - Night is really dark now. Your headlights light up the road, street lamps, windows and the lights of other cars glow, and road markings shine back at you.
 - Streets have shadows. Houses, trees and cars throw them on the road, and every car has soft shade underneath.
 - Sunrise and sunset colour the sky and the haze: warm towards the sun, violet on the other side. Under rain, snow and fog the sky is properly grey.

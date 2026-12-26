@@ -84,6 +84,9 @@ Models live in `props.js` (built in code, nothing to download). Rules, from the 
 - **Trees:** root flare, a leader through the crown, limbs at different heights turned by the golden angle, smooth bark, crowns lighter on top.
 - **Check before shipping:** the skill's `auditGeometry` on `propParts(name)`; faces of different colours must never lie in the same plane (they flicker).
 
+### Body parts
+- Simple, sturdy shapes that read from the chase camera; black by default, no maker's shapes or names. New part = a function in `BUILD` (carparts.js) that measures the car, never fixed positions.
+
 ### Light and surfaces
 - The sky decides: sun, shade, haze and reflections all come from the same sky formula. No fixed sky pictures.
 - Day has a clear sunny and shady side, night is dark with warm lamps and windows. Nothing glows by day.
