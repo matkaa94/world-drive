@@ -67,6 +67,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ### Driving
 - [x] Arcade handling — handbrake drifts, a view that widens with speed, skid marks and tyre smoke
 - [x] Jumps over crests — take a hilltop fast and the car flies, lands on its springs and shows how far it went (December 2026)
+- [x] Air bonus — XP for real jumps, by time in the air; bumps don't count, and a crash on landing cancels it (December 2026)
 - [x] Grass is not asphalt — soft ground is slower and more slippery, with dust, wheel tracks and its own sound; the SUVs keep their grip there (December 2026)
 - [x] Engine sounds for every kind of car — small car, family car, SUV, six-cylinder, V8 and super car (December 2026)
 - [x] Better steering — full lock turns the car about 75 % more at city speeds, the whole steering strip counts, the car straightens faster when you let go, glancing off a wall no longer stops you dead, hills slow you down and speed you up, and one thumb can roll from gas to handbrake to drift (December 2026)

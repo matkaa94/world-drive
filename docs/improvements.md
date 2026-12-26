@@ -882,7 +882,10 @@ Skills used: racing-feel, game-feel (new, from skills.sh), web-game-playtest. On
 - **Traffic** (`npcDodge`, `npcBump`): head-on swerve up to 1.3 m away from the player's path, side-neutral. Shoved cars inside a house: 8 of 11 before, 0 of 9 now.
 - One drawn frame is cut into several driving steps when the car would move more than 1.7 m in it.
 - Not judged yet: the feel and the sounds on a real phone and with real speakers.
-- Open idea: points for jumps (now only a message), and the same air physics for stunt ramps.
+- Open idea: the same air physics for stunt ramps.
+- **Air bonus** (`JUMP`, `jumpTrack`, `jumpReal`, `jumpLand`, `jumpTick`; Matej 2026-12-26: "Include also air bonus, jumps are pretty nice"): 25 XP × seconds^1.5 (0.7 s = 15, 1 s = 25, 2.2 s or more = 80), at least 0.7 s and 0.5 m high, paid 0.4 s after landing, void after a crash (car / 3rd post), the same crest again after 60 s. Race visits show the message only. Stats `jumps`, `bestJump`, `farJump`.
+  - Air time cannot tell a crest from a fault in the height data (both 0.7 to 1.2 s), so `jumpReal` reads the ground driven over in the last 40 m and under the flight, one sample a metre. On a road: never steeper than 36 % (the steepest street in the world has about 35 %, false ridges 40 to 60 %), no dip over 0.35 m in front, and a climb that did not start just before the take-off. Beside a road a steep bank counts from 2 m height. At least 0.5 s on the wheels since the last hop of 0.3 s or more.
+  - Measured with the real code on every road around the start point at 80/110/150 km/h: San Francisco 28 of 30 long jumps pay, Rome riverside and a bumpy city motorway 2 of 40. Test: driving/feel/pay.js and live.js.
 
 ## Steering and physics pass (2026-12-23, Matej: "Make the steering better and more fun, also check physics and mechanics")
 Skills used: racing-feel, web-game-playtest. Measured with the real functions at 60 Hz, before → after (Hop 36 unless noted):
