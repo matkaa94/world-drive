@@ -10,7 +10,11 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · A globe for the world
+## Next · Traffic on the left
+- In the United Kingdom, Ireland, Japan, Australia, India, South Africa and every other country that drives on the left, traffic now keeps left. Until now it kept right all over the world.
+- Your own car starts in the correct lane there too, and the towing service puts it back on the correct side.
+
+## 2.25 · 2026-12-25 · A globe for the world
 - The world in the top bar has a globe as its symbol instead of a compass.
 
 ## 2.24 · 2026-12-25 · Coverage from district to world

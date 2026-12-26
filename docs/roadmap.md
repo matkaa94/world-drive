@@ -55,6 +55,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### Life in the city
 - [x] Traffic — 25 vehicle types of our own, in many colours, with brake lights, on real lanes, stopping at real traffic lights, STOP and give-way signs
+- [x] Traffic on the left — in the UK, Japan, Australia and every other country that drives on the left, cars keep left and you start in the correct lane (December 2026)
 - [x] Busy city, quiet countryside — traffic and pedestrians follow how built-up an area really is
 - [x] Trams — moving trams on real tram lines
 - [x] Pedestrians — people on pavements who jump out of the way, café guests, umbrellas in the rain

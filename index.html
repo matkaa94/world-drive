@@ -1159,6 +1159,7 @@
   <link rel="modulepreload" href="./props.js" />
   <link rel="modulepreload" href="./carlook.js" />
   <link rel="modulepreload" href="./buildings.js" />
+  <link rel="modulepreload" href="./sides.js" />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.min.js" crossorigin />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/GLTFLoader.js" crossorigin />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin />
@@ -1275,7 +1276,7 @@
         <h2>Credits</h2>
         <p><b>Map data</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License</a>. Routes: OSRM. Place search: Nominatim. The maps around the race courses come with the game (same data, same licence).</p>
         <p><b>Weather</b> by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).</p>
-        <p><b>Models, textures, fonts.</b> Buildings, cars and street furniture: our own. Other props: Kenney, KayKit and Quaternius (CC0). Textures: ambientCG and Poly Haven (CC0). Country shapes: Natural Earth. Landmark facts and country areas: Wikidata (CC0). Fonts: Orbitron and Inter (OFL). Icons: Lucide (ISC).</p>
+        <p><b>Models, textures, fonts.</b> Buildings, cars and street furniture: our own. Other props: Kenney, KayKit and Quaternius (CC0). Textures: ambientCG and Poly Haven (CC0). Country shapes: Natural Earth. Landmark facts, country areas and driving sides: Wikidata (CC0). Fonts: Orbitron and Inter (OFL). Icons: Lucide (ISC).</p>
         <details><summary>Terrain heights: Terrain Tiles by Mapzen and others, on AWS</summary>
           <ul>
             <li>ArcticDEM terrain data: DEM(s) were created from DigitalGlobe, Inc., imagery and funded under National Science Foundation awards 1043681, 1559691, and 1542736</li>
@@ -1505,6 +1506,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildStreetProps, LAMP_HEAD, SIGNAL_LAMPS } from './props.js';
 import * as CL from './carlook.js';
 import { BUILDING_LAYERS, STYLE_GRID, bldMesher, buildingTexture, buildingMaterial } from './buildings.js';
+import { drivesLeft } from './sides.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
@@ -7339,13 +7341,23 @@ function laneLayout(row) {
   return { nL, ow, w, lf, lb, laneW, median };
 }
 
+// Which side of the street traffic keeps to: 1 = right, -1 = left (sides.js). Looked up once per street.
+const roadSideOf = new WeakMap();
+function roadSide(row) {
+  let s = roadSideOf.get(row);
+  if (!s) { const ll = worldToLatLon(row[5], row[6]); s = drivesLeft(ll.lat, ll.lon) ? -1 : 1; roadSideOf.set(row, s); }
+  return s;
+}
+
+// Metres from the middle of the street to a lane, + = right of the way's own direction.
+// Lane 0 is the one next to oncoming traffic; on a one-way street the fast lane (left, or right where traffic keeps left).
 function laneOffsetM(row, dir, lanePick) {
   const L = laneLayout(row);
-  const sign = dir >= 0 ? 1 : -1;
+  const side = roadSide(row), sign = dir >= 0 ? side : -side;
   if (L.ow) {
     const n = L.nL;
     const i = ((lanePick % n) + n) % n;
-    return -L.w * 0.5 + (i + 0.5) * L.laneW;
+    return side * (-L.w * 0.5 + (i + 0.5) * L.laneW);
   }
   const n = dir >= 0 ? L.lf : L.lb;
   const i = ((lanePick % Math.max(1, n)) + Math.max(1, n)) % Math.max(1, n);
@@ -23253,8 +23265,8 @@ function towToRoad() {
   let h = n.heading;
   if (!n.row[2] && Math.cos(h - drive.heading) < 0) h += Math.PI;
   const w = n.row[0] > 2 ? n.row[0] : 6.5, lanes = Math.max(1, n.row[1] | 0);
-  // right-hand lane of a two-way street, centre of a one-way
-  const off = n.row[2] ? 0 : Math.min(w / 4, 1.8);
+  // own lane of a two-way street, centre of a one-way
+  const off = n.row[2] ? 0 : roadSide(n.row) * Math.min(w / 4, 1.8);
   const x = n.x + Math.cos(h) * off, z = n.z + Math.sin(h) * off;
   drive.x = x; drive.z = z; drive.y = surfaceY(x, z) + 1.05;
   drive.vx = 0; drive.vz = 0; drive.speed = 0; drive.steer = drive.steerIn = 0; drive.grade = 0;
@@ -24003,7 +24015,7 @@ const aiMats = [0x2c5aa0, 0xcfcfcf, 0x2a2a2a, 0xd9a441, 0x3d7a46].map((c) => new
 // ---------------------------------------------------------------------------------------------
 // NPC traffic on a lane graph built from the OSM ways.
 //  - Nodes = shared OSM vertices (ways that meet at a junction share the node → same projected x/z).
-//  - Links = one directed lane between two nodes, offset to the right-hand lane (Austria).
+//  - Links = one directed lane between two nodes, offset to the side the country drives on (roadSide).
 //  - At a node a car picks a connected outgoing link (never teleports), drives a Bézier turn,
 //    follows the car ahead with IDM, slows for curves, stops at red / stop signs, yields in the box.
 // ---------------------------------------------------------------------------------------------
@@ -24135,8 +24147,7 @@ function* tgBuildSteps(budget) {
           let path = rc.paths.get(ck);
           if (!path) {
             if (!fwdPts) fwdPts = dir > 0 ? pts : (() => { const r = []; for (let j = pts.length - 2; j >= 0; j -= 2) r.push(pts[j], pts[j + 1]); return r; })();
-            const off = Math.abs(laneOffsetM(row, dir, lane));
-            path = tgMakePath(tgOffsetPolyline(fwdPts, L.ow ? laneOffsetM(row, 1, lane) : off));
+            path = tgMakePath(tgOffsetPolyline(fwdPts, dir * laneOffsetM(row, dir, lane)));
             rc.paths.set(ck, path);
           }
           if (path.len < 0.5) continue;
