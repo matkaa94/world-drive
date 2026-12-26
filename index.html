@@ -32,7 +32,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #05070e; color: var(--ink); font-family: InterVar, "Segoe UI", sans-serif; }
-    canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; transform-origin: 0 100%; /* see fitPicture */ }
     #vignette {
       position: fixed; inset: 0; pointer-events: none; z-index: 2;
       background: radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.5) 100%);
@@ -16972,8 +16972,10 @@ function map3dPlayers(s) {
   }
 }
 const _bpV = new THREE.Vector3();
+// The game picture on the page. Not the canvas' own rectangle: that one is larger than the screen at a lower sharpness.
+function screenRect() { return { left: 0, top: 0, width: innerWidth, height: innerHeight }; }
 function map3dPlaceAt(cx, cy) { // the building pin under a tap
-  const o = map3d.objs, r = renderer.domElement.getBoundingClientRect(); let best = null, bd = phoneUi ? 24 : 16;
+  const o = map3d.objs, r = screenRect(); let best = null, bd = phoneUi ? 24 : 16;
   for (const q of (o && o.bpPins) || []) {
     if (!q.visible) continue;
     _bpV.copy(q.position).project(camera); if (_bpV.z > 1) continue;
@@ -22072,7 +22074,7 @@ function lookDraw(st, w, h, bg, copy) {
   renderer.setViewport(0, 0, W / pr, H / pr); renderer.setScissor(0, 0, W / pr, H / pr); renderer.setScissorTest(true);
   st.cam.aspect = W / H; st.cam.updateProjectionMatrix();
   for (const b of [].concat(bg)) { renderer.setClearColor(b, 1); renderer.render(st.s, st.cam); copy(renderer.domElement, 0, buf.y - H, W, H); }
-  renderer.setScissorTest(false); const sz = renderer.getSize(new THREE.Vector2()); renderer.setViewport(0, 0, sz.x, sz.y); renderer.setScissor(0, 0, sz.x, sz.y);
+  renderer.setScissorTest(false); const sz = renderer.getSize(new THREE.Vector2()); fitPicture(); renderer.setScissor(0, 0, sz.x, sz.y);
   renderer.setClearColor(col, al); renderer.shadowMap.needsUpdate = sm; renderer.toneMappingExposure = ex;
 }
 function lookAim(st, kind, [turn, up, near, aimY, aimZ], aspect) {
@@ -23854,6 +23856,7 @@ async function fetchWeather(lat, lon) {
 function activeWeather() {
   return settings.weather === 'real' ? (wxState.kind || 'clear') : settings.weather;
 }
+const SNOW_SIZE = 0.14; // m
 const wxPts = { rain: null, snow: null };
 // Rain = thin falling streaks, snow = soft round flakes; amount follows the real precipitation rate.
 function ensureWxParticles() {
@@ -23883,7 +23886,7 @@ function ensureWxParticles() {
     x.fillStyle = g; x.fillRect(0, 0, 32, 32);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.PointsMaterial({ color: 0xf6f8fc, size: 0.14, map: tex, transparent: true, opacity: 0.95, depthWrite: false, sizeAttenuation: true });
+    const mat = new THREE.PointsMaterial({ color: 0xf6f8fc, size: SNOW_SIZE * pictureScale(), map: tex, transparent: true, opacity: 0.95, depthWrite: false, sizeAttenuation: true });
     wxPts.snow = new THREE.Points(geo, mat);
   }
   for (const p of [wxPts.rain, wxPts.snow]) {
@@ -24845,7 +24848,7 @@ function updateCarLooks() {
       for (const g of chunks.values()) if (g.userData.lamps) for (const q of g.userData.lamps) if (Math.abs(q.x - drive.x) + Math.abs(q.z - drive.z) < 520) glow.lamps.push([q.x, groundY(q.x, q.z) + 5.55, q.z]);
     }
     for (const q of glow.lamps) glowPut(q[0], q[1], q[2], 0.62, 0.45, 0.24, 3.4);
-    glow.pts.material.uniforms.uPx.value = renderer.getDrawingBufferSize(_glowV).y / (2 * Math.tan(camera.fov * Math.PI / 360));
+    glow.pts.material.uniforms.uPx.value = renderer.getDrawingBufferSize(_glowV).y * pictureScale() / (2 * Math.tan(camera.fov * Math.PI / 360));
     glow.pts.material.uniforms.uFar.value = scene.fog.far;
     glow.pts.geometry.setDrawRange(0, glow.n);
     for (const a of ['position', 'col', 'sz']) glow.pts.geometry.attributes[a].needsUpdate = true;
@@ -26925,11 +26928,25 @@ function updateAudio() {
 // frames it creeps back up to the graphics setting's limit, so busy streets stay playable. Computers used to draw at
 // full sharpness whatever happened. Left alone when the game's own work is what takes long, and undone when a lower
 // sharpness did not help (a screen or battery mode fixed at 30 FPS).
+// The canvas itself always keeps the size for the limit. Giving it a new size makes the browser throw the picture memory
+// away and build it again, once for the width and once for the height: one frame of 50-70 ms at every step. A lower
+// sharpness is drawn into the bottom left part of the canvas instead, and the page stretches that part over the screen.
 const dynRes = { pr: 1, max: 1, min: 0.875, low: 0, high: 0, wait: 10, up: false, from: 0, ref: 0, off: 0, pause: 75 }; // counted in FPS readings, 0.4 s each
+const _picSize = new THREE.Vector2();
 function setRenderScale(pr) {
   dynRes.pr = pr;
-  renderer.setPixelRatio(pr);
-  if (settings.graphics === 'High') composer.setPixelRatio(pr);
+  if (renderer.getPixelRatio() !== dynRes.max) renderer.setPixelRatio(dynRes.max);
+  if (settings.graphics === 'High') composer.setPixelRatio(pr); // only its own buffers; its last pass fills the canvas
+  fitPicture();
+}
+// How large the drawn picture is compared with the canvas memory (1 = all of it).
+function pictureScale() { return Math.min(1, dynRes.pr / dynRes.max); }
+function fitPicture() {
+  const size = renderer.getSize(_picSize), pr = renderer.getPixelRatio(), k = settings.graphics === 'High' ? 1 : pictureScale();
+  const w = Math.round(size.x * pr * k), h = Math.round(size.y * pr * k); // whole pixels, or the edge would shimmer
+  renderer.setViewport(0, 0, k < 1 ? w / pr : size.x, k < 1 ? h / pr : size.y);
+  canvas.style.transform = k < 1 ? 'scale(' + canvas.width / w + ',' + canvas.height / h + ')' : '';
+  if (wxPts.snow) wxPts.snow.material.size = SNOW_SIZE * pictureScale(); // three.js sizes points by the canvas, not by the part drawn
 }
 function updateDynRes(fps) {
   const D = dynRes;
@@ -27106,7 +27123,7 @@ function perfHudFrame(loopT0, loopT1, rT0) {
   const info = renderer.info.render;
   const cpu = Math.min(100, (100 * ph.work) / span);
   const cls = (v, good, bad) => (v >= good ? 'ok' : v <= bad ? 'bad' : '');
-  const pr = renderer.getPixelRatio();
+  const pr = dynRes.pr;
   const gpuMB = ph.geoMB + ph.texMB;
   ph.el.innerHTML =
     '<b>FPS</b> <span class="' + cls(fpsNow, 55, 30) + '">' + fpsNow.toFixed(0) + '</span> · 1% low ' + (low1 ? (1000 / low1).toFixed(0) : '–') + ' · worst ' + ph.worst.toFixed(0) + ' ms\n' +
@@ -27292,6 +27309,7 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight); // sizes its passes too, SSAO included
+  fitPicture();
   syncPhoneUi();
   resizeScale();
 });
@@ -28532,7 +28550,7 @@ function map3dLabels() {
   const key = [map3d.tx, map3d.tz, map3d.dist, map3d.yaw, map3d.pitch, W, H, M3.ver, M3.hVer, phoneUi, DS.ver].map((v) => typeof v === 'number' ? v.toFixed(2) : v).join('|');
   if (key === map3d.lblKey) return;
   map3d.lblKey = key;
-  const r = renderer.domElement.getBoundingClientRect(), lr = lay.getBoundingClientRect();
+  const r = screenRect(), lr = lay.getBoundingClientRect();
   const ox = r.left - lr.left, oy = r.top - lr.top, rw = r.width, rh = r.height;
   _m3pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   const e = _m3pm.elements, far = map3d.dist * 3.2;
@@ -28652,7 +28670,7 @@ function map3dDistricts(cv, W, H, ox, oy, rw, rh, e) {
 // pointer → ground point
 const _m3r = new THREE.Raycaster(), _m3v = new THREE.Vector2();
 function map3dGround(clientX, clientY) {
-  const r = renderer.domElement.getBoundingClientRect();
+  const r = screenRect();
   _m3v.set((clientX - r.left) / r.width * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
   _m3r.setFromCamera(_m3v, camera);
   const o = _m3r.ray.origin, d = _m3r.ray.direction;
