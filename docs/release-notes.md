@@ -10,7 +10,10 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Body parts for your car
+## Next · No hiccup when the sharpness changes
+- When frames get slow, the game lowers the sharpness of the picture and raises it again later. That change no longer freezes the picture for a moment.
+
+## 2.31 · 2026-12-26 · Body parts for your car
 - New at the mechanic, under Garage, Paint & style, Body parts: 5 rear spoilers, 3 front bumpers, 2 rear bumpers, 3 side skirts, bonnet scoop or vents, wide wheel arches, roof rails, roof rack and light bar.
 - Lower or raise your car.
 - Every part fits all 16 cars. Choose black, body colour, carbon or five other colours for the parts.

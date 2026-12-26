@@ -1059,8 +1059,15 @@ What costs less now, and the rules that keep it so:
 - **Slow devices:** building gets 12 to 25 % of a long frame (`meshJobBudget`) instead of a flat 3 to 8 ms.
 - Shader errors are only looked up with `window.__WD_SHADER_CHECK = 1` set before the page loads. Use it when changing a shader.
 
-Tried and dropped: reserving page room behind the loading card (no fewer uploads). Not done: the resolution step of
-`updateDynRes` still costs one long frame (20-30 ms headless), and real FPS on Matej's PC and phone is not measured.
+Tried and dropped: reserving page room behind the loading card (no fewer uploads). Real FPS on Matej's PC and phone is not
+measured.
+
+**Resolution steps** (`updateDynRes`, same day): a step took 50-70 ms on Medium and 85-105 ms on High (headless, 1600 x 900 at 1.5 and 2),
+because a canvas that gets a new size loses its picture memory, once for the width and once for the height. Now 0.1 ms: the canvas
+keeps the size for the limit, a lower sharpness is drawn into its bottom left part (`fitPicture`) and a CSS scale stretches that part over
+the screen. High keeps the full canvas and only changes the composer's buffers (4-9 ms on the next frame). Rules: `renderer.getPixelRatio()` is
+always the limit, the real sharpness is `dynRes.pr`; use `screenRect()`, never the canvas' own rectangle; after a `setViewport` on the
+screen call `fitPicture()`; sizes in drawn pixels take `pictureScale()`.
 
 ## PC lag pass (2026-12-24, Matej: "fps or it lags quite often. more than on phone it seems. do a deep dive")
 Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, graphics card work left out. FPS on a real PC still to be reported by Matej.
