@@ -422,7 +422,7 @@
     /* Streak badges (Matej 2026-12-24: symbols instead of text, the border shows the hits left). One road-sign shape per streak: wheel nut =
        drift, shield = crash-free, round sign = steady. Border: left half = car hits, right half = lights and signs; a used one turns red.
        The filling is the clock: up to the next pay, or down to the end of a drift chain. */
-    #bdgs { display: flex; gap: 9px; } #inc-hud[hidden] ~ #bdgs:has(~ #perf-hud:not([hidden])) { min-height: 57px; } /* the performance panel stays where it is when badges come and go */ body.phone.steer-right #bdgs { flex-direction: row-reverse; } body.phone.steer-right #drift-hud { margin: 0 0 0 20px; } body.phone.steer-right .bdg .mu { left: auto; right: calc(100% - 9px); }
+    #bdgs { display: flex; gap: 9px; } body.perf-on #inc-hud[hidden] ~ #bdgs { min-height: 57px; } /* the performance panel stays where it is when badges come and go */ body.phone.steer-right #bdgs { flex-direction: row-reverse; } body.phone.steer-right #drift-hud { margin: 0 0 0 20px; } body.phone.steer-right .bdg .mu { left: auto; right: calc(100% - 9px); }
     .bdg { --c: var(--gold); --s: 56px; position: relative; width: var(--s); padding-bottom: 11px; text-align: center; animation: bdgIn .45s cubic-bezier(.3,1.5,.5,1); } .bdg:nth-child(3) { --c: #7ee0a8; } .bdg:nth-child(1) { --c: #c9a4ff; margin-right: 20px; }
     .bdg svg.sh { display: block; width: var(--s); height: var(--s); overflow: visible; filter: drop-shadow(0 2px 5px rgba(0,0,0,.45)); }
     .bdg .bg { fill: rgba(10,18,40,.62); } .bdg .lv { fill: var(--c); opacity: .42; transition: y .25s linear; }
@@ -449,7 +449,7 @@
     #lvl-banner { --c: var(--gold); } #dist-banner { --c: #7ee0a8; } #lm-banner { --c: #c58bff; } #day-banner.gold { --c: var(--gold); }
     body.phone .rw-t > b { font-size: 14px; } body.phone .rw-t > div { font-size: 12px; }
     @media (orientation: portrait) { body.phone .rw-t { display: block; } body.phone .rw-t > b { display: block; } }
-    #hud:has(#lvl-banner:not([hidden])) #cc-lvl { animation: rwPop .7s ease-in-out 3; } /* this is where the new skill point is spent */
+    #cc-lvl.pop { animation: rwPop .7s ease-in-out 3; } /* this is where the new skill point is spent */
     @keyframes rwIn { from { opacity: 0; transform: translate(-50%, -8px) scale(.92); } }
     @keyframes rwOut { to { opacity: 0; transform: translate(-50%, -8px); } }
     @keyframes rwPop { 0% { transform: scale(.6); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
@@ -1073,12 +1073,12 @@
     #top-bar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 12px; background: linear-gradient(rgba(8,13,28,.28), transparent); } /* no hard edge: it fades into the picture */
     #tb-l { grid-column: 1; display: flex; align-items: center; gap: 12px; }
     #tb-info { font-size: 11px; line-height: 1.45; color: #c3cfe4; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    #touch-bar { display: none; gap: 2px; pointer-events: auto; } body.phone #touch-bar { display: flex; } body.phone:has(#touch-ui[hidden]) #touch-bar { visibility: hidden; }
+    #touch-bar { display: none; gap: 2px; pointer-events: auto; } body.phone #touch-bar { display: flex; } body.phone.no-touch #touch-bar { visibility: hidden; }
     #touch-bar button { display: inline-grid; place-items: center; width: 44px; min-width: 0; height: 44px; min-height: 0; padding: 0; font-size: 18px; background: none; border-color: transparent; }
     #touch-bar button[hidden] { display: none !important; }
     #gps-hud { display: flex; align-items: center; gap: 7px; text-shadow: none; } #gps-hud[hidden] { display: none !important; }
     #gps-sign { display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; border: 2px solid #eef4ff; border-radius: 10px; background: rgba(10,17,34,.7); color: #eef4ff; } #gps-sign svg { display: block; width: 30px; height: 30px; }
-    .gps-m { line-height: 1.15; } #gps-dist:empty { display: none; } #gps-end { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #ffd98a; font-variant-numeric: tabular-nums; white-space: nowrap; } #gps-end .ic { width: 1.1em; height: 1.1em; } #gps-dist:empty + #gps-end { font-size: 17px; }
+    .gps-m { line-height: 1.15; } #gps-dist.none { display: none; } #gps-end { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #ffd98a; font-variant-numeric: tabular-nums; white-space: nowrap; } #gps-end .ic { width: 1.1em; height: 1.1em; } #gps-dist.none + #gps-end { font-size: 17px; }
     #gps-dist { min-width: 3.4em; font-size: 17px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #loc { grid-column: 2; min-width: 0; padding: 3px 0; text-align: center; }
     .loc-1 { display: flex; justify-content: center; align-items: baseline; gap: 10px; white-space: nowrap; }
@@ -1086,7 +1086,7 @@
     #loc-area, #dist-line { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: #9ad8ff; }
     /* the levels lie on top of each other: the line is as wide as the longest, so nothing moves when they take turns */
     #dist-line:not([hidden]) { display: grid; font-variant-numeric: tabular-nums; } #dist-line > span { grid-area: 1 / 1; display: flex; align-items: baseline; min-width: 0; opacity: 0; transition: opacity .45s; } #dist-line > span.on { opacity: 1; } #dist-line > span[hidden] { display: none; }
-    #dist-line .ic { flex: none; align-self: center; width: 1.05em; height: 1.05em; margin-right: 5px; } #dist-line b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } #dist-line i { flex: none; margin-left: 7px; font-style: normal; color: #eef4ff; } #dist-line u { text-decoration: none; color: #9ee8bc; } #dist-line [data-fit='1'] u, #dist-line [data-fit='2'] :is(u, .k), #dist-line [data-fit='3'] :is(u, s) { display: none; } #dist-line s { margin-left: 5px; text-decoration: none; font-weight: 700; color: #4fe08a; } .loc-1:has(#dist-line:not([hidden])) #loc-area { display: none; }
+    #dist-line .ic { flex: none; align-self: center; width: 1.05em; height: 1.05em; margin-right: 5px; } #dist-line b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } #dist-line i { flex: none; margin-left: 7px; font-style: normal; color: #eef4ff; } #dist-line u { text-decoration: none; color: #9ee8bc; } #dist-line [data-fit='1'] u, #dist-line [data-fit='2'] :is(u, .k), #dist-line [data-fit='3'] :is(u, s) { display: none; } #dist-line s { margin-left: 5px; text-decoration: none; font-weight: 700; color: #4fe08a; } #loc-area.off { display: none; }
     #job-line { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13px; line-height: 1.3; color: #fff; white-space: nowrap; } #job-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #job-line .jt { flex: none; }
     #job-line button { position: relative; flex: none; min-width: 0; min-height: 0; padding: 1px 9px; font-size: 11px; pointer-events: auto; } #job-line button::after { content: ''; position: absolute; inset: -12px -8px; }
     #job-line:not([hidden]) ~ #goal-line { display: none; } /* one line of text under the street, never two */
@@ -1100,7 +1100,7 @@
     .wd-pop { box-sizing: border-box; max-width: min(340px, 44vw); padding: 1px 9px; border-radius: 9px; background: rgba(8,13,28,.4); font-weight: 700; font-size: 16px; line-height: 1.35; text-align: right; color: #fff; text-shadow: 0 1px 3px #000; animation: wdPop 2.2s ease-out forwards; }
     .wd-pop small { margin-left: 7px; font-size: 12px; font-weight: 600; color: #dbe6f8; } .wd-pop.money { color: #9cf0a0; } .wd-pop.minus { color: #ffb09a; }
     @keyframes wdPop { 0% { opacity: 0; transform: translateX(16px); } 10%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
-    body.phone #gps-sign { width: 36px; height: 36px; } body.phone #gps-sign svg { width: 27px; height: 27px; } body.phone #gps-end { font-size: 12px; } body.phone #gps-dist, body.phone #gps-dist:empty + #gps-end { font-size: 14px; } body.phone #tb-info { display: none; } @media (max-width: 1150px) { #tb-info { display: none; } }
+    body.phone #gps-sign { width: 36px; height: 36px; } body.phone #gps-sign svg { width: 27px; height: 27px; } body.phone #gps-end { font-size: 12px; } body.phone #gps-dist, body.phone #gps-dist.none + #gps-end { font-size: 14px; } body.phone #tb-info { display: none; } @media (max-width: 1150px) { #tb-info { display: none; } }
     body.phone #top-bar { min-height: calc(46px + env(safe-area-inset-top)); gap: 0 12px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); } body.phone #tb-l { gap: 8px; }
     body.phone #street-name { font-size: 15px; } body.phone #loc-area, body.phone #dist-line, body.phone #job-line, body.phone #goal-line { font-size: 12px; } body.phone #top-right { gap: 8px; font-size: 11px; }
     body.phone #career-chip { gap: 5px; padding: 8px 2px; font-size: 12px; } body.phone #cc-bar { width: 40px; } body.phone #cc-money { min-width: 0; }
@@ -1655,6 +1655,7 @@ function compileAhead(root) {
 const warmMats = []; // kept: three.js throws a shader away with its last material
 function warmScene() {
   if (!renderer.compileAsync) return null;
+  fxPools();
   const hidden = [], tiles = new Set(chunks.values());
   const show = (o) => { for (const c of o.children) { if (tiles.has(c)) continue; if (!c.visible) { hidden.push(c); c.visible = true; } show(c); } };
   show(scene);
@@ -2008,8 +2009,8 @@ function loadTrafficSetting() {
 }
 
 // For everything on the driving screen that is looked at every frame. Writing textContent or hidden always counts as a
-// change, also with the same value, and a new text node makes the browser restyle the whole HUD (it has :has() rules):
-// about 200 elements per frame before. These two only touch the page when something is different.
+// change, also with the same value, and a new text node made the browser restyle the whole HUD while it had
+// :has() rules (about 200 elements per frame; keep :has() and :empty out of the driving screen). These two only touch the page when something is different.
 function setTxt(el, t) {
   const n = el.firstChild;
   if (n && n.nodeType === 3 && n === el.lastChild) { if (n.data !== t) n.data = t; } else if (el.textContent !== t) el.textContent = t;
@@ -2114,7 +2115,8 @@ function syncPhoneUi() {
   document.body.classList.toggle('phone', phoneUi);
   const driveOn = phoneUi && mode === 'play' && !paused && !mapOpen;
   const bar = $('touch-ui');
-  if (bar) bar.hidden = !driveOn;
+  if (bar) setHid(bar, !driveOn);
+  document.body.classList.toggle('no-touch', !driveOn);
   if (!driveOn) clearTouchCtl();
   if (mode !== 'play' || (paused && !mapOpen)) mfOpen(null); // pause menu, Career, main menu
   const help = document.querySelector('#pause .help');
@@ -5814,7 +5816,7 @@ function renderGpsHud() {
   hud._k = key;
   // the pictures only when they change: the metres change several times a second
   if (sign && sign._k !== kind) { sign._k = kind; sign.innerHTML = gpsSignSvg(kind); }
-  if (dist) setTxt(dist, turn);
+  if (dist) { setTxt(dist, turn); dist.classList.toggle('none', !turn); }
   const e = $('gps-end'), pic = toFuel ? 'fuel' : 'flag';
   if (e) {
     if (e._k !== pic || !e._t) { e._k = pic; e.innerHTML = ico(pic); e.append(e._t = document.createTextNode('')); }
@@ -7599,7 +7601,8 @@ function nextMeshJobIndex() {
 // car is about to reach), down to 3 ms when frames already run slow.
 // Screens faster than 60 Hz get what their frame leaves over: a flat 8 ms made a 144 Hz picture drop to about 70
 // and back with every new square.
-const jobFrame = { ema: 16.7, last: 0, best: 16.7, work: 6, logic: 4 }; // work = the whole frame without tile jobs, logic = without drawing too
+// work = the whole frame without tile jobs, logic = without drawing too, page = what the browser does after it (see perfPage), pump = tile jobs
+const jobFrame = { ema: 16.7, last: 0, best: 16.7, work: 6, logic: 4, page: 1, pump: 0 };
 function meshJobBudget() {
   const now = performance.now();
   if (jobFrame.last) {
@@ -7609,13 +7612,13 @@ function meshJobBudget() {
     if (ms > 3) jobFrame.best += (Math.min(16.7, ms) - jobFrame.best) * (ms < jobFrame.best ? 0.02 : 0.004);
   }
   jobFrame.last = now;
-  const room = Math.max(2.5, Math.min(8, jobFrame.best - jobFrame.work - 2));
+  const room = Math.max(2.5, Math.min(8, jobFrame.best - jobFrame.work - Math.min(5, jobFrame.page) - 1.5));
   if (meshJobQ.length <= 4) return Math.min(5, room);
   const i = nextMeshJobIndex(), k = meshJobQ[i] && meshJobQ[i]._key;
   // Very slow devices (under ~12 FPS) get a share of their long frames: 3 ms out of 100 took a minute to fill the view
   // after a jump. Not at 15-30 FPS: there the share made every frame of a phone longer while driving.
   const slow = jobFrame.ema > 80 ? jobFrame.ema : 0, d = k ? chunkKeyDist(k) : 0;
-  if (d < 320) return Math.max(jobFrame.ema > 26 && d > 200 ? 6 : 8, slow * 0.25); // the car is about to reach it: build it now
+  if (d < 320) return Math.max(d < 200 ? 8 : Math.max(5, room), slow * 0.25); // the car is about to reach it: build it now
   if (jobFrame.ema < 18) return room;
   return slow ? slow * 0.12 : Math.min(room, jobFrame.ema > 26 ? 4 : 5);
 }
@@ -16103,39 +16106,74 @@ window.__WD_POLES = () => { let n = 0, solid = 0, down = 0; for (const g of chun
 
 
 // ---- small particle pools: tyre smoke (soft, normal blend) and sparks (additive) ----
+// One draw call per pool. As sprites every puff was its own draw with its own material: up to 70 more per frame in a drift.
 const FX = { pools: null };
 function fxPool(n, additive) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 1, 32, 32, 31);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(additive ? 0.25 : 0.5, 'rgba(255,255,255,' + (additive ? 0.6 : 0.5) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  const tex = new THREE.CanvasTexture(c);
+  const plane = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeometry();
+  geo.index = plane.index; geo.setAttribute('position', plane.attributes.position); geo.setAttribute('uv', plane.attributes.uv);
+  const at = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), col = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); // place + size, colour + opacity
+  for (const a of [at, col]) a.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('at', at); geo.setAttribute('col', col); geo.instanceCount = 0;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null } }]), fog: true,
+    transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    vertexShader: `#include <fog_pars_vertex>
+      attribute vec4 at; attribute vec4 col; varying vec4 vCol; varying vec2 vUvP;
+      void main() {
+        vCol = col; vUvP = uv;
+        vec4 mvPosition = modelViewMatrix * vec4(at.xyz, 1.0);
+        mvPosition.xy += position.xy * at.w; // always faces the camera
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `#include <fog_pars_fragment>
+      uniform sampler2D map; varying vec4 vCol; varying vec2 vUvP;
+      void main() {
+        gl_FragColor = vCol * texture2D(map, vUvP);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`
+  });
+  mat.uniforms.map.value = new THREE.CanvasTexture(c);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false; mesh.visible = false; mesh.userData.skipDrape = true; scene.add(mesh);
   const list = [];
-  for (let i = 0; i < n; i++) {
-    const m = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, fog: true });
-    const sp = new THREE.Sprite(m); sp.visible = false; sp.userData.skipDrape = true; scene.add(sp);
-    list.push({ sp, life: 0, max: 1, vx: 0, vy: 0, vz: 0, s0: 1, s1: 1, a: 1, g: 0 });
-  }
-  return { list, i: 0 };
+  for (let i = 0; i < n; i++) list.push({ x: 0, y: 0, z: 0, c: new THREE.Color(), life: 0, max: 1, vx: 0, vy: 0, vz: 0, s0: 1, s1: 1, a: 1, g: 0 });
+  return { list, i: 0, mesh, at, col };
 }
+function fxPools() { return FX.pools || (FX.pools = { smoke: fxPool(70, false), spark: fxPool(48, true) }); }
 function fxEmit(kind, x, y, z, vx, vy, vz, life, s0, s1, color, alpha, grav) {
-  if (!FX.pools) FX.pools = { smoke: fxPool(70, false), spark: fxPool(48, true) };
-  const P = FX.pools[kind]; const p = P.list[P.i]; P.i = (P.i + 1) % P.list.length;
-  p.sp.position.set(x, y, z); p.vx = vx; p.vy = vy; p.vz = vz; p.life = p.max = life; p.s0 = s0; p.s1 = s1; p.a = alpha; p.g = grav || 0;
-  p.sp.material.color.setHex(color); p.sp.visible = true; p.sp.scale.setScalar(s0);
+  const P = fxPools()[kind]; const p = P.list[P.i]; P.i = (P.i + 1) % P.list.length;
+  p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.life = p.max = life; p.s0 = s0; p.s1 = s1; p.a = alpha; p.g = grav || 0;
+  p.c.setHex(color); P.mesh.visible = true;
 }
 function updateFx(dt) {
   if (!FX.pools) return;
-  for (const P of Object.values(FX.pools)) for (const p of P.list) {
-    if (p.life <= 0) continue;
-    p.life -= dt;
-    if (p.life <= 0) { p.sp.visible = false; continue; }
-    const t = 1 - p.life / p.max;
-    p.vy -= p.g * dt;
-    p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; p.sp.position.z += p.vz * dt;
-    const drag = Math.exp(-1.6 * dt); p.vx *= drag; p.vz *= drag;
-    p.sp.scale.setScalar(p.s0 + (p.s1 - p.s0) * t);
-    p.sp.material.opacity = p.a * (1 - t) * Math.min(1, t * 8 + 0.2);
+  for (const P of Object.values(FX.pools)) {
+    if (!P.mesh.visible) continue;
+    const L = P.list, A = P.at.array, C = P.col.array;
+    let n = 0, ox = 0, oy = 0, oz = 0;
+    for (let k = 0; k < L.length; k++) {
+      const p = L[(P.i + k) % L.length]; // oldest first
+      if (p.life <= 0) continue;
+      p.life -= dt;
+      if (p.life <= 0) continue;
+      const t = 1 - p.life / p.max;
+      p.vy -= p.g * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      const drag = Math.exp(-1.6 * dt); p.vx *= drag; p.vz *= drag;
+      if (!n) { ox = p.x; oy = p.y; oz = p.z; P.mesh.position.set(ox, oy, oz); } // near the puffs: decides the order among see-through things, and keeps the numbers small
+      const o = 4 * n++;
+      A[o] = p.x - ox; A[o + 1] = p.y - oy; A[o + 2] = p.z - oz; A[o + 3] = p.s0 + (p.s1 - p.s0) * t;
+      C[o] = p.c.r; C[o + 1] = p.c.g; C[o + 2] = p.c.b; C[o + 3] = p.a * (1 - t) * Math.min(1, t * 8 + 0.2);
+    }
+    P.mesh.geometry.instanceCount = n; P.mesh.visible = n > 0;
+    for (const a of [P.at, P.col]) { a.clearUpdateRanges(); if (n) a.addUpdateRange(0, n * 4); a.needsUpdate = n > 0; }
   }
 }
 // tyre smoke from the rear wheels while sliding hard / doing a burnout
@@ -17557,10 +17595,12 @@ function bannerShow(el, ms) {
   if (cs.offer || (BAN.el && BAN.el !== el)) { if (!BAN.q.some((b) => b[0] === el)) BAN.q.push([el, ms]); return; }
   BAN.el = el; el.hidden = true; void el.offsetWidth; el.style.setProperty('--ms', (ms - 350) + 'ms'); el.hidden = false;
   document.body.classList.add('has-banner');
+  if (el.id === 'lvl-banner') $('cc-lvl').classList.add('pop');
   clearTimeout(BAN.t); BAN.t = setTimeout(() => bannerDrop(el), ms);
 }
 function bannerDrop(el) {
   BAN.q = BAN.q.filter((b) => b[0] !== el); el.hidden = true;
+  if (el.id === 'lvl-banner') $('cc-lvl').classList.remove('pop');
   if (BAN.el !== el) return;
   clearTimeout(BAN.t); BAN.el = null; document.body.classList.remove('has-banner');
   bannerNext();
@@ -18937,10 +18977,13 @@ function distTick() {
 }
 // Top bar: district, city, country and world take turns, each with its % and the km of street discovered there.
 const DIST_LV = [['district', 'map-pin'], ['city', 'building-2'], ['country', 'flag'], ['world', 'earth']], DIST_LV_MS = 6000;
+// The district line takes the place of the area name. A class, not a :has() rule: those make the browser restyle the whole
+// driving screen (about 300 elements) at every new text in it.
+function distShow(el, on) { setHid(el, !on); $('loc-area').classList.toggle('off', on); }
 function distHud() {
   const el = $('dist-line'); if (!el) return;
   const d = DS.cur && DIST.d[DS.cur];
-  if (!d) { DS.lv = null; const t = DS.busy ? 'Finding district…' : ''; if (el.textContent !== t) el.textContent = t; el.hidden = !t; return; }
+  if (!d) { DS.lv = null; const t = DS.busy ? 'Finding district…' : ''; if (el.textContent !== t) el.textContent = t; distShow(el, !!t); return; }
   if (!DS.lv || DS.lv.id !== DS.cur) { // a new district: write all levels, start with the district
     DS.lv = { id: DS.cur, at: performance.now(), on: 'district', txt: {} };
     el.textContent = '';
@@ -18952,7 +18995,7 @@ function distHud() {
     for (let i = 1, at = items.indexOf(cur); i <= items.length; i++) { const q = items[(at + i) % items.length]; distHudWrite(q, q.dataset.lv, d); if (!q.hidden) { L.on = q.dataset.lv; break; } }
   } else if (career.stats.newCells !== L.cells || L.on === 'district') { L.cells = career.stats.newCells; for (const q of items) distHudWrite(q, q.dataset.lv, d); } // all of them: the change is counted against the last value of the day
   for (const q of items) q.classList.toggle('on', q.dataset.lv === L.on);
-  el.hidden = false;
+  distShow(el, true);
   const key = [innerWidth, $('gps-hud').hidden, $('street-name').textContent, ...Object.values(L.txt)].join();
   if (key !== L.fit) { L.fit = key; distHudFit(el); }
 }
@@ -23273,6 +23316,7 @@ function updateSkidMarks(dt) {
     skid.m.compose(skid.p, skid.q, skid.sc);
     skid.mesh.setMatrixAt(skid.i, skid.m);
     skid.mesh.setColorAt(skid.i, soil ? SKID_COL.soil : SKID_COL.road); skid.mesh.instanceColor.needsUpdate = true;
+    skid.mesh.instanceMatrix.addUpdateRange(skid.i * 16, 16); skid.mesh.instanceColor.addUpdateRange(skid.i * 3, 3); // only the new mark, not all 700
     skid.i = (skid.i + 1) % SKID_N;
     skid.n = Math.min(SKID_N, skid.n + 1);
     skid.mesh.count = skid.n;
@@ -26998,7 +27042,9 @@ function updateDynRes(fps) {
   if (D.off > 0) { D.off--; return; }
   if (fps < (phoneUi ? 40 : 48)) {
     D.high = 0;
-    if (jobFrame.logic > 0.5 * 1000 / fps) { D.low = 0; return; }
+    // Fewer pixels only help when the graphics chip is what the frame waits for. On a tested phone the processor filled more than half of
+    // every slow frame, and the sharpness went down to the lowest step for nothing. (The page can also wait for the chip: count 5 ms at most.)
+    if (jobFrame.work + jobFrame.pump + Math.min(5, jobFrame.page) > 0.5 * 1000 / fps) { D.low = 0; return; }
     if (++D.low < 3) return;
     D.low = 0;
     if (D.up) { D.up = false; D.wait = Math.min(150, D.wait * 2); } // the last step up was too much: try it less often
@@ -27121,6 +27167,7 @@ function setPerfHud(on) {
   const cb = $('set-perf'); if (cb) cb.checked = settings.perfHud;
   if (!perfHud.el) perfHud.el = $('perf-hud');
   if (perfHud.el) perfHud.el.hidden = !settings.perfHud;
+  document.body.classList.toggle('perf-on', !!settings.perfHud);
   perfHud.t0 = 0;
 }
 function perfGpuEstimate() {
@@ -27166,7 +27213,7 @@ function perfChip(start) {
 }
 function perfPage() {
   const P = perfAfter;
-  if (!P.ch) { P.ch = new MessageChannel(); P.ch.port1.onmessage = () => { P.ms += performance.now() - P.t; P.n++; }; }
+  if (!P.ch) { P.ch = new MessageChannel(); P.ch.port1.onmessage = () => { const ms = performance.now() - P.t; P.ms += ms; P.n++; jobFrame.page += (Math.min(30, ms) - jobFrame.page) * 0.05; }; }
   P.t = performance.now(); P.ch.port2.postMessage(0);
 }
 function perfHudFrame(loopT0, loopT1, rT0) {
@@ -27175,7 +27222,6 @@ function perfHudFrame(loopT0, loopT1, rT0) {
   if (!ph.el) ph.el = $('perf-hud');
   if (!ph.t0) { ph.t0 = loopT0; ph.last = loopT0; ph.n = ph.work = ph.js = ph.render = ph.worst = 0; ph.frames.length = 0; return; }
   const frameMs = loopT0 - ph.last; ph.last = loopT0;
-  perfPage();
   ph.n++; ph.work += loopT1 - loopT0; ph.js += rT0 - loopT0; ph.render += loopT1 - rT0;
   ph.frames.push(frameMs); if (frameMs > ph.worst) ph.worst = frameMs;
   const span = loopT1 - ph.t0;
@@ -27374,6 +27420,8 @@ function loop() {
   const loopT1 = performance.now();
   perfAcc.render += loopT1 - rT0;
   jobFrame.logic += (Math.min(60, rT0 - loopT0 - pumpMs) - jobFrame.logic) * 0.05; jobFrame.work += (Math.min(60, loopT1 - loopT0 - pumpMs) - jobFrame.work) * 0.05;
+  jobFrame.pump += (Math.min(60, pumpMs) - jobFrame.pump) * 0.05;
+  if (mode === 'play') perfPage();
   perfHudFrame(loopT0, loopT1, rT0);
 }
 loop();
