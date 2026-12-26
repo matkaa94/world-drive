@@ -3957,7 +3957,7 @@ function surfaceY(x, z, refY) {
 // stays below, everybody else stays on the ground.
 const TUN_GRADE = 0.1, TUN_H = 5.2, TUN_COVER = TUN_H + 0.5, TUN_REF = -1e4; // refY = height + TUN_REF: surely below ground
 const tunRows = new Map();
-let tunDirty = false, tunVer = -1, tunChains = [], tunGrid = new Map(), tunSig = '', tunMesh = null, tunAt = 0;
+let tunDirty = false, tunVer = -1, tunChains = [], flatTun = [], tunGrid = new Map(), tunSig = '', tunMesh = null, tunAt = 0;
 const TUN_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
 TUN_MAT.userData.noWx = true;
 const isTunnel = (row) => !!row && row._tun === 2 && !row._br;
@@ -3966,6 +3966,15 @@ function noteTunnelRows(rows) {
     if (!isTunnel(row) || row.length < 9) continue;
     const id = (row._id || '') + ':' + row[5] + ',' + row[6] + ',' + row[row.length - 2];
     if (!tunRows.has(id)) { tunRows.set(id, row); tunDirty = true; }
+  }
+}
+// New houses near a known tunnel: look again which of them stand above its open part.
+function noteTunnelHouses(data) {
+  if (tunDirty || !tunRows.size || !data.b || !data.b.length) return;
+  const B = chunkBuildingPolys(data);
+  for (const row of tunRows.values()) for (let i = 7; i + 1 < row.length; i += 2) {
+    const x0 = Math.min(row[i - 2], row[i]) - 12, x1 = Math.max(row[i - 2], row[i]) + 12, z0 = Math.min(row[i - 1], row[i + 1]) - 12, z1 = Math.max(row[i - 1], row[i + 1]) + 12;
+    if (B.some((b) => b.minx < x1 && b.maxx > x0 && b.minz < z1 && b.maxz > z0)) { tunDirty = true; return; }
   }
 }
 function trimFarTunnels() {
@@ -4006,10 +4015,11 @@ function rebuildTunnels() {
   });
   const deep = new Set();
   chains.forEach((c, i) => { const q = need.get(find(i)); c.dip = Math.min(25, q.n ? q.far : q.mid); for (const v of c.S) { v.y = tunnelY(c, v.s); if (v.g - v.y >= TUN_COVER) deep.add(find(i)); } });
-  chains.forEach((c, i) => { c.deep = deep.has(find(i)); });
-  tunChains = chains.filter((c) => c.deep);
+  chains.forEach((c, i) => { c.deep = deep.has(find(i)); c.flat = !c.deep; });
+  tunChains = chains.filter((c) => c.deep); flatTun = chains.filter((c) => !c.deep);
   // between the first and the last covered metre there is always a roof, also where the slope dips below it
   for (const c of tunChains) { const q = c.S.filter((v) => v.g - v.y >= TUN_COVER); c.roof = q.length ? [q[0].s, q[q.length - 1].s] : [1, 0]; }
+  findGates(chains);
   const grid = new Map();
   for (const c of tunChains) for (let i = 1; i < c.pts.length; i++) {
     const [ax, az] = c.pts[i - 1], [bx, bz] = c.pts[i];
@@ -4039,6 +4049,7 @@ function chainPoint(c, s) {
   return { x: ax + (bx - ax) * t, z: az + (bz - az) * t, ux: ux / l, uz: uz / l };
 }
 function tunnelY(c, s) {
+  if (c.flat) { const S = c.S; let i = 1; while (i < S.length - 1 && S[i].s < s) i++; const a = S[i - 1], b = S[i]; return a.g + (b.g - a.g) * Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s || 1))); }
   const d = Math.max(0, Math.min(c.d[0] + s, c.d[1] + c.L - s)), r = TUN_GRADE * (d < 15 ? d * d / 30 : d - 7.5), D = Math.max(0.01, c.dip);
   return c.y[0] + (c.y[1] - c.y[0]) * s / c.L - r * D / Math.pow(Math.pow(r, 4) + Math.pow(D, 4), 0.25);
 }
@@ -4063,7 +4074,7 @@ function tunnelDeck(x, z, refY, g) {
   const sure = refY != null && refY < TUN_REF / 2, y = sure ? refY - TUN_REF : refY, t = tunnelAt(x, z, 1.5, y);
   if (!t) return null;
   const depth = g - t.y;
-  if (t.s >= t.c.roof[0] && t.s <= t.c.roof[1] && depth < TUN_COVER) return y != null && (sure || Math.abs(y - t.y) < 2.4) ? t.y : null; // roof above the slope
+  if (roofed(t.c, t.s) && depth < TUN_COVER) return y != null && (sure || Math.abs(y - t.y) < 2.4) ? t.y : null; // roof above the slope
   if (depth < 0.02) return null;
   if (refY == null) return depth < 2 ? t.y : null;
   return sure || y < t.y + (depth < TUN_COVER ? 2.4 : 4.4) ? t.y : null;
@@ -4076,7 +4087,7 @@ function tunnelStep() {
   if (!tunRows.size) return;
   const y = drive.y - 1.05, g = groundY(drive.x, drive.z), t = tunnelAt(drive.x, drive.z, 3, y);
   if (!t) return;
-  if (Math.abs(y - t.y) < 1.5 && t.s >= t.c.roof[0] && t.s <= t.c.roof[1]) drive.under = Math.max(g - y, TUN_COVER + 0.1);
+  if (Math.abs(y - t.y) < 1.5 && roofed(t.c, t.s)) drive.under = Math.max(g - y, TUN_COVER + 0.1);
   else if (g - y > 0.4) drive.under = g - y;
 }
 // The walls: keeps the car inside. (x, z) is the new place; returns the corrected one.
@@ -4089,24 +4100,119 @@ function tunnelWalls(x, z) {
   return { x: x + t.nx * k, z: z + t.nz * k, hit: into > 1 };
 }
 const TUN_C = { road: [0.075, 0.08, 0.09], side: [0.2, 0.2, 0.2], wall: [0.34, 0.35, 0.35], wallTop: [0.2, 0.21, 0.22], ceil: [0.1, 0.105, 0.11], line: [0.72, 0.72, 0.7], lamp: [1, 0.93, 0.74], cap: [0.36, 0.36, 0.35] };
+// Houses above the open part of a tunnel. In real life the lid starts at the mouth and houses stand on it; our road only
+// starts to go down there, so the house wall stood across the street. Such a stretch ("gate") gets walls and a ceiling
+// like the deep part, and the house leaves the opening out (gateMat). Tunnels that stay on the surface get them too.
+const GATE_PAD = 3; // the car's nose arrives before its middle
+const roofed = (c, s) => (s >= c.roof[0] && s <= c.roof[1]) || c.gates.some((g) => s >= g[0] - GATE_PAD && s <= g[1] + GATE_PAD);
+const inPts = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
+let gateKeys = new Set(), gateBoxes = [];
+function gatePoint(c, s) { // also a little beyond both ends: houses stand at an angle
+  const p = chainPoint(c, s), o = s < 0 ? s : s > c.L ? s - c.L : 0;
+  return o ? { x: p.x + p.ux * o, z: p.z + p.uz * o, ux: p.ux, uz: p.uz } : p;
+}
+const GATE_SIDES = [0, 0.5, -0.5, 0.95, -0.95]; // across the road
+const _gateHouses = new WeakMap();
+function gateHouses(data) { // houses and the parts of houses that start near the ground
+  if (!data.ov || !data.ov.length) return chunkBuildingPolys(data);
+  let L = _gateHouses.get(data.ov); // not kept on the data: that is saved on the device
+  if (!L) _gateHouses.set(data.ov, L = chunkBuildingPolys(data).concat(chunkBuildingPolys({ b: data.ov.filter((r) => r && r[0] < 3 && r[1] > 3) })));
+  return L;
+}
+function findGates(chains) {
+  gateKeys = new Set(); gateBoxes = [];
+  for (const c of chains) {
+    c.gates = [];
+    const hw = c.w / 2 + 0.9, P = [], hit = [], under = new Set();
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let s = -6; s <= c.L + 6; s++) {
+      const p = gatePoint(c, s);
+      const depth = groundY(p.x, p.z) - tunnelY(c, s);
+      if (depth > 11) continue;
+      P.push([s, p, !c.deep || !(s >= c.roof[0] && s <= c.roof[1] || depth >= TUN_COVER)]); x0 = Math.min(x0, p.x - hw); x1 = Math.max(x1, p.x + hw); z0 = Math.min(z0, p.z - hw); z1 = Math.max(z1, p.z + hw);
+    }
+    if (!P.length) continue;
+    for (const [key, data] of chunkIndex) for (const b of gateHouses(data)) {
+      if (b.minx > x1 || b.maxx < x0 || b.minz > z1 || b.maxz < z0) continue;
+      for (const [s, p, open] of P) {
+        if (p.x < b.minx - hw || p.x > b.maxx + hw || p.z < b.minz - hw || p.z > b.maxz + hw || (under.has(s) && !open)) continue;
+        if (GATE_SIDES.some((k) => inPts(b.pts, p.x - p.uz * hw * k, p.z + p.ux * hw * k))) { if (open) hit.push(s); under.add(s); gateKeys.add(key); }
+      }
+    }
+    const spans = (list) => {
+      const out = [];
+      for (const s of list.sort((a, b) => a - b)) { const g = out[out.length - 1]; if (g && s - g[1] < 6) g[1] = s; else out.push([s, s]); }
+      return out.filter((g) => g[1] > 0 && g[0] < c.L).map((g) => [g[0] - 1, g[1] + 1]); // a house beside the mouth is not above the tunnel
+    };
+    c.gates = spans(hit);
+    for (const g of c.gates) {
+      for (const s of g) { const p = gatePoint(c, s); c.S.push({ s, x: p.x, z: p.z, ux: p.ux, uz: p.uz, g: groundY(p.x, p.z) }); }
+    }
+    c.S.sort((a, b) => a.s - b.s);
+    // where the roof is just below the ground, cellar walls and houses on a slope still reached down into the tunnel
+    for (const g of spans([...under])) {
+      g[0]--; g[1]++; // window hoods and balconies stick out
+      const n = Math.max(1, Math.ceil((g[1] - g[0]) / 12));
+      for (let i = 0; i < n; i++) {
+        const a = g[0] + (g[1] - g[0]) * i / n, b = g[0] + (g[1] - g[0]) * (i + 1) / n, p = gatePoint(c, a), q = gatePoint(c, b);
+        gateBoxes.push({ x0: p.x, z0: p.z, x1: q.x, z1: q.z, w: hw + 0.3, y0: tunnelY(c, a) + TUN_H + 0.6, y1: tunnelY(c, b) + TUN_H + 0.6 });
+      }
+    }
+  }
+}
+// The material of a house above a gate: a twin of its own one that leaves the opening out. Only those squares use it,
+// all other houses keep the cheaper shader.
+const GATES = 24, gateU = { uGateN: { value: 0 }, uGate: { value: Array.from({ length: GATES }, () => new THREE.Vector4()) }, uGateT: { value: Array.from({ length: GATES }, () => new THREE.Vector3()) } };
+function gateMat(m) {
+  const v = matVariant(m, 'gate');
+  if (Object.prototype.hasOwnProperty.call(v, 'onBeforeCompile')) return v;
+  v.onBeforeCompile = (sh, r) => {
+    m.onBeforeCompile(sh, r);
+    Object.assign(sh.uniforms, gateU);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform int uGateN; uniform vec4 uGate[' + GATES + ']; uniform vec3 uGateT[' + GATES + '];')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n{ vec3 gP = cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz;\n'
+        + '  for (int i = 0; i < ' + GATES + '; i++) { if (i >= uGateN) break; vec2 gD = uGate[i].zw - uGate[i].xy, gQ = gP.xz - uGate[i].xy; float gL = max(length(gD), 0.01); gD /= gL;\n'
+        + '    float gA = dot(gQ, gD); if (gA > -0.05 && gA < gL + 0.05 && abs(gQ.x * gD.y - gQ.y * gD.x) < uGateT[i].z && gP.y < mix(uGateT[i].x, uGateT[i].y, gA / gL)) discard; } }');
+  };
+  v.customProgramCacheKey = () => m.customProgramCacheKey() + '|gate';
+  return v;
+}
+function updateGates(cx, cz) {
+  const L = gateBoxes.map((b) => [Math.hypot((b.x0 + b.x1) / 2 - cx, (b.z0 + b.z1) / 2 - cz), b]).sort((a, b) => a[0] - b[0]);
+  const n = gateU.uGateN.value = Math.min(GATES, L.length);
+  for (let i = 0; i < n; i++) { const b = L[i][1]; gateU.uGate.value[i].set(b.x0, b.z0, b.x1, b.z1); gateU.uGateT.value[i].set(b.y0, b.y1, b.w); }
+  for (const key of gateKeys) {
+    const g = chunks.get(key);
+    if (!g || !g.userData.ready) continue;
+    const list = g.children.filter((o) => o.isMesh && (o.userData.osmBuildings || o.userData.overhead) && !o.material._wdBase);
+    if (!list.length) continue;
+    unbatchTile(g); wakeTile(g);
+    for (const o of list) o.material = gateMat(o.material);
+  }
+}
 function meshTunnels() {
   const P = [], C = [], I = [], cuts = [];
   const quad = (a, b, c, d, col, col2) => { const v = P.length / 3; for (const [q, k] of [[a, col], [b, col], [c, col2 || col], [d, col2 || col]]) { P.push(q[0], q[1], q[2]); C.push(k[0], k[1], k[2]); } I.push(v, v + 1, v + 2, v, v + 2, v + 3); };
-  for (const c of tunChains) {
+  for (const c of tunChains.concat(flatTun.filter((f) => f.gates.length))) {
     const hw = c.w / 2 + 0.9, lanes = Math.max(1, c.row[1] | 0), R = [];
     for (const q of c.S) { // rings; a joint keeps its walls open for the other branch
       const y = tunnelY(c, q.s), nx = -q.uz, nz = q.ux;
       const at = (o, h) => [q.x + nx * o, y + h, q.z + nz * o], gl = groundY(q.x + nx * hw, q.z + nz * hw), gr = groundY(q.x - nx * hw, q.z - nz * hw);
       const wide = tunnelAt(q.x + nx * (hw + 0.4), q.z + nz * (hw + 0.4), 0, y), wider = tunnelAt(q.x - nx * (hw + 0.4), q.z - nz * (hw + 0.4), 0, y);
-      R.push({ s: q.s, y, at, g: Math.min(q.g, gl, gr), gl, gr, cov: q.s >= c.roof[0] && q.s <= c.roof[1], jl: wide && wide.c !== c && Math.abs(wide.y - y) < 1.5, jr: wider && wider.c !== c && Math.abs(wider.y - y) < 1.5, x: q.x, z: q.z });
+      R.push({ s: q.s, y, at, g: Math.min(q.g, gl, gr), gl, gr, cov: (c.deep && q.s >= c.roof[0] && q.s <= c.roof[1]) || c.gates.some((g) => q.s >= g[0] && q.s <= g[1]), jl: wide && wide.c !== c && Math.abs(wide.y - y) < 1.5, jr: wider && wider.c !== c && Math.abs(wider.y - y) < 1.5, x: q.x, z: q.z });
     }
     for (let i = 1; i < R.length; i++) {
       const a = R[i - 1], b = R[i], strip = (o0, o1, h, col) => quad(a.at(o0, h), a.at(o1, h), b.at(o1, h), b.at(o0, h), col);
-      const cov = a.cov && b.cov, bare = cov && Math.min(a.g - a.y, b.g - b.y) < TUN_COVER;
+      const cov = a.cov && b.cov, bare = cov && Math.min(a.g - a.y, b.g - b.y) < TUN_COVER, beyond = a.s < 0 || b.s > c.L + 0.01;
+      if (!c.deep && !cov) continue;
       if (!cov && Math.max(a.g - a.y, b.g - b.y) < 0.02) { if (a.gl - a.y < 0.3 && a.gr - a.y < 0.3) { strip(-hw, hw, 0.12, TUN_C.side); strip(-c.w / 2, c.w / 2, 0.2, TUN_C.road); continue; } }
-      strip(-hw, hw, 0.18, TUN_C.side); strip(-c.w / 2, c.w / 2, 0.2, TUN_C.road);
-      strip(c.w / 2 - 0.25, c.w / 2 - 0.1, 0.22, TUN_C.line); strip(-c.w / 2 + 0.1, -c.w / 2 + 0.25, 0.22, TUN_C.line);
-      if (i % 2) for (let l = 1; l < lanes; l++) strip(-c.w / 2 + c.w * l / lanes - 0.07, -c.w / 2 + c.w * l / lanes + 0.07, 0.22, TUN_C.line);
+      const road = c.deep && !beyond; // else the street itself is there
+      if (road) {
+        strip(-hw, hw, 0.18, TUN_C.side); strip(-c.w / 2, c.w / 2, 0.2, TUN_C.road);
+        strip(c.w / 2 - 0.25, c.w / 2 - 0.1, 0.22, TUN_C.line); strip(-c.w / 2 + 0.1, -c.w / 2 + 0.25, 0.22, TUN_C.line);
+      }
+      if (road && i % 2) for (let l = 1; l < lanes; l++) strip(-c.w / 2 + c.w * l / lanes - 0.07, -c.w / 2 + c.w * l / lanes + 0.07, 0.22, TUN_C.line);
       for (const [sd, open, ga, gb] of [[1, a.jl && b.jl, a.gl, b.gl], [-1, a.jr && b.jr, a.gr, b.gr]]) {
         if (open) continue;
         const ta = cov ? TUN_H : Math.max(0.3, ga - a.y + 0.75), tb = cov ? TUN_H : Math.max(0.3, gb - b.y + 0.75);
@@ -4127,14 +4233,16 @@ function meshTunnels() {
         const o = hw + 0.3, h = TUN_H + 0.35, dn = Math.min(-1, Math.min(a.g - a.y, b.g - b.y) - 2);
         quad(a.at(o, h), b.at(o, h), b.at(-o, h), a.at(-o, h), TUN_C.cap); quad(a.at(o, dn), b.at(o, dn), b.at(o, h), a.at(o, h), TUN_C.wall); quad(b.at(-o, dn), a.at(-o, dn), a.at(-o, h), b.at(-o, h), TUN_C.wall);
       }
-      if (!cov || bare) { // a little longer at a portal, so the ground does not show through its face
+      if (road && (!cov || bare)) { // a little longer at a portal, so the ground does not show through its face
         const l = Math.hypot(b.x - a.x, b.z - a.z) || 1, ex = (b.x - a.x) / l * 0.35, ez = (b.z - a.z) / l * 0.35, ea = a.cov ? 1 : 0, eb = b.cov ? 1 : 0;
         cuts.push(a.x - ex * ea, a.z - ez * ea, b.x + ex * eb, b.z + ez * eb, hw + 0.2);
       }
       for (const [q, on] of [[a, i === 1 && c.ends[0].gnd], [b, i === R.length - 1 && c.ends[1].gnd]]) if (on) quad(q.at(-hw - 0.3, -2), q.at(hw + 0.3, -2), q.at(hw + 0.3, 0.17), q.at(-hw - 0.3, 0.17), TUN_C.side); // closes the step where the ground falls away
       if (a.cov !== b.cov || (a.cov && i === 1 && !c.ends[0].j) || (b.cov && i === R.length - 1 && !c.ends[1].j)) { // portal face above the mouth
-        const q = b.cov && !a.cov ? b : a.cov && !b.cov ? a : null;
-        if (q) { const top = Math.max(q.gl, q.gr, q.g) - q.y + 0.8, m = hw + 0.3, z = [q.at(-m, TUN_H), q.at(m, TUN_H), q.at(m, top), q.at(-m, top)]; quad(z[0], z[1], z[2], z[3], TUN_C.cap); quad(z[1], z[0], z[3], z[2], TUN_C.cap); }
+        const q = b.cov && !a.cov ? b : a.cov && !b.cov ? a : i === 1 ? a : b;
+        if (q) { const top = Math.max(Math.max(q.gl, q.gr, q.g) - q.y + 0.8, TUN_H + 0.7), m = hw + 0.3, z = [q.at(-m, TUN_H), q.at(m, TUN_H), q.at(m, top), q.at(-m, top)]; quad(z[0], z[1], z[2], z[3], TUN_C.cap); quad(z[1], z[0], z[3], z[2], TUN_C.cap);
+          for (const sd of [1, -1]) { const j = [q.at(sd * hw, 0), q.at(sd * m, 0), q.at(sd * m, TUN_H), q.at(sd * hw, TUN_H)]; quad(j[0], j[1], j[2], j[3], TUN_C.cap); quad(j[1], j[0], j[3], j[2], TUN_C.cap); }
+        }
       }
     }
   }
@@ -4174,6 +4282,7 @@ function updateTunnels() {
   tunAt = performance.now();
   if (tunRows.size && (tunDirty || tunVer !== terrainVer)) rebuildTunnels();
   const cx = camera.position.x, cz = camera.position.z, at = tunCuts.at;
+  if (gateKeys.size) updateGates(cx, cz);
   if (at && Math.hypot(at[0] - cx, at[1] - cz) < 25) return;
   tunCuts.at = [cx, cz];
   const L = [], a = tunCuts.all;
@@ -4182,7 +4291,7 @@ function updateTunnels() {
   cutU.uCutN.value = Math.min(TUN_CUTS, L.length);
   for (let k = 0; k < cutU.uCutN.value; k++) { const i = L[k][1]; cutU.uCut.value[k].set(a[i], a[i + 1], a[i + 2], a[i + 3]); cutU.uCutW.value[k] = a[i + 4]; }
 }
-window.__WD_TUNNELS = () => { if (tunDirty) rebuildTunnels(); return { rows: tunRows.size, deep: tunChains.map((c) => ({ L: Math.round(c.L), dip: +c.dip.toFixed(1), ends: c.ends.map((e) => (e.j ? 'joint' : e.gnd ? 'street' : 'open')), from: [Math.round(c.pts[0][0]), Math.round(c.pts[0][1])], to: [Math.round(c.pts[c.pts.length - 1][0]), Math.round(c.pts[c.pts.length - 1][1])], maxDepth: +Math.max(...c.S.map((q) => q.g - q.y)).toFixed(1) })), cuts: tunCuts.all.length / 5, under: drive.under || 0 }; };
+window.__WD_TUNNELS = () => { if (tunDirty) rebuildTunnels(); return { rows: tunRows.size, deep: tunChains.map((c) => ({ L: Math.round(c.L), dip: +c.dip.toFixed(1), ends: c.ends.map((e) => (e.j ? 'joint' : e.gnd ? 'street' : 'open')), from: [Math.round(c.pts[0][0]), Math.round(c.pts[0][1])], to: [Math.round(c.pts[c.pts.length - 1][0]), Math.round(c.pts[c.pts.length - 1][1])], maxDepth: +Math.max(...c.S.map((q) => q.g - q.y)).toFixed(1) })), cuts: tunCuts.all.length / 5, gates: tunChains.concat(flatTun).filter((c) => c.gates.length).map((c) => ({ flat: !!c.flat, L: Math.round(c.L), at: c.gates.map((g) => g.map(Math.round)), from: c.pts[0].map(Math.round) })), under: drive.under || 0 }; };
 window.__WD_BRIDGES = () => { if (bridgeDirty) rebuildBridges(); return { rows: bridgeRows.size, cells: bridgeSegGrid.size, here: bridgeDeckAt(drive.x, drive.z, 0), ground: groundY(drive.x, drive.z), carY: drive.y }; };
 
 // Same result as three's computeBoundingSphere, read straight from the array (that one was a third of draping a tile).
@@ -11309,7 +11418,7 @@ function injectStreamChunk(msg) {
     noteUrban(msg.key, msg.data);
     if (msg.source !== 'snapshot' && !EV) osmCacheSet(msg.key, msg.data);
     if (msg.data.r) {
-      noteBridgeRows(msg.data.r); noteTunnelRows(msg.data.r);
+      noteBridgeRows(msg.data.r); noteTunnelRows(msg.data.r); noteTunnelHouses(msg.data);
       for (const row of msg.data.r) if (row) delete row._inRoadIndex; // saved by versions up to 1.02
       addRoadRows(msg.data.r);
       noteRoadBeds(msg.data.r);
