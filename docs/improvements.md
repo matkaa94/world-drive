@@ -1105,6 +1105,19 @@ new (2 runs of the final state):
 - **Fog:** a square that is only being grouped counts as finished, or the fog moves in front of it.
 - **Speed display:** `page` = browser work after the game's code, `chip` = graphics card time (EXT_disjoint_timer_query_webgl2, n/a where missing).
   If `chip` is near the frame time in the next video, the graphics chip is the limit after all; then shaders and shadows are next.
+- [x] Real FPS on Matej's phone after this: his second video (2.35, dry night, 110 s): middle value 48 FPS, was 14-27 (in rain, so not the same drive).
+
+### Second video (2026-12-26, Matej: "Way better")
+Read from the speed display twice a second. Frame 21.9 ms on average = game 11.2 + page 4.1 + 6.6 not on the main thread. 46 FPS with all squares
+built, 32 with four or more still open. Sharpness fell from 1143 x 514 to 800 x 360 without any gain. `chip` is n/a on his phone (Chrome on Android).
+- **`:has()` rules on the driving screen are gone** (`#hud:has(...)`, `.loc-1:has(...)`, `body.phone:has(...)`, `#gps-dist:empty +`): each new text made the browser
+  restyle about 300 elements. Style work 4.7 -> 0.7 ms per frame (processor slowed 3 times). Classes set by the code instead: `perf-on`, `no-touch`, `pop`, `off`, `none`.
+  Do not add `:has()` or `:empty` rules that look at the HUD.
+- **Smoke and sparks** (`fxPool`): one instanced draw per pool, was one sprite with its own material per puff (up to 70). Many of the slowest moments
+  in the video were drifts. Handbrake held in the test drive: 21.8 -> 30.4 FPS (one run each). Same pictures, day and night (difference 0.02 of 255).
+- **Skid marks:** only the new mark is sent to the graphics card, not all 700.
+- **Map building** (`meshJobBudget`): `room` also leaves time for the page (`jobFrame.page`, measured all the time by `perfPage`).
+- **Sharpness** (`updateDynRes`): not lowered while the main thread fills more than half of the frame.
 - [ ] Real FPS on Matej's phone after this.
 
 ## PC lag pass (2026-12-24, Matej: "fps or it lags quite often. more than on phone it seems. do a deep dive")

@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Air bonus
+## Next · Smoother drifts on phones
+- Drifting is smoother: all tyre smoke and sparks are drawn in one go now, not puff by puff. In our test, slowed down to the speed of a phone, a drive with the handbrake pulled went from about 22 to 30 frames per second.
+- The texts and numbers on the driving screen cost the browser much less work.
+- Building the map ahead of you only takes the time that is left in a frame.
+- The game no longer lowers the sharpness when that would not make it any faster.
+
+## 2.36 · 2026-12-26 · Air bonus
 - Jumps now earn XP. The longer all four wheels are off the ground, the more you get: about 15 XP for 0.7 seconds, 25 for one second, up to 80.
 - Hilltops and crests count, and so does flying off a bank beside the road. Small hops and bumpy ground do not. The same crest pays again after a minute.
 - You have to land it: hitting a car in the air or right after landing cancels the bonus.
