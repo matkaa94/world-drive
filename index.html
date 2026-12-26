@@ -1716,7 +1716,7 @@ function showChunk(group) {
   const far = ud.kxz ? Math.hypot(Math.max(0, ud.kxz[0] * CHUNK - cx, cx - (ud.kxz[0] + 1) * CHUNK), Math.max(0, ud.kxz[1] * CHUNK - cz, cz - (ud.kxz[1] + 1) * CHUNK)) : 0;
   const fogged = mode === 'play' && far > fogCullDist();
   // grouped before it is shown (see holdForGroup). Right around the car it is shown at once, an empty square would be worse.
-  if (!ud.grouped && !fogged && key && far > (ud.prev ? 0 : 150) && mode === 'play' && TILE_BATCH.on && layersOn() && !ud.batches && !ud.batchBusy && chunks.get(key) === group) {
+  if (!ud.grouped && !fogged && key && far > (ud.prev ? 0 : 150) && groupFirst() && !ud.batches && !ud.batchBusy && chunks.get(key) === group) {
     ud.grouped = true;
     lodTile(key, group, cx, cz, lodReach(), true);
     enqueueMeshJob(() => { if (chunks.get(key) === group) batchTile(group, key, () => { if (chunks.get(key) === group) showChunk(group); }); }, key, 'batch');
@@ -4588,9 +4588,12 @@ const fogCullStats = { tiles: 0, terrain: 0 };
 // A square that comes out of the fog, or that is new, is grouped first and shown then. It used to be shown in up to 100
 // loose pieces, all of them sent to the graphics card, and again as a group 1.5 s later: while driving the picture had
 // about twice the draw calls of standing still. The fog end hides the short wait.
+// Grouping first costs building time. With slow frames or a long queue (after a jump to another place) the squares
+// themselves matter more: show them at once and group them later, as before.
+function groupFirst() { return TILE_BATCH.on && layersOn() && mode === 'play' && jobFrame.ema < 24 && meshJobQ.length < 24; }
 function holdForGroup(key, g) {
   const ud = g.userData;
-  if (!TILE_BATCH.on || !layersOn() || ud.batches || ud.batchBusy || ud.redrapeQueued || mode !== 'play') return false;
+  if (!groupFirst() || ud.batches || ud.batchBusy || ud.redrapeQueued) return false;
   ud.holdAt = performance.now(); ud.batchBusy = true;
   enqueueMeshJob(() => {
     if (chunks.get(key) !== g) return;
@@ -5131,7 +5134,7 @@ function tileUpkeep() {
     if (ud.batchBusy) continue;
     const sig = tileBatchSig(g);
     if (sig !== ud.batchSig) { trimBatches(g); ud.batchSig = tileBatchSig(g); continue; }
-    if ((!ud.batches || ud.batchMore) && !ud.fogCulled && !ud.redrapeQueued && now - (ud.batchAt || 0) > TILE_BATCH.quietMs && meshJobQ.length < 4) {
+    if ((!ud.batches || ud.batchMore) && !ud.fogCulled && !ud.redrapeQueued && now - (ud.batchAt || 0) > TILE_BATCH.quietMs * (jobFrame.ema < 24 ? 1 : 2) && meshJobQ.length < 4) {
       if (batchTileGroups(g).length) { ud.batchBusy = true; enqueueMeshJob(() => { if (chunks.get(key) === g) batchTile(g, key); }, key, 'batch'); return; }
       ud.batchAt = now + 5000; ud.batchMore = false;
     }
@@ -7524,9 +7527,11 @@ function meshJobBudget() {
   const room = Math.max(2.5, Math.min(8, jobFrame.best - jobFrame.work - 2));
   if (meshJobQ.length <= 4) return Math.min(5, room);
   const i = nextMeshJobIndex(), k = meshJobQ[i] && meshJobQ[i]._key;
-  if (!k || chunkKeyDist(k) < 320) return 8; // the car is about to reach it: build it now
+  // Slow devices get a share of their long frames: 3 ms out of 100 took a minute to fill the view after a jump.
+  const slow = jobFrame.ema > 40 ? jobFrame.ema : 0;
+  if (!k || chunkKeyDist(k) < 320) return Math.max(8, slow * 0.25); // the car is about to reach it: build it now
   if (jobFrame.ema < 18) return room;
-  return Math.min(room, jobFrame.ema > 26 ? 3 : 5);
+  return slow ? slow * 0.12 : Math.min(room, jobFrame.ema > 26 ? 3 : 5);
 }
 function pumpMeshJobs(budgetMs) {
   const t0 = performance.now();
