@@ -15,6 +15,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 
 - [x] Cars and objects look too edgy and stiff (Matej 2026-12-24) → rounded cars, traffic and street objects, body on springs, cars stood 20 cm deep in the road. Details: docs/car-pipeline.md "Rounder cars on springs"
 - [x] Tyres move strangely on PC (Matej 2026-12-24) → crashes bent the wheel meshes, spokes strobed at speed, too much body lean. Details: docs/car-pipeline.md "Rounder cars on springs"
+- [x] Traffic kept right in every country (found 2026-12-26) → `roadSide(row)` asks `drivesLeft(lat, lon)` in `sides.js` once per street; `laneOffsetM` and `towToRoad` use it, so traffic, start lane and lane snapping follow. Any new code that places something in a lane goes through `laneOffsetM`. Borders are as exact as Natural Earth 1:10m (about 1 km): 148 of 149 test places right, Myawaddy at the Thai border is wrong. The race start grid still begins on the right everywhere (closed streets). Rebuild: `tools/sides/build.py`
 - [ ] People on pavements are drawn about 20 cm too low (found 2026-12-24 while fixing the car height)
 - [x] Version number + last update time on the main screen (build label from the Pages workflow)
 - [x] M map shows where north is (N chip + compass, round 3)
@@ -841,6 +842,17 @@ Skills added in `.claude/skills/`: `find-skills` (Vercel), `prop-artist`, `lowpo
 - First load: the page showed static start buttons until the game script had read the save. Now `body.menu-wait` shows "Loading your game…" until `gmMenuSync` runs. An old stored copy of the page reloads itself once: the page compares its label with `version.txt` (written by the Pages workflow, always fetched fresh).
 - The online list on the main screen names the town only; the rounded position is no longer sent (`livePlace`). Exact car positions still go to players within ~1.5 km, that is how they see each other.
 - Pictures and examples for the site, docs and tests: use the city centre or famous places.
+
+## Driving feel pass (2026-12-26, Matej: deep dive with the skills, "visually as well as performance, design, physics, anything")
+Skills used: racing-feel, game-feel (new, from skills.sh), web-game-playtest. On asphalt nothing changed: the test bench gives the same numbers as before for all cars.
+- **Jumps** (`AIR`, `airStep`, `landed`): `drive.air`, `drive.sy` = ground under the car, `drive.y` = the car. The ground is made of 6 m triangles; simply letting go made 30 hops per km. The car takes off only when it would be over 0.3 m above the ground 0.32 s ahead, or over a ledge. In the air: no gas, brakes, grip or water, 13 m/s² down. Code that needs the ground level must use `drive.sy` while `drive.air`. Measured in San Francisco: 3 jumps over 0.5 s on 8.5 km of streets at 80 km/h, 19 at 110 km/h.
+- **Soft ground** (`groundLoose`, `softK`, `OFFROAD` per car): green areas of the map are soft; streets, pavements, car parks, driveways, paths and squares are not; the rest goes by `urbanAt`, the same value that colours the ground. Full effect: grip -30 %, brakes -30 %, push -25 %, rolling drag. Waypoint 47 top speed 215 → 93 km/h, Outpost 47T 185 → 150 km/h.
+- **Camera** (`camFree`): measured with a scripted driver, inside a house 0.3 % of the time in Rome, under 1 m above the ground 1.3 % in San Francisco; now 0 % in both. Setting "Camera shake" (`wd-shake`), off by default with prefers-reduced-motion.
+- **Engines** (`VOICE`, `VOICE_OF`): new cars need a line in `VOICE_OF`, otherwise they sound like a four-cylinder. Loudness compared by rendering each one offline.
+- **Traffic** (`npcDodge`, `npcBump`): head-on swerve up to 1.3 m away from the player's path, side-neutral. Shoved cars inside a house: 8 of 11 before, 0 of 9 now.
+- One drawn frame is cut into several driving steps when the car would move more than 1.7 m in it.
+- Not judged yet: the feel and the sounds on a real phone and with real speakers.
+- Open idea: points for jumps (now only a message), and the same air physics for stunt ramps.
 
 ## Steering and physics pass (2026-12-23, Matej: "Make the steering better and more fun, also check physics and mechanics")
 Skills used: racing-feel, web-game-playtest. Measured with the real functions at 60 Hz, before → after (Hop 36 unless noted):
