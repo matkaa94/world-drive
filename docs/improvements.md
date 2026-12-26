@@ -842,6 +842,17 @@ Skills added in `.claude/skills/`: `find-skills` (Vercel), `prop-artist`, `lowpo
 - The online list on the main screen names the town only; the rounded position is no longer sent (`livePlace`). Exact car positions still go to players within ~1.5 km, that is how they see each other.
 - Pictures and examples for the site, docs and tests: use the city centre or famous places.
 
+## Driving feel pass (2026-12-26, Matej: deep dive with the skills, "visually as well as performance, design, physics, anything")
+Skills used: racing-feel, game-feel (new, from skills.sh), web-game-playtest. On asphalt nothing changed: the test bench gives the same numbers as before for all cars.
+- **Jumps** (`AIR`, `airStep`, `landed`): `drive.air`, `drive.sy` = ground under the car, `drive.y` = the car. The ground is made of 6 m triangles; simply letting go made 30 hops per km. The car takes off only when it would be over 0.3 m above the ground 0.32 s ahead, or over a ledge. In the air: no gas, brakes, grip or water, 13 m/s² down. Code that needs the ground level must use `drive.sy` while `drive.air`. Measured in San Francisco: 3 jumps over 0.5 s on 8.5 km of streets at 80 km/h, 19 at 110 km/h.
+- **Soft ground** (`groundLoose`, `softK`, `OFFROAD` per car): green areas of the map are soft; streets, pavements, car parks, driveways, paths and squares are not; the rest goes by `urbanAt`, the same value that colours the ground. Full effect: grip -30 %, brakes -30 %, push -25 %, rolling drag. Waypoint 47 top speed 215 → 93 km/h, Outpost 47T 185 → 150 km/h.
+- **Camera** (`camFree`): measured with a scripted driver, inside a house 0.3 % of the time in Rome, under 1 m above the ground 1.3 % in San Francisco; now 0 % in both. Setting "Camera shake" (`wd-shake`), off by default with prefers-reduced-motion.
+- **Engines** (`VOICE`, `VOICE_OF`): new cars need a line in `VOICE_OF`, otherwise they sound like a four-cylinder. Loudness compared by rendering each one offline.
+- **Traffic** (`npcDodge`, `npcBump`): head-on swerve up to 1.3 m away from the player's path, side-neutral. Shoved cars inside a house: 8 of 11 before, 0 of 9 now.
+- One drawn frame is cut into several driving steps when the car would move more than 1.7 m in it.
+- Not judged yet: the feel and the sounds on a real phone and with real speakers.
+- Open idea: points for jumps (now only a message), and the same air physics for stunt ramps.
+
 ## Steering and physics pass (2026-12-23, Matej: "Make the steering better and more fun, also check physics and mechanics")
 Skills used: racing-feel, web-game-playtest. Measured with the real functions at 60 Hz, before → after (Hop 36 unless noted):
 - **Steering asked for up to 7x more than the tyres could give**, the rest was cut off. At 100 km/h 14 % of the phone strip was already 90 % of full steering; now 92 %. Input (`drive.steerIn`, -1..1) is a share of the tightest possible turn (`turnRate`: steering lock when slow, tyres when fast). `drive.steer` is only the angle of the visible front wheels.

@@ -57,11 +57,15 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Traffic — 25 vehicle types of our own, in many colours, with brake lights, on real lanes, stopping at real traffic lights, STOP and give-way signs
 - [x] Busy city, quiet countryside — traffic and pedestrians follow how built-up an area really is
 - [x] Trams — moving trams on real tram lines
+- [x] Traffic reacts to you — drivers brake and swerve when you come head-on, and hit cars are stopped by houses and other cars (December 2026)
 - [x] Pedestrians — people on pavements who jump out of the way, café guests, umbrellas in the rain
 - [x] Birds — flocks overhead, pigeons taking off near the car
 
 ### Driving
 - [x] Arcade handling — handbrake drifts, a view that widens with speed, skid marks and tyre smoke
+- [x] Jumps over crests — take a hilltop fast and the car flies, lands on its springs and shows how far it went (December 2026)
+- [x] Grass is not asphalt — soft ground is slower and more slippery, with dust, wheel tracks and its own sound; the SUVs keep their grip there (December 2026)
+- [x] Engine sounds for every kind of car — small car, family car, SUV, six-cylinder, V8 and super car (December 2026)
 - [x] Better steering — the whole steering strip counts now, the car straightens faster when you let go, glancing off a wall no longer stops you dead, hills slow you down and speed you up, and one thumb can roll from gas to handbrake to drift (December 2026)
 - [x] 16 cars — our own Orvan range with made-up names, from the small Hop 36 (160 km/h) to the Overdrive 48S (342 km/h), with spinning and steering wheels, headlights, brake lights and dents; pick yours on the main screen (Dec 2026)
 - [x] Car dealer — start with the slowest car and buy better ones with career money at real car dealers on the map (Dec 2026)
@@ -221,7 +225,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ### More
 - [ ] More explorers to buy — hire extra idle explorers beyond the three you get with skill points
 - [ ] Improve OSM from the game — a button that opens the map editor right where you are
-- [ ] More sounds — rain and city ambience (engine, tyres, crashes and rewards are in)
+- [ ] More sounds — rain and city ambience (engines, tyres, wet roads, crashes, landings and rewards are in)
 - [ ] Live traffic reports — real accidents and closures from open traffic feeds
 - [ ] Save your home area — keep the map around your home on the device with one tap
 - [ ] Report a problem — one tap takes a picture with the place

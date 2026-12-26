@@ -10,7 +10,16 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · A globe for the world
+## Next · Jumps, grass and new engine sounds
+- Hills are ramps now: take a crest fast and the car takes off, lands on its springs and tells you how far you flew. Landing never damages the car, and you can fly over traffic.
+- Grass, fields and forest floor drive differently from asphalt: slower, more slippery, with dust, wheel tracks and a deep rumble. The Trailhead, Outpost and Basecamp keep most of their grip there.
+- Six engine sounds instead of one: small cars, family cars, SUVs, six-cylinders, V8s with their burble, and high-revving super cars. Sporty engines crackle when you let go of the gas, and wet roads hiss.
+- Drivers brake and swerve when you come at them head-on.
+- Cars you hit are stopped by houses and push other cars, instead of sliding through them.
+- The camera no longer ends up inside a house or in a hillside.
+- New in Settings: "Camera shake" on or off. It starts switched off if your device asks for less motion.
+
+## 2.25 · 2026-12-25 · A globe for the world
 - The world in the top bar has a globe as its symbol instead of a compass.
 
 ## 2.24 · 2026-12-25 · Coverage from district to world
