@@ -21,6 +21,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Address search and "My location" — search results are visible again on the start, travel and explorer maps, and a button shows where you are and picks a street nearby (December 2026)
 - [x] Smooth start — the first seconds of driving no longer stutter, your idle explorer's report opens right with the game, and the loading screen shows driving hints (Dec 2026)
 - [x] Live OpenStreetMap — streets, buildings, parks, water and street objects stream in around the car, cached on your device
+- [x] Smoother and faster start — about a quarter less work per frame in our city test drive, fewer stutters when new streets come in, a shorter wait before you can drive, and slow devices fill in the map faster (December 2026)
 - [x] Smoother on computers — map squares and districts load in small steps without freezing the picture, lamps that are off cost nothing, day and night change without a hiccup, and the picture sharpness follows the frame rate (December 2026)
 - [x] Every map square complete — the game checks each part of the map and repairs what is missing while you drive; loading no longer gets stuck (December 2026)
 - [x] Faster map loading — new areas come in about a second instead of half a minute; bigger map pieces were tested and turned out slower, so the small ones stay (December 2026)

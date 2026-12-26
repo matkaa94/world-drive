@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · New light, real night
+## Next · Smoother and faster start
+- The game does about a quarter less work per frame in our Vienna test drive, by day, at night and on phones, so there are fewer little stutters.
+- Driving starts sooner: in the same test the "Start driving" button came after 5 seconds instead of 8.
+- New parts of the map come in with less jerking while you drive fast.
+- On slow devices the map around you fills in much faster after a jump to another place.
+- Traffic lights far away are drawn in a simpler way, which saves work without looking different.
+
+## 2.29 · 2026-12-26 · New light, real night
 - Night is really dark now. Your headlights light up the road, street lamps, windows and the lights of other cars glow, and road markings shine back at you.
 - Streets have shadows. Houses, trees and cars throw them on the road, and every car has soft shade underneath.
 - Sunrise and sunset colour the sky and the haze: warm towards the sun, violet on the other side. Under rain, snow and fog the sky is properly grey.

@@ -1021,16 +1021,19 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 Test drive in headless Chrome, drawing calls stubbed, recorded map data, 110 km/h, old and new one after the other.
 No graphics card there, so this is the game's own work per frame, not the FPS of a real device.
 
-| | before (2.28) | after |
+Vienna by day = median of four alternating runs against 2.29. The other rows are one run each against 2.28: this machine is noisy
+(the same build gave 5.7 to 8 ms), so read them as a direction, not as exact numbers.
+
+| | before | after |
 |---|---|---|
-| Work per frame, Vienna, day (average / 95 %) | 9.9 / 17.5 ms | 7.1 / 12.9 ms |
+| Work per frame, Vienna, day (average / 95 %) | 8.4 / 15.0 ms | 5.9 / 11.9 ms |
 | Same at night | 9.1 / 16.7 ms | 7.5 / 13.5 ms |
 | Phone layout | 9.1 / 15.3 ms | 6.6 / 11.9 ms |
 | New York | 7.1 / 15.2 ms | 6.6 / 14.1 ms |
-| Frames over 16.7 ms in 20 s (Vienna, day) | 66 | 22 |
-| Sent to the graphics card (Vienna, day) | 30 MB/s | 15 MB/s |
-| Draw calls per frame (Vienna, day) | 264 | 224 |
-| Click to "Start driving" | 9.3 s | 6.0 s |
+| Frames over 16.7 ms in 12 s (Vienna, day) | 17 | 5 |
+| Sent to the graphics card (Vienna, day) | 24 MB/s | 16 MB/s |
+| Draw calls per frame (Vienna, day) | 265 | 223 |
+| Click to "Start driving" | 8.0 s | 5.0 s |
 | Squares in place after a jump at 5 FPS | 28 of 45 after 14 s | 45 of 45 after 11 s |
 
 What costs less now, and the rules that keep it so:
