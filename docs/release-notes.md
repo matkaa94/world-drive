@@ -10,7 +10,12 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Walls on bridges
+## Next · Smoother fast driving on phones
+- On fast drives, above all on motorways, most of the city around you was drawn piece by piece, because the game was too busy loading what comes next. Now it puts every part of the city together as you go: about a third fewer pieces on a motorway and half as many in the city.
+- In our test, slowed down to the speed of a phone, a motorway drive went from about 29 to 31 frames per second and a rainy night drive in the city from about 19 to 23.
+- On slow phones the haze in the city can start a little closer while you drive fast.
+
+## 2.43 · 2026-12-27 · Walls on bridges
 - Bridges have proper walls now: light concrete with a steel rail on top, on both sides, everywhere in the world. They used to be a thin dark strip that you drove straight through.
 - The walls hold your car. A light touch leads you along the wall and costs little speed, a hard hit is still a crash. You no longer fall off a bridge.
 - Where a slip road joins, or a street crosses at the same height, the wall is open.
