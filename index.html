@@ -1099,17 +1099,20 @@
     body.phone.steer-right #hud-l { left: auto; right: max(14px, env(safe-area-inset-right)); align-items: flex-end; } body.phone.steer-right #hud-r { right: auto; left: max(14px, env(safe-area-inset-left)); align-items: flex-start; } body.phone.steer-right #pop-layer { align-items: flex-start; }
     .wd-pop { box-sizing: border-box; max-width: min(340px, 44vw); padding: 1px 9px; border-radius: 9px; background: rgba(8,13,28,.4); font-weight: 700; font-size: 16px; line-height: 1.35; text-align: right; color: #fff; text-shadow: 0 1px 3px #000; animation: wdPop 2.2s ease-out forwards; }
     .wd-pop small { margin-left: 7px; font-size: 12px; font-weight: 600; color: #dbe6f8; } .wd-pop.money { color: #9cf0a0; } .wd-pop.minus { color: #ffb09a; }
+    .wd-pop.sum { animation: popIn .25s ease-out; } .wd-pop.sum .pv { display: inline-block; font-variant-numeric: tabular-nums; } .wd-pop.sum .up { animation: popUp .3s ease-out; } .wd-pop.sum.end { opacity: 0; transition: opacity .4s; }
+    @keyframes popIn { from { opacity: 0; transform: translateX(16px); } } @keyframes popUp { 35% { transform: scale(1.14); color: var(--gold); } }
+    @media (prefers-reduced-motion: reduce) { .wd-pop.sum, .wd-pop.sum .up { animation: none; } }
     @keyframes wdPop { 0% { opacity: 0; transform: translateX(16px); } 10%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
     body.phone #gps-sign { width: 36px; height: 36px; } body.phone #gps-sign svg { width: 27px; height: 27px; } body.phone #gps-end { font-size: 12px; } body.phone #gps-dist, body.phone #gps-dist.none + #gps-end { font-size: 14px; } body.phone #tb-info { display: none; } @media (max-width: 1150px) { #tb-info { display: none; } }
     body.phone #top-bar { min-height: calc(46px + env(safe-area-inset-top)); gap: 0 12px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); } body.phone #tb-l { gap: 8px; }
     body.phone #street-name { font-size: 15px; } body.phone #loc-area, body.phone #dist-line, body.phone #job-line, body.phone #goal-line { font-size: 12px; } body.phone #top-right { gap: 8px; font-size: 11px; }
     body.phone #career-chip { gap: 5px; padding: 8px 2px; font-size: 12px; } body.phone #cc-bar { width: 40px; } body.phone #cc-money { min-width: 0; }
-    body.phone .wd-pop { font-size: 14px; } body.phone .wd-pop small { font-size: 11px; } body.phone #perf-hud { padding: 4px 6px; font-size: 9px; line-height: 1.35; } body.phone #inc-hud:not([hidden]) ~ #perf-hud { padding: 1px 6px; line-height: 1.12; } body.phone #ev-rank { min-width: 120px; max-width: 170px; padding: 5px 8px; font-size: 11px; }
+    body.phone .wd-pop { font-size: 14px; } body.phone .wd-pop small { font-size: 11px; } body.phone #perf-hud { padding: 2px 6px; font-size: 9px; line-height: 1.12; } body.phone #inc-hud:not([hidden]) ~ #perf-hud { padding: 1px 6px; line-height: 1.12; } body.phone #ev-rank { min-width: 120px; max-width: 170px; padding: 5px 8px; font-size: 11px; }
     #inc-txt { overflow: hidden; text-overflow: ellipsis; } body.phone #hud-l { gap: 3px; } body.phone #inc-hud { min-height: 22px; padding-top: 0; padding-bottom: 0; font-size: 11px; line-height: 1.2; } body.phone #inc-ico { width: 18px; height: 18px; font-size: 12px; } body.phone .bdg { --s: 46px; padding-bottom: 9px; } body.phone .bdg .vl { font-size: 12px; line-height: 15px; } body.phone .wd-pop .pb { width: 25px; height: 25px; font-size: 15px; }
     body.phone #tt-hud { gap: 8px; } body.phone #tt-time { font-size: 18px; } body.phone #tt-hud .tt-row { gap: 5px; } body.phone #tt-hud button { min-width: 0; min-height: 40px; padding: 3px 9px; }
     @media (orientation: landscape) { body.phone #idle-report { max-height: min(56dvh, calc(100dvh - var(--at, 64px) - 12px)); } }
     @media (orientation: landscape) and (max-width: 820px) { /* small phone sideways: short scores, and the texts keep clear of speed and fuel */
-      body.phone.racing #career-chip { display: none; } body.phone #inc-hud { max-width: 160px; } body.phone .wd-pop:nth-last-child(n+3) { display: none; } body.phone .rw { max-width: calc(100vw - 230px); }
+      body.phone.racing #career-chip { display: none; } body.phone #inc-hud { max-width: 160px; } body.phone .wd-pop:not(.sum):nth-last-child(n+3), body.phone .sum ~ .wd-pop:nth-last-child(n+2) { display: none; } body.phone .rw { max-width: calc(100vw - 230px); }
       body.phone #hud-l { left: 100px; } body.phone.steer-right #hud-l { right: 100px; } body.phone #hud-r { right: 112px; } body.phone.steer-right #hud-r { left: 112px; }
       body.phone #perf-hud { position: fixed; left: 8px; top: 52px; z-index: -1; }
     }
@@ -18072,10 +18075,27 @@ function careerSave(force) {
 const POP_SYM = [[/^Near miss/, 'b-near', 'Near miss'], [/^Careful/, 'b-stop', 'Careful stop'], [/^Steady/, 'b-steady', 'Steady driving'], [/^Crash-free/, 'b-clean', 'Crash-free'], [/^Drift/, 'b-drift', 'Drift'], [/^Jump · /, 'b-jump', 'Jump', 1], [/^New street/, 'signpost', 'New street'],
   [/^(Exploring|Block unc)/, 'compass', 'Exploring'], [/^District/, 'map', 'District'], [/^Goal/, 'target', 'Goal'], [/^(Time trial|Online race)/, 'flag', 'Race'], [/^Repair/, 'wrench', 'Repair'], [/^Roadside/, 'fuel', 'Roadside help']];
 let popSeen = {}; try { popSeen = JSON.parse(localStorage.getItem('wd-symbols') || '{}') || {}; } catch { /* private mode */ }
+// Exploring pays about 10 XP every few seconds: one line counts up and ends after POP_QUIET ms without anything new (Matej 2026-12-27).
+const POP_STACK = /^(Exploring|Block unc)/, POP_QUIET = 4000;
+const popSum = { el: null, n: 0, t: 0 };
+function popEnd() { const el = popSum.el; popSum.el = null; clearTimeout(popSum.t); if (el) { el.classList.add('end'); setTimeout(() => el.remove(), 450); } }
+function popKeep() { if (popSum.el) { clearTimeout(popSum.t); popSum.t = setTimeout(popEnd, POP_QUIET); } }
+function xpPop(n, why) {
+  if (!why || !POP_STACK.test(why)) return careerPop('+' + n + ' XP', why);
+  if (popSum.el) {
+    popSum.n += n;
+    const v = popSum.el.querySelector('.pv'); v.textContent = '+' + popSum.n.toLocaleString('en') + ' XP';
+    v.classList.remove('up'); void v.offsetWidth; v.classList.add('up');
+    popSum.el.setAttribute('aria-label', v.textContent + ', Exploring');
+  } else {
+    popSum.n = n; popSum.el = careerPop('+' + n + ' XP', why, 'sum');
+  }
+  popKeep();
+}
 function careerPop(text, sub, cls) {
   const layer = $('pop-layer');
   if (!layer) return;
-  while (layer.children.length > 2) layer.firstChild.remove();
+  while (layer.children.length > 2) (layer.querySelector('.wd-pop:not(.sum)') || layer.firstChild).remove();
   const el = document.createElement('div');
   el.className = 'wd-pop' + (cls ? ' ' + cls : '');
   putUi(el, text);
@@ -18087,6 +18107,12 @@ function careerPop(text, sub, cls) {
     if (n < 3) { popSeen[sy[1]] = n + 1; try { localStorage.setItem('wd-symbols', JSON.stringify(popSeen)); } catch { /* private mode */ } }
   }
   if (sub) { const s = document.createElement('small'); s.textContent = sub; el.appendChild(s); }
+  if (cls === 'sum') { // stays on top, the others come and go below it
+    const v = document.createElement('span'); v.className = 'pv'; v.textContent = text;
+    for (const c of [...el.childNodes]) if (c.nodeType === 3) c.remove();
+    el.querySelector('.pb').after(v); layer.prepend(el);
+    return el;
+  }
   layer.appendChild(el);
   setTimeout(() => el.remove(), 2200);
 }
@@ -18144,7 +18170,7 @@ function addXp(n, why, quiet, raw) {
   if (n <= 0) return;
   career.xp += n;
   cs.dirty = true;
-  if (!quiet) careerPop('+' + n + ' XP', why);
+  if (!quiet) xpPop(n, why);
   let ups = 0;
   while (career.xp >= xpNeed(career.lvl)) { career.xp -= xpNeed(career.lvl); career.lvl++; career.sp++; ups++; }
   if (ups) {
@@ -22010,7 +22036,7 @@ function updateCareer(dt) {
     if (at) {
       const n = fogRevealAt(at.x, at.z, 30 * (1 + 0.2 * skR('eyes')));
       if (n) {
-        career.stats.newCells += n; cs.fillPending = true;
+        career.stats.newCells += n; cs.fillPending = true; popKeep();
         cs.xpAcc = (cs.xpAcc || 0) + n * 0.3 * (1 + 0.15 * skR('carto'));
         if (cs.xpAcc >= 10) { const x = Math.floor(cs.xpAcc); cs.xpAcc -= x; addXp(x, 'Exploring'); }
       }
@@ -23116,6 +23142,7 @@ window.__WD_CAREER = (patch) => {
 };
 window.__WD_JOB = (cmd) => { if (cmd === 'offer') offerJob(true); else if (cmd === 'accept') acceptOffer(); else if (cmd === 'cancel') cancelJob(); else if (cmd === 'tp') { const j = cs.job; if (j) { const at = j.phase === 'pickup' ? j.from : j.to; window.__WD_GOTO_XZ(at.x, at.z); drive.speed = 0; drive.vx = drive.vz = 0; } } return window.__WD_CAREER(); };
 window.__WD_SVC = (what) => { svcAction(what); return window.__WD_CAREER(); };
+window.__WD_XP = (n, why) => { addXp(n, why); return [...$('pop-layer').children].map((e) => e.textContent + (e.classList.contains('end') ? ' (ends)' : '')); };
 window.__WD_FOG_FILL = () => fogFillEnclosed();
 window.__WD_FOG_RING = (r) => { let n = 0; for (let t = -r; t <= r; t += 5) for (const [x, z] of [[t, -r], [t, r], [-r, t], [r, t]]) n += fogRevealAt(drive.x + x, drive.z + z, 12); const f = fogFillEnclosed(); return { ring: n, filled: f.n, fresh: f.fresh, block: f.block }; };
 // test helper: drive the GPS route through the given waypoints at v m/s, running the career tick
