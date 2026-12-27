@@ -1818,7 +1818,7 @@ function pumpTerrainWait() {
   for (const [k, g] of [...terrainWait]) {
     if (chunks.get(k) !== g) { terrainWait.delete(k); continue; }
     const [ix, iz] = k.split(',').map(Number);
-    if (terrainReadyFor(ix, iz)) { terrainWait.delete(k); enqueueMeshJob(() => finishChunk(k, g), k); }
+    if (terrainReadyFor(ix, iz)) { terrainWait.delete(k); enqueueMeshJob(() => finishChunk(k, g), k, 'finish'); }
   }
 }
 function pumpTerrainRedrape() {
@@ -1834,7 +1834,7 @@ function pumpTerrainRedrape() {
     }
     if (g.userData.redrapeQueued) continue; // one pending re-drape per tile (arrivals used to stack them)
     g.userData.redrapeQueued = true;
-    enqueueMeshJob(() => { g.userData.redrapeQueued = false; if (chunks.get(k) === g) drapeObjectSliced(g, k, 0); }, k);
+    enqueueMeshJob(() => { g.userData.redrapeQueued = false; if (chunks.get(k) === g) drapeObjectSliced(g, k, 0); }, k, 'redrape');
   }
 }
 let terrainBase = 225;
@@ -3520,16 +3520,22 @@ function rebuildTerrainHeights(ix, iz) {
   const grid = groundGrid(ix, iz), segs = grid.n, verts = segs + 1;
   if (mesh.geometry.userData.segs !== segs) terrainGeo(mesh.geometry, segs);
   if (grid.cells) fineIndex(mesh.geometry, grid.cells);
-  const pos = mesh.geometry.attributes.position;
-  for (let j = 0; j < verts; j++) {
-    for (let i = 0; i < verts; i++) {
-      const x = ix * CHUNK + (i / segs) * CHUNK;
-      const z = iz * CHUNK + (j / segs) * CHUNK;
-      pos.setXYZ(j * verts + i, x, groundY(x, z), z);
+  const pos = mesh.geometry.attributes.position, P = pos.array, H = grid.h, cells = grid.cells || null;
+  // Every new street around a square asks for a rebuild, half of them change nothing here: no new normals, no upload then.
+  let diff = !mesh.geometry.attributes.normal || mesh.userData.gridCells !== cells;
+  mesh.userData.gridCells = cells;
+  for (let j = 0, o = 0; j < verts; j++) {
+    const z = iz * CHUNK + (j / segs) * CHUNK;
+    for (let i = 0; i < verts; i++, o++) {
+      const x = ix * CHUNK + (i / segs) * CHUNK, y = i === segs || j === segs ? groundY(x, z) : H[o]; // the last row belongs to the neighbour's grid
+      if (diff || Math.abs(P[o * 3 + 1] - y) > 1e-4) { diff = true; P[o * 3 + 1] = y; }
+      P[o * 3] = x; P[o * 3 + 2] = z;
     }
   }
-  pos.needsUpdate = true;
-  mesh.geometry.computeVertexNormals();
+  if (diff) {
+    pos.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+  }
   if (!mesh.geometry.attributes.color) colorTerrainChunk(ix, iz);
 }
 
@@ -4589,21 +4595,19 @@ function refreshAllTerrain(boxes) {
   if (terrainRebuildBusy || !terrainRebuildQ.size) return;
   terrainRebuildBusy = true;
   const step = () => {
-    const ix0 = Math.floor(((drive && drive.x) || 0) / CHUNK), iz0 = Math.floor(((drive && drive.z) || 0) / CHUNK);
-    const keys = [...terrainRebuildQ];
-    const dist = (k) => { const c = k.indexOf(','); return Math.abs(+k.slice(0, c) - ix0) + Math.abs(+k.slice(c + 1) - iz0); };
-    keys.sort((a, b) => dist(a) - dist(b));
-    const t0 = performance.now();
-    for (const key of keys) {
-      if (performance.now() - t0 >= 5) break;
+    const t0 = performance.now(), wait = mode === 'play';
+    for (const key of [...terrainRebuildQ].sort((a, b) => chunkKeyDist(a) - chunkKeyDist(b))) {
       terrainRebuildQ.delete(key);
       if (!terrainChunks.has(key)) continue;
       const c = key.indexOf(',');
       rebuildTerrainHeights(+key.slice(0, c), +key.slice(c + 1));
+      if (wait || performance.now() - t0 >= 5) break; // while driving one square, then whatever is nearest
     }
-    if (terrainRebuildQ.size) enqueueMeshJob(step); else terrainRebuildBusy = false;
+    // In line with the squares, by distance: far ground is asked for again and again while the streets around it come in,
+    // and used to be worked out each time before anything else.
+    if (terrainRebuildQ.size) enqueueMeshJob(step, null, 'terrain'); else terrainRebuildBusy = false;
   };
-  step();
+  if (mode === 'play') enqueueMeshJob(step, null, 'terrain'); else step();
 }
 
 let physWorld = null;
@@ -5434,6 +5438,22 @@ function batchTile(g, key, then) {
 // Nothing in a finished tile moves on its own, yet three.js recomputed ~2,600 position matrices every frame.
 // Tiles now refresh them every 8th frame (staggered), or at once when something was added, knocked or moved.
 let stillFrame = 0;
+// three.js goes through vector objects for every corner. Same sums on the plain arrays, about five times faster: the ground and
+// all street surfaces need this when a square is built.
+const _cvn = THREE.BufferGeometry.prototype.computeVertexNormals;
+THREE.BufferGeometry.prototype.computeVertexNormals = function () {
+  const p = this.attributes.position, ix = this.index, was = this.attributes.normal;
+  if (!ix || !p || p.isInterleavedBufferAttribute || p.itemSize !== 3 || !(p.array instanceof Float32Array) || (was && (was.isInterleavedBufferAttribute || !(was.array instanceof Float32Array) || was.count !== p.count))) return _cvn.call(this);
+  const P = p.array, I = ix.array, N = was ? was.array.fill(0) : new Float32Array(p.count * 3);
+  for (let i = 0; i + 2 < ix.count; i += 3) {
+    const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3;
+    const cx = P[c] - P[b], cy = P[c + 1] - P[b + 1], cz = P[c + 2] - P[b + 2], ax = P[a] - P[b], ay = P[a + 1] - P[b + 1], az = P[a + 2] - P[b + 2];
+    const x = cy * az - cz * ay, y = cz * ax - cx * az, z = cx * ay - cy * ax;
+    N[a] += x; N[a + 1] += y; N[a + 2] += z; N[b] += x; N[b + 1] += y; N[b + 2] += z; N[c] += x; N[c + 1] += y; N[c + 2] += z;
+  }
+  for (let i = 0; i < N.length; i += 3) { const l = Math.sqrt(N[i] * N[i] + N[i + 1] * N[i + 1] + N[i + 2] * N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
+  if (was) was.needsUpdate = true; else this.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+};
 const _omw = THREE.Object3D.prototype.updateMatrixWorld;
 function makeStill(g) {
   if (g.userData.still) return;
@@ -5458,7 +5478,7 @@ function tileUpkeep() {
     if (ud.batchBusy) continue;
     const sig = tileBatchSig(g);
     if (sig !== ud.batchSig) { trimBatches(g); ud.batchSig = tileBatchSig(g); continue; }
-    if ((!ud.batches || ud.batchMore) && !ud.fogCulled && !ud.redrapeQueued && now - (ud.batchAt || 0) > TILE_BATCH.quietMs * (jobFrame.ema < 80 ? 1 : 2) && (meshJobQ.length < 4 || (jobFrame.ema < 80 && meshJobQ.length < 80 && !meshJobQ.some((f) => f._name === 'batch')))) {
+    if ((!ud.batches || ud.batchMore) && !ud.fogCulled && !ud.redrapeQueued && now - (ud.batchAt || 0) > TILE_BATCH.quietMs * (jobFrame.ema < 80 ? 1 : 2) && (meshJobQ.length < 4 || (jobFrame.ema < 80 && meshJobQ.length < 240 && !meshJobQ.some((f) => f._name === 'batch')))) {
       if (batchTileGroups(g).length) { ud.batchBusy = true; enqueueMeshJob(() => { if (chunks.get(key) === g) batchTile(g, key); }, key, 'batch'); return; }
       ud.batchAt = now + 5000; ud.batchMore = false;
     }
@@ -7825,6 +7845,12 @@ function nextMeshJobIndex() {
   const dcache = new Map();
   for (let i = 0; i < meshJobQ.length; i++) {
     const k = meshJobQ[i]._key;
+    if (meshJobQ[i]._name === 'terrain') { // counts as its nearest square, a little nearer: the ground of a square comes before what stands on it
+      let d = 1e18;
+      for (const q of terrainRebuildQ) d = Math.min(d, chunkKeyDist(q));
+      if (d - 1 < bestD) { bestD = d - 1; best = i; }
+      continue;
+    }
     if (!k) return i;
     let d = dcache.get(k);
     if (d == null) {
@@ -7855,22 +7881,28 @@ function meshJobBudget() {
     if (ms > 3) jobFrame.best += (Math.min(16.7, ms) - jobFrame.best) * (ms < jobFrame.best ? 0.02 : 0.004);
   }
   jobFrame.last = now;
-  const room = Math.max(2.5, Math.min(8, jobFrame.best - jobFrame.work - Math.min(5, jobFrame.page) - 1.5));
+  // A picture that misses one beat of the screen waits for the next one. If the game alone does not fit into one beat, the rest of
+  // the second one is free: a phone at 30 FPS with 20 ms of work has 10 ms left, and 2.5 ms were too few to keep up on a motorway.
+  const busy = jobFrame.work + Math.min(5, jobFrame.page) + 1.5, beats = Math.max(1, Math.ceil((busy + 2.5) / jobFrame.best));
+  const room = Math.max(beats > 1 ? 4 : 2.5, Math.min(8, jobFrame.best * beats - busy));
   if (meshJobQ.length <= 4) return Math.min(5, room);
-  const i = nextMeshJobIndex(), k = meshJobQ[i] && meshJobQ[i]._key;
+  const i = nextMeshJobIndex(), k = meshJobQ[i] && (meshJobQ[i]._name === 'terrain' ? [...terrainRebuildQ].reduce((a, b) => (chunkKeyDist(b) < chunkKeyDist(a) ? b : a), '9999,9999') : meshJobQ[i]._key);
   // Very slow devices (under ~12 FPS) get a share of their long frames: 3 ms out of 100 took a minute to fill the view
   // after a jump. Not at 15-30 FPS: there the share made every frame of a phone longer while driving.
   const slow = jobFrame.ema > 80 ? jobFrame.ema : 0, d = k ? chunkKeyDist(k) : 0;
   if (d < 320) return Math.max(d < 200 ? 8 : Math.max(6, room), slow * 0.25); // the car is about to reach it: build it now
   if (jobFrame.ema < 18) return room;
-  return slow ? slow * 0.12 : Math.min(room, jobFrame.ema > 26 ? 4 : 5);
+  return slow ? slow * 0.12 : Math.min(room, beats > 1 ? 6 : 5);
 }
 function pumpMeshJobs(budgetMs) {
   const t0 = performance.now();
-  const budget = budgetMs || 5;
+  let budget = budgetMs || 5;
   let done = 0;
   while (meshJobQ.length && performance.now() - t0 < budget) {
-    const at = nextMeshJobIndex(), next = meshJobQ[at], j0 = performance.now();
+    // One step of grouping per frame comes first. On a motorway new squares arrive without a pause, and grouping waited behind
+    // them for the whole drive: 4 of 36 squares were grouped and the rest was drawn piece by piece.
+    const turn = done || mode !== 'play' ? -1 : meshJobQ.findIndex((f) => f._name === 'batch');
+    const at = turn >= 0 ? turn : nextMeshJobIndex(), next = meshJobQ[at], j0 = performance.now();
     // A job that usually takes longer than what is left waits for the next frame: two medium jobs in one frame were
     // as bad as one long one. The first job of a frame always runs, so nothing waits forever.
     if (done && next._name && j0 - t0 + (jobCost.get(next._name) || 0) > budget) break;
@@ -7878,6 +7910,7 @@ function pumpMeshJobs(budgetMs) {
     let more = null;
     try { more = fn(); } catch (err) { console.warn('mesh job', err); }
     if (typeof more === 'function') { more._key = fn._key; more._name = fn._name; meshJobQ.unshift(more); } // the rest of a sliced job, before anything else of its tile
+    if (turn >= 0) budget += Math.min(2, performance.now() - j0); // grouping pays itself back in the next frames: the squares ahead still get their time
     if (fn._name) { const ms = performance.now() - j0, c = jobCost.get(fn._name); jobCost.set(fn._name, c == null ? ms : c + (ms - c) * 0.2); }
     if (window.__WD_JOBLOG) {
       const ms = performance.now() - j0;
