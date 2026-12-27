@@ -10,7 +10,11 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Even motorways
+## Next · Exploring adds up
+- XP for exploring is one line now that counts up while you discover new ground. It ends after about 4 seconds without anything new.
+- Phone held sideways: the performance panel is a bit smaller, so it covers less of the small map.
+
+## 2.41 · 2026-12-27 · Even motorways
 - Motorways, main roads and slip roads climb evenly now, worldwide. Rough height data used to give them waves, steps and jagged edges, worst where a motorway runs in a cutting or between two tunnels.
 - Lanes of a motorway are level from side to side, and slip roads rise beside it without a step.
 - Fast roads no longer throw your car into the air at bumps that do not exist in real life. Real crests, like the hills of San Francisco, still make you jump.
