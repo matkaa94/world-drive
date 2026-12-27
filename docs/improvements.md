@@ -1131,13 +1131,13 @@ built, 32 with four or more still open. Sharpness fell from 1143 x 514 to 800 x 
 
 ### Motorway (2026-12-27, two pictures from Matej's phone)
 City motorway at 111 km/h: 30 FPS, 454 draw calls, draw 16.2 ms. Motorway bridge at 12 km/h: 60 FPS, 137 calls, 9.8 ms.
-Test: `cmpm.sh` (city motorway in Vienna, `a23.json`, 110 km/h, day, phone layout, processor slowed 3 times) and `cmpc.sh` (city, night, rain). Medians of 4 runs each, live 2.41 against new:
+Test: `cmpm.sh` (city motorway in Vienna, `a23.json`, 110 km/h, day, phone layout, processor slowed 3 times) and `cmpc.sh` (city, night, rain). Medians of 4 to 6 runs each, live 2.41 against new:
 
 | | motorway before | after | city before | after |
 |---|---|---|---|---|
-| FPS | 28.9 | 31.5 | 19.4 | 23.2 |
-| Draw calls per frame | 310 | 213 | 565 | 270 |
-| View distance (fog) | 527 m | 524 m | 549 m | 517 m |
+| FPS | 28.9 | 31.4 | 19.4 | 23.2 |
+| Draw calls per frame | 310 | 209 | 565 | 270 |
+| View distance (fog) | 517 m | 524 m | 549 m | 517 m |
 
 - **Cause:** squares were only grouped with fewer than 80 waiting jobs. A fast drive has 70 to 120, so 4 of 36 squares were grouped. Limit now 240 in
   `tileUpkeep`, and `pumpMeshJobs` runs one grouping step first in every frame (up to 2 ms on top of the budget). `groupFirst` keeps 80: hiding squares until they are grouped is only good when the queue is short.
@@ -1145,6 +1145,7 @@ Test: `cmpm.sh` (city motorway in Vienna, `a23.json`, 110 km/h, day, phone layou
   everything else, and half of the rebuilds changed nothing. `terrain` jobs now count as their nearest square, one square per step, and `rebuildTerrainHeights` skips normals and upload when no height changed.
 - **Normals:** `computeVertexNormals` runs on plain arrays (same result as three.js, checked on 106 ground squares).
 - **Budget:** `meshJobBudget` counts in beats of the screen: a phone that needs two beats anyway may use the rest of the second one.
+- Together with the walls of 2.43, measured later on a busier test machine: motorway 24.7 (3 runs) -> 27 FPS (4 runs, 22.9-28.8).
 - Checked: ground heights equal `groundY` after a drive, float audit 0 off on the motorway, same pictures by day and night.
 - [ ] Skip a re-drape when the ground under a square did not change (it takes the groups apart; about half of the grouping is done twice).
 - [ ] Real FPS on Matej's phone after this.
