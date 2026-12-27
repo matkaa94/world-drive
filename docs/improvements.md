@@ -9,6 +9,14 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Mapillary was removed on 2026-12-15 (not used in gameplay).
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
+## Walls on bridges (2026-12-27)
+Reported with a picture: on a motorway bridge the car falls off easily, no wall. Cause: the railing was one flat dark quad without any collision, and where carriageways are mapped too close it stood in the lanes of the other one.
+- Worker: `bridgeWall()` draws wall (`b_wall`) and steel rail (`b_rail`) per stretch and sends the line as `rails`. Main: `setRails()` runs with every drape: opens stretches at level streets (`levelStreet`) and merging decks (`deckBeside`), moves both walls to the middle between carriageways that overlap by up to 2.2 m. The drawn line is the line that holds (`railPush`), for the player (`bridgeWalls`) and for shoved traffic (`npcBump`).
+- Second check in `bridgeWalls`: nobody leaves a deck for a drop of more than 1 m, also where two bridges leave a gap in the wall.
+- A street 1 to 2.5 m below a deck is still lifted onto it (`surfaceY`); who comes in that way may leave again for 6 s (`drive.railIn`).
+- Measured: 1,072 rams (15 to 90 degrees, 72 to 180 km/h) in Vienna, San Francisco, New York, Tokyo: 0 fell; without collision about 9 of 10 fell. Second check alone: 999 of 1,004 held. Lane check: 10 of 118,000 points touch a wall, all at narrow splits. Scrape at 100 km/h: 5 degrees -> 90 to 93 km/h, 15 degrees -> 84 to 87.
+- Cost: about 4,400 more triangles at a big river bridge, collision 0.01 to 0.02 ms per frame. Phone FPS not measured.
+
 ## Matej's play-test findings (tracker)
 
 Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]` = open.
@@ -1012,6 +1020,7 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - [x] Top bar (Matej 2026-12-24: "Make on top like a top bar with a the stuff we have now. When new level or similar pop up, they got almost over whole screen", and "cant see properly from crash free text"). Cause on a phone sideways: street panel, road works, reward strip, drift, steady, crash-free and +XP texts were all stacked in the middle, down to the car. Now `#top-bar` (46 px on phones sideways, two rows upright, 52 px on PC) plus `#hud-l`, `#hud-r` and a one-line middle column. The route arrow is in the bar, so it no longer covers the performance overlay. The race clock and its buttons are in the bar as well.
 - [x] Streak badges (Matej 2026-12-24: symbols instead of text, the border = hits until the streak is lost): `badge(id, o)` draws `#drift-hud` (wheel nut), `#clean-hud` (shield) and `#cruise-hud` (round sign) in `#bdgs`. Border: `postLimit()` pieces on the right, `nerves + 1` on the left, `.used` for hits inside `POST_WINDOW`; filling = time. `badgeHit()` / `badgeLost()` replace the hit and "lost" texts, which stay as fallback when no badge is visible. XP texts: `POP_SYM` gives the symbol, the name shows three times per device (`wd-symbols`). Own drawings: `#i-b-…`. Top bar is a soft gradient without a bottom line.
 - [x] Distance to the destination on the driving screen (Matej 2026-12-25; replaces "only on the map" for the distance, the driving time stays on the map): `#gps-end` under `#gps-dist`, text from `gpsEndTxt()` (`routeLeft()`, "~" = straight line while the route is looked up). The job line shows a distance (`.jd`) only while the arrow leads somewhere else.
+- [x] Exploring XP in one line (Matej 2026-12-27): `xpPop()` adds up "Exploring" and "Block uncovered" in `popSum`, class `.wd-pop.sum`, ends `POP_QUIET` (4 s) after the last new ground. Another reward that repeats often: add it to `POP_STACK`.
 - [ ] Rain and city sounds.
 
 ## To-do list check (2026-12-24, Matej: "to do list seems not to be up to date")

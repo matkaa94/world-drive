@@ -1099,17 +1099,20 @@
     body.phone.steer-right #hud-l { left: auto; right: max(14px, env(safe-area-inset-right)); align-items: flex-end; } body.phone.steer-right #hud-r { right: auto; left: max(14px, env(safe-area-inset-left)); align-items: flex-start; } body.phone.steer-right #pop-layer { align-items: flex-start; }
     .wd-pop { box-sizing: border-box; max-width: min(340px, 44vw); padding: 1px 9px; border-radius: 9px; background: rgba(8,13,28,.4); font-weight: 700; font-size: 16px; line-height: 1.35; text-align: right; color: #fff; text-shadow: 0 1px 3px #000; animation: wdPop 2.2s ease-out forwards; }
     .wd-pop small { margin-left: 7px; font-size: 12px; font-weight: 600; color: #dbe6f8; } .wd-pop.money { color: #9cf0a0; } .wd-pop.minus { color: #ffb09a; }
+    .wd-pop.sum { animation: popIn .25s ease-out; } .wd-pop.sum .pv { display: inline-block; font-variant-numeric: tabular-nums; } .wd-pop.sum .up { animation: popUp .3s ease-out; } .wd-pop.sum.end { opacity: 0; transition: opacity .4s; }
+    @keyframes popIn { from { opacity: 0; transform: translateX(16px); } } @keyframes popUp { 35% { transform: scale(1.14); color: var(--gold); } }
+    @media (prefers-reduced-motion: reduce) { .wd-pop.sum, .wd-pop.sum .up { animation: none; } }
     @keyframes wdPop { 0% { opacity: 0; transform: translateX(16px); } 10%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
     body.phone #gps-sign { width: 36px; height: 36px; } body.phone #gps-sign svg { width: 27px; height: 27px; } body.phone #gps-end { font-size: 12px; } body.phone #gps-dist, body.phone #gps-dist.none + #gps-end { font-size: 14px; } body.phone #tb-info { display: none; } @media (max-width: 1150px) { #tb-info { display: none; } }
     body.phone #top-bar { min-height: calc(46px + env(safe-area-inset-top)); gap: 0 12px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); } body.phone #tb-l { gap: 8px; }
     body.phone #street-name { font-size: 15px; } body.phone #loc-area, body.phone #dist-line, body.phone #job-line, body.phone #goal-line { font-size: 12px; } body.phone #top-right { gap: 8px; font-size: 11px; }
     body.phone #career-chip { gap: 5px; padding: 8px 2px; font-size: 12px; } body.phone #cc-bar { width: 40px; } body.phone #cc-money { min-width: 0; }
-    body.phone .wd-pop { font-size: 14px; } body.phone .wd-pop small { font-size: 11px; } body.phone #perf-hud { padding: 4px 6px; font-size: 9px; line-height: 1.35; } body.phone #inc-hud:not([hidden]) ~ #perf-hud { padding: 1px 6px; line-height: 1.12; } body.phone #ev-rank { min-width: 120px; max-width: 170px; padding: 5px 8px; font-size: 11px; }
+    body.phone .wd-pop { font-size: 14px; } body.phone .wd-pop small { font-size: 11px; } body.phone #perf-hud { padding: 2px 6px; font-size: 9px; line-height: 1.12; } body.phone #inc-hud:not([hidden]) ~ #perf-hud { padding: 1px 6px; line-height: 1.12; } body.phone #ev-rank { min-width: 120px; max-width: 170px; padding: 5px 8px; font-size: 11px; }
     #inc-txt { overflow: hidden; text-overflow: ellipsis; } body.phone #hud-l { gap: 3px; } body.phone #inc-hud { min-height: 22px; padding-top: 0; padding-bottom: 0; font-size: 11px; line-height: 1.2; } body.phone #inc-ico { width: 18px; height: 18px; font-size: 12px; } body.phone .bdg { --s: 46px; padding-bottom: 9px; } body.phone .bdg .vl { font-size: 12px; line-height: 15px; } body.phone .wd-pop .pb { width: 25px; height: 25px; font-size: 15px; }
     body.phone #tt-hud { gap: 8px; } body.phone #tt-time { font-size: 18px; } body.phone #tt-hud .tt-row { gap: 5px; } body.phone #tt-hud button { min-width: 0; min-height: 40px; padding: 3px 9px; }
     @media (orientation: landscape) { body.phone #idle-report { max-height: min(56dvh, calc(100dvh - var(--at, 64px) - 12px)); } }
     @media (orientation: landscape) and (max-width: 820px) { /* small phone sideways: short scores, and the texts keep clear of speed and fuel */
-      body.phone.racing #career-chip { display: none; } body.phone #inc-hud { max-width: 160px; } body.phone .wd-pop:nth-last-child(n+3) { display: none; } body.phone .rw { max-width: calc(100vw - 230px); }
+      body.phone.racing #career-chip { display: none; } body.phone #inc-hud { max-width: 160px; } body.phone .wd-pop:not(.sum):nth-last-child(n+3), body.phone .sum ~ .wd-pop:nth-last-child(n+2) { display: none; } body.phone .rw { max-width: calc(100vw - 230px); }
       body.phone #hud-l { left: 100px; } body.phone.steer-right #hud-l { right: 100px; } body.phone #hud-r { right: 112px; } body.phone.steer-right #hud-r { left: 112px; }
       body.phone #perf-hud { position: fixed; left: 8px; top: 52px; z-index: -1; }
     }
@@ -3669,6 +3672,7 @@ function dropFarTerrain(x, z) {
 // surfaceY(), which picks the deck when they are on (or driving onto) it.
 const BRIDGE_DECK_MAT = new THREE.MeshStandardMaterial({ color: 0xa9a59c, roughness: 0.92, side: THREE.DoubleSide });
 const BRIDGE_RAIL_MAT = new THREE.MeshStandardMaterial({ color: 0x4d555c, roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide });
+const BRIDGE_WALL_MAT = new THREE.MeshStandardMaterial({ color: 0xc4c1b8, roughness: 0.9, side: THREE.DoubleSide });
 const bridgeRows = new Map(); // id -> row
 const bridgeGeos = new Set();
 let bridgeSegGrid = new Map(), bridgeDirty = false;
@@ -3827,7 +3831,7 @@ function trimFarBridges() {
   if (n) bridgeDirty = true;
   return n;
 }
-function forgetBridgeGeo(ev) { bridgeGeos.delete(ev.target); }
+function forgetBridgeGeo(ev) { bridgeGeos.delete(ev.target); railGeos.delete(ev.target); }
 // Ways of one kind (bridges, tunnels) that follow each other form one chain. A chain ends where the road reaches
 // the ground (a street of another kind has a point there) or where more than two ways meet (a joint, see solveJoints).
 function linkChains(rows, kind) {
@@ -4077,9 +4081,123 @@ function bridgeDeckAt(x, z, margin, y) {
     if (d.d > c.w / 2 + 0.9 + (margin || 0)) continue;
     if (y == null && best && d.d >= best.lat) continue;
     const dy = chainDeckY(c, c.cum[i - 1] + Math.hypot(d.x - ax, d.z - az)), ok = y == null || y >= dy - 2.5;
-    if (!best || (y == null ? true : ok !== best.ok ? ok : ok ? Math.abs(dy - y) < Math.abs(best.y - y) : dy < best.y)) best = { y: dy, lat: d.d, ok };
+    if (!best || (y == null ? true : ok !== best.ok ? ok : ok ? Math.abs(dy - y) < Math.abs(best.y - y) : dy < best.y)) best = { y: dy, lat: d.d, ok, x: d.x, z: d.z, hw: c.w / 2 + 0.9 };
   }
   return best;
+}
+// ---- Barriers on bridges (Matej 2026-12-27: "you easily can fall off"). The wall at the edge used to be a flat dark strip that
+// held nobody. Now the line that is drawn is the line that holds: the worker sends every stretch with its mesh (`rails`), the
+// heights come with the deck. A stretch where a street crosses at the same height stays open; a street that passes
+// just below (surfaceY lifts who drives there onto the deck) may come in, but nobody gets out.
+const BRIDGE_WALL_V = 12, RAIL_REACH = 8; // points per stretch; also who jumps on the bridge stays on it, up to this height
+const railGeos = new Set();
+function levelStreet(x, z, y) { // 2 = a street at deck height, 1 = one just below, 0 = none
+  const list = roadGrid.get((x / ROAD_CELL | 0) + ':' + (z / ROAD_CELL | 0));
+  for (let k = 0; list && k < list.length; k += 6) {
+    if (list[k]._br || list[k]._tun) continue;
+    if (distToSeg(x, z, list[k + 1], list[k + 2], list[k + 3], list[k + 4]).d > list[k + 5] / 2 + 0.3) continue;
+    const drop = y - groundY(x, z);
+    return drop < 1 ? 2 : drop < 2.5 ? 1 : 0;
+  }
+  return 0;
+}
+// Another bridge whose lanes the barrier would stand in. Carriageways side by side are often mapped a bit too close: ov = how far
+// it is over the edge of their lanes. par = it runs alongside, dy = how much higher that deck is.
+function deckBeside(x, z, ux, uz, y) {
+  const list = bridgeSegGrid.get(Math.floor(x / BR_CELL) + ',' + Math.floor(z / BR_CELL));
+  let best = null;
+  for (const { c, i } of list || []) {
+    const [ax, az] = c.pts[i - 1], [bx, bz] = c.pts[i], d = distToSeg(x, z, ax, az, bx, bz), ov = c.w / 2 - d.d;
+    if (ov < 0 || (best && ov <= best.ov)) continue;
+    const dy = chainDeckY(c, c.cum[i - 1] + Math.hypot(d.x - ax, d.z - az)) - y, L = Math.hypot(bx - ax, bz - az) || 1;
+    if (Math.abs(dy) < 2.5) best = { ov, dy, w: c.w, par: Math.abs((bx - ax) * ux + (bz - az) * uz) / L > 0.9 };
+  }
+  return best;
+}
+const RAIL_T = { wall: [0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0], rail: [0, 1, 1, 0, 0, 0, 0, 0, 0.5, 0.5, 0.5, 0.5] }; // where along the stretch its points are
+function setRails(geo, arr, by) {
+  const u = geo.userData, R = u.rails, T = u.holds ? RAIL_T.wall : RAIL_T.rail, out = [], box = [1e9, -1e9, 1e9, -1e9];
+  const moved = u.railMoved || (u.railMoved = new Float32Array(R.length / 3)); // metres towards the lanes at both ends, so far
+  rebuildRoadGrid();
+  for (let i = 0, v = 0; i < R.length; i += 6, v += BRIDGE_WALL_V) {
+    let ax = R[i], az = R[i + 1], bx = R[i + 2], bz = R[i + 3];
+    const ix = R[i + 4], iz = R[i + 5], y0 = arr[v * 3 + 1] - by[v], y1 = arr[v * 3 + 4] - by[v + 1], L = Math.hypot(bx - ax, bz - az) || 1, m = i / 3;
+    let st = 0; const mv = [0, 0], own = u.anc ? 2 * Math.hypot(u.anc[v * 2] - ax, u.anc[v * 2 + 1] - az) - 1.3 : 7; // width of its own lanes
+    for (const t of [0.02, 0.5, 0.98]) {
+      const x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = y0 + (y1 - y0) * t, q = deckBeside(x, z, (bx - ax) / L, (bz - az) / L, y);
+      st = Math.max(st, levelStreet(x, z, y));
+      if (!q) continue;
+      if (Math.abs(q.dy) >= 1) st = Math.max(st, 1);
+      else if (!q.par || q.ov > Math.min(2.2, 0.2 * Math.min(own, q.w))) st = 2; // the lanes really meet, or are too narrow to give way
+      else if (t !== 0.5) mv[t < 0.5 ? 0 : 1] = q.ov / 2 + 0.13; // both barriers in the middle, as one
+    }
+    for (let k = 0; k < BRIDGE_WALL_V; k++) {
+      const o = (mv[0] - moved[m]) * (1 - T[k]) + (mv[1] - moved[m + 1]) * T[k];
+      if (o) { arr[(v + k) * 3] += ix * o; arr[(v + k) * 3 + 2] += iz * o; }
+      if (st === 2) arr[(v + k) * 3 + 1] -= by[v + k] + 0.5; // open: out of sight in the deck
+    }
+    moved[m] = mv[0]; moved[m + 1] = mv[1];
+    if (st === 2 || !u.holds) continue;
+    ax += ix * mv[0]; az += iz * mv[0]; bx += ix * mv[1]; bz += iz * mv[1];
+    const L2 = Math.hypot(bx - ax, bz - az) || 1, sn = (bz - az) * ix - (bx - ax) * iz > 0 ? 1 : -1;
+    out.push({ ax, az, bx, bz, ix: (bz - az) / L2 * sn, iz: -(bx - ax) / L2 * sn, y0, y1, L: L2, oneWay: st === 1 });
+    box[0] = Math.min(box[0], ax, bx); box[1] = Math.max(box[1], ax, bx); box[2] = Math.min(box[2], az, bz); box[3] = Math.max(box[3], az, bz);
+  }
+  if (!u.holds) return;
+  u.railList = out; u.railBox = box; railGeos.add(geo);
+}
+// Pushes a car out of the barriers. (x, z) = its new middle, (ox, oz) = the last one: that side of the wall it stays on.
+// y = height of its wheels, l = middle to the outer circle, r = half width. Null or { x, z, nx, nz, off }.
+function railPush(x, z, ox, oz, hx, hz, l, r, y, max, through, fly) { // through: may leave by a one-way stretch again
+  let hit = null, came = false;
+  for (const g of railGeos) {
+    const b = g.userData.railBox, m = l + r + 3;
+    if (x < b[0] - m || x > b[1] + m || z < b[2] - m || z > b[3] + m) continue;
+    for (const w of g.userData.railList) {
+      const ux = (w.bx - w.ax) / w.L, uz = (w.bz - w.az) / w.L;
+      if (Math.abs((x - w.ax) * w.ix + (z - w.az) * w.iz) > m) continue;
+      const side = (ox - w.ax) * w.ix + (oz - w.az) * w.iz >= 0 ? 1 : -1;
+      if (w.oneWay && (side < 0 || through)) { if (!came && y > w.y0 - 2.5 && y < w.y0 + 1.1 && distToSeg(x, z, w.ax, w.az, w.bx, w.bz).d < l + r) came = true; continue; }
+      for (const o of l ? [l, 0, -l] : [0]) {
+        const cx = x + hx * o, cz = z + hz * o, s = (cx - w.ax) * ux + (cz - w.az) * uz;
+        if (s < 0 || s > w.L) continue;
+        const dy = y - (w.y0 + (w.y1 - w.y0) * s / w.L);
+        if (dy < (side > 0 ? -0.8 : -2.5) || dy > (side > 0 && fly ? RAIL_REACH : 1.1)) continue; // below the bridge, on a higher one, or flying in from outside
+        const d = ((cx - w.ax) * w.ix + (cz - w.az) * w.iz) * side - (side > 0 ? 0 : 0.27), push = Math.min(max, r - d);
+        if (push <= 0) continue;
+        x += w.ix * side * push; z += w.iz * side * push;
+        hit = { nx: w.ix * side, nz: w.iz * side, off: o };
+      }
+    }
+  }
+  if (hit) { hit.x = x; hit.z = z; }
+  railPush.came = came;
+  return hit;
+}
+// The player's car at the edge of a bridge: slides along the barrier like along a house wall
+function bridgeWalls(x, z, dt) {
+  if (!railGeos.size || drive.under > 0.8 || window.__WD_NO_COLLIDE) return null;
+  const y = drive.y - 1.05, D = carDims(), r = D.hw + 0.04, v = Math.hypot(drive.vx, drive.vz), now = performance.now(), through = now < finite(drive.railIn);
+  const h = railPush(x, z, drive.x, drive.z, Math.sin(drive.heading), -Math.cos(drive.heading), D.hl - r, r, y, 0.35 + v * dt, through, drive.air);
+  const was = bridgeDeckAt(drive.x, drive.z, 0, y);
+  if (railPush.came && !was) drive.railIn = now + 6000; // came up from the street that passes just below: may go on down the other side
+  let into = 0, held = false;
+  if (h) {
+    x = h.x; z = h.z; into = slideAlong(h.nx, h.nz, 0.06, 0.08); // smooth: it leads the car along
+    const a = Math.asin(THREE.MathUtils.clamp(-(Math.sin(drive.heading) * h.nx - Math.cos(drive.heading) * h.nz), -1, 1)); // + = nose points into the wall
+    if (into > 0 && Math.abs(a) < 0.8 && Math.abs(drive.speed) > 2) {
+      const side = Math.sign(Math.cos(drive.heading) * h.nx + Math.sin(drive.heading) * h.nz) || 1;
+      if (a * Math.sign(h.off) >= 0) drive.heading += side * a * (1 - Math.exp(-22 * dt));
+    } else if (into > 0) carYawKick(h.off, h.nx, h.nz, into);
+    if (into > 1) crashSparks(x - h.nx * r, z - h.nz * r, h.nx, h.nz, Math.min(10, 2 + Math.round(into)));
+  }
+  // where two bridges meet at an angle the barrier can have a gap: nobody leaves a deck for a drop
+  if (!through && was && y > was.y - 1 && y < was.y + RAIL_REACH && surfaceY(x, z, was.y + 0.2) < was.y - 1) {
+    const d = Math.hypot(was.x - x, was.z - z) || 1, nx = (was.x - x) / d, nz = (was.z - z) / d, k = Math.max(0, d - Math.max(0, was.hw - 0.3));
+    x += nx * k; z += nz * k; into = Math.max(into, slideAlong(nx, nz, 0.06, 0.08)); held = true;
+    if (surfaceY(x, z, was.y + 0.2) < was.y - 1) { x = drive.x; z = drive.z; }
+  }
+  return h || held ? { x, z, hit: into > 0 } : null;
 }
 // Height of what you stand on: the bridge deck when you are on it (or level with it), else the ground.
 function surfaceY(x, z, refY) {
@@ -4470,6 +4588,7 @@ function drapeGeometry(geo) {
     if (!bridgeGeos.has(geo)) { bridgeGeos.add(geo); geo.addEventListener('dispose', forgetBridgeGeo); }
     const an = geo.userData.anc; // the point on the own middle line: level across, and never the height of the slip road next to it
     for (let i = 0; i < pos.count; i++) { const x = arr[i * 3], z = arr[i * 3 + 2]; const d = an ? bridgeDeckAt(an[i * 2], an[i * 2 + 1], 4) : bridgeDeckAt(x, z, 4); arr[i * 3 + 1] = by[i] + (d ? d.y : groundY(x, z)); }
+    if (geo.userData.rails) setRails(geo, arr, by);
   } else if (geo.userData.anc) {
     const an = geo.userData.anc; // water shore strip: every vertex at the height of its bank vertex
     for (let i = 0; i < pos.count; i++) arr[i * 3 + 1] = by[i] + groundY(an[i * 2], an[i * 2 + 1]);
@@ -11325,6 +11444,19 @@ function waterShoreParts(key, data, wp){
   });
   return {flow:flow, pos:pos, idx:idx, sflow:sflow, shore:shore, anc:anc};
 }
+// One stretch of the barrier at the edge of a bridge. 12 points for the wall and 12 for the rail (see BRIDGE_WALL_V);
+// rails: the line that holds the cars (its foot on the lane side) and the direction to the lanes
+function bridgeWall(ax,az,bx,bz,ix,iz,wp,wi,xp,xi,rails){
+  var P=function(A,t,o,y){ A.push(ax+(bx-ax)*t+ix*o, y, az+(bz-az)*t+iz*o); };
+  var quad=function(A,I,q){ var n=A.length/3; q.forEach(function(v){ P(A,v[0],v[1],v[2]); }); I.push(n,n+1,n+2, n,n+2,n+3); };
+  quad(wp,wi,[[0,0.25,0.08],[1,0.25,0.08],[1,0.17,0.8],[0,0.17,0.8]]);
+  quad(wp,wi,[[0,0.17,0.8],[1,0.17,0.8],[1,-0.02,0.8],[0,-0.02,0.8]]);
+  quad(wp,wi,[[0,-0.02,0.8],[1,-0.02,0.8],[1,-0.02,0],[0,-0.02,0]]);
+  var L=Math.hypot(bx-ax,bz-az)||1, pw=0.09/L;
+  quad(xp,xi,[[0,0.08,0.98],[1,0.08,0.98],[1,0.08,1.12],[0,0.08,1.12]]);
+  [0,0.5].forEach(function(t){ quad(xp,xi,[[t,0.08,0.8],[t+pw,0.08,0.8],[t+pw,0.08,1],[t,0.08,1]]); });
+  rails.push(ax+ix*0.25, az+iz*0.25, bx+ix*0.25, bz+iz*0.25, ix, iz);
+}
 function postChunk(key, data, source){
   setFine(key);
   posted[key]=1;
@@ -11354,7 +11486,7 @@ function postChunk(key, data, source){
   }
   var rp=[], ri=[], pp=[], pi=[], mp=[], mi=[], kp=[], ki=[];
   var Trp=[], Tri=[], Tmp=[], Tmi=[];
-  var Brp=[], Bri=[], Bpp=[], Bpi=[], Bmp=[], Bmi=[], Bdp=[], Bdi=[], Bxp=[], Bxi=[], Banc=[[],[],[],[],[]];
+  var Brp=[], Bri=[], Bpp=[], Bpi=[], Bmp=[], Bmi=[], Bdp=[], Bdi=[], Bxp=[], Bxi=[], Bwp=[], Bwi=[], Brl=[], Banc=[[],[],[],[],[],[]];
   (data.r||[]).forEach(function(row){
     var pts=row.slice(5), w=row[0], lanes=row[1]|0, ow=row[2]|0;
     if (row._br){
@@ -11376,9 +11508,16 @@ function postChunk(key, data, source){
         for (var k=2;k<L.length;k+=2){
           var a=L[k-2], b=L[k-1], c=L[k], d=L[k+1], n0=Bdp.length/3;
           Bdp.push(a,0.08,b, c,0.08,d, c,-1.3,d, a,-1.3,b); Bdi.push(n0,n0+1,n0+2, n0,n0+2,n0+3);
-          if (underRoad(row._ub, (a+c)/2, (b+d)/2, 0.2)) continue; // no railing across the lanes of a joining slip road
-          var n1=Bxp.length/3;
-          Bxp.push(a,0.08,b, c,0.08,d, c,1.15,d, a,1.15,b); Bxi.push(n1,n1+1,n1+2, n1,n1+2,n1+3);
+          // the barrier: a concrete wall with a steel rail on top, in stretches that leave the lanes of a joining slip road free
+          var sl0=Math.hypot(c-a,d-b); if (sl0<0.05) continue;
+          var tx=(c-a)/sl0, tz=(d-b)/sl0, sn=o>0?1:-1, ix=tz*sn, iz=-tx*sn, m0=Math.max(1,Math.ceil(sl0/2)), from=-1; // (ix,iz) points to the lanes
+          for (var bm=0;bm<=m0;bm++){
+            var tm=(bm+0.5)/m0, shut=bm<m0 && !underRoad(row._ub, a+(c-a)*tm+ix*0.25, b+(d-b)*tm+iz*0.25, 0.3);
+            if (shut) { if (from<0) from=bm; continue; }
+            if (from<0) continue;
+            bridgeWall(a+(c-a)*from/m0, b+(d-b)*from/m0, a+(c-a)*bm/m0, b+(d-b)*bm/m0, ix, iz, Bwp, Bwi, Bxp, Bxi, Brl);
+            from=-1;
+          }
         }
       });
       var acc=0;
@@ -11399,7 +11538,7 @@ function postChunk(key, data, source){
           });
         }
       }
-      [Bpp,Bmp,Brp,Bdp,Bxp].forEach(function(A,ai){ anchorTo(pts, A, Banc[ai]); });
+      [Bpp,Bmp,Brp,Bdp,Bxp,Bwp].forEach(function(A,ai){ anchorTo(pts, A, Banc[ai]); });
       return;
     }
     if (row._tun===2){ ribbon(pts, w+0.45, 0.16, Tmp, Tmi); ribbon(pts, w, 0.2, Trp, Tri); return; } // main thread: rebuildTunnels
@@ -11422,7 +11561,7 @@ function postChunk(key, data, source){
   addPart('road', cR.pos, cR.idx); addPart('pave', cP.pos, cP.idx); addPart('mark', cM.pos, cM.idx); addPart('kerb_r', cK.pos, cK.idx);
   var cTr=conformTris(Trp, Tri), cTm=conformTris(Tmp, Tmi);
   addPart('t_road', cTr.pos, cTr.idx); addPart('t_mark', cTm.pos, cTm.idx);
-  addPart('b_road', Brp, Bri, {anc:Banc[2]}); addPart('b_pave', Bpp, Bpi, {anc:Banc[0]}); addPart('b_mark', Bmp, Bmi, {anc:Banc[1]}); addPart('b_deck', Bdp, Bdi, {anc:Banc[3]}); addPart('b_rail', Bxp, Bxi, {anc:Banc[4]});
+  addPart('b_road', Brp, Bri, {anc:Banc[2]}); addPart('b_pave', Bpp, Bpi, {anc:Banc[0]}); addPart('b_mark', Bmp, Bmi, {anc:Banc[1]}); addPart('b_deck', Bdp, Bdi, {anc:Banc[3]}); addPart('b_rail', Bxp, Bxi, {anc:Banc[4], rails:Brl}); addPart('b_wall', Bwp, Bwi, {anc:Banc[5], rails:Brl});
   var railp=[], raili=[], grv=[], gri=[];
   (data.tr||[]).forEach(function(pts){
     // two rails, each in its own narrow slot, level with the street and cut along the ground grid. One
@@ -11583,7 +11722,7 @@ function requestStreamChunk(key, force) {
 
 function applyWorkerParts(group, parts, skipBld) {
   const matMap = { road: mats.road, pave: mats.pave, mark: mats.mark, kerb_r: mats.kerbRed, park: mats.park, water: mats.water, water_s: mats.waterShore, rail: mats.rail, groove: mats.groove,
-    t_road: mats.road, t_mark: mats.mark, b_road: mats.road, b_pave: mats.pave, b_mark: mats.mark, b_deck: BRIDGE_DECK_MAT, b_rail: BRIDGE_RAIL_MAT };
+    t_road: mats.road, t_mark: mats.mark, b_road: mats.road, b_pave: mats.pave, b_mark: mats.mark, b_deck: BRIDGE_DECK_MAT, b_rail: BRIDGE_RAIL_MAT, b_wall: BRIDGE_WALL_MAT };
   const bldCache = new Map();
   for (const part of parts || []) {
     if (part && part.kind === 'bld2') { if (!skipBld) addNewBuildings(group, part.bld); continue; }
@@ -11609,6 +11748,7 @@ function applyWorkerParts(group, parts, skipBld) {
     if (part.flow) geo.setAttribute('flow', new THREE.BufferAttribute(part.flow, 2));
     if (part.shore) geo.setAttribute('shore', new THREE.BufferAttribute(part.shore, 1));
     if (part.anc) geo.userData.anc = part.anc;
+    if (part.rails) { geo.userData.rails = part.rails; geo.userData.holds = kind === 'b_wall'; }
     if (kind.indexOf('bc') !== 0 && part.pos.length <= 18000) geo.computeVertexNormals();
     else if (kind.indexOf('bc') !== 0) enqueueMeshJob(() => { try { geo.computeVertexNormals(); } catch (e) {} });
     const mesh = new THREE.Mesh(geo, mat);
@@ -15680,12 +15820,12 @@ function carYawKick(off, nx, nz, j) {
 }
 // Sliding contact with something solid (n = unit normal away from it): the speed into it is lost (small bounce), the
 // speed along it only pays friction in proportion to the push. A flat loss per frame made every wall act like glue.
-function slideAlong(nx, nz, bounce) {
+function slideAlong(nx, nz, bounce, rub = 0.3) {
   const into = drive.vx * nx + drive.vz * nz;
   if (into >= 0) return 0;
   drive.vx -= nx * into * (1 + bounce); drive.vz -= nz * into * (1 + bounce);
   const out = -into * bounce, tx = drive.vx - nx * out, tz = drive.vz - nz * out, vt = Math.hypot(tx, tz);
-  if (vt > 1e-3) { const k = Math.min(1, 0.3 * -into / vt); drive.vx -= tx * k; drive.vz -= tz * k; }
+  if (vt > 1e-3) { const k = Math.min(1, rub * -into / vt); drive.vx -= tx * k; drive.vz -= tz * k; }
   return -into;
 }
 function collideKinematic(nx, nz, dt) {
@@ -16875,7 +17015,7 @@ function updateDrive(dt) {
   const pvx = drive.vx, pvz = drive.vz;
   const nx = drive.x + drive.vx * dt, nz = drive.z + drive.vz * dt;
   tunnelStep();
-  const n = collideKinematic(nx, nz, dt), wall = tunnelWalls(n.x, n.z);
+  const n = collideKinematic(nx, nz, dt), wall = tunnelWalls(n.x, n.z) || bridgeWalls(n.x, n.z, dt);
   if (wall) { n.x = wall.x; n.z = wall.z; if (wall.hit) { n.hit = true; n.kind = 'wall'; } }
   drive.x = n.x; drive.z = n.z;
   if (n.hit) {
@@ -17968,10 +18108,27 @@ function careerSave(force) {
 const POP_SYM = [[/^Near miss/, 'b-near', 'Near miss'], [/^Careful/, 'b-stop', 'Careful stop'], [/^Steady/, 'b-steady', 'Steady driving'], [/^Crash-free/, 'b-clean', 'Crash-free'], [/^Drift/, 'b-drift', 'Drift'], [/^Jump · /, 'b-jump', 'Jump', 1], [/^New street/, 'signpost', 'New street'],
   [/^(Exploring|Block unc)/, 'compass', 'Exploring'], [/^District/, 'map', 'District'], [/^Goal/, 'target', 'Goal'], [/^(Time trial|Online race)/, 'flag', 'Race'], [/^Repair/, 'wrench', 'Repair'], [/^Roadside/, 'fuel', 'Roadside help']];
 let popSeen = {}; try { popSeen = JSON.parse(localStorage.getItem('wd-symbols') || '{}') || {}; } catch { /* private mode */ }
+// Exploring pays about 10 XP every few seconds: one line counts up and ends after POP_QUIET ms without anything new (Matej 2026-12-27).
+const POP_STACK = /^(Exploring|Block unc)/, POP_QUIET = 4000;
+const popSum = { el: null, n: 0, t: 0 };
+function popEnd() { const el = popSum.el; popSum.el = null; clearTimeout(popSum.t); if (el) { el.classList.add('end'); setTimeout(() => el.remove(), 450); } }
+function popKeep() { if (popSum.el) { clearTimeout(popSum.t); popSum.t = setTimeout(popEnd, POP_QUIET); } }
+function xpPop(n, why) {
+  if (!why || !POP_STACK.test(why)) return careerPop('+' + n + ' XP', why);
+  if (popSum.el) {
+    popSum.n += n;
+    const v = popSum.el.querySelector('.pv'); v.textContent = '+' + popSum.n.toLocaleString('en') + ' XP';
+    v.classList.remove('up'); void v.offsetWidth; v.classList.add('up');
+    popSum.el.setAttribute('aria-label', v.textContent + ', Exploring');
+  } else {
+    popSum.n = n; popSum.el = careerPop('+' + n + ' XP', why, 'sum');
+  }
+  popKeep();
+}
 function careerPop(text, sub, cls) {
   const layer = $('pop-layer');
   if (!layer) return;
-  while (layer.children.length > 2) layer.firstChild.remove();
+  while (layer.children.length > 2) (layer.querySelector('.wd-pop:not(.sum)') || layer.firstChild).remove();
   const el = document.createElement('div');
   el.className = 'wd-pop' + (cls ? ' ' + cls : '');
   putUi(el, text);
@@ -17983,6 +18140,12 @@ function careerPop(text, sub, cls) {
     if (n < 3) { popSeen[sy[1]] = n + 1; try { localStorage.setItem('wd-symbols', JSON.stringify(popSeen)); } catch { /* private mode */ } }
   }
   if (sub) { const s = document.createElement('small'); s.textContent = sub; el.appendChild(s); }
+  if (cls === 'sum') { // stays on top, the others come and go below it
+    const v = document.createElement('span'); v.className = 'pv'; v.textContent = text;
+    for (const c of [...el.childNodes]) if (c.nodeType === 3) c.remove();
+    el.querySelector('.pb').after(v); layer.prepend(el);
+    return el;
+  }
   layer.appendChild(el);
   setTimeout(() => el.remove(), 2200);
 }
@@ -18040,7 +18203,7 @@ function addXp(n, why, quiet, raw) {
   if (n <= 0) return;
   career.xp += n;
   cs.dirty = true;
-  if (!quiet) careerPop('+' + n + ' XP', why);
+  if (!quiet) xpPop(n, why);
   let ups = 0;
   while (career.xp >= xpNeed(career.lvl)) { career.xp -= xpNeed(career.lvl); career.lvl++; career.sp++; ups++; }
   if (ups) {
@@ -21906,7 +22069,7 @@ function updateCareer(dt) {
     if (at) {
       const n = fogRevealAt(at.x, at.z, 30 * (1 + 0.2 * skR('eyes')));
       if (n) {
-        career.stats.newCells += n; cs.fillPending = true;
+        career.stats.newCells += n; cs.fillPending = true; popKeep();
         cs.xpAcc = (cs.xpAcc || 0) + n * 0.3 * (1 + 0.15 * skR('carto'));
         if (cs.xpAcc >= 10) { const x = Math.floor(cs.xpAcc); cs.xpAcc -= x; addXp(x, 'Exploring'); }
       }
@@ -23012,6 +23175,7 @@ window.__WD_CAREER = (patch) => {
 };
 window.__WD_JOB = (cmd) => { if (cmd === 'offer') offerJob(true); else if (cmd === 'accept') acceptOffer(); else if (cmd === 'cancel') cancelJob(); else if (cmd === 'tp') { const j = cs.job; if (j) { const at = j.phase === 'pickup' ? j.from : j.to; window.__WD_GOTO_XZ(at.x, at.z); drive.speed = 0; drive.vx = drive.vz = 0; } } return window.__WD_CAREER(); };
 window.__WD_SVC = (what) => { svcAction(what); return window.__WD_CAREER(); };
+window.__WD_XP = (n, why) => { addXp(n, why); return [...$('pop-layer').children].map((e) => e.textContent + (e.classList.contains('end') ? ' (ends)' : '')); };
 window.__WD_FOG_FILL = () => fogFillEnclosed();
 window.__WD_FOG_RING = (r) => { let n = 0; for (let t = -r; t <= r; t += 5) for (const [x, z] of [[t, -r], [t, r], [-r, t], [r, t]]) n += fogRevealAt(drive.x + x, drive.z + z, 12); const f = fogFillEnclosed(); return { ring: n, filled: f.n, fresh: f.fresh, block: f.block }; };
 // test helper: drive the GPS route through the given waypoints at v m/s, running the career tick
@@ -26173,6 +26337,14 @@ function npcBump(ai) {
           if (into < -2.5) crashSparks(res.x - res.nx * r, res.z - res.nz * r, res.nx, res.nz, Math.min(8, Math.round(-into)));
         }
       }
+    }
+  }
+  if (railGeos.size && ai.gy != null) { // the barrier of a bridge; its lane is on the inner side
+    const v = Math.hypot(ai.kvx, ai.kvz), h = railPush(ai.x, ai.z, ai.x - ai.kx, ai.z - ai.kz, Math.sin(ai.heading), -Math.cos(ai.heading), l, r, ai.gy, 0.35 + v * 0.05);
+    if (h) {
+      const into = ai.kvx * h.nx + ai.kvz * h.nz;
+      ai.kx += h.x - ai.x; ai.kz += h.z - ai.z; ai.x = h.x; ai.z = h.z;
+      if (into < 0) { ai.kvx = (ai.kvx - h.nx * into * 1.15) * 0.85; ai.kvz = (ai.kvz - h.nz * into * 1.15) * 0.85; ai.kr = finite(ai.kr) * 0.5; }
     }
   }
   for (const o of traffic) {
