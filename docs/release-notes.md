@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Even motorways
+## Next · Walls on bridges
+- Bridges have proper walls now: light concrete with a steel rail on top, on both sides, everywhere in the world. They used to be a thin dark strip that you drove straight through.
+- The walls hold your car. A light touch leads you along the wall and costs little speed, a hard hit is still a crash. You no longer fall off a bridge.
+- Where a slip road joins, or a street crosses at the same height, the wall is open.
+- Walls no longer stand in a lane where two carriageways lie close together.
+
+## 2.41 · 2026-12-26 · Even motorways
 - Motorways, main roads and slip roads climb evenly now, worldwide. Rough height data used to give them waves, steps and jagged edges, worst where a motorway runs in a cutting or between two tunnels.
 - Lanes of a motorway are level from side to side, and slip roads rise beside it without a step.
 - Fast roads no longer throw your car into the air at bumps that do not exist in real life. Real crests, like the hills of San Francisco, still make you jump.
