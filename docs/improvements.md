@@ -9,6 +9,18 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Mapillary was removed on 2026-12-15 (not used in gameplay).
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
+## Cars with a job, post rounds, towing (Matej 2026-12-28)
+- Matej: "Implement idea 3 as well as other jobs, like postal service (deliver 3-5 packages) and towing cars with right category car".
+- `JOB_KIND` has one row per kind: level, class, pay, texts, `gentle` (slides, jumps, bumps from 3 m/s cost a star), `pace` (speed bonus). It is copied to the explorer worker, so no functions in it. How a job is laid out: `jobPlan(kind)`.
+- `CAR_CLASS` = comfort, strong, fast. A new car that fits needs its id there; a car in no class still does food, post and taxi. `setCarChoice` cancels a job the new car cannot do.
+- Post round: `j.stops`, each with `done`; any open stop counts, `j.to` is only the next one for the route.
+- Towing: `TOW.car` goes wait > hook > on > left. `towPose` lets the back axle follow the hitch (fold limit 1.1 rad), `towTick` runs in `updateJobs`, `towCollide` in `updateDrive`. The car stands half on the pavement (road edge + 0.55 m), so the lane beside it stays free. The chase camera sits 5 m further back and 1.7 m higher while towing (`camRig.tow`).
+- Loads change `ARC.a0` and `ARC.brake` through `jobLoad()` in `applyCarSpec`.
+- Pay per hour with normal driving (Vienna, London, Tokyo): food 510-535, post 690-735, taxi 620-695, heavy 910-950, VIP 860-935, express 1,040-1,095, towing about 1,050 EUR.
+- Claude's choices, Matej has not confirmed them: levels, pay, classes, 3 of 7 kinds behind a class.
+- Known: towing needs a garage 350 m to 2.4 km from the car. In a dense centre about one search in three finds nothing, then another kind is offered.
+- Tests: world-drive-tests/jobs (`game.cjs` with `jobs.cjs`, `drive.cjs`, `ui.cjs`).
+
 ## Walls on bridges (2026-12-27)
 Reported with a picture: on a motorway bridge the car falls off easily, no wall. Cause: the railing was one flat dark quad without any collision, and where carriageways are mapped too close it stood in the lanes of the other one.
 - Worker: `bridgeWall()` draws wall (`b_wall`) and steel rail (`b_rail`) per stretch and sends the line as `rails`. Main: `setRails()` runs with every drape: opens stretches at level streets (`levelStreet`) and merging decks (`deckBeside`), moves both walls to the middle between carriageways that overlap by up to 2.2 m. The drawn line is the line that holds (`railPush`), for the player (`bridgeWalls`) and for shoved traffic (`npcBump`).

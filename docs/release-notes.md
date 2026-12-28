@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Play with friends
+## Next · New jobs and the right car for them
+- Some jobs now need a certain kind of car, and they pay more. VIP rides for comfortable cars: the guest wants a calm ride, so slides, jumps and small bumps cost stars. Heavy loads for strong cars: the car gets slower, and rough driving harms the load. Express runs for fast cars: being early pays much more, being late much less.
+- Post rounds: collect 3 to 5 packages at the post office and bring them to the addresses in any order you like. Any car can do it.
+- Towing: drive a strong car to a broken-down car at the roadside, hook it up and pull it to a garage. It really follows you through every corner, and the other traffic sees it.
+- Career > Drive > Jobs lists every kind of job with the car and the level it needs. Tap Find for a job, or See cars to find out which cars can do it. Each car at the dealer shows its jobs as well.
+- Job offers always fit the car you are driving. New levels open new jobs: post rounds from level 2, taxi 3, heavy loads 4, VIP rides 5, towing 6 and express runs 7.
+
+## 2.49 · 2026-12-28 · Play with friends
 - New: friend groups. Tap Friends in the main menu, start a group and send your friends one link. They tap it, type a name and are in. No account needed.
 - You see your friends by name on every map, however far away they are, and "Show the way" leads you to them.
 - The Friends page shows who earned the most XP today.

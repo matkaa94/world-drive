@@ -66,6 +66,8 @@
     .cst { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; font-size: 11px; margin-bottom: 10px; }
     .cst span { color: var(--muted); } .cst em { font-style: normal; font-variant-numeric: tabular-nums; text-align: right; }
     .cst i { height: 5px; border-radius: 3px; background: linear-gradient(90deg, #6fc0ff var(--v), rgba(255,255,255,.12) var(--v)); }
+    .cj { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; } .cj span { padding: 2px 8px; border-radius: 99px; font-size: 12px; color: #cfe3ff; background: rgba(130,185,255,.14); white-space: nowrap; }
+    .cj .ic { vertical-align: -.2em; margin-right: .2em; }
     .car-it button { width: 100%; min-height: 40px; } .car-it button.off { opacity: .55; }
     .gr-row .gi { font-size: 20px; }
     .gr-row .gt { flex: 1; min-width: 0; }
@@ -639,6 +641,8 @@
     .jb-card { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin: 10px 0; background: rgba(255,255,255,.03); text-align: left; }
     .jb-card.live { border-color: var(--blue); background: rgba(130,185,255,.08); }
     .jb-ico { font-size: 28px; flex: none; } .jb-card .ui { flex: 1; min-width: 0; } .jb-card b { font-size: 14px; } .jb-card p { margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    .jk { margin: 6px 0; } .jk .jb-ico { font-size: 22px; } .jk b i { font-style: normal; font-weight: 500; font-size: 12px; color: var(--muted); margin-left: 6px; } .jk p.nd { color: #cfe3ff; }
+    .jk.no .jb-ico, .jk.no b { opacity: .7; } .jk em { font-style: normal; font-size: 13px; color: var(--muted); white-space: nowrap; align-self: center; }
     .jb-act { display: flex; gap: 6px; flex: none; } .jb-act button { min-width: 0; min-height: 38px; padding: 6px 12px; font-size: 12px; }
     .lb-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; } .lb-tabs button { min-height: 44px; padding: 6px 12px; font-size: 13px; } .lb-tabs button.on { background: var(--sel); border-color: var(--sel); color: #fff; }
     .lb-me { font-size: 13px; color: var(--muted); margin-bottom: 6px; } .lb-me b { color: #fff; }
@@ -1214,7 +1218,11 @@
   <div id="vignette"></div>
   <div id="no-webgl" hidden><div class="card win"><header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-triangle-alert"/></svg><h2>World Drive</h2></header><div class="win-b"><p>This browser cannot draw the 3D world. Please use Chrome or Firefox.</p></div></div></div>
   <!-- Icons: Lucide (ISC licence, see assets/CREDITS.txt), i-sp (skill point) and i-medal are our own -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-b-drift" viewBox="0 0 24 24"><path d="M6.6 8.1C3.3 10 1.9 14 2.1 21.8M11.6 14.7C9 15.9 7.7 18 7.8 21.8" stroke-width="2"/><g transform="translate(15.6 8) rotate(58) scale(1.15)"><path fill="currentColor" stroke="none" d="M-3.300-4.500C-3.300-6.600-2.200-7-0-7S3.300-6.600 3.300-4.500V5C3.300 6.500 2.400 7 0 7S-3.300 6.500-3.300 5ZM-2.100-3.300-1.700-.9H1.700L2.100-3.300C.8-3.900-.8-3.900-2.100-3.300ZM-1.700 3.200-2 4.900C-.8 5.400 .8 5.400 2 4.900L1.700 3.200Z" fill-rule="evenodd"/></g></symbol><symbol id="i-b-steady" viewBox="0 0 24 24"><path d="M3.9 18.5A9.5 9.5 0 1 1 20.1 18.5" stroke-width="2.2"/><path d="M5.8 13.5H7.3M7.8 8.3 8.9 9.4M12 6.3V7.8M16.7 13.5H18.2"/><path fill="#ffb02e" stroke="none" d="M10.3 14.5 16.5 8.3 13.7 16A2 2 0 1 1 10.3 14.5Z"/><path d="M8.5 21.3H15.5" stroke-width="2.2"/></symbol><symbol id="i-b-clean" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 12.3 4.6 7.6C5 6.5 5.8 6 7 6H13.3L11.9 7.7H7.3C6.8 7.7 6.5 7.9 6.3 8.4L5.3 11.5H12.3L14.5 13.7 17.9 9.9 19.3 12C20 12.5 20.3 13.2 20.3 14V18.2A.8.8 0 0 1 19.5 19H18.7V20.2A1 1 0 0 1 17.7 21.2H16.7A1 1 0 0 1 15.7 20.2V19H6.6V20.2A1 1 0 0 1 5.6 21.2H4.6A1 1 0 0 1 3.6 20.2V19H2.8A.8.8 0 0 1 2 18.2V14C2 13.3 2.3 12.7 3 12.3ZM5.6 14A1.3 1.3 0 1 0 5.6 16.6 1.3 1.3 0 0 0 5.6 14ZM16.7 14A1.3 1.3 0 1 0 16.7 16.6 1.3 1.3 0 0 0 16.7 14Z"/><path d="M12.2 8.3 14.7 10.8 21.3 3.5" stroke="#7ee0a8" stroke-width="2.8"/></symbol><symbol id="i-b-jump" viewBox="0 0 24 24"><path fill="#6fd58f" stroke="none" d="M1 22.500V17.500C4 17.300 6 15.700 7.600 13.400L10.400 15.200C9.600 18.300 9.800 20.600 10.600 22.500Z"/><path d="M13.500 19.600C14.800 18 16 17.200 17.600 16.700M17.400 21.500C18.400 20.300 19.500 19.600 21 19.200" stroke="#ffb02e" stroke-width="2"/><g transform="translate(13.200 8.400) rotate(-20)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M-9 2.600V-.4C-9-1.500-8.400-2-7.400-2.200L-5.300-2.500-3.200-5.200C-2.800-5.700-2.300-6-1.600-6H2C2.700-6 3.200-5.700 3.700-5.200L6-2.600 8-2.100C8.900-1.900 9.400-1.300 9.400-.4V2.600C9.400 3.200 9 3.500 8.500 3.500H-8.200C-8.700 3.500-9 3.200-9 2.600ZM-3.300-2.600H-.3V-4.600H-1.500C-1.800-4.600-2-4.500-2.200-4.200ZM1-2.600H4L2.600-4.200C2.400-4.500 2.200-4.600 1.900-4.600H1Z"/><g fill="currentColor" stroke="#101a33" stroke-width="1.200"><circle cx="-5" cy="3.500" r="2.300"/><circle cx="5.400" cy="3.500" r="2.300"/></g></g></symbol><symbol id="i-b-near" viewBox="0 0 24 24"><g transform="translate(7 14.5) rotate(0) scale(0.95)"><path fill="currentColor" stroke="none" d="M-3.3-4.5C-3.3-6.6-2.2-7-0-7S3.3-6.6 3.3-4.5V5C3.3 6.5 2.4 7 0 7S-3.3 6.5-3.3 5ZM-2.1-3.3-1.7-.9H1.7L2.1-3.3C.8-3.9-.8-3.9-2.1-3.3ZM-1.7 3.2-2 4.9C-.8 5.4 .8 5.4 2 4.9L1.7 3.2Z" fill-rule="evenodd"/></g><g transform="translate(17 9.5) rotate(0) scale(0.95)"><path fill="currentColor" stroke="none" d="M-3.3-4.5C-3.3-6.6-2.2-7-0-7S3.3-6.6 3.3-4.5V5C3.3 6.5 2.4 7 0 7S-3.3 6.5-3.3 5ZM-2.1-3.3-1.7-.9H1.7L2.1-3.3C.8-3.9-.8-3.9-2.1-3.3ZM-1.7 3.2-2 4.9C-.8 5.4 .8 5.4 2 4.9L1.7 3.2Z" fill-rule="evenodd"/></g><path d="M7 5.5V2.5M4 6.2V4.2M17 18.5V21.5M20 17.8V19.8M12 9.5V14.5"/></symbol><symbol id="i-b-stop" viewBox="0 0 24 24"><path d="M7 5H18.4V19H7Z" fill="#fff" stroke="none"/><path fill="#e5483a" stroke="none" fill-rule="evenodd" d="M7.9 2H16.1L22 7.9V16.1L16.1 22H7.9L2 16.1V7.9ZM8 11V14.5C8 17 9.7 18.6 12 18.6 14.2 18.6 15.2 17.5 16 15.8L17.7 12.2C18 11.4 16.9 10.8 16.3 11.5L15.2 13V7.3C15.2 6.2 13.7 6.2 13.7 7.3V6.2C13.7 5.1 12.2 5.1 12.2 6.2V6.9C12.2 5.8 10.7 5.8 10.7 6.9V8.5C10.7 7.4 8 7.4 8 8.5Z"/><path d="M7.9 2H16.1L22 7.9V16.1L16.1 22H7.9L2 16.1V7.9Z" stroke="#fff" stroke-width="1.4"/></symbol><symbol id="i-b-post" viewBox="0 0 24 24"><g transform="translate(1 .8) scale(.93)"><path d="M12.7 1.5L13.5 6.6L17.0 5.6L15.6 8.9L20.6 10.3L15.7 12.0L17.3 15.2L13.8 14.4L13.3 19.6L10.8 15.1L7.9 17.3L8.1 13.6L2.9 14.0L6.9 10.8L4.2 8.3L7.9 7.8L6.5 2.8L10.5 6.2Z" fill="#ffb02e" stroke="none"/><path d="M12.1 5.6L12.6 8.3L14.4 7.9L13.8 9.6L16.4 10.4L13.9 11.4L14.6 13.1L12.8 12.8L12.4 15.5L11.0 13.2L9.5 14.2L9.5 12.3L6.8 12.5L8.8 10.7L7.5 9.3L9.4 9.0L8.8 6.4L10.9 8.1Z" fill="#fff3c4" stroke="none"/><path d="M15.7 22C15.6 15 16.8 11 19.6 7.8" stroke="#101a33" stroke-width="3.3"/><path d="M15.7 22C15.6 15 16.8 11 19.6 7.8" stroke-width="2.1"/><path d="M18.2 1 23.4 5.4 19 10.4 14 6Z" fill="#ff5d4d" stroke="#fff" stroke-width="1.3"/><g transform="translate(-0.4 22.3) rotate(-7) scale(1.08)"><path fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" fill-rule="evenodd" d="M0-1.600V-4.300L1.400-4.900 3-7.600H7.600L9.900-4.800 12.300-4.200V-1.600ZM3.900-6.500 3-4.900H5.300V-6.500ZM6.300-6.500V-4.900H8.500L7.200-6.500Z"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="3" cy="-1.400" r="1.500"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="9.300" cy="-1.400" r="1.500"/></g></g></symbol><symbol id="i-b-hit" viewBox="0 0 24 24"><g transform="translate(1 .8) scale(.93)"><path d="M13.1 1.5L13.9 6.6L17.4 5.6L16.0 8.9L21.0 10.3L16.1 12.0L17.7 15.2L14.2 14.4L13.7 19.6L11.2 15.1L8.3 17.3L8.5 13.6L3.3 14.0L7.3 10.8L4.6 8.3L8.3 7.8L6.9 2.8L10.9 6.2Z" fill="#ffb02e" stroke="none"/><path d="M12.5 5.6L13.0 8.3L14.8 7.9L14.2 9.6L16.8 10.4L14.3 11.4L15.0 13.1L13.2 12.8L12.8 15.5L11.4 13.2L9.9 14.2L9.9 12.3L7.2 12.5L9.2 10.7L7.9 9.3L9.8 9.0L9.2 6.4L11.3 8.1Z" fill="#fff3c4" stroke="none"/><path d="M17.4 22.5V13H20V22.5Z" fill="#d9a066" stroke="#101a33" stroke-width="1.1" paint-order="stroke"/><path d="M18.7 1.4a3.7 3.7 0 0 1 3.4 3 3.5 3.5 0 0 1 .6 6A3.8 3.8 0 0 1 18.7 14 3.8 3.8 0 0 1 14.8 10.4 3.5 3.5 0 0 1 15.3 4.4 3.7 3.7 0 0 1 18.7 1.4Z" fill="#6fd58f" stroke="#101a33" stroke-width="1.1" paint-order="stroke"/><g transform="translate(-0.4 22.3) rotate(-7) scale(1.08)"><path fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" fill-rule="evenodd" d="M0-1.600V-4.300L1.400-4.900 3-7.600H7.600L9.900-4.800 12.300-4.200V-1.600ZM3.900-6.500 3-4.900H5.300V-6.500ZM6.300-6.500V-4.900H8.500L7.200-6.500Z"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="3" cy="-1.400" r="1.500"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="9.300" cy="-1.400" r="1.500"/></g></g></symbol><symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 14.6V21.5M9.5 11.4 2.7 10.2M14.5 11.4l6.8-1.2"/></symbol><symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <path d="M19 8v6M22 11h-6" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol><symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" /></symbol><symbol id="i-beer" viewBox="0 0 24 24"><path d="M17 11h1a3 3 0 0 1 0 6h-1" /> <path d="M9 12v6" /> <path d="M13 12v6" /> <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5" /> <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /></symbol><symbol id="i-bed-double" viewBox="0 0 24 24"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" /> <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" /> <path d="M12 4v6" /> <path d="M2 18h20" /></symbol><symbol id="i-hospital" viewBox="0 0 24 24"><path d="M12 7v4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M14 9h-4" /> <path d="M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2" /> <path d="M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16" /></symbol><symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /></symbol><symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol><symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol><symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol><symbol id="i-drama" viewBox="0 0 24 24"><path d="M10 11h.01" /> <path d="M14 6h.01" /> <path d="M18 6h.01" /> <path d="M6.5 13.1h.01" /> <path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3" /> <path d="M17.4 9.9c-.8.8-2 .8-2.8 0" /> <path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7" /> <path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4" /></symbol><symbol id="i-church" viewBox="0 0 24 24"><path d="M10 9h4" /> <path d="M12 7v5" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="m18 9 3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9" /> <path d="M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14" /></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol><symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6" /> <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" /> <path d="M21 12h1" /> <path d="M18.5 4.5 18 5" /> <path d="M2 12h1" /> <path d="M12 2v1" /> <path d="m4.929 4.929.707.707" /> <path d="M12 12v6" /></symbol><symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" /> <path d="m2.5 21.5 1.4-1.4" /> <path d="m20.1 3.9 1.4-1.4" /> <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" /> <path d="m9.6 14.4 4.8-4.8" /></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" /> <circle cx="12" cy="13" r="3" /></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" /></symbol><symbol id="i-locate" viewBox="0 0 24 24"><path d="M2 12h3"/><path d="M19 12h3"/><path d="M12 2v3"/><path d="M12 19v3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol><symbol id="i-pizza" viewBox="0 0 24 24"><path d="m12 14-1 1" /> <path d="m13.75 18.25-1.25 1.42" /> <path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12" /> <path d="M18.8 9.3a1 1 0 0 0 2.1 7.7" /> <path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z" /></symbol><symbol id="i-car-taxi-front" viewBox="0 0 24 24"><path d="M10 2h4" /> <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" /> <path d="M7 14h.01" /> <path d="M17 14h.01" /> <rect width="18" height="8" x="3" y="10" rx="2" /> <path d="M5 18v2" /> <path d="M19 18v2" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /> <circle cx="12" cy="12" r="2" /> <path d="M6 12h.01M18 12h.01" /></symbol><symbol id="i-coins" viewBox="0 0 24 24"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol><symbol id="i-corner-up-right" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /> <path d="M4 20v-7a4 4 0 0 1 4-4h12" /></symbol><symbol id="i-medal" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" opacity=".6" d="M4 1h6l3 8H8zM20 1h-6l-3 8h5z"/><circle cx="12" cy="15.500" r="7.500" fill="currentColor" stroke="none"/></symbol><symbol id="i-hammer" viewBox="0 0 24 24"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9" /> <path d="m18 15 4-4" /> <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" /></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol><symbol id="i-traffic-cone" viewBox="0 0 24 24"><path d="M16.05 10.966a5 2.5 0 0 1-8.1 0" /> <path d="m16.923 14.049 4.48 2.04a1 1 0 0 1 .001 1.831l-8.574 3.9a2 2 0 0 1-1.66 0l-8.574-3.91a1 1 0 0 1 0-1.83l4.484-2.04" /> <path d="M16.949 14.14a5 2.5 0 1 1-9.9 0L10.063 3.5a2 2 0 0 1 3.874 0z" /> <path d="M9.194 6.57a5 2.5 0 0 0 5.61 0" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="M20 12h2" /> <path d="m19.07 4.93-1.41 1.41" /> <path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /> <path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6" /></symbol><symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol><symbol id="i-gamepad-2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11" /> <line x1="8" x2="8" y1="9" y2="13" /> <line x1="15" x2="15.01" y1="12" y2="12" /> <line x1="18" x2="18.01" y1="10" y2="10" /> <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5" /></symbol><symbol id="i-package-open" viewBox="0 0 24 24"><path d="M12 22v-9" /> <path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z" /> <path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" /> <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z" /></symbol><symbol id="i-circle-parking" viewBox="0 0 24 24"><path d="M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16" /> <circle cx="12" cy="12" r="10" /></symbol><symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol><symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-funnel" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" /></symbol><symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></symbol><symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-sp" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10.6 1.4a2 2 0 0 1 2.8 0l9.2 9.2a2 2 0 0 1 0 2.8l-9.2 9.2a2 2 0 0 1-2.8 0l-9.2-9.2a2 2 0 0 1 0-2.8z"/><path fill="var(--sp-star, #1b1405)" stroke="none" d="m12 5.4 1.95 4.2 4.6.55-3.4 3.15.9 4.55L12 15.6l-4.05 2.25.9-4.55-3.4-3.15 4.6-.55z"/></symbol><symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /> <path d="M21 8V5a2 2 0 0 0-2-2h-3" /> <path d="M3 16v3a2 2 0 0 0 2 2h3" /> <path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol><symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3" /> <path d="M21 8h-3a2 2 0 0 1-2-2V3" /> <path d="M3 16h3a2 2 0 0 1 2 2v3" /> <path d="M16 21v-3a2 2 0 0 1 2-2h3" /></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /> <rect width="20" height="14" x="2" y="6" rx="2" /></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol><symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol><symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /> <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" /> <rect x="3" y="7" width="18" height="4" rx="1" /></symbol><symbol id="i-backpack" viewBox="0 0 24 24"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /> <path d="M8 10h8" /> <path d="M8 18h8" /> <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" /> <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol><symbol id="i-earth" viewBox="0 0 24 24"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54M7 3.34V5a3 3 0 0 0 3 3 2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17M11 21.95V18a2 2 0 0 0-2-2 2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"/><circle cx="12" cy="12" r="10"/></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol><symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol><symbol id="i-disc-3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M6 12c0-1.7.7-3.2 1.8-4.2" /> <circle cx="12" cy="12" r="2" /> <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M15 10v1" /> <path d="M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z" /> <path d="M9 10v1" /></symbol><symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19" /> <circle cx="6.5" cy="6.5" r="2.5" /> <circle cx="17.5" cy="17.5" r="2.5" /></symbol><symbol id="i-hand-coins" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /> <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /> <path d="m2 16 6 6" /> <circle cx="16" cy="9" r="2.9" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20" /> <path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13" /></symbol><symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol><symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11" /> <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z" /> <path d="M6 13h12" /> <path d="M6 17h12" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-signpost" viewBox="0 0 24 24"><path d="M12 13v8" /> <path d="M12 3v3" /> <path d="M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z" /></symbol><symbol id="i-circle-user-round" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001" /> <circle cx="12" cy="11" r="4" /> <circle cx="12" cy="12" r="10" /></symbol></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-b-drift" viewBox="0 0 24 24"><path d="M6.6 8.1C3.3 10 1.9 14 2.1 21.8M11.6 14.7C9 15.9 7.7 18 7.8 21.8" stroke-width="2"/><g transform="translate(15.6 8) rotate(58) scale(1.15)"><path fill="currentColor" stroke="none" d="M-3.300-4.500C-3.300-6.600-2.200-7-0-7S3.300-6.600 3.300-4.500V5C3.300 6.500 2.400 7 0 7S-3.300 6.500-3.300 5ZM-2.100-3.300-1.700-.9H1.700L2.100-3.300C.8-3.900-.8-3.900-2.100-3.300ZM-1.700 3.200-2 4.900C-.8 5.400 .8 5.400 2 4.900L1.700 3.200Z" fill-rule="evenodd"/></g></symbol><symbol id="i-b-steady" viewBox="0 0 24 24"><path d="M3.9 18.5A9.5 9.5 0 1 1 20.1 18.5" stroke-width="2.2"/><path d="M5.8 13.5H7.3M7.8 8.3 8.9 9.4M12 6.3V7.8M16.7 13.5H18.2"/><path fill="#ffb02e" stroke="none" d="M10.3 14.5 16.5 8.3 13.7 16A2 2 0 1 1 10.3 14.5Z"/><path d="M8.5 21.3H15.5" stroke-width="2.2"/></symbol><symbol id="i-b-clean" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 12.3 4.6 7.6C5 6.5 5.8 6 7 6H13.3L11.9 7.7H7.3C6.8 7.7 6.5 7.9 6.3 8.4L5.3 11.5H12.3L14.5 13.7 17.9 9.9 19.3 12C20 12.5 20.3 13.2 20.3 14V18.2A.8.8 0 0 1 19.5 19H18.7V20.2A1 1 0 0 1 17.7 21.2H16.7A1 1 0 0 1 15.7 20.2V19H6.6V20.2A1 1 0 0 1 5.6 21.2H4.6A1 1 0 0 1 3.6 20.2V19H2.8A.8.8 0 0 1 2 18.2V14C2 13.3 2.3 12.7 3 12.3ZM5.6 14A1.3 1.3 0 1 0 5.6 16.6 1.3 1.3 0 0 0 5.6 14ZM16.7 14A1.3 1.3 0 1 0 16.7 16.6 1.3 1.3 0 0 0 16.7 14Z"/><path d="M12.2 8.3 14.7 10.8 21.3 3.5" stroke="#7ee0a8" stroke-width="2.8"/></symbol><symbol id="i-b-jump" viewBox="0 0 24 24"><path fill="#6fd58f" stroke="none" d="M1 22.500V17.500C4 17.300 6 15.700 7.600 13.400L10.400 15.200C9.600 18.300 9.800 20.600 10.600 22.500Z"/><path d="M13.500 19.600C14.800 18 16 17.200 17.600 16.700M17.400 21.500C18.400 20.300 19.500 19.600 21 19.200" stroke="#ffb02e" stroke-width="2"/><g transform="translate(13.200 8.400) rotate(-20)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M-9 2.600V-.4C-9-1.500-8.400-2-7.400-2.200L-5.300-2.500-3.200-5.200C-2.800-5.700-2.300-6-1.600-6H2C2.700-6 3.200-5.700 3.700-5.200L6-2.600 8-2.100C8.900-1.900 9.400-1.300 9.400-.4V2.600C9.400 3.200 9 3.500 8.500 3.500H-8.200C-8.700 3.500-9 3.200-9 2.600ZM-3.300-2.600H-.3V-4.600H-1.500C-1.800-4.600-2-4.500-2.200-4.200ZM1-2.600H4L2.600-4.200C2.400-4.500 2.200-4.600 1.900-4.600H1Z"/><g fill="currentColor" stroke="#101a33" stroke-width="1.200"><circle cx="-5" cy="3.500" r="2.300"/><circle cx="5.400" cy="3.500" r="2.300"/></g></g></symbol><symbol id="i-b-near" viewBox="0 0 24 24"><g transform="translate(7 14.5) rotate(0) scale(0.95)"><path fill="currentColor" stroke="none" d="M-3.3-4.5C-3.3-6.6-2.2-7-0-7S3.3-6.6 3.3-4.5V5C3.3 6.5 2.4 7 0 7S-3.3 6.5-3.3 5ZM-2.1-3.3-1.7-.9H1.7L2.1-3.3C.8-3.9-.8-3.9-2.1-3.3ZM-1.7 3.2-2 4.9C-.8 5.4 .8 5.4 2 4.9L1.7 3.2Z" fill-rule="evenodd"/></g><g transform="translate(17 9.5) rotate(0) scale(0.95)"><path fill="currentColor" stroke="none" d="M-3.3-4.5C-3.3-6.6-2.2-7-0-7S3.3-6.6 3.3-4.5V5C3.3 6.5 2.4 7 0 7S-3.3 6.5-3.3 5ZM-2.1-3.3-1.7-.9H1.7L2.1-3.3C.8-3.9-.8-3.9-2.1-3.3ZM-1.7 3.2-2 4.9C-.8 5.4 .8 5.4 2 4.9L1.7 3.2Z" fill-rule="evenodd"/></g><path d="M7 5.5V2.5M4 6.2V4.2M17 18.5V21.5M20 17.8V19.8M12 9.5V14.5"/></symbol><symbol id="i-b-stop" viewBox="0 0 24 24"><path d="M7 5H18.4V19H7Z" fill="#fff" stroke="none"/><path fill="#e5483a" stroke="none" fill-rule="evenodd" d="M7.9 2H16.1L22 7.9V16.1L16.1 22H7.9L2 16.1V7.9ZM8 11V14.5C8 17 9.7 18.6 12 18.6 14.2 18.6 15.2 17.5 16 15.8L17.7 12.2C18 11.4 16.9 10.8 16.3 11.5L15.2 13V7.3C15.2 6.2 13.7 6.2 13.7 7.3V6.2C13.7 5.1 12.2 5.1 12.2 6.2V6.9C12.2 5.8 10.7 5.8 10.7 6.9V8.5C10.7 7.4 8 7.4 8 8.5Z"/><path d="M7.9 2H16.1L22 7.9V16.1L16.1 22H7.9L2 16.1V7.9Z" stroke="#fff" stroke-width="1.4"/></symbol><symbol id="i-b-post" viewBox="0 0 24 24"><g transform="translate(1 .8) scale(.93)"><path d="M12.7 1.5L13.5 6.6L17.0 5.6L15.6 8.9L20.6 10.3L15.7 12.0L17.3 15.2L13.8 14.4L13.3 19.6L10.8 15.1L7.9 17.3L8.1 13.6L2.9 14.0L6.9 10.8L4.2 8.3L7.9 7.8L6.5 2.8L10.5 6.2Z" fill="#ffb02e" stroke="none"/><path d="M12.1 5.6L12.6 8.3L14.4 7.9L13.8 9.6L16.4 10.4L13.9 11.4L14.6 13.1L12.8 12.8L12.4 15.5L11.0 13.2L9.5 14.2L9.5 12.3L6.8 12.5L8.8 10.7L7.5 9.3L9.4 9.0L8.8 6.4L10.9 8.1Z" fill="#fff3c4" stroke="none"/><path d="M15.7 22C15.6 15 16.8 11 19.6 7.8" stroke="#101a33" stroke-width="3.3"/><path d="M15.7 22C15.6 15 16.8 11 19.6 7.8" stroke-width="2.1"/><path d="M18.2 1 23.4 5.4 19 10.4 14 6Z" fill="#ff5d4d" stroke="#fff" stroke-width="1.3"/><g transform="translate(-0.4 22.3) rotate(-7) scale(1.08)"><path fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" fill-rule="evenodd" d="M0-1.600V-4.300L1.400-4.900 3-7.600H7.600L9.900-4.800 12.300-4.200V-1.600ZM3.900-6.500 3-4.900H5.300V-6.500ZM6.300-6.500V-4.900H8.500L7.200-6.500Z"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="3" cy="-1.400" r="1.500"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="9.300" cy="-1.400" r="1.500"/></g></g></symbol><symbol id="i-b-hit" viewBox="0 0 24 24"><g transform="translate(1 .8) scale(.93)"><path d="M13.1 1.5L13.9 6.6L17.4 5.6L16.0 8.9L21.0 10.3L16.1 12.0L17.7 15.2L14.2 14.4L13.7 19.6L11.2 15.1L8.3 17.3L8.5 13.6L3.3 14.0L7.3 10.8L4.6 8.3L8.3 7.8L6.9 2.8L10.9 6.2Z" fill="#ffb02e" stroke="none"/><path d="M12.5 5.6L13.0 8.3L14.8 7.9L14.2 9.6L16.8 10.4L14.3 11.4L15.0 13.1L13.2 12.8L12.8 15.5L11.4 13.2L9.9 14.2L9.9 12.3L7.2 12.5L9.2 10.7L7.9 9.3L9.8 9.0L9.2 6.4L11.3 8.1Z" fill="#fff3c4" stroke="none"/><path d="M17.4 22.5V13H20V22.5Z" fill="#d9a066" stroke="#101a33" stroke-width="1.1" paint-order="stroke"/><path d="M18.7 1.4a3.7 3.7 0 0 1 3.4 3 3.5 3.5 0 0 1 .6 6A3.8 3.8 0 0 1 18.7 14 3.8 3.8 0 0 1 14.8 10.4 3.5 3.5 0 0 1 15.3 4.4 3.7 3.7 0 0 1 18.7 1.4Z" fill="#6fd58f" stroke="#101a33" stroke-width="1.1" paint-order="stroke"/><g transform="translate(-0.4 22.3) rotate(-7) scale(1.08)"><path fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" fill-rule="evenodd" d="M0-1.600V-4.300L1.400-4.900 3-7.600H7.600L9.900-4.800 12.300-4.200V-1.600ZM3.900-6.500 3-4.900H5.300V-6.500ZM6.300-6.500V-4.900H8.500L7.200-6.500Z"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="3" cy="-1.400" r="1.500"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="9.300" cy="-1.400" r="1.500"/></g></g></symbol><symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 14.6V21.5M9.5 11.4 2.7 10.2M14.5 11.4l6.8-1.2"/></symbol><symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <path d="M19 8v6M22 11h-6" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol><symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" /></symbol><symbol id="i-beer" viewBox="0 0 24 24"><path d="M17 11h1a3 3 0 0 1 0 6h-1" /> <path d="M9 12v6" /> <path d="M13 12v6" /> <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5" /> <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /></symbol><symbol id="i-bed-double" viewBox="0 0 24 24"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" /> <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" /> <path d="M12 4v6" /> <path d="M2 18h20" /></symbol><symbol id="i-hospital" viewBox="0 0 24 24"><path d="M12 7v4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M14 9h-4" /> <path d="M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2" /> <path d="M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16" /></symbol><symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /></symbol><symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol><symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol><symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol><symbol id="i-drama" viewBox="0 0 24 24"><path d="M10 11h.01" /> <path d="M14 6h.01" /> <path d="M18 6h.01" /> <path d="M6.5 13.1h.01" /> <path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3" /> <path d="M17.4 9.9c-.8.8-2 .8-2.8 0" /> <path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7" /> <path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4" /></symbol><symbol id="i-church" viewBox="0 0 24 24"><path d="M10 9h4" /> <path d="M12 7v5" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="m18 9 3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9" /> <path d="M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14" /></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol><symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6" /> <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" /> <path d="M21 12h1" /> <path d="M18.5 4.5 18 5" /> <path d="M2 12h1" /> <path d="M12 2v1" /> <path d="m4.929 4.929.707.707" /> <path d="M12 12v6" /></symbol><symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" /> <path d="m2.5 21.5 1.4-1.4" /> <path d="m20.1 3.9 1.4-1.4" /> <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" /> <path d="m9.6 14.4 4.8-4.8" /></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" /> <circle cx="12" cy="13" r="3" /></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" /></symbol><symbol id="i-locate" viewBox="0 0 24 24"><path d="M2 12h3"/><path d="M19 12h3"/><path d="M12 2v3"/><path d="M12 19v3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /> <path d="M12 22V12" /> <path d="M3.29 7 12 12l8.71-5" /> <path d="m7.5 4.27 9 5.15" /></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" /> <path d="M5 21h14" /></symbol>
+  <symbol id="i-weight" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3" /> <path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z" /></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /> <path d="M15 18H9" /> <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" /> <circle cx="17" cy="18" r="2" /> <circle cx="7" cy="18" r="2" /></symbol>
+  <symbol id="i-pizza" viewBox="0 0 24 24"><path d="m12 14-1 1" /> <path d="m13.75 18.25-1.25 1.42" /> <path d="M17.775 5.654a15.68 15.68 0 0 0-12.121 12.12" /> <path d="M18.8 9.3a1 1 0 0 0 2.1 7.7" /> <path d="M21.964 20.732a1 1 0 0 1-1.232 1.232l-18-5a1 1 0 0 1-.695-1.232A19.68 19.68 0 0 1 15.732 2.037a1 1 0 0 1 1.232.695z" /></symbol><symbol id="i-car-taxi-front" viewBox="0 0 24 24"><path d="M10 2h4" /> <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8" /> <path d="M7 14h.01" /> <path d="M17 14h.01" /> <rect width="18" height="8" x="3" y="10" rx="2" /> <path d="M5 18v2" /> <path d="M19 18v2" /></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect width="20" height="12" x="2" y="6" rx="2" /> <circle cx="12" cy="12" r="2" /> <path d="M6 12h.01M18 12h.01" /></symbol><symbol id="i-coins" viewBox="0 0 24 24"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" /></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /> <path d="m9 12 2 2 4-4" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol><symbol id="i-corner-up-right" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /> <path d="M4 20v-7a4 4 0 0 1 4-4h12" /></symbol><symbol id="i-medal" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" opacity=".6" d="M4 1h6l3 8H8zM20 1h-6l-3 8h5z"/><circle cx="12" cy="15.500" r="7.500" fill="currentColor" stroke="none"/></symbol><symbol id="i-hammer" viewBox="0 0 24 24"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9" /> <path d="m18 15 4-4" /> <path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5" /></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol><symbol id="i-traffic-cone" viewBox="0 0 24 24"><path d="M16.05 10.966a5 2.5 0 0 1-8.1 0" /> <path d="m16.923 14.049 4.48 2.04a1 1 0 0 1 .001 1.831l-8.574 3.9a2 2 0 0 1-1.66 0l-8.574-3.91a1 1 0 0 1 0-1.83l4.484-2.04" /> <path d="M16.949 14.14a5 2.5 0 1 1-9.9 0L10.063 3.5a2 2 0 0 1 3.874 0z" /> <path d="M9.194 6.57a5 2.5 0 0 0 5.61 0" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /> <path d="M12 2v2" /> <path d="M12 20v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="m17.66 17.66 1.41 1.41" /> <path d="M2 12h2" /> <path d="M20 12h2" /> <path d="m6.34 17.66-1.41 1.41" /> <path d="m19.07 4.93-1.41 1.41" /></symbol><symbol id="i-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2" /> <path d="m4.93 4.93 1.41 1.41" /> <path d="M20 12h2" /> <path d="m19.07 4.93-1.41 1.41" /> <path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /> <path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6" /></symbol><symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol><symbol id="i-gamepad-2" viewBox="0 0 24 24"><line x1="6" x2="10" y1="11" y2="11" /> <line x1="8" x2="8" y1="9" y2="13" /> <line x1="15" x2="15.01" y1="12" y2="12" /> <line x1="18" x2="18.01" y1="10" y2="10" /> <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5" /></symbol><symbol id="i-package-open" viewBox="0 0 24 24"><path d="M12 22v-9" /> <path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z" /> <path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13" /> <path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z" /></symbol><symbol id="i-circle-parking" viewBox="0 0 24 24"><path d="M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16" /> <circle cx="12" cy="12" r="10" /></symbol><symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol><symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <path d="M16 3.128a4 4 0 0 1 0 7.744" /> <path d="M22 21v-2a4 4 0 0 0-3-3.87" /> <circle cx="9" cy="7" r="4" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-funnel" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z" /></symbol><symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></symbol><symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol><symbol id="i-sp" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10.6 1.4a2 2 0 0 1 2.8 0l9.2 9.2a2 2 0 0 1 0 2.8l-9.2 9.2a2 2 0 0 1-2.8 0l-9.2-9.2a2 2 0 0 1 0-2.8z"/><path fill="var(--sp-star, #1b1405)" stroke="none" d="m12 5.4 1.95 4.2 4.6.55-3.4 3.15.9 4.55L12 15.6l-4.05 2.25.9-4.55-3.4-3.15 4.6-.55z"/></symbol><symbol id="i-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3" /> <path d="M21 8V5a2 2 0 0 0-2-2h-3" /> <path d="M3 16v3a2 2 0 0 0 2 2h3" /> <path d="M16 21h3a2 2 0 0 0 2-2v-3" /></symbol><symbol id="i-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3" /> <path d="M21 8h-3a2 2 0 0 1-2-2V3" /> <path d="M3 16h3a2 2 0 0 1 2 2v3" /> <path d="M16 21v-3a2 2 0 0 1 2-2h3" /></symbol><symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /> <rect width="20" height="14" x="2" y="6" rx="2" /></symbol><symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol><symbol id="i-landmark" viewBox="0 0 24 24"><path d="M10 18v-7" /> <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z" /> <path d="M14 18v-7" /> <path d="M18 18v-7" /> <path d="M3 22h18" /> <path d="M6 18v-7" /></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /> <circle cx="7" cy="17" r="2" /> <path d="M9 17h6" /> <circle cx="17" cy="17" r="2" /></symbol><symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></symbol><symbol id="i-gift" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" /> <path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5" /> <rect x="3" y="7" width="18" height="4" rx="1" /></symbol><symbol id="i-backpack" viewBox="0 0 24 24"><path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /> <path d="M8 10h8" /> <path d="M8 18h8" /> <path d="M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6" /> <path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol><symbol id="i-earth" viewBox="0 0 24 24"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54M7 3.34V5a3 3 0 0 0 3 3 2 2 0 0 1 2 2c0 1.1.9 2 2 2a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17M11 21.95V18a2 2 0 0 0-2-2 2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"/><circle cx="12" cy="12" r="10"/></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" /></symbol><symbol id="i-navigation" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5" /> <path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16" /> <path d="M2 21h13" /> <path d="M3 9h11" /></symbol><symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4" /> <path d="M3.34 19a10 10 0 1 1 17.32 0" /></symbol><symbol id="i-disc-3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M6 12c0-1.7.7-3.2 1.8-4.2" /> <circle cx="12" cy="12" r="2" /> <path d="M18 12c0 1.7-.7 3.2-1.8 4.2" /></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></symbol><symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></symbol><symbol id="i-ghost" viewBox="0 0 24 24"><path d="M15 10v1" /> <path d="M7.528 20.472a1.6 1.6 0 0 1 2.277 0l1.057 1.056a1.6 1.6 0 0 0 2.276 0l1.057-1.056a1.6 1.6 0 0 1 2.277 0l1.114 1.114a1.4 1.4 0 0 0 2.414-1V10a8 8 0 0 0-16 0v10.586a1.4 1.4 0 0 0 2.414 1z" /> <path d="M9 10v1" /></symbol><symbol id="i-percent" viewBox="0 0 24 24"><line x1="19" x2="5" y1="5" y2="19" /> <circle cx="6.5" cy="6.5" r="2.5" /> <circle cx="17.5" cy="17.5" r="2.5" /></symbol><symbol id="i-hand-coins" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17" /> <path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" /> <path d="m2 16 6 6" /> <circle cx="16" cy="9" r="2.9" /> <circle cx="6" cy="5" r="3" /></symbol><symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20" /> <path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13" /></symbol><symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol><symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11" /> <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.132-1.803l7.95-3.974a2 2 0 0 1 1.837 0l7.948 3.974A2 2 0 0 1 22 8z" /> <path d="M6 13h12" /> <path d="M6 17h12" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2" /> <path d="M7 11V7a5 5 0 0 1 10 0v4" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol><symbol id="i-signpost" viewBox="0 0 24 24"><path d="M12 13v8" /> <path d="M12 3v3" /> <path d="M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z" /></symbol><symbol id="i-circle-user-round" viewBox="0 0 24 24"><path d="M17.925 20.056a6 6 0 0 0-11.851.001" /> <circle cx="12" cy="11" r="4" /> <circle cx="12" cy="12" r="10" /></symbol></svg>
   <div id="fs-toast" role="status" hidden></div>
   <div id="overlay">
     <div id="menu" class="screen"><div class="card">
@@ -1487,7 +1495,7 @@
           <label class="setting"><span>Traffic</span><select id="set-traffic"><option value="Live" selected>Live</option><option value="Off">Off</option><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option></select></label>
           <label class="setting"><span>Units<small>Distances, speed and areas in the whole game</small></span><select id="set-units" data-seg><option value="km" selected>km</option><option value="mi">Miles</option></select></label>
           <label class="setting"><span>Crash damage<small>Repair at mechanics</small></span><select id="set-damage" data-seg><option value="on" selected>On</option><option value="off">Off</option></select></label>
-          <label class="setting"><span>Delivery and taxi jobs<small>Offers pop up while driving</small></span><select id="set-jobs" data-seg><option value="on" selected>On</option><option value="off">Off</option></select></label>
+          <label class="setting"><span>Jobs<small>Offers for your car pop up while driving</small></span><select id="set-jobs" data-seg><option value="on" selected>On</option><option value="off">Off</option></select></label>
           <label class="setting"><span>Road works and accidents<small>Live reports from real roads</small></span><select id="set-incidents" data-seg><option value="on" selected>On</option><option value="off">Off</option></select></label>
         </section>
         <section class="set-sec"><h3><svg class="ic" aria-hidden="true"><use href="#i-monitor"/></svg>Graphics</h3>
@@ -1954,7 +1962,7 @@ function pressOnce(fn) {
 const ico = (n, c) => '<svg class="ic' + (c ? ' ' + c : '') + '" aria-hidden="true"><use href="#i-' + n + '"/></svg>';
 const spIco = (n) => ico('sp') + (n == null ? '' : n); // skill points: gold road-sign diamond
 const UI_EMO = { '⛽': 'fuel', '🔧': 'wrench', '🛠': 'hammer', '🚗': 'car', '🏠': 'house', '👻': 'ghost', '🎮': 'gamepad-2', '⚡': 'zap', '⭐': 'sparkles', '💶': 'coins', '💰': 'banknote', '🎫': 'ticket', '🎟': 'ticket', '🧠': 'sp', '🎁': 'gift', '🃏': 'layers', '🟢': 'search', '🌙': 'moon',
-  '📅': 'calendar-check', '📋': 'clipboard-list', '🎯': 'target', '🍕': 'pizza', '🚕': 'car-taxi-front', '🔥': 'flame', '🏁': 'flag', '🏆': 'trophy', '➕': 'plus', '↪': 'corner-up-right', '📍': 'map-pin', '🔒': 'lock', '✓': 'check', '✕': 'x', '🧭': 'compass',
+  '📅': 'calendar-check', '📋': 'clipboard-list', '🎯': 'target', '🍕': 'pizza', '📦': 'package', '👑': 'crown', '🧱': 'weight', '🚚': 'truck', '⏱': 'timer', '🚕': 'car-taxi-front', '🔥': 'flame', '🏁': 'flag', '🏆': 'trophy', '➕': 'plus', '↪': 'corner-up-right', '📍': 'map-pin', '🔒': 'lock', '✓': 'check', '✕': 'x', '🧭': 'compass',
   '🥇': 'medal e1', '🥈': 'medal e2', '🥉': 'medal e3' };
 const UI_EMO_RE = new RegExp('(' + Object.keys(UI_EMO).join('|') + ')\\uFE0F?', 'gu');
 // html in, html out; for plain text use putUi()
@@ -12328,6 +12336,9 @@ const LOAD_HINTS = [
   ['Fill up in time. Roadside fuel costs three times as much as at the pump.', null, () => gameMode !== 'open'],
   ['Need money? Press J to ask for a delivery job.', 'Need money? Accept a delivery job when one pops up at the top.', () => gameMode !== 'open'],
   ['Reach level 3 and taxi passengers will call you too.', null, () => gameMode !== 'open' && career.lvl < 3],
+  ['Post rounds bring 3 to 5 packages. Every address has a ring: take them in any order you like.', null, () => gameMode !== 'open' && jobOpen('post')],
+  ['Some jobs need the right car: comfort cars get VIP rides, strong cars heavy loads and towing, fast cars express runs. They pay more.', null, () => gameMode !== 'open'],
+  ['Towing a car? Brake early and take bends wide, it cuts the corner behind you.', null, () => gameMode !== 'open' && canJob('tow')],
   ['Skill points are waiting. Press K while driving to spend them.', 'Skill points are waiting. Tap your level while driving to spend them.', () => gameMode !== 'open' && career.sp > 0],
   ['A free card pack waits for you every day under Cards.', null, () => packFreeReady()],
   ['Hire an idle explorer in the skill tree: he uncovers streets around your home garage while you are away.', null, () => gameMode !== 'open' && !skR('idle')],
@@ -16033,6 +16044,14 @@ const CAR_SPECS = {};
   add('drivein56x', 'Drive-in 56X', 'One-off cruiser with tall fins and whitewalls', 190, 5.8, 1.8, 10.2, 9.0, 1.8, 1.05, 0.75, 2050, [5.60, 2.02], 0.355, 2.55, 12500, 1.6, 800, 1.5).like = 'turn52v8';
   add('tumble52x', 'Tumbleweed 52X', 'One-off desert racer on giant tyres', 215, 8.6, 1.9, 12.0, 11.0, 1.9, 1.1, 0.45, 1900, [5.20, 2.24], 0.48, 2.54, 18000, 1.7, 900, 1.9).like = 'base51t';
 }
+// What a car is good for besides everyday jobs: some jobs only call drivers of the right kind of car (JOB_KIND.car).
+// A car can be in two lists; a new car that is in none does the everyday jobs.
+const CAR_CLASS = {
+  comfort: { name: 'Comfort car', cars: ['way47', 'mile49', 'land51', 'turn52v8', 'via48', 'prom50', 'cross46', 'lay50', 'road49', 'upt52v8', 'drivein56x'] },
+  strong: { name: 'Strong car', cars: ['trail44t', 'outpost47t', 'base51t', 'vine44t', 'mon44t', 'terr48t', 'board42t', 'home47t', 'camp54t', 'tail57p', 'tumble52x'] },
+  fast: { name: 'Fast car', cars: ['getaway48', 'inter50v8', 'q48v8', 'surge44s', 'velo46s', 'over48s', 'turn52v8', 'quay40', 'hair45s', 'cause47s', 'pace41x', 'nmarket46', 'nline47s', 'side44x', 'salt46s', 'main48v8', 'upt52v8'] }
+};
+const isClass = (cls, id = carChoice) => !cls || CAR_CLASS[cls].cars.includes(id);
 const CAR_REGIONS = { world: 'World', europe: 'Europe', asia: 'Asia', america: 'America' };
 const FIRST_CAR = 'hop36', TOP_CAR = 'over48s';
 // The two cars of versions up to 1.36: old saves still use these names.
@@ -16046,7 +16065,7 @@ function applyCarSpec() {
   ARC.steerHi = sp.steerHi;
   let m = null;
   try { m = careerMods(); } catch { m = null; } // career module not evaluated yet during boot
-  if (m) { ARC.a0 *= m.a0; ARC.vmax *= m.vmax; ARC.aLat *= m.grip; ARC.brake *= m.brake; }
+  if (m) { ARC.a0 *= m.a0; ARC.vmax *= m.vmax; ARC.aLat *= m.grip; ARC.brake *= m.brake; const l = jobLoad(); ARC.a0 *= l.a0; ARC.brake *= l.brake; }
 }
 // ---- own car models (GLB, nodes named after the rig spec: body, glass, wheel_*, light_*) ----
 const carModels = new Map(); // kind -> { p: promise, scene, failed }
@@ -16191,6 +16210,7 @@ function carMenuSync() {
 function setCarChoice(c, force) {
   c = carId(c);
   carChoice = force || ownsCar(c) ? c : ownsCar(carChoice) ? carChoice : FIRST_CAR;
+  if (cs.job && !isClass(JOB_KIND[cs.job.kind].car)) cancelJob(); // only from the main menu: at a dealer or garage the job has to end first
   try {
     localStorage.setItem('wd-car-v2', carChoice);
     localStorage.setItem('wd-car', carChoice === TOP_CAR ? 'super' : 'starter');
@@ -17180,7 +17200,7 @@ function updateDrive(dt) {
       resyncAfterHit();
       if (chassis) { chassis.velocity.x = drive.vx; chassis.velocity.z = drive.vz; }
     }
-    if (!GHOST.on) collideTrams(DIM, mP);
+    if (!GHOST.on) { collideTrams(DIM, mP); towCollide(DIM); }
   }
   updateRepair(dt);
   updateGhost(dt);
@@ -17793,11 +17813,11 @@ function syncDriveMapServices() {
     driveServiceLayer.addLayer(m);
   }
   const j = cs.job;
-  if (j) {
-    const at = j.phase === 'pickup' ? j.from : j.to, ll = worldToLatLon(at.x, at.z);
-    const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-job-pin ' + (j.phase === 'pickup' ? 'pick' : 'drop') + '">' + ico(jobPin(j).icon) + '</div>', iconSize: [40, 40], iconAnchor: [20, 20] });
-    const m = L.marker([ll.lat, ll.lon], { icon, zIndexOffset: 1000, interactive: false });
-    m.bindTooltip((j.phase === 'pickup' ? 'Pick up · ' + j.from.label : 'Deliver · ' + j.to.label), { permanent: true, direction: 'top', offset: [0, -20], className: 'wd-job-tip' });
+  if (j) for (const at of jobStops(j)) {
+    const ll = worldToLatLon(at.x, at.z), next = at === jobAt(j);
+    const icon = L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-job-pin ' + (j.phase === 'pickup' ? 'pick' : 'drop') + '">' + ico(next ? jobPin(j).icon : 'package') + '</div>', iconSize: [40, 40], iconAnchor: [20, 20] });
+    const m = L.marker([ll.lat, ll.lon], { icon, zIndexOffset: next ? 1000 : 900, interactive: false });
+    if (next) m.bindTooltip(jobTask(j) + at.label, { permanent: true, direction: 'top', offset: [0, -20], className: 'wd-job-tip' });
     driveServiceLayer.addLayer(m);
   }
   syncDriveMapLandmarks(driveServiceLayer);
@@ -18320,11 +18340,11 @@ function addXp(n, why, quiet, raw) {
   let ups = 0;
   while (career.xp >= xpNeed(career.lvl)) { career.xp -= xpNeed(career.lvl); career.lvl++; career.sp++; ups++; }
   if (ups) {
-    const bonus = 60 * career.lvl;
+    const bonus = 60 * career.lvl, news = Object.keys(JOB_KIND).filter((k) => JOB_KIND[k].lvl > career.lvl - ups && JOB_KIND[k].lvl <= career.lvl);
     career.money += bonus; career.stats.earned += bonus;
     const b = $('lvl-banner');
     if (b) {
-      $('lb-num').textContent = String(career.lvl); $('lb-name').textContent = 'Level ' + career.lvl + (career.lvl === 3 ? ': taxi jobs unlocked' : ' reached');
+      $('lb-num').textContent = String(career.lvl); $('lb-name').textContent = 'Level ' + career.lvl + (news.length ? ': ' + news.map((k) => JOB_KIND[k].label).join(', ') + ' unlocked' : ' reached');
       $('lb-sub').innerHTML = '<b class="sp">' + spIco('+' + ups) + '</b> skill point' + (ups > 1 ? 's' : '') + ' · +€' + bonus + ' · ' + (phoneUi ? 'tap your level' : 'K to spend');
       bannerShow(b, 3300);
     }
@@ -19096,7 +19116,7 @@ function idlePrepare(ways) {
           for (let br = Math.floor((-start.lat - dLa) / bLat); br <= Math.floor((-start.lat + dLa) / bLat); br++)
             for (let bc = Math.floor((start.lon - dLo) / bLon); bc <= Math.floor((start.lon + dLo) / bLon); bc++) { const b = FOG.blocks.get(bc + ',' + br); if (b) fog.set(bc + ',' + br, b); }
         }
-        const kinds = [{ ...JOB_KIND.food }, ...(career.lvl >= 3 ? [{ ...JOB_KIND.taxi, taxi: 1 }] : [])];
+        const kinds = [{ ...JOB_KIND.food }, ...(jobOpen('taxi') ? [{ ...JOB_KIND.taxi, taxi: 1 }] : [])];
         const gigOf = (w, r = w.r) => w.o.job ? { kinds, mul: (1 + 0.1 * skR('tips')) * (1 + 0.05 * skR('rush')), gap: idleJobGap(r), share: idleJobPay(r), from: Math.max(0, owed - (now - (hired.jobs || 0))) / 60000 } : null;
         const crew = team.map((q) => ({ g: q.g, gig: gigOf(q), v: idleKmh(q.r), pc: idleCrashKm(q.r), smart: idleSmart(q.r), rad: idleRadius(q.r), thrift: idleThrift(q.r), mins: q.mins }));
         const o = { crew, fuelEur: IDLE_LPKM * FUEL_PRICE * priceMul() * (1 - 0.08 * skR('eco')), crashEur: IDLE_CRASH_EUR * priceMul(), money: career.money, streets: streetsSet() };
@@ -20414,11 +20434,43 @@ function updateCoins(dt) {
   if (coinFx.im.instanceColor) coinFx.im.instanceColor.needsUpdate = true;
 }
 
-// ---- delivery + taxi jobs ----
+// ---- jobs ----
+// lvl: opens at this level. car: only for this class (CAR_CLASS). w: how often it is offered. pace: m/s the time is worked out with.
+// from/to: places (POI kinds of poiKind, map categories of placeCat), r: metres to the pick-up, d: from there to the door.
+// base/perKm (€) and xp/xpKm; drop*: extra per package. gentle: slides and jumps count as hits. No functions in here: explorers
+// get their kinds sent to a worker.
 const JOB_KIND = {
-  food: { ico: '🍕', label: 'Food delivery', col: 0xff9a3c, base: 16, perKm: 14, xp: 70, xpKm: 55 },
-  taxi: { ico: '🚕', label: 'Taxi ride', col: 0xffd23c, base: 20, perKm: 17, xp: 90, xpKm: 65 }
+  food: { ico: '🍕', label: 'Food delivery', col: 0xff9a3c, base: 16, perKm: 14, xp: 70, xpKm: 55, lvl: 1, w: 3, about: 'From cafés and restaurants to the door.',
+    pick: 'Pick up', drop: 'Deliver', got: 'Order picked up', on: 'Order in the car', hit: 'Careful, the food!', done: 'Delivered' },
+  post: { ico: '📦', label: 'Post round', col: 0xffd23c, base: 14, perKm: 14, xp: 50, xpKm: 55, dropEur: 8, dropXp: 25, lvl: 2, w: 2, stat: 'post', about: '3 to 5 packages. You choose the order of the stops.',
+    pick: 'Load packages', drop: 'Deliver', got: 'Packages loaded', on: 'Packages in the car', hit: 'Careful, the packages!', done: 'Post round done' },
+  taxi: { ico: '🚕', label: 'Taxi ride', col: 0xffd23c, base: 20, perKm: 17, xp: 90, xpKm: 65, lvl: 3, w: 2, stat: 'taxi', about: 'Passengers who call you from the street.',
+    pick: 'Passenger', drop: 'Drop off', got: 'Passenger on board', on: 'Passenger on board', hit: 'Passenger is scared', done: 'Ride done', person: 1 },
+  heavy: { ico: '🧱', label: 'Heavy load', col: 0xc98a4b, base: 34, perKm: 20, xp: 105, xpKm: 85, lvl: 4, w: 4, car: 'strong', stat: 'heavy', gentle: 1, about: 'Bulky things. The car gets heavier, and jumps or slides harm the load.',
+    from: ['super', 'shop', 'work'], r: [80, 900], d: [450, 1800], pick: 'Load up', drop: 'Unload', got: 'Loaded', on: 'Load in the car', hit: 'Careful, the load!', done: 'Unloaded',
+    what: ['Washing machine', 'Wardrobe', 'Sofa', 'Fridge', 'Piano', 'Building material', 'Kitchen', 'Bathtub'] },
+  vip: { ico: '👑', label: 'VIP ride', col: 0xc58bff, base: 34, perKm: 21, xp: 110, xpKm: 75, lvl: 5, w: 4, car: 'comfort', stat: 'vip', gentle: 1, about: 'Guests who want a calm ride. Slides, jumps and small bumps cost stars.',
+    from: ['hotel', 'cult', 'town', 'bank'], to: ['hotel', 'cult', 'town', 'eat'], r: [100, 900], d: [700, 2600], pick: 'VIP guest', drop: 'Drop off', got: 'VIP on board', on: 'VIP on board', hit: 'Your guest frowns', done: 'VIP ride done', person: 2 },
+  tow: { ico: '🚚', label: 'Towing', col: 0xff7a45, base: 46, perKm: 24, xp: 140, xpKm: 100, lvl: 6, w: 3, car: 'strong', stat: 'tow', pace: 7.5, about: 'Hook up a broken-down car and pull it to a garage.',
+    pick: 'Broken-down car', drop: 'Tow to', got: 'Hooked up', on: 'Car on the tow bar', hit: 'Careful, the car behind you!', done: 'Car towed' },
+  express: { ico: '⏱', label: 'Express run', col: 0xff5a5a, base: 36, perKm: 20, xp: 100, xpKm: 70, lvl: 7, w: 4, car: 'fast', stat: 'express', pace: 12.5, about: 'Urgent things, little time. Being early pays much more, being late much less.',
+    from: ['doc', 'hosp', 'bank', 'work', 'town'], to: ['doc', 'hosp', 'bank', 'work', 'town', 'help', 'edu'], r: [80, 900], d: [1000, 2800], pick: 'Pick up', drop: 'Deliver', got: 'Go, go, go!', on: 'Express in the car', hit: 'Careful, that is fragile!', done: 'Express delivered',
+    what: ['Medicine', 'Documents', 'Spare part', 'Blood sample', 'Lost passport', 'Keys'] }
 };
+const jobOpen = (kind) => career.lvl >= JOB_KIND[kind].lvl;
+const canJob = (kind, id) => jobOpen(kind) && isClass(JOB_KIND[kind].car, id);
+const jobsDone = (kind) => kind === 'food' ? Object.entries(JOB_KIND).reduce((n, [, K]) => n - (K.stat ? career.stats[K.stat] | 0 : 0), career.stats.jobs) : career.stats[JOB_KIND[kind].stat] | 0;
+// where the running job goes next, and every stop that is still open (post rounds have several)
+const jobAt = (j) => j.phase === 'pickup' ? j.from : j.to;
+const jobStops = (j) => j.phase === 'drop' && j.stops ? j.stops.filter((q) => !q.done) : [jobAt(j)];
+const jobRoute = (j) => (j.what ? j.what + ' · ' : '') + j.from.label + '  →  ' + (j.stops ? j.stops.length + ' addresses' : j.to.label);
+// A load or a car on the tow bar makes the car slower to start and to stop (read by applyCarSpec).
+function jobLoad() {
+  const j = cs.job, m = (CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR]).mass;
+  if (!j || j.phase !== 'drop' || !['heavy', 'tow'].includes(j.kind)) return { a0: 1, brake: 1 };
+  const k = m / (m + (j.kind === 'tow' ? j.car.m : 450));
+  return { a0: 0.25 + 0.75 * k, brake: 0.6 + 0.4 * k };
+}
 // Clean run: every job finished on time with 4 stars or more adds 10 % pay and XP to the next one (max +50 %).
 // Late, 3 stars or less, or a cancelled job ends the run. So rushing for the speed bonus has a price.
 const RUN_STEP = 0.1, RUN_MAX = 5;
@@ -20474,43 +20526,85 @@ function homeAround(x, z, r0, r1) {
   }
   return null;
 }
-function makeJob() {
-  const taxiOk = career.lvl >= 3;
-  const kind = taxiOk && Math.random() < 0.4 ? 'taxi' : 'food';
-  let from = null, to = null;
-  if (kind === 'food') {
-    const shops = poisAround(drive.x, drive.z, 80, 800, ['restaurant', 'cafe']);
-    for (let t = 0; t < 8 && shops.length && !from; t++) {
-      const s = shops[(Math.random() * shops.length) | 0];
-      const cp = curbPoint(s.x, s.z);
-      if (cp) from = Object.assign(cp, { label: (s.p.n || POI_WORD[s.p.k]) });
-    }
-    if (!from) return null;
-    to = homeAround(from.x, from.z, 380, 1500);
-  } else {
-    for (let t = 0; t < 10 && !from; t++) {
-      const a = Math.random() * Math.PI * 2, r = 120 + Math.random() * 500;
-      const cp = curbPoint(drive.x + Math.cos(a) * r, drive.z + Math.sin(a) * r);
-      if (cp && cp.street) from = Object.assign(cp, { label: 'Passenger · ' + cp.street });
-    }
-    if (!from) return null;
-    const dests = poisAround(from.x, from.z, 500, 2200, null);
-    for (let t = 0; t < 10 && dests.length && !to; t++) {
-      const s = dests[(Math.random() * dests.length) | 0];
-      const cp = curbPoint(s.x, s.z);
-      if (cp) to = Object.assign(cp, { label: (s.p.n || POI_WORD[s.p.k] || 'Destination') });
-    }
-    if (!to) to = homeAround(from.x, from.z, 500, 1800);
+const pickOne = (l) => l[(Math.random() * l.length) | 0];
+// a stop at the kerb in front of one of these places, tried in random order
+function stopAt(list, tries = 10) {
+  for (let t = 0; t < tries && list.length; t++) {
+    const s = pickOne(list), cp = curbPoint(s.x, s.z);
+    if (cp) return Object.assign(cp, { label: s.label });
   }
-  if (!to) return null;
-  const K = JOB_KIND[kind];
-  const km = Math.hypot(to.x - from.x, to.z - from.z) * 1.3 / 1000;
+  return null;
+}
+const poiStops = (x, z, r0, r1, kinds, word) => poisAround(x, z, r0, r1, kinds).map((s) => ({ x: s.x, z: s.z, label: s.p.n || POI_WORD[s.p.k] || word }));
+// named places from the map data (hotels, supermarkets, offices …) by their category
+function placeStops(x, z, r0, r1, cats) {
+  const out = [];
+  for (const key of chunkKeysAround(x, z, r1)) for (const q of (chunkIndex.get(key) || {}).mp || []) {
+    const d = Math.hypot(q[0] - x, q[1] - z);
+    if (q[3] && cats.includes(q[2]) && d >= r0 && d <= r1) out.push({ x: q[0], z: q[1], label: q[3], what: q[4] });
+  }
+  return out;
+}
+function streetStop(word, r0, r1) {
+  for (let t = 0; t < 10; t++) {
+    const a = Math.random() * Math.PI * 2, r = r0 + Math.random() * (r1 - r0), cp = curbPoint(drive.x + Math.cos(a) * r, drive.z + Math.sin(a) * r);
+    if (cp && cp.street) return Object.assign(cp, { label: word + ' · ' + cp.street });
+  }
+  return null;
+}
+// pick-up and door(s) for one kind of job, or null when there is nothing suitable around
+function jobPlan(kind) {
+  const K = JOB_KIND[kind], x = drive.x, z = drive.z;
+  if (kind === 'food') {
+    const from = stopAt(poiStops(x, z, 80, 800, ['restaurant', 'cafe']), 8);
+    return from && { from, to: homeAround(from.x, from.z, 380, 1500) };
+  }
+  if (kind === 'taxi') {
+    const from = streetStop('Passenger', 120, 620);
+    return from && { from, to: stopAt(poiStops(from.x, from.z, 500, 2200, null, 'Destination')) || homeAround(from.x, from.z, 500, 1800) };
+  }
+  if (kind === 'post') {
+    const posts = [...poiStops(x, z, 40, 1500, ['post']), ...placeStops(x, z, 40, 1500, ['bank']).filter((q) => /post/.test(q.what))];
+    const from = stopAt(posts, 8) || stopAt(placeStops(x, z, 80, 900, ['super', 'shop', 'cafe']).map((q) => ({ ...q, label: 'Parcel shop · ' + q.label })));
+    if (!from) return null;
+    const stops = [], want = 3 + ((Math.random() * 3) | 0);
+    for (let t = 0; t < want * 3 && stops.length < want; t++) {
+      const h = homeAround(from.x, from.z, 200, 1100);
+      if (h && stops.every((q) => Math.hypot(q.x - h.x, q.z - h.z) > 130)) stops.push(h);
+    }
+    return stops.length >= 3 ? { from, stops: jobOrder(from, stops) } : null;
+  }
+  if (kind === 'tow') return towPlan();
+  const from = stopAt(placeStops(x, z, ...K.r, K.from)) || (kind === 'vip' ? streetStop('VIP guest', 150, 700) : stopAt(poiStops(x, z, ...K.r, null, 'Pick-up')));
+  if (!from) return null;
+  const far = K.to ? placeStops(from.x, from.z, ...K.d, K.to).concat(kind === 'vip' ? poiStops(from.x, from.z, ...K.d, ['civic', 'restaurant']) : []) : [];
+  return { from, to: stopAt(far) || homeAround(from.x, from.z, ...K.d), what: K.what && pickOne(K.what) };
+}
+// nearest stop first, always from the one before
+function jobOrder(at, stops) {
+  const rest = stops.slice(), out = [];
+  while (rest.length) {
+    rest.sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z));
+    out.push(at = rest.shift());
+  }
+  return out;
+}
+function makeJob(only) {
+  // one kind on request, else drawn from what this car and level can do; if there is nothing suitable around, the next kind
+  const pool = only ? [only] : Object.keys(JOB_KIND).filter((k) => canJob(k)).map((k) => [k, Math.pow(Math.random(), 1 / (JOB_KIND[k].w * (k === cs.lastJob ? 0.5 : 1)))]).sort((a, b) => b[1] - a[1]).map((q) => q[0]);
+  let p = null, kind = '';
+  for (kind of pool) { p = jobPlan(kind); if (p && p.stops) p.to = p.stops[0]; if (p && p.to) break; p = null; }
+  if (!p) return null;
+  const K = JOB_KIND[kind], { from, to, stops } = p, n = stops ? stops.length : 0;
+  let m = 0, at = from;
+  for (const q of stops || [to]) { m += Math.hypot(q.x - at.x, q.z - at.z) * 1.3; at = q; }
+  const km = m / 1000;
   const toPick = Math.hypot(from.x - drive.x, from.z - drive.z) * 1.3;
   const payMul = (1 + 0.1 * skR('tips')) * (1 + 0.05 * skR('rush'));
-  const pay = Math.round((K.base + K.perKm * km) * payMul * runMul());
-  const xp = Math.round((K.xp + K.xpKm * km) * runMul());
-  const par = ((toPick + km * 1000) / 8.5 + 35) * (1 + 0.12 * skR('local'));
-  return { kind, from, to, km, pay, xp, par, phase: 'pickup', t: 0, hits: 0, marker: null };
+  const pay = Math.round((K.base + K.perKm * km + (K.dropEur || 0) * n) * payMul * runMul());
+  const xp = Math.round((K.xp + K.xpKm * km + (K.dropXp || 0) * n) * runMul());
+  const par = (toPick / 8.5 + m / (K.pace || 8.5) + 35 + 12 * Math.max(0, n - 1) + (kind === 'tow' ? 15 : 0)) * (1 + 0.12 * skR('local'));
+  return { kind, from, to, stops, what: p.what, car: p.car, km, pay, xp, par, phase: 'pickup', t: 0, hits: 0, marker: null, org: ORIGIN.lat + ',' + ORIGIN.lon };
 }
 // Duty switch (Jobs tab + Settings): 'on' = looking for jobs, 'off' = off duty, no offer ever pops up by itself.
 // A job already accepted keeps running; asking for one (J key / "Find a job now") works in both states.
@@ -20522,18 +20616,18 @@ function setDuty(on) {
   else cs.nextOfferAt = performance.now() + 4000;
 }
 function renderJobs(note) {
-  const on = settings.jobs !== 'off', j = cs.job, o = cs.offer, st = career.stats;
+  const on = settings.jobs !== 'off', j = cs.job, o = cs.offer;
   let h = '<div class="jb-duty"><button type="button" data-jb="on" aria-pressed="' + on + '"' + (on ? ' class="on"' : '') + '>🟢 Looking for jobs</button>' +
     '<button type="button" data-jb="off" aria-pressed="' + !on + '" class="off' + (on ? '' : ' on') + '">🌙 Off duty</button></div>' +
-    '<p class="cr-note">' + (on ? 'Delivery and taxi offers pop up while you drive.' : 'No job offers pop up while you drive.' + (j ? ' Your current job still counts.' : '')) + '</p>';
+    '<p class="cr-note">' + (on ? 'Job offers that fit your car pop up while you drive.' : 'No job offers pop up while you drive.' + (j ? ' Your current job still counts.' : '')) + '</p>';
   if (j) {
     const K = JOB_KIND[j.kind], left = j.par - j.t;
-    h += '<div class="jb-card live"><span class="jb-ico">' + K.ico + '</span><div class="ui"><b>' + K.label + ' · €' + j.pay + ' · ' + j.xp + ' XP</b><p>' + escHtml(j.from.label) + ' → ' + escHtml(j.to.label) + '</p><p>' +
-      (j.phase === 'pickup' ? 'On the way to the pick-up' : j.kind === 'food' ? 'Order in the car' : 'Passenger on board') + ' · ' + (left >= 0 ? fmtClock(left) + ' left for the bonus' : fmtClock(-left) + ' late') + '</p></div>' +
+    h += '<div class="jb-card live"><span class="jb-ico">' + K.ico + '</span><div class="ui"><b>' + K.label + ' · €' + j.pay + ' · ' + j.xp + ' XP</b><p>' + escHtml(jobRoute(j)) + '</p><p>' +
+      (j.phase === 'pickup' ? 'On the way to the pick-up' : K.on + (j.stops ? ', ' + jobStops(j).length + ' of ' + j.stops.length + ' left' : '')) + ' · ' + (left >= 0 ? fmtClock(left) + ' left for the bonus' : fmtClock(-left) + ' late') + '</p></div>' +
       '<div class="jb-act"><button type="button" data-jb="cancel">Cancel job</button></div></div>';
   } else if (o) {
     const K = JOB_KIND[o.kind];
-    h += '<div class="jb-card live"><span class="jb-ico">' + K.ico + '</span><div class="ui"><b>' + K.label + ' · €' + o.pay + '+ · ' + o.xp + ' XP</b><p>' + escHtml(o.from.label) + ' → ' + escHtml(o.to.label) + '</p><p>' + uKm(o.km) + ' · bonus if done in ' + fmtClock(o.par) + '</p></div>' +
+    h += '<div class="jb-card live"><span class="jb-ico">' + K.ico + '</span><div class="ui"><b>' + K.label + ' · €' + o.pay + '+ · ' + o.xp + ' XP</b><p>' + escHtml(jobRoute(o)) + '</p><p>' + uKm(o.km) + ' · bonus if done in ' + fmtClock(o.par) + '</p></div>' +
       '<div class="jb-act"><button type="button" class="primary" data-jb="accept">Accept</button><button type="button" data-jb="skip">Skip</button></div></div>';
   } else {
     h += '<div class="jb-card"><span class="jb-ico">📋</span><div class="ui"><b>No job right now</b><p>' + (note || (on ? 'Wait for an offer, or ask for one now.' : 'You can still ask for a single job.')) + '</p></div>' +
@@ -20542,8 +20636,20 @@ function renderJobs(note) {
   if (runN()) h += '<p class="cr-note">' + runTxt() + ' pay and XP on the next job. Keep it: on time, 4 stars or more.</p>';
   else h += '<p class="cr-note">Clean run: every job on time with 4 stars or more adds 10% pay and XP to the next one, up to +50%.</p>';
   h += goalCard();
-  h += '<div class="pf"><div class="pf-card"><span>Deliveries done</span><b>🍕 ' + (st.jobs - st.taxi) + '</b></div><div class="pf-card"><span>Taxi rides done</span><b>🚕 ' + (career.lvl >= 3 ? st.taxi : 'From level 3') + '</b></div></div>';
+  h += '<div class="cr-h">All kinds of jobs</div>' + Object.keys(JOB_KIND).map((k) => jobKindRow(k, !!(j || o))).join('');
   $('cr-jobs').innerHTML = uiEmo(h);
+}
+// one line per kind of job: what it is, whether this car and level can do it, and the button that helps
+function jobKindRow(k, busy) {
+  const K = JOB_KIND[k], n = jobsDone(k), C = K.car && CAR_CLASS[K.car], own = C && C.cars.filter(ownsCar);
+  let need = C ? C.name : 'Any car', btn = '';
+  if (!jobOpen(k)) btn = '<em>🔒 Level ' + K.lvl + '</em>';
+  else if (isClass(K.car)) btn = '<button type="button" data-jb="find" data-kind="' + k + '"' + (busy ? ' disabled' : '') + '>Find</button>';
+  else {
+    need += own.length ? ': change to your ' + own.map((id) => CAR_SPECS[id].label.replace('Orvan ', '')).slice(0, 3).join(', ') : ', from €' + Math.min(...C.cars.map(carPrice)).toLocaleString('en');
+    btn = '<button type="button" data-jb="cars" data-cls="' + K.car + '">See cars</button>';
+  }
+  return '<div class="jb-card jk' + (jobOpen(k) && isClass(K.car) ? '' : ' no') + '"><span class="jb-ico">' + K.ico + '</span><div class="ui"><b>' + K.label + (n ? ' <i>' + n + ' done</i>' : '') + '</b><p>' + K.about + '</p><p class="nd">' + need + '</p></div><div class="jb-act">' + btn + '</div></div>';
 }
 $('cr-jobs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-jb]');
@@ -20551,7 +20657,8 @@ $('cr-jobs').addEventListener('click', (e) => {
   const what = b.dataset.jb;
   let note = '';
   if (what === 'on' || what === 'off') { if ((settings.jobs !== 'off') !== (what === 'on')) setDuty(what === 'on'); }
-  else if (what === 'find') { offerJob(true); if (!cs.offer) note = 'Nothing found around here. Drive on a little and try again.'; }
+  else if (what === 'find') { const k = b.dataset.kind; offerJob(true, k); if (!cs.offer) note = (k ? 'No ' + JOB_KIND[k].label.toLowerCase() : 'Nothing') + ' found around here. Drive on a little and try again.'; }
+  else if (what === 'cars') { carFor = b.dataset.cls; carTab = 'all'; careerTab = 'cars'; renderCareer(); return; }
   else if (what === 'accept') acceptOffer();
   else if (what === 'skip') declineOffer();
   else if (what === 'cancel') cancelJob();
@@ -20559,35 +20666,41 @@ $('cr-jobs').addEventListener('click', (e) => {
   else if (what === 'goff') { career.goal.off = !career.goal.off; careerSave(true); }
   if (what[0] === 'g') goalTick(0, true);
   renderJobs(note);
+  if (what === 'find') document.querySelector('.cr-main').scrollTop = 0; // the offer, or why there is none, stands at the top
 });
-function offerJob(force) {
+function offerJob(force, only) {
   if (cs.job || cs.offer || TT.run) return;
   if (settings.jobs === 'off' && !force) return;
-  const j = makeJob();
+  const j = makeJob(only && canJob(only) ? only : null);
   if (!j) { if (force) careerPop('No jobs here yet', 'try again in a moment', 'minus'); return; }
   cs.offer = j; cs.offerT = 14;
   const K = JOB_KIND[j.kind];
   putUi($('jo-ico'), K.ico); $('jo-kind').textContent = K.label; $('jo-pay').textContent = '€' + j.pay + '+';
-  $('jo-route').textContent = j.from.label + '  →  ' + j.to.label;
+  $('jo-route').textContent = jobRoute(j);
   $('jo-meta').textContent = uKm(j.km) + ' · ' + j.xp + ' XP · bonus under ' + fmtClock(j.par) + (runN() ? ' · ' + runTxt() : '');
   putUi($('jo-meta'), $('jo-meta').textContent);
   $('job-offer').hidden = false; document.body.classList.add('has-offer'); sfx('offer');
 }
 function fmtClock(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+// what to do at the next stop: 'Pick up · ', 'Deliver 2 of 4 · '
+function jobTask(j) {
+  const K = JOB_KIND[j.kind];
+  return (j.phase === 'pickup' ? K.pick : K.drop + (j.stops ? ' ' + (j.stops.length - jobStops(j).length + 1) + ' of ' + j.stops.length : '')) + ' · ';
+}
 // route to where the running job goes next
 function jobGps(j) {
-  const at = j.phase === 'pickup' ? j.from : j.to, ll = worldToLatLon(at.x, at.z);
-  setGpsDest(ll.lat, ll.lon, (j.phase === 'pickup' ? 'Pick up · ' : j.kind === 'food' ? 'Deliver · ' : 'Drop off · ') + at.label);
+  const at = jobAt(j), ll = worldToLatLon(at.x, at.z);
+  setGpsDest(ll.lat, ll.lon, jobTask(j) + at.label);
 }
 function acceptOffer() {
   const j = cs.offer;
   if (!j) return;
   cs.offer = null; $('job-offer').hidden = true; document.body.classList.remove('has-offer'); bannerNext();
-  cs.job = j;
+  cs.job = j; cs.lastJob = j.kind;
   jobMarker(j, j.from, true);
   jobGps(j);
   document.body.classList.add('has-job'); sfx('ok');
-  careerPop(JOB_KIND[j.kind].ico + ' Job accepted', j.kind === 'food' ? 'pick up at ' + j.from.label : 'pick up the passenger');
+  careerPop(JOB_KIND[j.kind].ico + ' Job accepted', jobTask(j) + j.from.label);
 }
 // Offer buttons: pointerdown so a tap works even while the other thumb holds gas/steer
 // (multi-touch), and never leaks to the camera drag / steering handlers under the HUD.
@@ -20601,7 +20714,7 @@ $('job-offer').addEventListener('pointerdown', (e) => e.stopPropagation());
 function declineOffer() { if (!cs.offer) return; cs.offer = null; $('job-offer').hidden = true; document.body.classList.remove('has-offer'); bannerNext(); cs.nextOfferAt = performance.now() + 25000; }
 function cancelJob() {
   const j = cs.job; if (!j) return;
-  removeJobMarker(j); cs.job = null; if (!fuelRouted()) clearGps();
+  removeJobMarker(j); cs.job = null; applyCarSpec(); if (!fuelRouted()) clearGps();
   document.body.classList.remove('has-job'); $('job-line').hidden = true;
   careerPop('Job cancelled', '', 'minus'); runEnd('job cancelled'); cs.nextOfferAt = performance.now() + 20000;
 }
@@ -20623,13 +20736,20 @@ function jobMarker(j, at, pickup) {
   ring2.scale.setScalar(0.62);
   const beam = new THREE.Mesh(jobGeo.beam, beamM);
   let icon;
-  if (pickup && j.kind === 'food') {
+  if (pickup && j.kind === 'tow') icon = new THREE.Group(); // the car itself stands there (towTick)
+  else if (pickup && !JOB_KIND[j.kind].person && j.kind !== 'food') {
+    const k = j.kind === 'heavy' ? 1.5 : j.kind === 'express' ? 0.7 : 1, tape = new THREE.MeshStandardMaterial({ color: j.kind === 'express' ? 0xd8302c : 0xe9d9a8, roughness: 0.6 });
+    icon = new THREE.Group();
+    icon.add(new THREE.Mesh(new THREE.BoxGeometry(0.9 * k, 0.7 * k, 0.9 * k), new THREE.MeshStandardMaterial({ color: j.kind === 'express' ? 0xf2f2f0 : 0xb98a56, roughness: 0.85 })),
+      new THREE.Mesh(new THREE.BoxGeometry(0.2 * k, 0.72 * k, 0.92 * k), tape));
+    if (j.kind === 'express') icon.add(new THREE.Mesh(new THREE.BoxGeometry(0.92 * k, 0.72 * k, 0.2 * k), tape));
+  } else if (pickup && j.kind === 'food') {
     icon = new THREE.Group();
     const bx = new THREE.Mesh(jobGeo.box, new THREE.MeshStandardMaterial({ color: 0xf2e6c8, roughness: 0.8 }));
     const lid = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.5), new THREE.MeshStandardMaterial({ color: 0xd8402c, roughness: 0.6 })); lid.position.y = 0.12;
     icon.add(bx, lid);
   } else if (pickup) {
-    icon = taxiPassenger();
+    icon = taxiPassenger(j.kind === 'vip');
   } else icon = new THREE.Mesh(jobGeo.chev, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.6, flatShading: true }));
   for (const o of [ring, ring2, beam]) { o.userData.noWx = true; o.renderOrder = 3; }
   g.add(ring, ring2, beam, icon);
@@ -20637,11 +20757,15 @@ function jobMarker(j, at, pickup) {
   g.position.set(at.x, y + 0.12, at.z);
   g.userData.skipDrape = true;
   scene.add(g);
-  j.marker = { g, ring, ring2, icon, pickup, base: y, person: pickup && j.kind === 'taxi' };
+  j.marker = { g, ring, ring2, icon, pickup, base: y, person: pickup && !!JOB_KIND[j.kind].person };
+  for (const q of jobStops(j)) if (q !== at) { // the other addresses of a post round: a smaller ring each, any of them can be next
+    const r2 = new THREE.Mesh(jobGeo.ring, new THREE.MeshBasicMaterial({ color: JOB_KIND[j.kind].col, transparent: true, opacity: 0.8, toneMapped: false })), b2 = new THREE.Mesh(jobGeo.beam, new THREE.MeshBasicMaterial({ color: JOB_KIND[j.kind].col, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    for (const o of [r2, b2]) { o.position.set(q.x - at.x, surfaceY(q.x, q.z, groundY(q.x, q.z)) - y, q.z - at.z); o.userData.noWx = true; o.renderOrder = 3; g.add(o); }
+  }
 }
-function taxiPassenger() {
+function taxiPassenger(vip) {
   const g = new THREE.Group();
-  const shirt = new THREE.MeshStandardMaterial({ color: [0x2d4a7a, 0x8a2f2f, 0x3d6b45, 0x7a5b8c][(Math.random() * 4) | 0], roughness: 0.8 });
+  const shirt = new THREE.MeshStandardMaterial({ color: vip ? 0x16181d : [0x2d4a7a, 0x8a2f2f, 0x3d6b45, 0x7a5b8c][(Math.random() * 4) | 0], roughness: 0.8 });
   const pants = new THREE.MeshStandardMaterial({ color: 0x23262e, roughness: 0.9 });
   const skin = new THREE.MeshStandardMaterial({ color: 0xe0ac85, roughness: 0.8 });
   const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.24), shirt); torso.position.y = 1.18;
@@ -20650,6 +20774,7 @@ function taxiPassenger() {
   const lR = lL.clone(); lR.position.x = 0.1;
   const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.12), shirt); arm.geometry.translate(0, 0.25, 0); arm.position.set(0.27, 1.42, 0);
   const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), shirt); arm2.position.set(-0.27, 1.2, 0);
+  if (vip) { const tie = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.4, 0.02), new THREE.MeshStandardMaterial({ color: 0xd8b04a, roughness: 0.5 })); tie.position.set(0, 1.26, -0.125); g.add(tie); }
   g.add(torso, head, lL, lR, arm, arm2);
   g.userData.arm = arm;
   for (const o of g.children) o.castShadow = true;
@@ -20672,7 +20797,9 @@ function updateJobs(dt) {
     offerJob(false);
   }
   const j = cs.job;
+  towTick(dt);
   if (!j) return;
+  if (j.org !== ORIGIN.lat + ',' + ORIGIN.lon) { cancelJob(); return; } // started again somewhere else in the world
   j.t += dt;
   const m = j.marker;
   if (m) {
@@ -20684,24 +20811,37 @@ function updateJobs(dt) {
       m.icon.userData.arm.rotation.z = Math.PI + Math.sin(tt * 7) * 0.5;
     } else { m.icon.position.y = 2.4 + Math.sin(tt * 2.2) * 0.25; m.icon.rotation.y = tt * 1.6; }
   }
-  const at = j.phase === 'pickup' ? j.from : j.to;
+  if (j.phase === 'drop' && JOB_KIND[j.kind].gentle) {
+    j.rough = drive.drift || (drive.air && drive.airT > 0.35) ? (j.rough || 0) + dt : 0;
+    if (j.rough > 0.4 && now - (j.roughAt || 0) > 6000) { j.roughAt = now; jobMark(j); }
+  }
+  let at = jobAt(j);
+  const stops = jobStops(j), hit = stops.length > 1 && stops.find((q) => Math.hypot(q.x - drive.x, q.z - drive.z) < 4.2);
+  if (hit) at = hit; // a post round: any open address counts
   const d = Math.hypot(at.x - drive.x, at.z - drive.z);
   if (d < 4.2 && Math.abs(drive.speed) < 4) {
     if (j.phase === 'pickup') {
-      j.phase = 'drop'; j.t0 = j.t;
+      j.phase = 'drop'; j.t0 = j.t; applyCarSpec();
       sfx('ok');
-      careerPop(j.kind === 'food' ? 'Order picked up' : 'Passenger on board', 'go to ' + j.to.label);
+      careerPop(JOB_KIND[j.kind].got, j.stops ? j.stops.length + ' addresses, any order' : 'go to ' + j.to.label);
       coinBurst(5, JOB_KIND[j.kind].col);
-      jobMarker(j, j.to, false);
-      if (!fuelRouted()) jobGps(j); // on the way to a gas station: the job route comes back after that
-      if (map3d.on) map3dSyncIcons();
+    } else if (stops.length > 1) {
+      at.done = true;
+      j.stops = [...j.stops.filter((q) => q.done), ...jobOrder(at, jobStops(j))]; j.to = jobStops(j)[0];
+      sfx('ok'); coinBurst(5, JOB_KIND[j.kind].col);
+      careerPop('Package ' + (j.stops.length - stops.length + 1) + ' of ' + j.stops.length + ' delivered', 'next: ' + j.to.label);
     } else { finishJob(j); return; }
+    jobMarker(j, j.to, false);
+    if (!fuelRouted()) jobGps(j); // on the way to a gas station: the job route comes back after that
+    driveMapServicesDirty = true;
+    if (map3d.on) map3dSyncIcons();
+    return;
   }
   const left = j.par - j.t;
   const line = $('job-line');
   if (line) {
     const K = JOB_KIND[j.kind];
-    const txt = d < 30 ? 'Stop in the ring · ' + at.label : (j.phase === 'pickup' ? (j.kind === 'food' ? 'Pick up · ' : 'Passenger · ') : j.kind === 'food' ? 'Deliver · ' : 'Drop off · ') + at.label;
+    const txt = (d < 30 ? 'Stop in the ring · ' : jobTask(j)) + at.label;
     // the way to go stands next to the turn arrow; here only while the arrow leads somewhere else (gas station)
     const far = gps.dest && Math.hypot(gps.dest.x - at.x, gps.dest.z - at.z) < 2 ? '' : '~' + fmtDist(d);
     const k = txt + far + '|' + Math.ceil(left);
@@ -20717,27 +20857,184 @@ function updateJobs(dt) {
     line.hidden = false;
   }
 }
+// ---- Towing: a car of the traffic set stands broken down at the kerb, then hangs on a tow bar behind the player ----
+// It follows like a trailer (its back axle runs after the bar), so it cuts corners and folds when you reverse.
+// TOW.car.st: wait (at the kerb) -> hook (moving onto the bar) -> on -> left (stands at the garage, goes away by itself)
+const TOW = { car: null, bar: 1.1 };
+const towOn = () => !!TOW.car && (TOW.car.st === 'hook' || TOW.car.st === 'on');
+function towPlan() {
+  const mine = (CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR]).mass, types = (KIT.npc || []).filter((v) => CAR_SPECS[v.t.f] && v.t.m < mine * 0.95);
+  const shops = services.list.filter((s) => s.kind === 'repair' || s.kind === 'garage');
+  if (!types.length || !shops.length) return null;
+  for (let t = 0; t < 60; t++) {
+    const a = Math.random() * Math.PI * 2, r = 150 + Math.random() * 700, n = nearestRoad(drive.x + Math.cos(a) * r, drive.z + Math.sin(a) * r);
+    if (!n || !n.row || n.d > 60 || !isThroughRoad(n.row) || n.row._br || isTunnel(n.row) || +n.row[3] >= 80 || !(n.w > 5)) continue;
+    const h = n.heading + (!n.row[2] && Math.random() < 0.5 ? Math.PI : 0), fx = Math.sin(h), fz = -Math.cos(h), side = roadSide(n.row), sx = Math.cos(h) * side, sz = Math.sin(h) * side;
+    const m = nearestRoad(n.x + fx * 8.5, n.z + fz * 8.5); // the ring lies on the street in front of the car
+    if (!m || m.row !== n.row || m.d > 1 || Math.abs(Math.sin(m.heading - n.heading)) > 0.2) continue;
+    if ([-9, -18].some((o) => { const b = nearestRoad(n.x + fx * o, n.z + fz * o); return !b || b.d > 1 || Math.abs(Math.sin(b.heading - n.heading)) > 0.2; })) continue; // straight behind it too: cars coming round a corner would cut through it
+    const x = n.x + sx * (n.w / 2 + 0.55), z = n.z + sz * (n.w / 2 + 0.55); // half on the pavement: traffic in the lane beside it still fits past
+    if ([-3.5, 0, 3.5].some((o) => carriageGap(x + fx * o, z + fz * o, null) < 0.1) || towBlocked(x, z)) continue; // not in a side street, not in a house
+    const near = shops.map((s) => ({ s, d: Math.hypot(s.x - x, s.z - z) })).filter((q) => q.d > 350 && q.d < 2400).sort((p, q) => p.d - q.d).slice(0, 4);
+    const to = stopAt(near.map((q) => ({ x: q.s.x, z: q.s.z, label: q.s.name })), 6);
+    if (!to) return null;
+    const v = pickOne(types), off = Math.max(0, m.w / 2 - 1.6), street = roadName(n.row);
+    return { from: { x: m.x + sx * off, z: m.z + sz * off, label: CAR_SPECS[v.t.f].label.replace('Orvan ', '') + (street ? ' · ' + street : '') }, to, car: { f: v.t.f, m: v.t.m, x, z, h, paint: v.paint(Math.random()).getHex() } };
+  }
+  return null;
+}
+function towBlocked(x, z) {
+  for (const key of chunkKeysAround(x, z, 12)) for (const q of chunkBuildingPolys(chunkIndex.get(key) || {})) {
+    if (x + 3 > q.minx && x - 3 < q.maxx && z + 3 > q.minz && z - 3 < q.maxz && pushOutOfPoly(x, z, 2.4, q.pts)) return true;
+  }
+  return false;
+}
+function towMake(j) {
+  towRemove();
+  const p = j.car, v = KIT.npc.find((q) => q.t.f === p.f), made = trafficStandIn(p.f);
+  if (!v || !made) return;
+  const g = made.group, own = [], mat = (m) => { own.push(m); return m; };
+  v.parts.forEach((q, i) => { if (q.k !== 'paint') return; const m = mat(q.material.clone()); m.color.setHex(p.paint); g.children[0].children[i].material = m; });
+  const amber = mat(new THREE.MeshBasicMaterial({ color: 0x5a3000, toneMapped: false })), red = mat(new THREE.MeshStandardMaterial({ color: 0xe02a20, emissive: 0x80100a, roughness: 0.5 })), steel = mat(new THREE.MeshStandardMaterial({ color: 0xf0b428, roughness: 0.5, metalness: 0.3 }));
+  if (!TOW.geo) TOW.geo = { lamp: new THREE.BoxGeometry(0.2, 0.11, 0.08), tri: new THREE.TorusGeometry(0.34, 0.045, 4, 3).rotateZ(Math.PI / 2), bar: new THREE.BoxGeometry(0.07, 0.07, 1) };
+  for (const a of [-1, 1]) for (const b of [-1, 1]) { const m = new THREE.Mesh(TOW.geo.lamp, amber); m.position.set(a * v.wid * 0.38, 0.72, b * v.len * 0.485); g.add(m); }
+  const tri = new THREE.Mesh(TOW.geo.tri, red); tri.position.set(0, 0.24, v.len / 2 + 6); g.add(tri);
+  const bars = [-1, 1].map((s) => { const m = new THREE.Mesh(TOW.geo.bar, steel); m.userData.skipDrape = true; m.userData.s = s; m.castShadow = true; m.visible = false; scene.add(m); return m; });
+  scene.add(g);
+  TOW.car = { j, g, own, amber, tri, bars, wheels: made.wheels, r: v.r, len: v.len, hl: v.len / 2, hw: v.wid / 2, back: Math.max(...v.wheels.map((w) => Math.abs(w.z))), x: p.x, z: p.z, h: p.h, gy: groundY(p.x, p.z), v: 0, st: 'wait', t: 0, hitAt: 0, puff: 0 };
+}
+function towRemove() {
+  const q = TOW.car; if (!q) return;
+  scene.remove(q.g, ...q.bars); for (const m of q.own) m.dispose();
+  TOW.car = null;
+}
+function towLeave() { const q = TOW.car; if (q) { q.st = 'left'; q.t = 0; q.v = 0; q.g.scale.setScalar(1); q.tri.visible = false; } }
+// where the car belongs on the bar: its back axle follows, the nose points at the hitch
+function towPose(q, bx, bz) {
+  const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading), k = carDims().hl + 0.1, hx = drive.x - fx * k, hz = drive.z - fz * k, L = TOW.bar + q.hl + q.back;
+  let h = drive.heading;
+  const d = Math.hypot(hx - bx, hz - bz);
+  if (d > 0.5 && d < L + 12) h = drive.heading + THREE.MathUtils.clamp(shortestAngle(drive.heading, Math.atan2(hx - bx, -(hz - bz))), -1.1, 1.1);
+  const c = TOW.bar + q.hl;
+  return { x: hx - Math.sin(h) * c, z: hz + Math.cos(h) * c, h, hx, hz };
+}
+function towTick(dt) {
+  const j = cs.job && cs.job.kind === 'tow' ? cs.job : null;
+  if (j && (!TOW.car || TOW.car.j !== j)) towMake(j);
+  const q = TOW.car; if (!q) return;
+  if (q.j !== j && q.st !== 'left') towLeave(); // job cancelled
+  q.t += dt;
+  const px = q.x, pz = q.z, far = Math.hypot(q.x - drive.x, q.z - drive.z);
+  let y = q.gy;
+  if (q.st === 'left') {
+    if (far > 60 || q.t > 14) { towRemove(); return; }
+    q.g.scale.setScalar(Math.min(1, Math.max(0.01, (14 - q.t) * 2)));
+  } else if (q.st === 'wait') {
+    if (j.phase === 'drop') {
+      const bx = q.x - drive.x, bz = q.z - drive.z; // standing in front of it, facing away: it rolls onto the bar. Else it changes places out of sight.
+      q.st = 'hook'; q.t = 0; q.tri.visible = false; q.x0 = q.x; q.z0 = q.z; q.h0 = q.h;
+      q.swap = (bx * Math.sin(drive.heading) - bz * Math.cos(drive.heading)) / Math.max(1, Math.hypot(bx, bz)) > -0.35 || Math.cos(q.h - drive.heading) < 0.3;
+    } else if (far < 150 && (q.puff += dt) > 0.22) { // steam from the bonnet
+      q.puff = 0;
+      fxEmit('smoke', q.x + Math.sin(q.h) * q.hl * 0.7, q.gy + 1, q.z - Math.cos(q.h) * q.hl * 0.7, (Math.random() - 0.5) * 0.4, 0.9 + Math.random() * 0.4, (Math.random() - 0.5) * 0.4, 1.6, 0.35, 1.5, 0xd6d8dc, 0.32);
+    }
+  }
+  if (q.st === 'hook' || q.st === 'on') {
+    const b = q.st === 'on' ? { x: q.x - Math.sin(q.h) * q.back, z: q.z + Math.cos(q.h) * q.back } : { x: 1e9, z: 0 };
+    let p = towPose(q, b.x, b.z);
+    if (q.st === 'hook') {
+      const k = Math.min(1, q.t / 1.1), e = k * k * (3 - 2 * k);
+      if (q.swap) { q.g.scale.setScalar(Math.max(0.01, Math.abs(1 - 2 * k))); if (k < 0.5) p = { ...p, x: q.x0, z: q.z0, h: q.h0 }; }
+      else p = { ...p, x: q.x0 + (p.x - q.x0) * e, z: q.z0 + (p.z - q.z0) * e, h: q.h0 + shortestAngle(q.h0, p.h) * e };
+      if (k >= 1) { q.st = 'on'; q.g.scale.setScalar(1); }
+    } else p = towWalls(q, p);
+    q.x = p.x; q.z = p.z; q.h = p.h; q.v = Math.max(0, drive.speed);
+    y = (drive.air ? drive.sy : drive.y - 1.05) + (drive.under > 2 ? TUN_REF : 0);
+    if (q.st === 'on') towHits(q);
+    const on = q.st === 'on';
+    for (const m of q.bars) { // a V from the hitch to both ends of the bumper
+      m.visible = on; if (!on) continue;
+      const ex = q.x + Math.sin(q.h) * q.hl * 0.97 + Math.cos(q.h) * 0.4 * m.userData.s, ez = q.z - Math.cos(q.h) * q.hl * 0.97 + Math.sin(q.h) * 0.4 * m.userData.s, y0 = car.group.position.y + 0.42, y1 = q.g.position.y + 0.42;
+      m.position.set((p.hx + ex) / 2, (y0 + y1) / 2, (p.hz + ez) / 2); m.lookAt(ex, y1, ez); m.scale.z = Math.hypot(ex - p.hx, y1 - y0, ez - p.hz) + 0.1;
+    }
+  } else for (const m of q.bars) m.visible = false;
+  // on the ground, following the slope of the street
+  const fx = Math.sin(q.h), fz = -Math.cos(q.h), a = q.hl * 0.8, b = q.hw * 0.9;
+  q.gy = surfaceY(q.x, q.z, y);
+  const tp = THREE.MathUtils.clamp(Math.atan2(surfaceY(q.x - fx * a, q.z - fz * a, y) - surfaceY(q.x + fx * a, q.z + fz * a, y), 2 * a), -0.45, 0.45);
+  const tr = THREE.MathUtils.clamp(Math.atan2(surfaceY(q.x + fz * b, q.z - fx * b, y) - surfaceY(q.x - fz * b, q.z + fx * b, y), 2 * b), -0.3, 0.3), k = 1 - Math.exp(-8 * dt);
+  q.tp = q.tp == null ? tp : q.tp + (tp - q.tp) * k; q.tr = q.tr == null ? tr : q.tr + (tr - q.tr) * k;
+  q.g.position.set(q.x, onRoadTop(q.x, q.z, q.gy), q.z); q.g.rotation.set(-q.tp, -q.h, -q.tr, 'YXZ');
+  const roll = (q.x - px) * fx + (q.z - pz) * fz;
+  if (Math.abs(roll) < 5) for (const w of q.wheels) w.rotation.x = (w.rotation.x - roll / q.r) % (Math.PI * 2);
+  q.amber.color.setHex(performance.now() % 760 < 400 ? 0xffa21a : 0x5a3000);
+}
+// houses push the towed car back onto the street
+function towWalls(q, p) {
+  if (carriageGap(p.x, p.z, null) < -1) return p;
+  for (const key of chunkKeysAround(p.x, p.z, 12)) for (const w of chunkBuildingPolys(chunkIndex.get(key) || {})) {
+    if (p.x + 4 < w.minx || p.x - 4 > w.maxx || p.z + 4 < w.minz || p.z - 4 > w.maxz) continue;
+    for (const o of [-q.back, 0, q.back]) {
+      const cx = p.x + Math.sin(p.h) * o, cz = p.z - Math.cos(p.h) * o, res = pushOutOfPoly(cx, cz, q.hw, w.pts);
+      if (!res || Math.hypot(res.x - cx, res.z - cz) > 2.5) continue;
+      p = towPose(q, p.x - Math.sin(p.h) * q.back + res.x - cx, p.z + Math.cos(p.h) * q.back + res.z - cz);
+      if (Math.abs(drive.speed) > 4) towBang(q, res.x, res.z, res.nx, res.nz);
+    }
+  }
+  return p;
+}
+function towBang(q, x, z, nx, nz) {
+  if (performance.now() - q.hitAt < 2000) return;
+  q.hitAt = performance.now(); crashSparks(x, z, nx, nz, 6); jobHit(6);
+}
+// other cars are shoved aside by the car on the bar
+function towHits(q) {
+  for (const ai of traffic) {
+    if (Math.abs(ai.x - q.x) > 9 || Math.abs(ai.z - q.z) > 9 || Math.abs((ai.gy ?? q.gy) - q.gy) > 2.5) continue;
+    const c = obbContact(q.x, q.z, q.h, q.hl, q.hw, ai.x, ai.z, ai.heading, ai.hl || 2.1, ai.hw || 0.9);
+    if (!c) continue;
+    ai.kx = (ai.kx || 0) - c.nx * c.depth; ai.kz = (ai.kz || 0) - c.nz * c.depth; ai.wait = Math.max(ai.wait || 0, 1);
+    const into = -(drive.vx * c.nx + drive.vz * c.nz);
+    if (into > 2.5) { ai.kvx = (ai.kvx || 0) - c.nx * into * 0.6; ai.kvz = (ai.kvz || 0) - c.nz * into * 0.6; ai.kT = 1; towBang(q, c.px, c.pz, c.nx, c.nz); }
+  }
+}
+// the player drives into the car while it stands
+function towCollide(DIM) {
+  const q = TOW.car; if (!q || (q.st !== 'wait' && q.st !== 'left') || otherLevel(q.gy) || airUp() > 1.3) return;
+  if (Math.abs(q.x - drive.x) > 8 || Math.abs(q.z - drive.z) > 8) return;
+  const c = obbContact(drive.x, drive.z, drive.heading, DIM.hl, DIM.hw, q.x, q.z, q.h, q.hl, q.hw);
+  if (!c) return;
+  drive.x += c.nx * c.depth; drive.z += c.nz * c.depth;
+  const into = drive.vx * c.nx + drive.vz * c.nz; if (into >= 0) return;
+  const dvx = -c.nx * into * 1.2, dvz = -c.nz * into * 1.2, dv = Math.hypot(dvx, dvz);
+  drive.vx += dvx; drive.vz += dvz;
+  if (dv > 2) crashSparks(c.px, c.pz, c.nx, c.nz, Math.min(12, Math.round(dv * 1.5)));
+  crashImpact(dv, dvx, dvz, 'car'); resyncAfterHit(dv);
+}
 function jobHit(dv) {
   const j = cs.job;
-  if (!j || j.phase !== 'drop' || dv < 6) return;
-  j.hits++;
-  careerPop(j.kind === 'food' ? 'Careful, the food!' : 'Passenger is scared', '−tip', 'minus');
+  if (!j || j.phase !== 'drop' || dv < (JOB_KIND[j.kind].gentle ? 3 : 6)) return;
+  jobMark(j);
 }
+function jobMark(j) { j.hits++; careerPop(JOB_KIND[j.kind].hit, '−tip', 'minus'); }
 function finishJob(j) {
   const K = JOB_KIND[j.kind];
   const left = j.par - j.t;
   let mul = 1, note = '';
-  if (left > 0) { mul += Math.min(0.35, left / j.par * 0.7); note = 'fast'; }
-  else { mul = Math.max(0.5, 1 + left / j.par); note = 'late'; }
+  const rush = j.kind === 'express'; // the clock counts double
+  if (left > 0) { mul += Math.min(rush ? 0.6 : 0.35, left / j.par * (rush ? 1.4 : 0.7)); note = 'fast'; }
+  else { mul = Math.max(rush ? 0.35 : 0.5, 1 + left / j.par * (rush ? 2 : 1)); note = 'late'; }
   const careMul = Math.max(0.55, 1 - j.hits * 0.12);
   const stars = Math.max(1, 5 - j.hits - (left < 0 ? 1 : 0));
   const pay = Math.round(j.pay * mul * careMul);
   removeJobMarker(j);
-  cs.job = null; if (!fuelRouted()) clearGps();
+  if (j.kind === 'tow') towLeave();
+  cs.job = null; applyCarSpec(); if (!fuelRouted()) clearGps();
   document.body.classList.remove('has-job'); $('job-line').hidden = true;
-  career.stats.jobs++; if (j.kind === 'taxi') career.stats.taxi++;
+  career.stats.jobs++; if (K.stat) career.stats[K.stat] = (career.stats[K.stat] | 0) + 1;
+  if (j.stops) career.stats.packages = (career.stats.packages | 0) + j.stops.length;
   dayEv('job', { kind: j.kind, stars, left, pay });
-  addMoney(pay, (j.kind === 'food' ? 'Delivered' : 'Ride done') + ' · ' + '★'.repeat(stars) + (note === 'fast' ? ' · speed bonus' : note === 'late' ? ' · late' : ''));
+  addMoney(pay, K.done + ' · ' + '★'.repeat(stars) + (note === 'fast' ? ' · speed bonus' : note === 'late' ? ' · late' : ''));
   coinBurst(18, 0xffd75a); sfx('goal');
   setTimeout(() => addXp(j.xp * (stars >= 4 ? 1.15 : 1), K.label), 450);
   cs.nextOfferAt = performance.now() + 6000;
@@ -20833,7 +21130,7 @@ const daySpeed = (v) => uMi() ? uV(v) : Math.floor(v), dayM = (v) => uMi() ? Mat
 // p: possible targets, w: effort 1-3 (reward), one: the target is a condition, done once; show: progress as text; go: Career page that helps
 const DAILY = {
   work: [
-    { id: 'jobs', p: [2, 3], w: 2, t: (n) => 'Finish ' + n + ' jobs', h: 'Deliveries and taxi rides both count.', go: 'jobs', on: { job: dayAdd } },
+    { id: 'jobs', p: [2, 3], w: 2, t: (n) => 'Finish ' + n + ' jobs', h: 'Every kind of job counts.', go: 'jobs', on: { job: dayAdd } },
     { id: 'food', p: [2, 3], w: 2, t: (n) => 'Deliver ' + n + ' orders on time', h: 'Arrive before the clock runs out.', go: 'jobs', on: { job: (a, j) => a.v + (j.kind === 'food' && j.left >= 0) } },
     { id: 'taxi', p: [1, 2], w: 2, ok: () => career.lvl >= 3, t: (n) => n > 1 ? 'Drive ' + n + ' taxi passengers' : 'Drive a taxi passenger', h: 'Taxi offers come between the deliveries.', go: 'jobs', on: { job: (a, j) => a.v + (j.kind === 'taxi') } },
     { id: 'five', p: [1, 2], w: 2, t: (n) => n > 1 ? 'Finish ' + n + ' jobs with 5 stars' : 'Finish a job with 5 stars', h: 'On time and without a single hit.', go: 'jobs', on: { job: (a, j) => a.v + (j.stars === 5) } },
@@ -22705,23 +23002,27 @@ function buyPart(id) {
   const row = document.querySelector('.up-row[data-part="' + id + '"]'); if (row && !why) row.classList.add('flash');
 }
 // ---- car dealer: look at every car anywhere, buy at a dealer, change cars at a dealer or in one of your garages ----
+let carFor = ''; // class from CAR_CLASS when the player comes from a job that needs one
 let carMsg = null, carTab = 'all'; // message: { text, cls }; tab: all, or a region from CAR_REGIONS
 const carPrice = (id) => Math.round(CAR_SPECS[id].price * priceMul() / 10) * 10;
 function atOwnGarage() { return garagesGet().list.some((g) => { const p = latLonToWorld(g.lat, g.lon); return Math.hypot(p.x - drive.x, p.z - drive.z) < 150; }); }
 const canSwapCar = () => Math.abs(drive.speed) < 2 && !!((cs.svc && cs.svc.dealer) || atOwnGarage());
+// in the middle of a job only to a car that can do it as well; never with somebody's car on the tow bar
+const jobSwapOk = (id) => !cs.job || (isClass(JOB_KIND[cs.job.kind].car, id) && cs.job.kind !== 'tow');
 function swapCar(id) {
   setCarChoice(id); undentCar(1); cs.dirty = true; careerSave(true); careerHud(true);
 }
 function buyCar(id) {
   const sp = CAR_SPECS[id]; if (!sp || ownsCar(id)) return;
-  const price = carPrice(id), miss = price - career.money;
+  const price = carPrice(id), miss = price - career.money, wait = cs.job && !jobSwapOk(id);
   if (!(cs.svc && cs.svc.dealer)) carMsg = { text: 'Not at a car dealer: drive to one (🚗 on the map) to buy the ' + sp.label + '.', cls: 'no' };
   else if (miss > 0) carMsg = { text: 'Not enough money for the ' + sp.label + ': €' + miss.toLocaleString('en') + ' more needed.', cls: 'no' };
   else {
     career.money -= price; career.stats.spent += price; career.cars = [...career.cars, id];
     career.fuel[id] = TANK_BASE; // sold with a normal tank of fuel
-    swapCar(id); coinBurst(16, 0xffd66a); sfx('big');
-    carMsg = { text: '✓ The ' + sp.label + ' is yours for €' + price.toLocaleString('en') + '. You are sitting in it.', cls: 'ok' };
+    if (wait) { cs.dirty = true; careerSave(true); careerHud(true); } else swapCar(id);
+    coinBurst(16, 0xffd66a); sfx('big');
+    carMsg = { text: '✓ The ' + sp.label + ' is yours for €' + price.toLocaleString('en') + '. ' + (wait ? 'Finish your job first, then change to it.' : 'You are sitting in it.'), cls: 'ok' };
   }
   renderCareer(); const m = $('car-msg'); if (m) m.scrollIntoView({ block: 'nearest' });
 }
@@ -22732,16 +23033,19 @@ function nextCar() {
   const miss = carPrice(id) - career.money;
   return '<b>' + (miss > 0 ? 'Next car: ' + CAR_SPECS[id].label + ', €' + miss.toLocaleString('en') + ' to go. ' : 'You can afford the ' + CAR_SPECS[id].label + '! ') + '</b>';
 }
+const jobsFor = (cls) => Object.keys(JOB_KIND).filter((k) => JOB_KIND[k].car === cls);
+const classJobs = (cls) => jobsFor(cls).map((k) => JOB_KIND[k].label).join(' and ');
 function renderCars() {
   const at = cs.svc && cs.svc.dealer, swap = canSwapCar(), bar = (v, lo, hi) => '<i style="--v:' + Math.round(Math.max(0.06, Math.min(1, (v - lo) / (hi - lo))) * 100) + '%"></i>';
   const dl = at ? null : nearestDealer(drive.x, drive.z), far = dl && uDist(dl.d, 10, 10);
   let h = '<div class="up-msg' + (carMsg ? ' ' + carMsg.cls : '') + '" id="car-msg"><span>' + (carMsg ? escHtml(carMsg.text) : at ? 'At ' + escHtml(cs.svc.name) + ': pick a car.' : nextCar() + 'Buy cars at a car dealer (🚗 on the map). Change cars at a dealer, in your garages or in the main menu.') + '</span>' +
     (dl && !cs.job ? '<button type="button" class="primary" data-carroute="1">Route to dealer · ' + far + '</button>' : '') + '</div>';
-  const all = Object.keys(CAR_SPECS), list = all.filter((id) => carTab === 'all' || CAR_SPECS[id].region === carTab).sort((a, b) => (b === carChoice) - (a === carChoice) || ownsCar(b) - ownsCar(a) || CAR_SPECS[a].price - CAR_SPECS[b].price);
+  const all = Object.keys(CAR_SPECS), list = all.filter((id) => (carTab === 'all' || CAR_SPECS[id].region === carTab) && isClass(carFor || null, id)).sort((a, b) => (b === carChoice) - (a === carChoice) || ownsCar(b) - ownsCar(a) || CAR_SPECS[a].price - CAR_SPECS[b].price);
   h += '<div class="seg car-tabs" role="group" aria-label="Which cars to show">' + Object.entries({ all: 'All', ...CAR_REGIONS }).map(([k, n]) => '<button type="button" data-cartab="' + k + '" aria-pressed="' + (k === carTab) + '"' + (k === carTab ? ' class="on"' : '') + '>' + n + '<small>' + (k === 'all' ? all.length : all.filter((id) => CAR_SPECS[id].region === k).length) + '</small></button>').join('') + '</div><div class="cars">';
+  if (carFor) h = h.replace('<div class="cars">', '<div class="up-msg" id="car-for"><span>Only cars for ' + escHtml(classJobs(carFor)) + '.</span><button type="button" data-carall="1">Show all cars</button></div><div class="cars">');
   for (const id of list) {
-    const c = CAR_SPECS[id], own = ownsCar(id), cur = id === carChoice, price = carPrice(id), can = at && career.money >= price;
-    h += '<div class="car-it' + (cur ? ' cur' : own ? ' own' : '') + '"><img src="' + c.img + '" alt="" loading="lazy" width="480" height="240"><b>' + c.label + '</b><p>' + c.note + '</p>' +
+    const c = CAR_SPECS[id], jobs = Object.keys(CAR_CLASS).filter((k) => isClass(k, id)), own = ownsCar(id), cur = id === carChoice, price = carPrice(id), can = at && career.money >= price;
+    h += '<div class="car-it' + (cur ? ' cur' : own ? ' own' : '') + '"><img src="' + c.img + '" alt="" loading="lazy" width="480" height="240"><b>' + c.label + '</b><p>' + c.note + '</p>' + (jobs.length ? '<div class="cj">' + jobs.map((k) => jobsFor(k).map((q) => '<span>' + JOB_KIND[q].ico + ' ' + JOB_KIND[q].label + '</span>').join('')).join('') + '</div>' : '') +
       '<div class="cst"><span>Speed</span>' + bar(c.vmax * 3.6, 105, 342) + '<em>' + uV(c.vmax * 3.6) + uVU() + '</em><span>0–' + uV(100) + '</span>' + bar(1 / carSprint(c), 0.05, 0.42) + '<em>' + carSprint(c).toFixed(1) + ' s</em><span>Grip</span>' + bar(c.aLat, 8.6, 14.6) + '<em>' + (c.aLat / 9.81).toFixed(2) + ' g</em><span>Body</span>' + bar(1.25 - c.fragile, 0.05, 0.7) + '<em>' + (c.fragile < 0.75 ? 'tough' : c.fragile < 0.95 ? 'solid' : 'normal') + '</em></div>' + (own ? '<div class="odo"><span>Mileage</span><b>' + fmtKm(carKm(id)) + '</b></div>' : '') +
       (cur ? '<button type="button" disabled>You drive this one</button>' : own ? '<button type="button" data-cardrive="' + id + '"' + (swap ? ' class="primary"' : ' class="off"') + '>Drive it</button>' : '<button type="button" data-carbuy="' + id + '"' + (can ? ' class="primary"' : ' class="off"') + '>Buy · €' + price.toLocaleString('en') + (price > career.money ? '<small>€' + (price - career.money).toLocaleString('en') + ' to go</small>' : '') + '</button>') + '</div>';
   }
@@ -22750,11 +23054,13 @@ function renderCars() {
 }
 $('cr-cars').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.cartab) { carTab = b.dataset.cartab; renderCars(); const q = document.querySelector('[data-cartab="' + carTab + '"]'); if (q) q.focus({ preventScroll: true }); }
+  if (b.dataset.carall) { carFor = ''; renderCars(); }
+  else if (b.dataset.cartab) { carTab = b.dataset.cartab; renderCars(); const q = document.querySelector('[data-cartab="' + carTab + '"]'); if (q) q.focus({ preventScroll: true }); }
   else if (b.dataset.carbuy) buyCar(b.dataset.carbuy);
   else if (b.dataset.cardrive) {
     const id = b.dataset.cardrive;
-    if (canSwapCar()) { swapCar(id); carMsg = { text: 'You now drive the ' + CAR_SPECS[id].label + '.', cls: 'ok' }; }
+    if (!jobSwapOk(id)) carMsg = { text: 'Finish or cancel your job first: the ' + CAR_SPECS[id].label + ' cannot do it.', cls: 'no' };
+    else if (canSwapCar()) { swapCar(id); carMsg = { text: 'You now drive the ' + CAR_SPECS[id].label + '.', cls: 'ok' }; }
     else carMsg = { text: 'Your ' + CAR_SPECS[id].label + ' is in the garage: stop at one of your garages or a car dealer to change cars.', cls: 'no' };
     renderCareer();
   } else if (b.dataset.carroute) {
@@ -23179,7 +23485,7 @@ function renderCareer() {
       '<div class="pf-card"><span>Parts fitted</span><b>' + parts + ' / ' + partsMax + '</b></div>' +
       '<div class="pf-card"><span>Skill points</span><b><i class="sp">' + spIco(career.sp) + '</i> free, ' + spent + ' spent</b></div>' + pf + '</div>' + distProfileHtml() + '<div class="cr-h">Career stats</div>';
     const rows = [['Distance driven', uKm(st.km)], ['Map uncovered', uArea(fogAreaKm2(null))], ['Districts discovered', (st.districts || 0)], ['Landmarks found', lmCount()], ['Streets discovered', st.streets], ['Streets by your idle explorer', (st.idleStreets || 0) + ' · ' + uKm(st.idleKm || 0)], ['Jobs by your explorers', st.idleJobs || 0], ['Blocks uncovered', st.blocks],
-      ['Deliveries', st.jobs - st.taxi], ['Taxi rides', st.taxi], ['Longest clean job run', st.bestRun || 0], ['Time trials finished', st.trials || 0], ['Daily challenges done', st.daily || 0], ['Days with all three', st.fullDays || 0], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
+      ...Object.keys(JOB_KIND).map((k) => [{ food: 'Food deliveries', post: 'Post rounds', taxi: 'Taxi rides', heavy: 'Heavy loads', vip: 'VIP rides', tow: 'Cars towed', express: 'Express runs' }[k], jobsDone(k)]), ['Packages delivered', st.packages || 0], ['Longest clean job run', st.bestRun || 0], ['Time trials finished', st.trials || 0], ['Daily challenges done', st.daily || 0], ['Days with all three', st.fullDays || 0], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
       ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', st.nearMiss || 0], ['Jumps', st.jumps || 0], ['Longest jump', (st.bestJump || 0).toFixed(1) + ' s · ' + uTxt((st.farJump || 0) + ' m')], ['Careful stops', st.carefulStops || 0], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Longest crash-free run', (st.bestClean || 0) + ' s'], ['Crashes', st.crashes || 0], ['Speed camera photos', st.camN || 0], ['Best speed title', st.camN ? CAM_RANK[camRank(st.camOver || 0)][1] : 'None yet'], ['Fastest camera photo', uV(st.camTop || 0) + uVU()], ['Speeding fines paid', '€' + (st.camPaid || 0).toLocaleString('en')], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
     $('cr-stats').innerHTML = head + '<div class="pf">' + rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
       '<div class="st"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div></div>';
@@ -23239,7 +23545,7 @@ $('cr-board').addEventListener('click', (e) => {
 $('cr-board').addEventListener('keydown', (e) => e.stopPropagation()); // typing a name must not drive the car
 $('career').addEventListener('click', (e) => {
   const tb = e.target.closest('.cr-tabs button, .cr-sub button');
-  if (tb) { careerTab = tb.dataset.tab || crLast[tb.dataset.group] || CR_GROUPS[tb.dataset.group][0]; partMsg = null; carMsg = null; garUi.msg = null; garUi.ask = ''; renderCareer(); return; }
+  if (tb) { carFor = ''; careerTab = tb.dataset.tab || crLast[tb.dataset.group] || CR_GROUPS[tb.dataset.group][0]; partMsg = null; carMsg = null; garUi.msg = null; garUi.ask = ''; renderCareer(); return; }
   const gt = e.target.closest('button[data-goto]');
   if (gt) { careerTab = gt.dataset.goto; if (gt.dataset.pick) skillPick = gt.dataset.pick; renderCareer(); return; }
   const st = e.target.closest('.sk[data-sk]');
@@ -23291,7 +23597,7 @@ window.__WD_CAREER = (patch) => {
   if (patch) { Object.assign(career, patch); cs.dirty = true; applyCarSpec(); careerHud(true); }
   return { money: career.money, xp: career.xp, lvl: career.lvl, sp: career.sp, fuel: +fuelNow().toFixed(2), tank: tankL(), skills: career.skills, up: career.up[carChoice], stats: career.stats, svc: cs.svc, job: cs.job && { kind: cs.job.kind, phase: cs.job.phase, pay: cs.job.pay, from: cs.job.from, to: cs.job.to, par: Math.round(cs.job.par) }, offer: !!cs.offer, fogBlocks: FOG.blocks.size, fogCells: fogStats() };
 };
-window.__WD_JOB = (cmd) => { if (cmd === 'offer') offerJob(true); else if (cmd === 'accept') acceptOffer(); else if (cmd === 'cancel') cancelJob(); else if (cmd === 'tp') { const j = cs.job; if (j) { const at = j.phase === 'pickup' ? j.from : j.to; window.__WD_GOTO_XZ(at.x, at.z); drive.speed = 0; drive.vx = drive.vz = 0; } } return window.__WD_CAREER(); };
+window.__WD_JOB = (cmd, only) => { if (cmd === 'offer') offerJob(true, only); else if (cmd === 'accept') acceptOffer(); else if (cmd === 'cancel') cancelJob(); else if (cmd === 'tp') { const j = cs.job; if (j) { const at = j.phase === 'pickup' ? j.from : j.to; window.__WD_GOTO_XZ(at.x, at.z); drive.speed = 0; drive.vx = drive.vz = 0; } } return window.__WD_CAREER(); };
 window.__WD_SVC = (what) => { svcAction(what); return window.__WD_CAREER(); };
 window.__WD_XP = (n, why) => { addXp(n, why); return [...$('pop-layer').children].map((e) => e.textContent + (e.classList.contains('end') ? ' (ends)' : '')); };
 window.__WD_FOG_FILL = () => fogFillEnclosed();
@@ -23319,14 +23625,15 @@ window.__WD_CAREER_ROUTE = (pts, v) => {
 function drawMinimapJob(ctx, R, sc, hdg, bigMap) {
   const j = cs.job;
   if (!j) return;
-  const at = j.phase === 'pickup' ? j.from : j.to;
-  const c = Math.cos(-hdg), s2 = Math.sin(-hdg);
-  const dx = (at.x - drive.x) * sc, dz = (at.z - drive.z) * sc;
-  let x = dx * c - dz * s2, y = dx * s2 + dz * c;
-  const lim = bigMap ? R * 0.96 : R - 2 - 10 * miniPin.k, d = Math.hypot(x, y);
-  if (d > lim) { x *= lim / d; y *= lim / d; }
-  const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.18, r = (bigMap ? 14 : 8.5) * miniPin.k * pulse, pin = jobPin(j);
-  drawPin(ctx, R + x, R + y, r, pin.icon, pin);
+  const c = Math.cos(-hdg), s2 = Math.sin(-hdg), pin = jobPin(j), lim = bigMap ? R * 0.96 : R - 2 - 10 * miniPin.k;
+  const pulse = 1 + Math.sin(performance.now() * 0.008) * 0.18;
+  for (const at of jobStops(j).reverse()) { // the next stop last: on top, bigger and pulsing
+    const dx = (at.x - drive.x) * sc, dz = (at.z - drive.z) * sc, next = at === jobAt(j);
+    let x = dx * c - dz * s2, y = dx * s2 + dz * c;
+    const d = Math.hypot(x, y);
+    if (d > lim) { if (!next && !bigMap) continue; x *= lim / d; y *= lim / d; }
+    drawPin(ctx, R + x, R + y, (bigMap ? 14 : 8.5) * miniPin.k * (next ? pulse : 0.75), next ? pin.icon : 'package', pin);
+  }
 }
 
 
@@ -24598,8 +24905,9 @@ function updateCamera(dt) {
   } else {
     const reversing = drive.speed < -0.6;
     const spdK = Math.min(1, Math.abs(drive.speed) * 3.6 / 130);
-    const dist = reversing ? 9.4 : (7.4 + spdK * 5.2);
-    tx = px - fx * dist; ty = py + (reversing ? 2.8 : (2.35 + spdK * 0.55)); tz = pz - fz * dist;
+    const tow = camRig.tow = THREE.MathUtils.damp(finite(camRig.tow), towOn() ? 1 : 0, 2.2, dt); // further back and higher, over the car on the tow bar
+    const dist = (reversing ? 9.4 : (7.4 + spdK * 5.2)) + tow * 5;
+    tx = px - fx * dist; ty = py + (reversing ? 2.8 : (2.35 + spdK * 0.55)) + tow * 1.7; tz = pz - fz * dist;
     lx = px + hx * (reversing ? -3.5 : (6.8 + spdK * 4)); ly = py + (0.72 - spdK * 0.18); lz = pz + hz * (reversing ? -3.5 : (6.8 + spdK * 4));
     const spdF = Math.min(1, Math.abs(drive.speed) * 3.6 / (120 + ARC.vmax * 1.8)); // half by the car's own top speed: slow cars feel fast too
     fov = reversing ? 62 : (58 + spdK * 9 + spdF * spdF * 13 + Math.max(0, finite(drive.aLong)) * 0.35);
@@ -24607,7 +24915,7 @@ function updateCamera(dt) {
     if (Math.abs(oy) > 0.002 || Math.abs(op) > 0.002) {
       const a = camRig.yaw + oy, d = dist * Math.cos(op * 0.8);
       tx = px - Math.sin(a) * d; tz = pz + Math.cos(a) * d;
-      ty = py + 2.35 + spdK * 0.55 + Math.sin(op) * dist;
+      ty = py + 2.35 + spdK * 0.55 + tow * 1.7 + Math.sin(op) * dist;
       const wgt = Math.min(1, Math.abs(oy) * 1.6 + Math.abs(op) * 1.6);
       lx += (px - lx) * wgt; ly += (py + 0.9 - ly) * wgt; lz += (pz - lz) * wgt;
     }
@@ -25738,6 +26046,7 @@ function updateCarLooks() {
   S.n = 0; glow.n = 0;
   const sp = CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR];
   if (car.group.visible) carShadePut(car.group.matrixWorld, sp.halfW * 2, sp.halfL * 2);
+  if (TOW.car) carShadePut(TOW.car.g.matrixWorld, TOW.car.hw * 2, TOW.car.len);
   for (const ai of traffic) {
     if (!ai.vt || ai.dy == null || Math.abs(ai.x - drive.x) + Math.abs(ai.z - drive.z) > 420) continue;
     npcDraw.dummy.position.set(ai.x, ai.dy, ai.z); npcDraw.dummy.rotation.set(ai.tp || 0, -ai.heading + Math.PI, ai.tr || 0, 'YXZ'); npcDraw.dummy.scale.setScalar(1); npcDraw.dummy.updateMatrix();
@@ -26713,6 +27022,13 @@ function updateTraffic(dt) {
         if (g < gap) { gap = g; vLead = Math.max(0, pv * (pfx * hx + pfz * hz)); ai.why = 'player'; }
       }
     }
+    if (TOW.car) { // a broken-down car at the kerb, or the one on the player's tow bar
+      const q = TOW.car, hx = Math.sin(ai.heading), hz = -Math.cos(ai.heading), dx = q.x - ai.x, dz = q.z - ai.z, along = dx * hx + dz * hz;
+      if (along > 0 && along < 40 && Math.abs(dx * hz - dz * hx) < 1.7 && Math.abs((ai.gy ?? q.gy) - q.gy) < 2.5 + along * 0.12) {
+        const g = along - ((ai.len || 4.05) + q.len) / 2 - 0.6;
+        if (g < gap) { gap = g; vLead = q.v || 0; ai.why = 'tow'; }
+      }
+    }
     // a tree lying across our lane?
     if (FELL.lying.length) {
       const g = fellGap(ai.x, ai.z, Math.sin(ai.heading), -Math.cos(ai.heading), 40, 1.3) - (ai.len || 4.05) / 2 - 0.8;
@@ -27444,7 +27760,7 @@ function gpsArrive() {
   const d = gps.dest;
   if (!d || TT.run || TT.go) return;
   if (cs.job) {
-    const j = cs.job, at = j.phase === 'pickup' ? j.from : j.to;
+    const at = jobAt(cs.job);
     if (Math.hypot(d.x - at.x, d.z - at.z) < 2) return;
   }
   if (!gps.arrived && !gpsRoadEnd()) return;
@@ -29397,10 +29713,9 @@ function map3dSyncIcons() {
     o.grp.add(sp); o.icons.push(sp);
   }
   const j = cs.job;
-  if (j) {
-    const at = j.phase === 'pickup' ? j.from : j.to;
-    const pin = jobPin(j), sp = map3dIcon(pin.icon, pin);
-    sp.position.set(at.x, mapY(at.x, at.z) + 46, at.z); sp.userData.base = 1.3;
+  if (j) for (const at of jobStops(j)) {
+    const pin = jobPin(j), next = at === jobAt(j), sp = map3dIcon(next ? pin.icon : 'package', pin);
+    sp.position.set(at.x, mapY(at.x, at.z) + 46, at.z); sp.userData.base = next ? 1.3 : 0.95;
     o.grp.add(sp); o.icons.push(sp);
   }
 }

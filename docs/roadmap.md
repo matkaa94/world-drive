@@ -118,6 +118,9 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Km or miles — choose your units in Settings, for distances, speed and areas in the whole game (December 2026)
 - [x] Food delivery — pick up at real cafés and restaurants, deliver to real addresses
 - [x] Taxi — passengers from level 3
+- [x] Post rounds — 3 to 5 packages in one run, you choose the order of the addresses (December 2026)
+- [x] Cars with a job — VIP rides, heavy loads and express runs each need the right kind of car and pay more; the Jobs page and the dealer show which cars fit (December 2026)
+- [x] Towing — hook up a broken-down car with a strong car and pull it to a garage (December 2026)
 - [x] Jobs tab — see your current job, ask for one, or go off duty so no job offers pop up while you just want to drive (December 2026)
 - [x] Clean job runs — every job on time with 4 stars or more adds 10% pay and XP to the next one, up to +50%; being late, crashing a lot or cancelling ends the run. Jobs also pay more money and XP than before (December 2026)
 - [x] Goals — one small next step with a reward, first the basics, then new short goals; skip them or turn them off in the Jobs tab (December 2026)
@@ -209,9 +212,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Races with contact — up to 8 cars that can bump into each other (today they pass through)
 
 ### New jobs and challenges
-- [ ] Parcel rounds — several drops in one run, plan your own route
 - [ ] Bus driver — real bus routes and stops from OSM, on time
-- [ ] Tow truck — recover broken-down and crashed cars
+- [ ] Tow truck — a real tow truck to buy, for crashed cars too (towing broken-down cars with a strong car already works)
 - [ ] Snow plough and gritter — only when it really snows where you play
 - [ ] Ambulance and fire runs — emergency calls against the clock
 - [ ] Commute challenge — your real route to work as a time trial
