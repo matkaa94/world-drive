@@ -438,7 +438,7 @@ Original arcade model in `updateDrive` (no third-party code). State: signed spee
 - Measured (60 Hz sim, no collisions): 0–100 4.7 s, top ~235–250 km/h, 100–0 in 31 m, 1.1 g grip, handbrake drift at 100 km/h holds 30° at constant speed, 140° hairpin in 3 s, exit 0.4–0.7 s, low-speed turning radius 5 m.
 - Camera: follows the car by offset (no speed lag), swings toward the travel direction while sliding, FOV up to ~80° at top speed, shake on impacts / at high speed.
 - Crashes: `crashImpact(dv)` from wall/tree/NPC velocity change → shake, `audioCrash`, damage (`dmg.v`), `dentCar` (vertex dents on a cloned geometry, capped), `updateSmoke` > 45 %, power/top-speed loss. Repair: stop at a fuel station (`nearFuelStation`, `updateRepair`).
-- Skid marks: instanced quads (`updateSkidMarks`, 700 ring buffer).
+- Tyre marks: one ribbon mesh (`updateSkidMarks`, see "Drift smoke and tyre marks").
 - Debug: `__WD_STEP(n, dt)`, `__WD_DMG()`, `__WD_CRASH(dv, dvx, dvz)`, `__WD_REPAIR()`, `__WD_SKID()`, `__WD_FUEL_NEAR()`.
 
 ### Claude pass, round 6 (2026-12-14)
@@ -1295,3 +1295,12 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - `MAX_BLD` 900 m; heights in feet are converted (`metricHeights`). Device map cache key is p19.
 - Checked with the game's own map code in 12 city centres (Vienna centre, Donau City, Alterlaa, London, Paris, Berlin, Frankfurt, Rotterdam, New York, Tokyo, Hong Kong, Moscow): floating pieces 45 to 0; houses that lost much of their volume 33 to 3 (those three have low parts and one tower that explains the height). Seen in the running game in Vienna, New York, Rotterdam and Hong Kong. Map work per 600 m square about 90 to 190 ms more, in the background worker. FPS on real devices not measured.
 - Tests: `/mnt/project-files/world-drive-tests/floating/` (`src.js` takes the worker source out of the page, `q2.sh` map data, `audit.js` floating pieces, `lost.js` lost volume, `pair.sh` before/after pictures).
+
+## Drift smoke and tyre marks (2026-12-28, Matej: "while drifting, include smog from tires as well as tire marks on road while drifting")
+- [x] Both existed. Smoke: puffs began at 0.5 m and at 80 km/h were behind the camera after 0.3 s, still tiny and nearly transparent. Marks: loose 24 cm quads, teeth in every bend, rear wheels only.
+- Smoke, dust and landing dust use their own pool `puff` in `fxPools` (90, phone 56): lumpy picture, random turn, `fxLight` (haze + sun; 0.15 = lamps at night), grows fast at first, carried along at 42 % of the car's speed. `fxHeat` thickens it during a slide. Puffs fade between 7 and 2.5 m from the camera. `smoke` is left for the leaves of falling trees.
+- Marks: one mesh, `SKID_N` 2000 quads for four wheels, each starting on the last edge of the one before. Dark by slip, wider by angle, less in rain. The shader fades the oldest quarter by number, so nothing is updated per frame. `clearWorldMeshes` drops them. Smoke is drawn after them (`renderOrder` 3 over 2).
+- Pitfall: a whole number in a shader template (`${n * 0.75}` = `1500`) does not compile; use `toFixed(1)`.
+- Only the own car smokes and leaves marks, not other players or traffic.
+- Slowed-down phone test with constant drifting (`cmp.sh --drift --hud --smoke`, 4 alternating runs each): before 16.5, 16.0, 17.5, 17.3, after 16.2, 16.4, 17.2, 16.2 FPS, so no difference. The graphics chip is not part of that test: the smoke covers the PC screen 1.6 to 3.2 times over (counted with `fill.js`), a phone gets about two thirds of the puffs. Not measured on a real phone.
+- Tests: `/mnt/project-files/world-drive-tests/driving/smoke/` (POST to `srv.cjs`).

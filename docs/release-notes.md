@@ -10,7 +10,12 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Tail fins sit right
+## Next · Drift smoke and tyre marks
+- Drifts smoke properly now. The smoke was there before, but at speed it was behind the camera before you could see it. Now it starts bigger, grows fast, trails behind the car and gets thicker the longer you slide.
+- Tyre marks are smooth dark bands without gaps, wider and darker the more the car slides sideways. The front wheels leave lighter ones, and so does hard braking. The oldest marks fade out.
+- In the rain there is less smoke and the marks are fainter; on grass you get dust and dirt tracks.
+
+## 2.47 · 2026-12-28 · Tail fins sit right
 - The new tail fins start behind the side windows. Tall cars with a window all the way to the back no longer offer them.
 
 ## 2.46 · 2026-12-28 · 30 new cars from three continents

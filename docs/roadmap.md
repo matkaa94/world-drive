@@ -70,6 +70,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### Driving
 - [x] Arcade handling — handbrake drifts, a view that widens with speed, skid marks and tyre smoke
+- [x] Drift smoke and tyre marks — smoke that thickens the longer you slide, and smooth tyre marks that get wider and darker the more the car goes sideways (December 2026)
 - [x] Jumps over crests — take a hilltop fast and the car flies, lands on its springs and shows how far it went (December 2026)
 - [x] Air bonus — XP for real jumps, by time in the air; bumps don't count, and a crash on landing cancels it (December 2026)
 - [x] Grass is not asphalt — soft ground is slower and more slippery, with dust, wheel tracks and its own sound; the SUVs keep their grip there (December 2026)
