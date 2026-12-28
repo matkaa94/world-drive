@@ -75,7 +75,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Grass is not asphalt — soft ground is slower and more slippery, with dust, wheel tracks and its own sound; the SUVs keep their grip there (December 2026)
 - [x] Engine sounds for every kind of car — small car, family car, SUV, six-cylinder, V8 and super car (December 2026)
 - [x] Better steering — full lock turns the car about 75 % more at city speeds, the whole steering strip counts, the car straightens faster when you let go, glancing off a wall no longer stops you dead, hills slow you down and speed you up, and one thumb can roll from gas to handbrake to drift (December 2026)
-- [x] 16 cars — our own Orvan range with made-up names, from the small Hop 36 (160 km/h) to the Overdrive 48S (342 km/h), with spinning and steering wheels, headlights, brake lights and dents; pick yours on the main screen (Dec 2026)
+- [x] 46 cars — our own Orvan range with made-up names, from the Parade 34X mini truck (120 km/h) to the Overdrive 48S (342 km/h), with spinning and steering wheels, headlights, brake lights and dents; pick yours on the main screen (Dec 2026)
+- [x] Car lines for Europe, Asia and America — ten own designs each in the style of the continent, from small to big, with two one-offs per line; the dealer sorts them by region (December 2026)
 - [x] Car dealer — start with the slowest car and buy better ones with career money at real car dealers on the map (Dec 2026)
 - [x] Rounder cars on springs — all cars and traffic have softer shapes; the body leans in bends, dips when you brake and shakes after a crash (December 2026)
 - [x] Mileage — every car you own and every idle explorer keeps an own km count, added up across your devices (Dec 2026)
@@ -92,7 +93,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] New touch controls — a steering wheel that turns with your thumb, round pedals within easy reach and a Drift button; both layouts work for the left and the right hand (December 2026)
 - [x] Car stats — top speed, 0–100 km/h, grip and body strength shown for every car in Career → Cars (Dec 2026)
 - [x] Paint and style — new colours, finishes, a second colour, stripes, rims, window tint and your own number plate at any mechanic; other players see your car the way you built it (Dec 2026)
-- [x] Body parts at the mechanic — spoilers, bumpers, side skirts, bonnet scoops, wide arches, roof racks, light bar, lowered or raised, on all 16 cars and visible to other players (December 2026)
+- [x] Body parts at the mechanic — ten spoilers, bumpers, side skirts, bonnets, wide arches, roof racks, boxes and surfboards, lowered or raised, on all 46 cars and visible to other players (December 2026)
 - [x] Picture-to-3D test — the free tool InstantMesh tried on the muscle car: fine for a first shape, too rough for a car you drive, so it is not used and our cars are modelled in Blender; not tried separately for buildings (closed Dec 2026)
 - [x] Tank button — tap the fuel display for the way to the nearest gas station by road, tap again to clear it; a running delivery gets its route back (December 2026)
 - [x] Full screen button — on the main screen and while driving, on phone and PC; the same button goes back to normal size (December 2026)
@@ -229,6 +230,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ### Cars
 - [ ] Reverse lights, indicators and parts that come off in a crash
 - [ ] Headlight colours and start numbers for your car
+- [ ] Regional traffic — the new European, Asian and American cars drive around on their own continent
 - [ ] Car cards — rare new cars (and legendary builds of our cars) in the daily pack
 
 ### More

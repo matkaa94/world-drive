@@ -17,6 +17,13 @@ Reported with a picture: on a motorway bridge the car falls off easily, no wall.
 - Measured: 1,072 rams (15 to 90 degrees, 72 to 180 km/h) in Vienna, San Francisco, New York, Tokyo: 0 fell; without collision about 9 of 10 fell. Second check alone: 999 of 1,004 held. Lane check: 10 of 118,000 points touch a wall, all at narrow splits. Scrape at 100 km/h: 5 degrees -> 90 to 93 km/h, 15 degrees -> 84 to 87.
 - Cost: about 4,400 more triangles at a big river bridge, collision 0.01 to 0.02 ms per frame. Phone FPS not measured.
 
+## Regional car lines and more body parts (2026-12-28)
+Request: put the European, Asian and American cars into the game with proper names, make them look more like cars of their continent without copying one, and more spoilers and parts for the garage. Details: docs/car-pipeline.md "Regional lines".
+- 30 cars reworked after the mock-ups, prices and driving figures are first guesses. Not in the traffic yet: `traffic.glb` has only the first 16, a regional set would be the next step.
+- `carparts.js`: 20 new parts, `NONE` takes off a factory part, `NO_ROOM` lists cars where a part has no place (no bonnet, no rear window).
+- Arches on low wings closed over the bonnet: they now follow the top edge of the wing. The wheel size for all parts comes from the wheels only, not from a spare wheel.
+- Checked: every new part on several cars, wings, arches, fins and bonnets on all 46; buying, changing, dents and sizes of the 30 in the running game. Not checked: a real phone, a second player online.
+
 ## Matej's play-test findings (tracker)
 
 Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]` = open.

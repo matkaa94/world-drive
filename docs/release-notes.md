@@ -10,7 +10,15 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Garages and fuel stations off the road
+## Next · 30 new cars from three continents
+- 30 new Orvan cars at the car dealers: a line from small to big for Europe, Asia and America, each with eight models and two one-offs. From the little Errand 34 (€800) to the Pacenote 41X rally car (€24,000). All our own designs with made-up names.
+- The car list has buttons for World, Europe, Asia and America, your own cars come first, then the cheapest.
+- 20 new body parts at the mechanic. Spoilers: double wing, swan-neck wing, whale tail, window louvres and tail fins. Bumpers: canards, rally lamps, chrome in front and at the back, race diffuser, tow hitch. Also race skirts, side pipes, bigger bonnets, bolt-on arches, roof box, surfboards, luggage and a roof scoop.
+- Three new rim styles, and parts in chrome or orange.
+- Cars that leave the factory with a wing, bumper or roof rack: put another one in its place, or take it off for free.
+- On cars with two colours, the second colour of your choice repaints the factory one.
+
+## 2.45 · 2026-12-28 · Garages and fuel stations off the road
 - Roadside garages no longer stand with a corner on the road. The game builds one when no repair shop is near, and beside a diagonal road it came out too big and crooked. It now stands beside the road, with its door to the street.
 - Fuel stations and repair shops on the map are turned to their street too and always keep clear of the lanes. The roof of a station on a large plot has a real size now.
 

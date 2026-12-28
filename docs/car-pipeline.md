@@ -295,3 +295,13 @@ studies. For low-poly traffic, a reduced version of the Blender cars will look b
 - **Height:** the drawn road lies 0.20 m above `groundY` (`ROAD_TOP`). `carLift()` / `onRoadTop()` put cars, skid marks and the race arch on it.
 - **Wheels:** `turnWheels` rolls them, `CL.wheelStep` caps the shown turn at 0.3 of a spoke gap per picture (more looks like standing still or running backwards), `CL.wheelBlur` fades in a smooth disc. A new rim style needs its spoke count in `MODEL_SPOKES` / `LOOK_SPOKES`. `dentCar` must never touch wheel meshes (they wobble) and dents at most 5 cm around a wheel.
 - **Menu pictures:** `tools/menu/gen.js` with `car.html` makes the large, hero and list pictures.
+
+## Regional lines: Europe, Asia, America (2026-12-28)
+
+- **What:** 30 cars, per region eight from small to big and two one-offs (`X`). `P` = pickup, the rest of the code as before. Names are places on a journey; all of them were only looked up on the web, no trademark search (class 12) yet. Look and names need Matej's sign-off, a lawyer before a commercial launch.
+- **Rule for the look:** mix proportions and details that are typical for a region (narrow kei bodies, chrome bumpers and whitewalls, two-tone paint, rally lamps, plate shapes, side markers), never the face, lamps or a signature line of one real car.
+- **Files:** `tools/cars/kit/regions.py` (30 specs), `parts.py` (factory parts and regional details), `orvan_kit.py` (load bed, two-tone paint, contrast roof). Build: `python3 tools/cars/kit/build.py <id> … --glb <folder>/{}.glb`, then `npx gltfpack -cc -ce ext -noq -tr -kn -km -ke`, then `node tools/menu/gen.js cars orvan-<id> …` for the pictures.
+- **Factory parts** are own nodes `own_e` (spoiler), `own_b` (front), `own_d` (rear), `own_k` (sides), `own_h` (bonnet), `own_o` (arches), `own_q` (roof). The game hides one when the player fits another part in its place or picks "None". `own_x` = extras that always stay and do not count when the body is measured (aerial, spare wheel). List them in `OWN_PARTS` (carparts.js).
+- **Second colour:** material `accent`. It takes the player's second colour.
+- **New car =** row in `CAR_SPECS` with `region` and `like` (traffic car shown while the model loads), voice in `VOICE_OF`, plate in `PLATE_AT` (printed by build.py), spokes in `MODEL_SPOKES`, parts in `OWN_PARTS`, list on the website.
+- **Size:** 13,000 to 19,700 triangles, 7.2 MB for all 30, a car is only loaded when somebody drives it.
