@@ -1295,3 +1295,10 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - `MAX_BLD` 900 m; heights in feet are converted (`metricHeights`). Device map cache key is p19.
 - Checked with the game's own map code in 12 city centres (Vienna centre, Donau City, Alterlaa, London, Paris, Berlin, Frankfurt, Rotterdam, New York, Tokyo, Hong Kong, Moscow): floating pieces 45 to 0; houses that lost much of their volume 33 to 3 (those three have low parts and one tower that explains the height). Seen in the running game in Vienna, New York, Rotterdam and Hong Kong. Map work per 600 m square about 90 to 190 ms more, in the background worker. FPS on real devices not measured.
 - Tests: `/mnt/project-files/world-drive-tests/floating/` (`src.js` takes the worker source out of the page, `q2.sh` map data, `audit.js` floating pieces, `lost.js` lost volume, `pair.sh` before/after pictures).
+
+## Friend groups (2026-12-28, Matej: "Should be a fun and addictive game you can also play with friends")
+- Before: the invite link opened the game but did not connect the two players; friends were "Guest XXXX", visible only within about 1.5 km, and online races mixed them with strangers.
+- Now groups, see docs/cloud-saves.md "Friend groups". Friends are green on all maps, also when "Other players" is off in the filter. The old `#meet=` links still work; the "Meet near my car" switch is gone, because the group shows the place itself.
+- A link never joins by itself: the player types a name and taps "Join the group".
+- `MAX_BLD` was missing in the first map worker (`workerSrc`) since 2.23: `fetchPinOsm` threw for every place that is not in the shared map cache and has a building, and the start went on without the quick map. Both workers now get it from one constant.
+- Checked with three browsers against the emulators: joining, names, leaving, 3.3 km apart, way to a friend, private lobby while a stranger waits in the public one, both start on the same second. Work per call with 11 friends: 0.02 ms for the pins, 0.01 ms for the tick.

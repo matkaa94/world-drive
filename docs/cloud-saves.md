@@ -113,6 +113,13 @@ zoom-16 square, `tcMerge`, fallback `fetchTileDirect`. Hook `await __WD_TILECACH
 - These are cells no place on Earth has, so the published rules cover them and nothing has to be changed in the Firebase console. A cheater could write a wrong count; it is display only.
 - Test: `test-counts.mjs` (24 players): the whole list was read twice in 45 s by everybody together, one menu downloaded about 2.5 KB in that time.
 
+### Friend groups (2026-12-28)
+- One group = one cell no place on Earth has: `cells/{91000..99999}_{10000..99999}`, picked at random; the 6-character code in `#friends=CODE` is that pair as one number in base 36 (810 million). The published rules cover it, nothing to publish. Nobody can list groups, but whoever has the link can read one.
+- Row: `a` state (0 menu, 1 driving, 2 waiting at a course, 3 at a course), `p` course number (+100 = in the group's own lobby), `x`/`y` place (about 1 km in the menu, 0/0 unknown), `r` XP today, `n` name typed for friends (never shown to others).
+- Own race room: the same cell with a minus before the second number, told apart per course by the start point. `WDLive.room.join(n, me, true)`.
+- Cost: one row every 3 s while you drive and somebody else of the group is online, else every 30 s; at most 12 members are read. A row older than 75 s counts as gone.
+- Code: `groupJoin` ... in `live.js`, `grpTick` / `invSync` / `livePins` in `index.html`. Saved on the device only (`wd-group`, `wd-xp-day`).
+
 ### Car looks (2026-12-23)
 - Saved in `wd-career-v1` as `look: { carId: { c: code, n: plate, t: ms } }`. On a conflict every car keeps the look with the newest `t` (`keepParts` in cloud.js). 1.26 keeps the field and ignores it.
 - Mileage in `wd-career-v1`: `odo: { carId: { deviceId: km } }`, `odo0` (km from before the counters) and `idle.odo: { explorer: km }`. On a conflict the higher number per entry wins (`mergeOdo` in cloud.js). Km per day `days: { day: { m: { deviceId: km }, x: { explorer: km } } }` follow the same rule.

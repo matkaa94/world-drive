@@ -3,7 +3,15 @@
 <!--
 Public. The website (/about/releases.html) reads this file as it is, so write for players: plain language, no code names.
 Every push goes live, so every push needs a note:
-1. A "## Next" section at the top? It is already live. Replace its heading with the one the live website shows
+1. A "## Next · Play with friends
+- New: friend groups. Tap Friends in the main menu, start a group and send your friends one link. They tap it, type a name and are in. No account needed.
+- You see your friends by name on every map, however far away they are, and "Show the way" leads you to them.
+- The Friends page shows who earned the most XP today.
+- Race friends: a race that only your group can join, on any of the 16 courses. When a friend waits at a start, you get a message and can go there with one tap.
+- Only people in your group see where you drive, and you can leave it any time. Groups stay together, so you meet again the next day.
+- Faster start in places nobody has loaded before: the quick first map did not work there.
+
+## Next" section at the top? It is already live. Replace its heading with the one the live website shows
    (https://matkaa94.github.io/world-drive/about/release-notes.md) first.
 2. Add your own section on top: "## Next · Short title", then one "- " line per change. The deploy fills in number and date.
 Nothing a player would notice: "## Next · Internal" with one line that says so. Two threads at once: keep both sections' lines.

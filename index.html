@@ -447,7 +447,7 @@
     .rw-ico .lvl { font-size: 13px; text-shadow: none; }
     .rw-t { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; } .rw-t > b { overflow: hidden; text-overflow: ellipsis; font-size: 16px; font-weight: 800; line-height: 1.25; color: #fff; }
     .rw-t > div { flex: none; font-size: 13px; line-height: 1.35; color: #eef4ff; } #lb-sub .sp { vertical-align: -.2em; } .rw-t em { font-style: normal; font-weight: 600; color: var(--c); margin-right: 8px; }
-    #lvl-banner { --c: var(--gold); } #dist-banner { --c: #7ee0a8; } #lm-banner { --c: #c58bff; } #day-banner.gold { --c: var(--gold); }
+    #lvl-banner { --c: var(--gold); } #dist-banner { --c: #7ee0a8; } #lm-banner { --c: #c58bff; } #day-banner.gold { --c: var(--gold); } #grp-banner { --c: #5fe08a; }
     body.phone .rw-t > b { font-size: 14px; } body.phone .rw-t > div { font-size: 12px; }
     @media (orientation: portrait) { body.phone .rw-t { display: block; } body.phone .rw-t > b { display: block; } }
     #cc-lvl.pop { animation: rwPop .7s ease-in-out 3; } /* this is where the new skill point is spent */
@@ -791,7 +791,12 @@
     #gm-garages button small { display: block; font-size: 12px; font-weight: 500; }
 #menu #btn-travel small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
     #menu #btn-friend small { display: block; font-size: 12px; font-weight: 500; }
-    #invite .win-f:has(#inv-msg:empty):has(#inv-share[hidden]) { display: none; } .inv-link { display: flex; gap: 8px; margin-bottom: 10px; } .inv-link input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #0e1730; color: var(--ink); font: inherit; text-overflow: ellipsis; } .inv-link button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 46px; } #inv-meet-row[hidden] { display: none; }
+    #invite .win-f:has(#inv-msg:empty):has(#inv-share[hidden]) { display: none; } .inv-link { display: flex; gap: 8px; margin-bottom: 10px; } .inv-link input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #0e1730; color: var(--ink); font: inherit; text-overflow: ellipsis; } .inv-link button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 46px; } #inv-box { margin-top: 14px; } #inv-box .cr-note { font-size: 13px; } #inv-box .cr-note:empty { display: none; } #inv-box .inv-link { margin-bottom: 0; }
+    #grp-name-row { display: grid; gap: 6px; margin: 12px 0; font-size: 13px; color: var(--muted); } #grp-name-row[hidden] { display: none; } #grp-name { min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #0e1730; color: var(--ink); font: 16px InterVar, sans-serif; }
+    #grp-list { display: grid; gap: 8px; } #grp-list:not(:empty) { margin-top: 12px; } .grp-m { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: #111b34; } .grp-m.me { border-color: var(--blue); }
+    .grp-m > i { flex: none; width: 1.4em; font-style: normal; font-weight: 800; color: var(--muted); } .grp-m > div { flex: 1; min-width: 0; } .grp-m b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; } .grp-m small { font-size: 12.5px; color: var(--muted); } .grp-m > span { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; } .grp-m button { flex: none; min-height: 44px; padding: 6px 12px; font-size: 13px; }
+    #grp-go { display: flex; flex-wrap: wrap; gap: 10px; } #grp-go:empty { display: none; } #grp-go button, .grp-foot button { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; } .grp-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; } .grp-foot button[hidden], .grp-foot:not(:has(:not([hidden]))) { display: none; }
+    @media (max-width: 480px) { .grp-m { flex-wrap: wrap; } .grp-m button { flex-basis: 100%; } }
     #menu #btn-golden { border-color: var(--gold); color: #ffe08a; }
     /* until the game script has read the save, the page must not show start buttons that change a moment later */
     #menu-wait { display: none; text-align: center; padding: 14px 0; } .menu-wait #menu-wait { display: block; } .menu-wait #menu .stack, .menu-wait #gm-note { display: none; } .menu-wait .car-pick { visibility: hidden; }
@@ -957,7 +962,7 @@
     .wd-job-pin { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; border: 3px solid #fff; box-shadow: 0 0 0 0 rgba(255,154,60,.7); animation: wdJobPulse 1.4s ease-out infinite; }
     .wd-job-pin.pick { background: #ff9a3c; } .wd-job-pin.drop { background: #2a8fbf; box-shadow: 0 0 0 0 rgba(90,208,255,.7); }
     @keyframes wdJobPulse { to { box-shadow: 0 0 0 18px rgba(255,154,60,0); } }
-    .wd-svc.player .ic { color: #06222c; }
+    .wd-svc.player .ic { color: #06222c; } .wd-svc.player.friend { background: #5fe08a; border-color: #06281a; }
     .wd-job-tip { font-weight: 700; } .wd-player-tip { background: rgba(8,20,28,.86); border: none; color: #fff; font-weight: 700; padding: 2px 8px; border-radius: 8px; box-shadow: none; } .wd-player-tip::before { display: none; }
     .wd-map-tip { position: absolute; z-index: 800; pointer-events: none; transform: translate(-50%, calc(-100% - 14px)); padding: 4px 10px; border-radius: 10px; background: rgba(8,13,28,.92); border: 1px solid var(--line); color: var(--gold); font-weight: 700; font-size: 13px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
     .wd-map-tip[hidden] { display: none; }
@@ -1000,7 +1005,7 @@
     .cr-note .ic, .tt-best .ic, .jb-card p .ic, .pf-card b .ic, .inv-act .ic, .up-msg .ic, .wd-pop .ic, #boost-chip .ic, #job-line .ic, #goal-line .ic, #svc-title .ic, #ir-title .ic, #jo-meta .ic, #nofuel .ic, #btn-golden .ic, #btn-travel .ic, #tt-r-head .ic { display: inline-block; vertical-align: -.24em; margin-right: .3em; }
 
     /* ===== One window for everything: title bar with the way out at the top right, page below, main action at the bottom ===== */
-    .screen { background: rgba(4,7,15,.6); } #pause, #settings, #career { z-index: 11; } /* above every driving sign */
+    .screen { background: rgba(4,7,15,.6); } #pause, #settings, #career, #invite { z-index: 11; } /* above every driving sign */
     .win { display: flex; flex-direction: column; overflow: hidden; background: var(--panel); }
     .win-h { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--line); }
     .win-h > .ic { color: var(--blue); font-size: 19px; } .win-h h2 { flex: 1; font: 700 18px Orbitron, sans-serif; white-space: nowrap; }
@@ -1028,7 +1033,7 @@
     .pause-go { display: grid; align-content: start; gap: 10px; } .pause-go button { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 8px 16px; font-size: 15px; text-align: left; }
     .help { font-size: 13px; line-height: 1.5; color: var(--muted); } .help p { margin-top: 10px; } .help h3 { margin-bottom: 6px; font-size: 14px; color: var(--ink); } .help section { break-inside: avoid; } .help { columns: 2; column-gap: 24px; } .help dl div { display: flex; align-items: center; gap: 10px; min-height: 28px; } .help dt { flex: 0 0 104px; white-space: nowrap; } .help kbd { margin: 0; }
     kbd { padding: 1px 6px; border-color: rgba(130,185,255,.4); border-radius: 5px; background: rgba(120,175,255,.1); font-size: 11px; color: inherit; }
-    body.phone .pause-b { grid-template-columns: 1fr; gap: 12px; } body.phone .pause-go { grid-template-columns: 1fr 1fr; } body.phone .pause-go .primary, body.phone .pause-go :last-child:is(button) { grid-column: 1 / -1; } body.phone .help { columns: 1; } body.phone .help p { margin-top: 6px; }
+    body.phone .pause-b { grid-template-columns: 1fr; gap: 12px; } body.phone .pause-go { grid-template-columns: 1fr 1fr; } body.phone .pause-go .primary, body.phone #btn-reset, body.phone .pause-go :last-child:is(button) { grid-column: 1 / -1; } body.phone .help { columns: 1; } body.phone .help p { margin-top: 6px; }
 
     /* start location + map: the map gets all the room */
     .map-win { width: min(1100px, 96vw); height: min(760px, 94dvh); max-height: none; } .map-win .win-b { padding: 0; overflow: hidden; isolation: isolate; } #place-map, #drive-map-el { width: 100%; height: 100%; }
@@ -1243,7 +1248,7 @@
           <button type="button" id="btn-menu-career"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg></span><span>Career</span><em id="mm-sp" hidden></em></button>
           <button type="button" id="btn-menu-daily"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-calendar-check"/></svg></span><span>Daily</span><em id="mm-day" hidden></em></button>
           <button type="button" id="btn-menu-packs"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></span><span>Cards</span><em id="mm-pack" hidden aria-label="Free pack">Free</em></button>
-          <button type="button" id="btn-invite"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-user-plus"/></svg></span><span>Invite</span></button>
+          <button type="button" id="btn-invite"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span><span>Friends</span><em id="mm-grp" hidden></em></button>
           <button type="button" id="btn-settings"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span><span>Settings</span></button>
           <button type="button" id="btn-about"><span class="mm-ico"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></span><span>About</span></button>
         </nav>
@@ -1269,12 +1274,16 @@
         </script>
       </footer>
     </div></div>
-    <div id="invite" class="screen" hidden><div class="card win" role="dialog" aria-label="Invite a player">
-      <header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-user-plus"/></svg><h2>Invite a player</h2><button type="button" class="win-x" id="inv-back"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>Main menu</span></button></header>
+    <div id="invite" class="screen" hidden><div class="card win" role="dialog" aria-label="Friends">
+      <header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><h2>Friends</h2><button type="button" class="win-x" id="inv-back"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span id="inv-back-txt">Main menu</span></button></header>
       <div class="win-b">
-        <p>Send this link to a friend. The game opens in the browser, free and without an account.</p>
-        <div class="inv-link"><input id="inv-url" type="text" readonly aria-label="Link to the game" /><button type="button" id="inv-copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy link</button></div>
-        <label class="setting" id="inv-meet-row"><span>Meet near my car<small id="inv-meet-note"></small></span><input type="checkbox" role="switch" class="sw" id="inv-meet" /></label>
+        <p id="grp-text"></p>
+        <label id="grp-name-row">Your name for friends<input id="grp-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="For example Alex" /></label>
+        <div id="grp-go"></div>
+        <div id="inv-box"><p class="cr-note" id="inv-note"></p>
+        <div class="inv-link"><input id="inv-url" type="text" readonly aria-label="Link to the game" /><button type="button" id="inv-copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy link</button></div></div>
+        <div id="grp-list"></div>
+        <div class="grp-foot"><button type="button" id="grp-race" hidden><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Race together</button><button type="button" id="grp-leave" hidden>Leave the group</button></div>
       </div>
       <footer class="win-f"><div><p id="inv-msg" role="status"></p></div><button type="button" class="primary" id="inv-share">Share link</button></footer>
     </div></div>
@@ -1389,6 +1398,7 @@
       <div id="hud-l"><div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div><div id="ev-rank" hidden></div><div id="bdgs"><div id="drift-hud" class="bdg" hidden></div><div id="clean-hud" class="bdg" hidden></div><div id="cruise-hud" class="bdg" hidden></div></div><div id="perf-hud" hidden></div></div>
       <div id="hud-r"><div id="boost-chip" hidden></div><div id="pop-layer" aria-live="polite"></div></div>
       <div id="day-banner" class="rw" hidden><span class="rw-ico"><svg class="ic" aria-hidden="true"><use href="#i-calendar-check"/></svg></span><div class="rw-t"><b id="dyb-name"></b><div><em id="dyb-top"></em><span id="dyb-sub"></span></div></div></div>
+      <div id="grp-banner" class="rw" hidden><span class="rw-ico"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span><div class="rw-t"><b id="gb-name"></b><div id="gb-sub"></div></div></div>
       <div id="lm-banner" class="rw" hidden><span class="rw-ico"><svg class="ic" aria-hidden="true"><use href="#i-landmark"/></svg></span><div class="rw-t"><b id="lmb-name"></b><div><em id="lmb-top"></em><span id="lmb-sub"></span></div></div></div>
       <div id="dist-banner" class="rw" hidden><span class="rw-ico"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg></span><div class="rw-t"><b id="db-name"></b><div><em>District discovered</em><span id="db-sub"></span></div></div></div>
       <div id="lvl-banner" class="rw" hidden><span class="rw-ico"><i class="lvl" id="lb-num">2</i></span><div class="rw-t"><b id="lb-name"></b><div><span id="lb-sub"></span></div></div></div>
@@ -1430,6 +1440,7 @@
         <button type="button" id="btn-resume" class="primary"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Resume</span></button>
         <button type="button" id="btn-pause-career"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg><span>Career, skills and garage</span></button>
         <button type="button" id="btn-pause-settings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
+        <button type="button" id="btn-pause-friends"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span id="pause-grp-txt">Friends</span></button>
         <button type="button" id="btn-pause-traffic"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg><span id="pause-traffic-txt">Traffic: On</span></button>
         <button type="button" id="btn-reset"><svg class="ic" aria-hidden="true"><use href="#i-rotate-ccw"/></svg><span>Put car back on the road</span></button>
         <button type="button" id="btn-menu"><svg class="ic" aria-hidden="true"><use href="#i-log-out"/></svg><span>Main menu</span></button>
@@ -8174,8 +8185,11 @@ function setLoad(p, msg) {
   $('load-bar').setAttribute('aria-valuenow', String(Math.round(p)));
 }
 
+// metres; the tallest building in the world is 828 m (tops of skyscrapers used to hover over a cut at 170 / 260 m). Both map workers need it.
+const MAX_BLD = 900;
 function workerSrc() {
   return `
+var MAX_BLD = ${MAX_BLD};
 ${fitRoads.toString()}
 ${bldTags.toString()}
 ${mpRings.toString()}
@@ -9856,7 +9870,7 @@ function elevBase(tags, h){
   return null;
 }
 function ptInPoly(pts,x,z){ var c=false; for(var i=0,j=pts.length-2;i<pts.length;j=i,i+=2){ var xi=pts[i],zi=pts[i+1],xj=pts[j],zj=pts[j+1]; if(((zi>z)!==(zj>z)) && x<(xj-xi)*(z-zi)/((zj-zi)||1e-9)+xi) c=!c; } return c; }
-var MAX_BLD = 900; // metres; the tallest building in the world is 828 m (tops of skyscrapers used to hover over a cut at 170 / 260 m)
+var MAX_BLD = ${MAX_BLD};
 // height=200' or "656 ft" -> metres
 function metricHeights(tags){
   ['height','min_height','roof:height'].forEach(function(k){
@@ -17616,22 +17630,20 @@ function map3dCams() {
   while (pins.length < list.length) { const q = new THREE.Sprite(o.camMat); q.renderOrder = 7; o.grp.add(q); pins.push(q); }
   pins.forEach((q, i) => { const c = list[i]; q.visible = !!c; if (c) q.position.set(c.x, mapY(c.x, c.z) + y0, c.z); });
 }
-// 3D map: other players move while the map is open; the name is the picture of the tag above their car
+// 3D map: other players and friends move while the map is open, each with a name tag
 function map3dPlayers(s) {
-  const o = map3d.objs, on = mfOn('players'), pins = o.players || (o.players = new Map());
-  for (const [id, p] of pins) if (!on || live.cars.get(id) !== p.car) { o.grp.remove(p.pin, p.tag); pins.delete(id); }
-  if (!on) return;
-  for (const [id, car] of live.cars) {
-    if (car.x == null) continue;
+  const o = map3d.objs, pins = o.players || (o.players = new Map()), key = (c) => c.name + '|' + c.friend, now = new Map(livePins().map((c) => [c.id, c]));
+  for (const [id, p] of pins) if (!now.has(id) || key(now.get(id)) !== p.key) { o.grp.remove(p.pin, p.tag); p.tag.material.map.dispose(); p.tag.material.dispose(); pins.delete(id); }
+  for (const [id, car] of now) {
     let p = pins.get(id);
     if (!p) {
-      if (!o.playerMat) o.playerMat = map3dIcon('user', PIN_PLAYER).material;
-      if (!car.mapTag) { car.mapTag = car.tag.material.clone(); car.mapTag.toneMapped = false; }
-      p = { car, pin: new THREE.Sprite(o.playerMat), tag: new THREE.Sprite(car.mapTag) };
-      p.pin.renderOrder = 8; p.tag.renderOrder = 9; p.tag.center.set(0.5, -0.45);
+      const mat = car.friend ? 'friendMat' : 'playerMat';
+      if (!o[mat]) o[mat] = map3dIcon('user', car.friend ? PIN_FRIEND : PIN_PLAYER).material;
+      p = { key: key(car), pin: new THREE.Sprite(o[mat]), tag: liveTagSprite(car.name, car.friend) };
+      p.tag.material.toneMapped = false; p.pin.renderOrder = 8; p.tag.renderOrder = 9; p.tag.center.set(0.5, -0.45);
       o.grp.add(p.pin, p.tag); pins.set(id, p);
     }
-    p.pin.position.set(car.x, mapY(car.x, car.z) + 14 * s, car.z); p.tag.position.copy(p.pin.position);
+    p.pin.position.set(car.x, (mapY(car.x, car.z) || 0) + 14 * s, car.z); p.tag.position.copy(p.pin.position);
     p.pin.scale.setScalar(24 * s); p.tag.scale.set(88 * s, 22 * s, 1);
   }
 }
@@ -18158,11 +18170,16 @@ window.__WD_GHOST = (cmd) => {
   return { r: skR('ghost'), on: GHOST.on, t: +GHOST.t.toFixed(2), cd: +GHOST.cd.toFixed(2), linger: +GHOST.linger.toFixed(2), dur: ghostDur(skR('ghost')), cool: ghostCd(skR('ghost')) };
 };
 function xpNeed(l) { return Math.round(180 + 110 * Math.pow(Math.max(0, l - 1), 1.35)); }
+// XP earned today, compared in the friends list
+const xpDay = { d: '', n: 0 };
+try { const x = JSON.parse(localStorage.getItem('wd-xp-day') || 'null'); if (x && x.d && x.n >= 0) { xpDay.d = String(x.d); xpDay.n = +x.n; } } catch { /* private mode */ }
+function xpDayAdd(n) { const d = dayKey(); if (xpDay.d !== d) { xpDay.d = d; xpDay.n = 0; } xpDay.n += n; }
+const xpToday = () => xpDay.d === dayKey() ? xpDay.n : 0;
 function careerSave(force) {
   const now = performance.now();
   if (!force && (!cs.dirty || now - cs.saveAt < 4000)) return;
   cs.saveAt = now; cs.dirty = false;
-  try { localStorage.setItem(CAREER_KEY, JSON.stringify(career)); } catch { /* quota / private */ }
+  try { localStorage.setItem(CAREER_KEY, JSON.stringify(career)); localStorage.setItem('wd-xp-day', JSON.stringify(xpDay)); } catch { /* quota / private */ }
   fogSave(force);
 }
 // ---- pop-ups ----
@@ -18231,7 +18248,7 @@ function bannerDrop(el) {
 function bannerNext() { if (!BAN.el && !cs.offer && BAN.q.length) bannerShow(...BAN.q.shift()); }
 // The top bar holds what is always shown. Whatever pops up in the middle hangs under it in one column, in this order, so nothing
 // covers the bar or anything else. New pop-up there = add its id here. Scores belong in #hud-l, small texts in #hud-r (careerPop).
-const HUD_STACK = ['top-bar', 'ev-card', 'cam-ticket', 'job-offer', 'coach', 'lvl-banner', 'dist-banner', 'lm-banner', 'day-banner', 'idle-report'];
+const HUD_STACK = ['top-bar', 'ev-card', 'cam-ticket', 'job-offer', 'coach', 'lvl-banner', 'dist-banner', 'lm-banner', 'day-banner', 'grp-banner', 'idle-report'];
 function hudStack() {
   if (ui.hud.hidden) return;
   const els = HUD_STACK.map($), H = els.map((e) => e.offsetHeight), bar = H[0] + 6;
@@ -18263,6 +18280,7 @@ function addXp(n, why, quiet, raw) {
   if (n > 0 && !raw && boostOn('xp')) { n *= 2; if (why) why += ' · 2×'; }
   n = Math.round(n);
   if (n <= 0) return;
+  xpDayAdd(n);
   career.xp += n;
   cs.dirty = true;
   if (!quiet) xpPop(n, why);
@@ -21872,7 +21890,7 @@ const TRACK_COURSES = [
     g: [[164,13.0],[330,13.0],[432,13.0],[672,13.0],[912,13.0],[1152,13.0],[1394,13.0],[1624,13.0],[1854,13.0],[2084,13.0],[2316,13.0],[2400,13.0],[2454,13.0],[2500,13.0],[2744,13.0],[2990,13.0],[3238,13.0],[3452,13.0],[3666,13.0],[3882,13.0],[4096,13.0],[4312,13.0]] }
 ];
 WORLD_COURSES.push(...TRACK_COURSES);
-const EV_MAX = 8, EV_LEAD = 20000, EV_GRID = 6000;
+const EV_MAX = 8, EV_LEAD = 20000, EV_LEAD_OWN = 30000, EV_GRID = 6000;
 const evLimit = (tr) => Math.max(90, Math.round(tr.len / 700) * 10); // seconds the race stays open after the winner
 let EV = null;
 function evCourses() {
@@ -21974,19 +21992,19 @@ function evCard() {
   if (el.hidden === show) { el.hidden = !show; EV.uiAt = -1; }
   if (!show || performance.now() - EV.uiAt < 250 && EV.uiAt >= 0) return;
   EV.uiAt = performance.now();
-  const tr = EV.tr, b = tr.best[carChoice], W = window.WDLive, net = !!(W && W.enabled && W.room);
+  const tr = EV.tr, b = tr.best[carChoice], W = window.WDLive, net = !!(W && W.enabled && W.room), grpd = net && grpOn(), wait = grpd ? evFriends() : '';
   let h = '<b>' + tr.flag + ' ' + escHtml(tr.name) + '</b>';
   const btn = (k, t, c) => '<button type="button" data-ev="' + k + '"' + (c ? ' class="primary"' : '') + '>' + t + '</button>';
   if (EV.on === 'lobby') {
     const rows = W.room.list(), lob = rows.filter((q) => q.state === 0), left = EV.T ? Math.max(0, Math.ceil((EV.T - W.now()) / 1000)) : 0, busy = rows.filter((q) => q.state === 1).length;
-    h += '<p>' + (left ? 'The race starts in <strong>' + left + ' s</strong>' : busy ? 'A race is running with ' + busy + (busy === 1 ? ' driver' : ' drivers') + '. You are in the next one.' : 'Waiting for another driver.') + '</p>' +
+    h += '<p>' + (left ? 'The race starts in <strong>' + left + ' s</strong>' : busy ? 'A race is running with ' + busy + (busy === 1 ? ' driver' : ' drivers') + '. You are in the next one.' : WDLive.room.own ? 'Waiting for your friends. They get a message.' : 'Waiting for another driver.') + '</p>' +
       '<div class="ev-names">' + lob.slice(0, EV_MAX).map((q) => '<span' + (q.me ? ' class="me"' : '') + '>' + escHtml(q.me ? 'You' : q.name) + '</span>').join('') + '</div><div class="jo-btns">' + btn('out', 'Leave lobby') + '</div>';
   } else if (!EV.ready) {
     const pc = Math.min(99, Math.floor(EV.got / EV.keys.length * 100)), slow = EV.gotAt && performance.now() - EV.gotAt > 25000;
     h += '<p>' + (slow ? 'The map is not coming in. Check your internet connection, it goes on by itself.' : 'Loading the whole course before you start · <strong>' + pc + ' %</strong>') + '</p><div class="ev-load" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc + '"><i style="width:' + pc + '%"></i></div><div class="jo-btns">' + btn('home', evBackLabel()) + '</div>';
   } else {
-    h += '<p>' + (EV.msg ? escHtml(EV.msg) : uKm(tr.len / 1000) + ' · 🥇 ' + ttFmt(ttTargets(tr, carChoice)[3]).slice(0, -3) + (b ? ' · your best ' + ttFmt(b.t) : '')) + '</p><div class="jo-btns">' +
-      btn('solo', 'Time trial', true) + (net ? btn('online', EV.on === 'join' ? 'Connecting…' : 'Race online', true) : '') + btn('home', evBackLabel()) + '</div>';
+    h += '<p>' + (EV.msg ? escHtml(EV.msg) : wait ? escHtml(wait) : uKm(tr.len / 1000) + ' · 🥇 ' + ttFmt(ttTargets(tr, carChoice)[3]).slice(0, -3) + (b ? ' · your best ' + ttFmt(b.t) : '')) + '</p><div class="jo-btns">' +
+      (grpd ? btn('friends', EV.on === 'join' ? 'Connecting…' : 'Race friends', true) : '') + btn('solo', 'Time trial', !grpd) + (net ? btn('online', EV.on === 'join' ? 'Connecting…' : 'Race online', !grpd) : '') + btn('home', evBackLabel()) + '</div>';
   }
   if (h !== EV.html) { EV.html = h; el.innerHTML = uiEmo(h); }
 }
@@ -21994,16 +22012,18 @@ function evCard() {
   const fire = pressOnce((e) => {
     const b = e.target.closest('button[data-ev]'); if (!b || !EV) return false;
     const k = b.dataset.ev; EV.msg = '';
-    if (k === 'solo') { if (!EV.on) ttStart(EV.tr); } else if (k === 'online') evJoin(); else if (k === 'out') evLeaveRoom(); else if (k === 'home') evHome();
+    if (k === 'solo') { if (!EV.on) ttStart(EV.tr); } else if (k === 'online') evJoin(); else if (k === 'friends') evJoin(true); else if (k === 'out') evLeaveRoom(); else if (k === 'home') evHome();
   });
   $('ev-card').addEventListener('pointerdown', fire); $('ev-card').addEventListener('click', fire);
 }
 // ---- online race ----
-async function evJoin() {
+// friends of my group in the private lobby of this course
+const evFriends = () => { const w = WDLive.group.list().filter((q) => q.state === 2 && q.course === EV.tr.n + 100).map((q) => q.name); return w.length ? w.join(', ') + (w.length > 1 ? ' wait' : ' waits') + ' for you' : ''; };
+async function evJoin(own) {
   const v = EV, tr = v.tr; if (v.on || !v.ready) return;
   v.on = 'join'; v.T = 0; v.field.clear();
   let ok = false;
-  try { ok = await WDLive.room.join(tr.n, { lat: tr.p[0] / 1e6, lon: tr.p[1] / 1e6, car: carChoice }); } catch (e) { /* offline */ }
+  try { ok = await WDLive.room.join(tr.n, { lat: tr.p[0] / 1e6, lon: tr.p[1] / 1e6, car: carChoice }, own); } catch (e) { /* offline */ }
   if (EV !== v) { if (ok) WDLive.room.leave(); return; }
   v.on = ok ? 'lobby' : '';
   if (!ok) v.msg = 'No connection to the race server. Try again in a minute.';
@@ -22041,9 +22061,9 @@ function evNet() {
       if (!others.length) T = 0;
       else for (const q of others) if (q.start > now + EV_GRID && q.start < T) T = q.start;
     } else if (in8) {
-      const c = others.map((q) => q.start).filter((s) => s > now + EV_GRID && s < now + EV_LEAD * 1.5);
+      const c = others.map((q) => q.start).filter((s) => s > now + EV_GRID && s < now + (R.own ? EV_LEAD_OWN : EV_LEAD) * 1.5);
       if (c.length) T = Math.min(...c);
-      else if (others.length && lob[0].me) T = Math.round(now + EV_LEAD);
+      else if (others.length && lob[0].me) T = Math.round(now + (R.own ? EV_LEAD_OWN : EV_LEAD));
     }
     if (T !== me.start) R.set({ start: T }); else R.set({}, true);
     EV.T = T;
@@ -23401,28 +23421,131 @@ async function startNearMe() {
   gmBoot(start, sn.heading);
 }
 $('btn-near').onclick = startNearMe;
-// ---- invite a player (Matej 2026-12-24) ----
-// The link is the plain game address. Only when the player switches on "Meet near my car" does it carry a place: the last
-// car position rounded to 0.01 degrees (about 1 km). It sits behind the #, which browsers never send to a server.
+// ---- friends (invite 2026-12-24, groups 2026-12-28) ----
+// One link = one group (live.js "friend groups"). The code sits behind the #, which browsers never send to a server.
+// Members see each other's car on the maps at any distance; everybody else sees nothing of the group. It stays joined on
+// this device until the player leaves it. Links with #meet= (2026-12-24 to 28) still open the map near that place.
 let inviteAt = (() => {
   const m = /^#meet=(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(location.hash);
   return m && Math.abs(+m[1]) <= 85 && Math.abs(+m[2]) <= 180 ? { lat: +m[1], lon: +m[2], label: 'Near your friend' } : null;
 })();
+const GRP_KEY = 'wd-group', PIN_FRIEND = { col: '#5fe08a', edge: '#06281a', ink: '#06281a' };
+const grp = { ask: '', at: 0, ui: 0, html: '', was: new Map(), since: 0, near: '', from: 'menu' };
+const grpNet = () => (window.WDLive && WDLive.enabled && WDLive.group) || null;
+const grpOn = () => { const G = grpNet(); return !!(G && G.code); };
+const grpClean = (t) => String(t || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, 16);
+function grpSaved() { try { const j = JSON.parse(localStorage.getItem(GRP_KEY) || '{}'); return j && typeof j === 'object' ? j : {}; } catch { return {}; } }
+function grpSave(o) { try { localStorage.setItem(GRP_KEY, JSON.stringify({ ...grpSaved(), ...o })); } catch { /* private mode */ } }
+function grpEnter(code, name) {
+  const G = grpNet(); if (!G || !G.join(code, { name })) return false;
+  grpSave({ code: G.code, name }); grp.was.clear(); grp.since = performance.now(); grp.at = 0;
+  return true;
+}
+const grpCourse = (n) => WORLD_COURSES.find((c) => c.n === n % 100);
+// the friend to start next to: one who is not in a race and not already where my car stands
+function grpMeet() {
+  const G = grpNet(); if (!G || !G.code) return null;
+  const me = invSpot();
+  const f = G.list().filter((q) => q.known && q.state < 2 && !(me && geoM(me.lat, me.lon, q.lat, q.lon) < 2000)).sort((a, b) => b.state - a.state)[0];
+  return f ? { lat: +f.lat.toFixed(2), lon: +f.lon.toFixed(2), label: 'Near ' + f.name, name: f.name } : null;
+}
+const geoM = (a, b, c, d) => { const k = Math.PI / 180, h = Math.sin((c - a) * k / 2) ** 2 + Math.cos(a * k) * Math.cos(c * k) * Math.sin((d - b) * k / 2) ** 2; return 12742000 * Math.asin(Math.min(1, Math.sqrt(h))); };
 // where the player's car stands: the last spot, else the first garage
 function invSpot() {
   const j = readLastSpot(), g = garagesGet().list[0];
   return j && Number.isFinite(j.lat) && Number.isFinite(j.lon) ? { lat: j.lat, lon: j.lon } : g ? { lat: g.lat, lon: g.lon } : null;
 }
+// twice a second, in the menu too: tell the group where I am, and the player what friends do
+function grpTick() {
+  const now = performance.now(), G = grpNet(); if (!G || now - grp.at < 500) return;
+  grp.at = now;
+  if (!G.code) { if (grp.was.size) grp.was.clear(); grpBadge(0); return; }
+  const play = mode === 'play' && playMode === 'stream', at = play ? worldToLatLon(drive.x, drive.z) : null, home = play ? null : invSpot();
+  const race = play && EV ? (EV.on === 'lobby' ? 2 : 3) : 0, own = EV && EV.on && WDLive.room.own;
+  G.set({ lat: at ? at.lat : home ? +home.lat.toFixed(2) : 0, lon: at ? at.lon : home ? +home.lon.toFixed(2) : 0, h: play ? finite(drive.heading) : 0, v: play ? finite(drive.speed) : 0,
+    car: carChoice, state: race || (play ? 1 : 0), course: race ? EV.tr.n + (own ? 100 : 0) : 0, xp: xpToday() });
+  const list = G.list(); grpBadge(list.length);
+  const quiet = now - grp.since < 5000; // who was there when I came is no news
+  for (const f of list) {
+    const w = grp.was.get(f.id), news = !w || now - w.t > 180000 ? 'here' : f.state === 2 && f.course !== w.course ? 'race' : '';
+    const c = f.state > 1 && grpCourse(f.course);
+    if (news && !quiet && play && !paused && !(EV && TT.run)) grpSay(f.name + (c ? ' waits at the start' : f.state ? ' is driving now' : ' is online'), c ? c.name + (phoneUi ? '' : ' · Esc, Friends to join') : 'In your group', c ? 5000 : 3300);
+    grp.was.set(f.id, { t: now, course: f.state > 1 ? f.course : 0 });
+  }
+  if (mode === 'menu') { const m = grpMeet(), k = m ? m.lat + ',' + m.lon + m.name : ''; if (k !== grp.near) { grp.near = k; gmMenuSync(); } }
+  if (!ui.invite.hidden && now - grp.ui > 900) invSync();
+}
+function grpSay(head, sub, ms) { $('gb-name').textContent = head; $('gb-sub').textContent = sub; bannerShow($('grp-banner'), ms); sfx('ok'); }
+function grpBadge(n) {
+  const e = $('mm-grp'); if (e.hidden === !n && e.textContent === String(n || '')) return;
+  e.hidden = !n; e.textContent = n || ''; e.setAttribute('aria-label', n + ' online');
+  $('pause-grp-txt').textContent = n ? 'Friends · ' + n + ' online' : 'Friends';
+}
 function invUrl() {
-  const at = $('inv-meet').checked && invSpot();
-  return location.origin + location.pathname.replace(/index\.html$/, '') + (at ? '#meet=' + at.lat.toFixed(2) + ',' + at.lon.toFixed(2) : '');
+  const G = grpNet();
+  return location.origin + location.pathname.replace(/index\.html$/, '') + (G && G.code ? '#friends=' + G.code : '');
 }
 function invSync() {
-  const on = $('inv-meet').checked;
-  $('inv-meet-row').hidden = !invSpot();
-  $('inv-url').value = invUrl();
-  $('inv-meet-note').textContent = on ? uTxt('The link shows where your car is, to about 1 km') : 'Off: the link does not say where you are';
-  $('inv-msg').textContent = '';
+  grp.ui = performance.now();
+  const G = grpNet(), on = grpOn(), ask = !!grp.ask && !on, play = grp.from === 'pause', set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  set('inv-back-txt', play ? 'Pause' : 'Main menu');
+  set('grp-text', !G ? 'Send this link to a friend. The game opens in the browser, free and without an account.'
+    : ask ? 'A friend invites you to their group. You see each other on the map wherever you are, and you can race against each other.'
+      : on ? 'Send this link to your friends. Only people in the group see where the others drive.'
+        : 'Start a group and send your friends one link. You see each other on the map wherever you are, and you can race against each other.');
+  $('grp-name-row').hidden = !G || on;
+  $('inv-box').hidden = ask; $('inv-share').hidden = ask || !navigator.share || (!!G && !on);
+  $('inv-copy').classList.toggle('primary', on && !navigator.share);
+  $('grp-leave').hidden = !on; $('grp-race').hidden = !on || !!EV;
+  set('inv-note', on ? '' : G ? 'Or only share the game, without a group' : '');
+  if ($('inv-url').value !== invUrl()) $('inv-url').value = invUrl();
+  let go = '', h = '';
+  const btn = (k, t, c, v) => '<button type="button" data-grp="' + k + '"' + (v ? ' data-v="' + gmEsc(v) + '"' : '') + (c ? ' class="primary"' : '') + '>' + t + '</button>';
+  if (G && !on) go = ask ? btn('join', 'Join the group', 1) + btn('no', 'Not now') : btn('new', ico('user-plus') + 'Start a group', 1);
+  if (on) {
+    const play1 = mode === 'play', p0 = play1 ? worldToLatLon(drive.x, drive.z) : invSpot();
+    const rows = [{ me: 1, name: grpSaved().name || 'You', xp: xpToday() }, ...G.list()].sort((a, b) => b.xp - a.xp || (a.me ? -1 : b.me ? 1 : a.name < b.name ? -1 : 1));
+    h = rows.map((q, i) => {
+      const c = q.state > 1 && grpCourse(q.course), d = !q.me && q.known && p0 ? geoM(p0.lat, p0.lon, q.lat, q.lon) : -1, far = d >= 0 ? uTxt(d < 1000 ? Math.round(d / 50) * 50 + ' m' : uKm(d / 1000, d < 20000 ? 1 : 0)) + ' away' : '';
+      const what = q.me ? 'You' : c ? (q.state === 3 ? 'At the race course: ' : 'Waits at the start: ') + c.name : (q.state ? 'Driving' : 'In the menu') + (far ? ' · ' + far : '');
+      const act = q.me || EV ? '' : c ? btn('race', 'Go there', 0, c.id) : play1 && q.state && d > 30 && d < 300000 ? btn('route', 'Show the way', 0, q.id) : '';
+      return '<div class="grp-m' + (q.me ? ' me' : '') + '"><i>' + (i + 1) + '</i><div><b>' + gmEsc(q.name) + '</b><small>' + gmEsc(what) + '</small></div><span>' + q.xp.toLocaleString('en') + ' XP</span>' + act + '</div>';
+    }).join('') + '<p class="cr-note">' + (rows.length < 2 ? 'Nobody else is online yet. You stay in the group until you leave it, so you meet again next time.' : 'XP earned today. The list starts again at midnight.') + '</p>';
+  }
+  const all = h + '|' + go;
+  if (grp.html !== all) { grp.html = all; $('grp-list').innerHTML = h; $('grp-go').innerHTML = go; }
+}
+{
+  const fire = pressOnce((e) => {
+    const b = e.target.closest('button[data-grp]'); if (!b) return false;
+    const k = b.dataset.grp, v = b.dataset.v;
+    if (k === 'new' || k === 'join') {
+      const name = grpClean($('grp-name').value);
+      if (!name) { $('inv-msg').textContent = 'Type your name first'; $('grp-name').focus(); return; }
+      if (!grpEnter(k === 'join' ? grp.ask : grpNet().make(), name)) { $('inv-msg').textContent = 'This link does not work'; return; }
+      $('inv-msg').textContent = k === 'join' ? 'You are in the group' : 'Your group is ready, send the link';
+      grpAskEnd(); invSync(); sfx('goal');
+    } else if (k === 'no') { grpAskEnd(); invClose(); }
+    else if (k === 'race') { invHide(); evTravel(v); }
+    else if (k === 'route') { const f = grpNet().get(v); if (f) { setGpsDest(f.lat, f.lon, f.name); invHide(); paused = false; syncPhoneUi(); } }
+  });
+  for (const id of ['grp-list', 'grp-go']) { $(id).addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') fire(e); }); $(id).addEventListener('click', fire); }
+}
+function grpAskEnd() { grp.ask = ''; if (/^#friends=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
+function invOpen(from) {
+  grp.from = from; $('inv-msg').textContent = ''; if (!$('grp-name').value) $('grp-name').value = grpClean(grpSaved().name || (window.WDCloud && WDCloud.board && WDCloud.user ? WDCloud.board.name() : ''));
+  if (from === 'pause') { ui.pause.hidden = true; ui.invite.hidden = false; syncPhoneUi(); } else { mode = 'about'; show(ui.invite); }
+  invSync();
+}
+function invHide() { ui.invite.hidden = true; if (grp.from !== 'pause') { mode = 'menu'; show(ui.menu); } syncPhoneUi(); }
+function invClose() { invHide(); if (grp.from === 'pause') { ui.pause.hidden = false; syncPhoneUi(); } }
+// a friend's link: asked once, nobody joins a group without a tap
+function grpLink() {
+  const m = /^#friends=([0-9a-z]{6})$/i.exec(location.hash), G = grpNet(); if (!m || !G || !G.valid(m[1])) return;
+  if (G.code === m[1].toUpperCase()) { grpAskEnd(); return; }
+  if (mode !== 'menu' && mode !== 'about') return;
+  if (G.code) G.leave();
+  grp.ask = m[1].toUpperCase(); invOpen('menu');
 }
 async function invCopy() {
   const f = $('inv-url');
@@ -23430,18 +23553,22 @@ async function invCopy() {
   try { await navigator.clipboard.writeText(f.value); ok = true; } catch { f.focus(); f.select(); try { ok = document.execCommand('copy'); } catch { /* */ } }
   $('inv-msg').textContent = ok ? 'Link copied' : 'Copy the marked link';
 }
-$('btn-invite').onclick = () => { $('inv-meet').checked = false; invSync(); mode = 'about'; show(ui.invite); };
-$('inv-back').onclick = () => { mode = 'menu'; show(ui.menu); };
-$('inv-meet').onchange = invSync;
+$('btn-invite').onclick = () => invOpen('menu');
+$('btn-pause-friends').onclick = () => invOpen('pause');
+$('inv-back').onclick = () => { grpAskEnd(); invClose(); };
+$('grp-name').onkeydown = (e) => { if (e.key === 'Enter') { const b = $('grp-go').querySelector('.primary'); if (b) b.click(); } };
+$('grp-race').onclick = () => { invHide(); openCareer('races'); };
+$('grp-leave').onclick = () => { const G = grpNet(); if (G) G.leave(); grpSave({ code: '' }); grp.was.clear(); grpBadge(0); $('inv-msg').textContent = 'You left the group'; invSync(); };
 $('inv-url').onfocus = (e) => e.target.select();
 $('inv-copy').onclick = invCopy;
-$('inv-share').hidden = !navigator.share;
-$('inv-copy').classList.toggle('primary', !navigator.share);
 $('inv-share').onclick = async () => {
-  try { await navigator.share({ title: 'World Drive', text: 'Drive with me in World Drive, a driving game on the real streets of the world.', url: invUrl() }); }
+  try { await navigator.share({ title: 'World Drive', text: grpOn() ? 'Drive with me in World Drive. This link puts you in my group.' : 'World Drive, a driving game on the real streets of the world.', url: invUrl() }); }
   catch (e) { if (!e || e.name !== 'AbortError') invCopy(); }
 };
-$('btn-friend').onclick = () => pickPlace(garagesGet().list.length ? 'travel' : 'home', inviteAt);
+window.addEventListener('hashchange', grpLink);
+{ const s = grpSaved(); if (s.code && s.name && grpNet()) grpEnter(s.code, grpClean(s.name)); }
+setTimeout(grpLink, 0); // once the page is complete
+$('btn-friend').onclick = () => pickPlace(garagesGet().list.length ? 'travel' : 'home', inviteAt || grpMeet());
 function gmMenuSync() {
   const tk = orTokens();
   menuNavSync();
@@ -23462,9 +23589,10 @@ function gmMenuSync() {
     trav.innerHTML = ico('ticket') + 'Travel anywhere<small>' + orStatus(tk) + '</small>';
     cont.hidden = !last;
     const fr = $('btn-friend');
-    fr.hidden = !inviteAt;
+    const meet = inviteAt || grpMeet(), who = gmEsc((meet && meet.name) || 'your friend');
+    fr.hidden = !meet;
     fr.disabled = gl.length > 0 && trav.disabled;
-    fr.innerHTML = (gl.length ? 'Travel to your friend<small>' + orStatus(tk) + '</small>' : 'Start near your friend<small>You choose the street on the map</small>');
+    fr.innerHTML = (gl.length ? 'Travel to ' + who + '<small>' + orStatus(tk) + '</small>' : 'Start near ' + who + '<small>You choose the street on the map</small>');
     if (last) cont.textContent = 'Continue: ' + stName(last);
     play.hidden = choose.hidden = gl.length > 0;
     near.hidden = gl.length > 0 || !navigator.geolocation;
@@ -23619,13 +23747,13 @@ function drawMinimapGarages(ctx, R, sc, hdg, bigMap) {
 // (no collisions yet) with a name tag, and show on all maps when "Other players" is on in the map filter. Network side:
 // live.js (window.WDLive, Firebase Realtime Database). Remote cars use the same body as their car choice.
 const live = { cars: new Map(), wasPlaying: false, tagMat: new Map() };
-function liveTagSprite(name) {
+function liveTagSprite(name, friend) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
   const c = cv.getContext('2d');
   c.font = 'bold 30px system-ui, sans-serif';
   const w = Math.min(248, c.measureText(name).width + 34);
   c.fillStyle = 'rgba(8,20,28,0.78)'; c.beginPath(); c.roundRect(128 - w / 2, 8, w, 46, 14); c.fill();
-  c.fillStyle = '#35e0ff'; c.beginPath(); c.arc(128 - w / 2 + 16, 31, 6, 0, Math.PI * 2); c.fill();
+  c.fillStyle = friend ? PIN_FRIEND.col : '#35e0ff'; c.beginPath(); c.arc(128 - w / 2 + 16, 31, 6, 0, Math.PI * 2); c.fill();
   c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(name, 128 + 8, 32);
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, fog: false }));
@@ -23646,13 +23774,13 @@ function liveBuildBody(kind) {
 function liveCarFor(r) {
   let o = live.cars.get(r.id);
   const kind = carId(r.car), have = !!(carModels.get(kind) || {}).scene;
-  if (o && (o.kind !== kind || o.name !== r.name || (o.box && KIT.npc.length) || (o.wait && have))) { liveDrop(r.id); o = null; }
+  if (o && (o.kind !== kind || o.name !== r.name || o.friend !== !!r.friend || (o.box && KIT.npc.length) || (o.wait && have))) { liveDrop(r.id); o = null; }
   if (o) return o;
   const group = new THREE.Group(); group.name = 'live-' + r.id;
   const body = liveBuildBody(kind); group.add(body);
-  const tag = liveTagSprite(r.name); group.add(tag);
+  const tag = liveTagSprite(r.name, r.friend); group.add(tag);
   scene.add(group);
-  o = { group, body, tag, kind, name: r.name, box: !have && !KIT.npc.length, wait: !have, y: null };
+  o = { group, body, tag, kind, name: r.name, friend: !!r.friend, box: !have && !KIT.npc.length, wait: !have, y: null };
   live.cars.set(r.id, o);
   return o;
 }
@@ -23660,7 +23788,7 @@ function liveDrop(id) {
   const o = live.cars.get(id); if (!o) return;
   scene.remove(o.group);
   CL.disposeLook(o.body);
-  o.tag.material.map.dispose(); o.tag.material.dispose(); if (o.mapTag) o.mapTag.dispose();
+  o.tag.material.map.dispose(); o.tag.material.dispose();
   live.cars.delete(id);
 }
 function liveClear() { for (const id of [...live.cars.keys()]) liveDrop(id); }
@@ -23676,6 +23804,7 @@ function livePlace() { const d = DS.cur && DIST.d[DS.cur], t = d && d.t && DIST.
 function liveTick() {
   const W = window.WDLive;
   if (!W || !W.enabled) return;
+  grpTick();
   const playing = mode === 'play' && playMode === 'stream';
   if (!playing) {
     if (live.wasPlaying) { live.wasPlaying = false; W.idle(); liveClear(); }
@@ -23690,8 +23819,9 @@ function liveTick() {
   // distance do not swap places all the time.
   const near = [];
   for (const r of W.remotes()) {
+    const f = W.group.get(r.id); if (f) { r.name = f.name; r.friend = true; }
     const p = latLonToWorld(r.lat, r.lon), d = Math.hypot(p.x - drive.x, p.z - drive.z);
-    if (d <= 2500) near.push({ r, p, d, o: d - (live.cars.has(r.id) ? 30 : 0) });
+    if (d <= 2500) near.push({ r, p, d, o: r.friend ? -1 : d - (live.cars.has(r.id) ? 30 : 0) });
   }
   const most = phoneUi ? 10 : 20;
   if (near.length > most) { near.sort((a, b) => a.o - b.o); near.length = most; }
@@ -23712,7 +23842,7 @@ function liveTick() {
     o.t = now;
     o.group.position.set(p.x, o.y, p.z);
     o.group.rotation.set(-r.p, -r.h, -r.r, 'YXZ');
-    o.tag.visible = d < 260 && d > 2.5;
+    o.tag.visible = d < (r.friend ? 600 : 260) && d > 2.5;
     o.d = d; o.x = p.x; o.z = p.z; o.label = r.name;
   }
   for (const id of [...live.cars.keys()]) if (!seen.has(id)) liveDrop(id);
@@ -23721,34 +23851,38 @@ function liveTick() {
 const PIN_PLAYER = { col: '#35e0ff', edge: '#06222c', ink: '#06222c' };
 // 2D map: the pins follow the cars while the map is open, a click sets the way to where the player is now
 const playerPins = new Map();
+// Friends of my group come from the group list, so they are there at any distance and also when "Other players" is off.
+function livePins() {
+  const out = [], on = mfOn('players'), G = grpNet();
+  for (const [id, o] of live.cars) if (o.x != null && (on || o.friend)) out.push({ id, x: o.x, z: o.z, name: o.name, friend: o.friend });
+  if (G && G.code) for (const f of G.list()) if (f.state && f.known && !live.cars.has(f.id)) { const p = latLonToWorld(f.lat, f.lon); out.push({ id: f.id, x: p.x, z: p.z, lat: f.lat, lon: f.lon, name: f.name, friend: true }); }
+  return out;
+}
 function syncDriveMapPlayers() {
   if (!driveLeaflet || !driveLeaflet._loaded) return;
-  const on = mfOn('players');
-  for (const [id, p] of playerPins) if (!on || live.cars.get(id) !== p.car) { p.m.remove(); playerPins.delete(id); }
-  if (!on) return;
-  for (const [id, car] of live.cars) {
-    if (car.x == null) continue;
-    const ll = worldToLatLon(car.x, car.z), p = playerPins.get(id);
+  const pins = livePins(), key = (c) => c.name + '|' + c.friend, now = new Map(pins.map((c) => [c.id, c]));
+  for (const [id, p] of playerPins) if (!now.has(id) || key(now.get(id)) !== p.key) { p.m.remove(); playerPins.delete(id); }
+  for (const [id, car] of now) {
+    const ll = car.lat != null ? car : worldToLatLon(car.x, car.z), p = playerPins.get(id);
     if (p) { if (Math.hypot(car.x - p.x, car.z - p.z) > 0.5) { p.m.setLatLng([ll.lat, ll.lon]); p.x = car.x; p.z = car.z; } continue; }
-    const m = L.marker([ll.lat, ll.lon], { zIndexOffset: 900, icon: L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-svc player">' + ico('user') + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) });
+    const m = L.marker([ll.lat, ll.lon], { zIndexOffset: car.friend ? 950 : 900, icon: L.divIcon({ className: 'wd-svc-icon', html: '<div class="wd-svc player' + (car.friend ? ' friend' : '') + '">' + ico('user') + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) });
     m.bindTooltip(escHtml(car.name), { permanent: true, direction: 'top', offset: [0, -13], className: 'wd-player-tip' });
     m.on('click', (e) => { L.DomEvent.stopPropagation(e); const at = m.getLatLng(); setGpsDest(at.lat, at.lng, car.name); });
-    m.addTo(driveLeaflet); playerPins.set(id, { car, m, x: car.x, z: car.z });
+    m.addTo(driveLeaflet); playerPins.set(id, { key: key(car), m, x: car.x, z: car.z });
   }
 }
 function drawMinimapLive(ctx, R, sc, hdg, bigMap) {
-  if (!live.cars.size || !mfOn('players')) return;
+  const pins = livePins(); if (!pins.length) return;
   const c = Math.cos(-hdg), s2 = Math.sin(-hdg), lim = bigMap ? R * 0.96 : R - 2 - 7.5 * miniPin.k;
-  for (const o of live.cars.values()) {
-    if (o.x == null) continue;
+  for (const o of pins) {
     const dx = (o.x - drive.x) * sc, dz = (o.z - drive.z) * sc;
     let x = dx * c - dz * s2, y = dx * s2 + dz * c;
     const d = Math.hypot(x, y), edge = d > lim;
     if (edge) { x *= lim / d; y *= lim / d; }
     const r = (bigMap ? 9 : 6.5) * miniPin.k;
-    ctx.globalAlpha = edge ? 0.6 : 1;
-    drawPin(ctx, R + x, R + y, r, 'user', PIN_PLAYER);
-    if (bigMap) { ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(o.label, R + x, R + y - r - 2); }
+    ctx.globalAlpha = edge && !o.friend ? 0.6 : 1;
+    drawPin(ctx, R + x, R + y, r, 'user', o.friend ? PIN_FRIEND : PIN_PLAYER);
+    if (bigMap) { ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(o.name, R + x, R + y - r - 2); }
     ctx.globalAlpha = 1;
   }
 }
@@ -28108,6 +28242,7 @@ window.addEventListener('keydown', (e) => {
     if (!$('career').hidden) { closeCareer(); return; }
     if (!ui.picker.hidden) { pickLeave(); return; }
     if (mode === 'play' && !paused) { paused = true; ui.pause.hidden = false; syncPhoneUi(); }
+    else if (!ui.invite.hidden) { grpAskEnd(); invClose(); }
     else if (mode === 'play' && paused && !ui.settings.hidden) { ui.settings.hidden = true; ui.pause.hidden = false; syncPhoneUi(); }
     else if (mode === 'play' && paused) { paused = false; ui.pause.hidden = true; syncPhoneUi(); }
     else if (mode === 'about') { mode = 'menu'; show(ui.menu); }

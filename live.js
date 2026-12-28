@@ -13,6 +13,7 @@
 //                    n: name, t: server time }                             how often: see sendEvery()
 //   cells/90003_{0..3}/{uid} = the shared player count, cells/{20000+}_{lon}/{uid} = drivers per area (see "player counts")
 //   cells/90002_0/{uid} = look of that player's car while driving (see "car looks" below)
+//   cells/{91000..99999}_{code}/{uid} = friend group, same with a minus before the code = its own race room (see "friend groups")
 //   cells/90001_{course}/{uid} = race room of a famous course (see "race rooms" below): the same row, other meaning
 // A cell is a 0.01° × 0.01° square (~1.1 × 0.75 km in Vienna). You write only your own cell and listen to
 // the 3 × 3 cells around you, so a driver ~1–1.5 km away appears, and traffic stays tiny however many
@@ -86,10 +87,12 @@
         if (st.cell) D.onDisconnect(D.ref(st.db, 'cells/' + st.cell + '/' + st.uid)).remove();
         area.at = 0;
         if (room.me) roomSend(true, true).catch(() => {});
+        if (grp.at) groupSend(true, true);
         presence(st.pres || { p: 'Main menu', m: 'menu' }, true);
       });
       st.failAt = 0;
       menuSync();
+      groupOpen();
       return st.uid;
     })();
     st.ready.catch((e) => { st.err = String(e && (e.code || e.message) || e); st.ready = null; console.warn('[live] off:', st.err); });
@@ -396,21 +399,25 @@
   //   r = metres driven, or the finish time in ms once finished; x / y = the course start, n, c, t as usual.
   // State: 0 in the lobby, 1 racing, 2 finished, 3 gave up. The game (index.html, "Races online") decides the rest.
   const ROOM_LAT = 90001, ROOM_BEAT_MS = 5000, ROOM_STALE_MS = 20000;
-  const room = { n: 0, rows: new Map(), off: null, me: null, last: 0 };
-  const roomPath = (n) => 'cells/' + ROOM_LAT + '_' + (n | 0);
+  const room = { n: 0, own: false, rows: new Map(), off: null, me: null, last: 0 };
+  // own = only for my friend group: one room per group, the course is told apart by its start (x / y)
+  const roomPath = (n) => room.own && grp.at ? groupPath(true) : 'cells/' + ROOM_LAT + '_' + (n | 0);
+  const sameCourse = (v) => !room.own || !room.me || (Math.abs(+v.x - room.me.lat) < 1e-4 && Math.abs(+v.y - room.me.lon) < 1e-4);
   function roomRow(id, v) {
     if (!v || !Number.isFinite(+v.h) || !Number.isFinite(+v.t)) return null;
     const h = +v.h, state = ((h % 10) + 10) % 10;
     return { id, me: id === st.uid, joined: Math.floor(h / 10), state: state > 3 ? 3 : state, start: Math.max(0, +v.p || 0), val: Math.max(0, +v.r || 0),
       name: String(v.n || 'Driver').slice(0, 20), car: String(v.c || '').slice(0, 12), t: +v.t };
   }
-  async function roomJoin(n, me) {
+  async function roomJoin(n, me, own) {
     if (!FB) return false;
     if (!(await start()) || !st.db) return false;
     roomLeave();
+    if (own && !grp.at) return false;
+    room.own = !!own;
     const { D } = st.mods, ref = D.ref(st.db, roomPath(n));
     room.n = n | 0; room.me = Object.assign({ state: 0, start: 0, val: 0, joined: now() }, me); room.last = 0;
-    const put = (s) => { const r = roomRow(s.key, s.val()); if (r) room.rows.set(s.key, r); };
+    const put = (s) => { const v = s.val(), r = roomRow(s.key, v); if (r && sameCourse(v)) room.rows.set(s.key, r); else room.rows.delete(s.key); };
     const offs = [D.onChildAdded(ref, put, () => {}), D.onChildChanged(ref, put, () => {}), D.onChildRemoved(ref, (s) => room.rows.delete(s.key), () => {})];
     room.off = () => offs.forEach((f) => f());
     try { await roomSend(true, true); } catch (e) { st.err = String(e.code || e.message || e); roomLeave(); return false; }
@@ -425,7 +432,7 @@
     const { D } = st.mods, ref = D.ref(st.db, roomPath(room.n) + '/' + st.uid);
     if (hook) D.onDisconnect(ref).remove();
     return D.set(ref, { x: r6(m.lat), y: r6(m.lon), h: Math.round(m.joined) * 10 + m.state, p: Math.round(m.start), r: Math.round(m.val), v: 0,
-      c: String(m.car || 'hop36').slice(0, 12), n: myName(), t: D.serverTimestamp() });
+      c: String(m.car || 'hop36').slice(0, 12), n: (room.own && grp.me.name) || myName(), t: D.serverTimestamp() });
   }
   // change my row; sent at once when something other than the metres changed
   function roomSet(o, beat) {
@@ -440,7 +447,7 @@
   function roomLeave() {
     if (room.off) room.off();
     if (room.me && st.db && st.uid) { const { D } = st.mods, ref = D.ref(st.db, roomPath(room.n) + '/' + st.uid); D.onDisconnect(ref).cancel(); D.remove(ref).catch(() => {}); }
-    room.off = null; room.me = null; room.n = 0; room.rows.clear();
+    room.off = null; room.me = null; room.n = 0; room.own = false; room.rows.clear();
   }
   // how many drivers wait or race on these courses: Map(n → {wait, race})
   async function roomPeek(ns) {
@@ -448,17 +455,81 @@
     if (!FB || !(await start()) || !st.db) return out;
     const { D } = st.mods, t = now();
     await Promise.all(ns.map(async (n) => {
-      const e = { wait: 0, race: 0 }, s = await D.get(D.ref(st.db, roomPath(n))).catch(() => null), v = (s && s.val()) || {};
+      const e = { wait: 0, race: 0 }, s = await D.get(D.ref(st.db, 'cells/' + ROOM_LAT + '_' + (n | 0))).catch(() => null), v = (s && s.val()) || {};
       for (const id in v) { const r = roomRow(id, v[id]); if (r && t - r.t < ROOM_STALE_MS) { if (r.state === 0) e.wait++; else if (r.state === 1) e.race++; } }
       out.set(n, e);
     }));
     return out;
   }
 
+  // ---------------------------------------------------------------- friend groups (Matej 2026-12-28)
+  // A group is a cell that no place on Earth has, picked at random by a 6-character code that travels in the invite link.
+  // Whoever has the link can read the group, nobody can list groups. Each member writes only their own row, so the
+  // published rules cover it. Fields of a group row:
+  //   a = state (0 menu, 1 driving, 2 waiting at a race course, 3 racing), p = number of that course (0 = none),
+  //   x / y = where the car is (exact while driving, about 1 km in the menu, 0 / 0 = unknown), h, v, c, n, t as usual, r = XP earned today.
+  // Cost: with nobody else there one row every 30 s, else every 3 s while somebody drives, wherever the others are.
+  const GROUP_MAX = 12, GROUP_IDLE_MS = 30000, GROUP_DRIVE_MS = 3000, GROUP_STALE_MS = 75000;
+  const GROUP_LAT = 91000, GROUP_LATS = 9000, GROUP_LON = 10000, GROUP_LONS = 90000;
+  const grp = { code: '', at: null, me: { name: '', lat: 0, lon: 0, h: 0, v: 0, car: '', state: 0, course: 0, xp: 0 }, rows: new Map(), off: null, last: 0, key: '', timer: 0 };
+  function groupMake() {
+    const r = new Uint32Array(2); crypto.getRandomValues(r);
+    return ((r[0] % GROUP_LATS) * GROUP_LONS + r[1] % GROUP_LONS).toString(36).toUpperCase().padStart(6, '0');
+  }
+  function groupAt(code) { // code → [cell row, cell column], null when it is not a code
+    const c = String(code || '').trim().toUpperCase();
+    if (!/^[0-9A-Z]{6}$/.test(c)) return null;
+    const n = parseInt(c, 36);
+    return n < GROUP_LATS * GROUP_LONS ? [GROUP_LAT + Math.floor(n / GROUP_LONS), GROUP_LON + n % GROUP_LONS] : null;
+  }
+  const groupPath = (race) => 'cells/' + grp.at[0] + '_' + (race ? '-' : '') + grp.at[1];
+  function groupJoin(code, me) {
+    const at = groupAt(code); if (!at || !FB) return false;
+    if (grp.code) groupLeave();
+    grp.code = String(code).trim().toUpperCase(); grp.at = at; Object.assign(grp.me, me);
+    if (st.db && st.uid) groupOpen(); else start().catch(() => {}); // start() opens it once signed in
+    return true;
+  }
+  function groupOpen() {
+    if (!grp.at || grp.off || !st.db || !st.uid) return;
+    const { D } = st.mods, ref = D.query(D.ref(st.db, groupPath()), D.orderByKey(), D.limitToFirst(GROUP_MAX));
+    const put = (s) => {
+      const v = s.val(); if (!v || s.key === st.uid || !Number.isFinite(+v.x) || !Number.isFinite(+v.y) || !Number.isFinite(+v.t)) return;
+      const fresh = !groupOthers().length;
+      grp.rows.set(s.key, { id: s.key, name: String(v.n || 'Driver').slice(0, 16), lat: +v.x, lon: +v.y, h: +v.h || 0, v: +v.v || 0, car: /^[a-z0-9]{1,12}$/.test(v.c || '') ? v.c : '',
+        state: Math.min(3, Math.max(0, Math.floor(+v.a) || 0)), course: Math.max(0, Math.floor(+v.p) || 0), xp: Math.max(0, Math.floor(+v.r) || 0), t: +v.t, known: !!(+v.x || +v.y) });
+      if (fresh) groupSend(); // somebody is there now: they should see where I am at once
+    };
+    const offs = [D.onChildAdded(ref, put, () => {}), D.onChildChanged(ref, put, () => {}), D.onChildRemoved(ref, (s) => grp.rows.delete(s.key), () => {})];
+    grp.off = () => offs.forEach((f) => f());
+    groupSend(true, true);
+    grp.timer = setInterval(groupSend, 1000);
+  }
+  function groupOthers() { const t = now(); return [...grp.rows.values()].filter((r) => t - r.t < GROUP_STALE_MS); }
+  function groupSend(force, hook) {
+    if (!grp.at || !grp.off || !st.connected) return;
+    const m = grp.me, t = Date.now(), key = [m.state, m.course, m.car, m.name].join('|');
+    const every = m.state && groupOthers().length ? GROUP_DRIVE_MS : GROUP_IDLE_MS;
+    if (force !== true && key === grp.key && t - grp.last < every) return;
+    grp.last = t; grp.key = key;
+    const { D } = st.mods, ref = D.ref(st.db, groupPath() + '/' + st.uid);
+    if (hook) D.onDisconnect(ref).remove();
+    D.set(ref, { x: r6(m.lat || 0), y: r6(m.lon || 0), h: r3(m.h || 0), v: Math.max(-200, Math.min(200, Math.round((m.v || 0) * 10) / 10)), a: m.state | 0, p: m.course | 0, r: Math.round(m.xp || 0),
+      c: String(m.car || 'hop36').slice(0, 12), n: (m.name || myName()).slice(0, 16), t: D.serverTimestamp() }).catch((e) => { st.err = String(e.code || e.message || e); });
+  }
+  function groupLeave() {
+    if (room.own) roomLeave();
+    if (grp.off) grp.off();
+    clearInterval(grp.timer);
+    if (grp.at && st.db && st.uid) { const { D } = st.mods, ref = D.ref(st.db, groupPath() + '/' + st.uid); D.onDisconnect(ref).cancel(); D.remove(ref).catch(() => {}); }
+    grp.off = null; grp.at = null; grp.code = ''; grp.key = ''; grp.rows.clear();
+  }
+
   window.WDLive = {
     enabled: !!FB,
     start, update, idle, remotes, now,
-    room: { join: roomJoin, set: roomSet, list: roomList, leave: roomLeave, peek: roomPeek, get on() { return !!room.me; }, get me() { return room.me; } },
+    room: { join: roomJoin, set: roomSet, list: roomList, leave: roomLeave, peek: roomPeek, get on() { return !!room.me; }, get own() { return room.own; }, get me() { return room.me; } },
+    group: { make: groupMake, valid: (c) => !!groupAt(c), join: groupJoin, leave: groupLeave, set(o) { Object.assign(grp.me, o); }, list: groupOthers, get(id) { return grp.rows.get(id); }, get code() { return grp.code; }, get live() { return !!grp.off && st.connected; } },
     get uid() { return st.uid; },
     get state() { return { uid: st.uid, connected: st.connected, cell: st.cell, err: st.err, cells: [...st.subs.keys()], remotes: st.remotes.size, sends: st.sends, online: cnt.sum ? cnt.sum.n : 0, driving: cnt.sum ? cnt.sum.driving : 0, near: area.near, towns: townList(), area: area.key, counter: cnt.mine }; },
     around,

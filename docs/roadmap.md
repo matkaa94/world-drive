@@ -107,6 +107,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Time trials — a lap on real streets near you, against a ghost of your best time
 - [x] Races around the world — New York, London, Tokyo, Paris, Rome, San Francisco, Berlin and the Vienna Ring, as a time trial or online against other players
 - [x] Race tracks — eight real race tracks in their true shape, from 3.6 to 20.8 km, as a time trial or online; the race list is split into race tracks and street races (December 2026)
+- [x] Race friends — a race that only your friend group can join, with a message when a friend waits at the start (December 2026)
 
 ### Career
 - [x] Uncover the world — the map starts under fog and every street you drive is revealed and counted
@@ -147,6 +148,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Fair boxes — the daily pack stays free and separate from anything paid; an "i" button shows the exact chance of every reward and rarity; items can never be traded or sold for real money; extra packs cost in-game money only; no packs for real money without a legal check first (paid loot boxes count as gambling in some countries, e.g. Belgium, possibly Austria) (December 2026)
 
 ### Modes
+- [x] Friend groups — one link puts your friends in your group: see each other on every map at any distance, find the way to each other and compare today's XP (December 2026)
 - [x] One game — the separate Open Road mode is gone; everything it offered is now part of the main game (December 2026)
 - [x] Travel tickets — travel to any street on Earth and keep playing there: streets, money and XP all count. One new ticket every 8 hours while you have fewer than 3; tickets from card packs are added on top and stay in your stash (December 2026)
 
