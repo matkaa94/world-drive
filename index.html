@@ -2532,7 +2532,7 @@ function makeWaterMat(shore) {
         vec3 sd = normalize(uSun);
         float up = smoothstep(-0.04, 0.02, sd.y);
         body += vec3(0.010, 0.030, 0.026) * clamp(dot(normalize(vec2(sw.x, sw.y) + 1e-5), -normalize(sd.xz + 1e-5)) * length(sw) * 4.0, 0.0, 1.0) * up;
-        body *= (0.10 + 0.90 * uDay) * (1.0 - uGrey * 0.35);
+        body = (body * (0.22 + 0.78 * uDay) + vec3(0.130, 0.240, 0.340) * (1.0 - uDay)) * (1.0 - uGrey * 0.35); // at night a dark moonlit blue: black looked like a hole in the ground
         vec3 col = mix(body, refl, F);
         vec3 sunCol = mix(vec3(1.0, 0.50, 0.22), vec3(1.0, 0.93, 0.80), smoothstep(0.04, 0.32, uT));
         float rs = max(dot(r, sd), 0.0);
@@ -13819,24 +13819,44 @@ function speedSignMat(n) {
   return mat;
 }
 
-function zebraGeom(x, z, hx, hz) {
-  const pos = [], idx = [];
-  const px = -hz, pz = hx;
-  let v = 0;
-  for (let i = -4; i <= 4; i++) {
-    const ox = x + hx * i * 0.55, oz = z + hz * i * 0.55;
-    const ax = ox + px * 2.4, az = oz + pz * 2.4;
-    const bx = ox - px * 2.4, bz = oz - pz * 2.4;
-    const cx = ox + hx * 0.28 + px * 2.4, cz = oz + hz * 0.28 + pz * 2.4;
-    const dx = ox + hx * 0.28 - px * 2.4, dz = oz + hz * 0.28 - pz * 2.4;
-    pos.push(ax, 0.23, az, bx, 0.23, bz, dx, 0.23, dz, cx, 0.23, cz);
-    idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
-    v += 4;
+// Zebra crossing over a carriageway w m wide, h = the way the traffic goes: stripes along it, side by side from kerb to kerb.
+function zebraGeom(x, z, hx, hz, w) {
+  const pos = [], idx = [], px = -hz, pz = hx, len = w < 4 ? 1.3 : 1.6, n = Math.max(2, Math.round((w - 0.5) / 1)), st = w / n;
+  for (let i = 0; i < n; i++) {
+    const v = pos.length / 3;
+    for (const [a, b] of [[len, st * 0.26], [len, -st * 0.26], [-len, -st * 0.26], [-len, st * 0.26]]) {
+      const o = (i + 0.5 - n / 2) * st + b;
+      pos.push(x + hx * a + px * o, 0.23, z + hz * a + pz * o);
+    }
+    idx.push(v, v + 2, v + 1, v, v + 3, v + 2);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   return g;
+}
+// The driveway or service road at a place (they are not in the road list): its nearest point within r m and its direction.
+function drivewayAt(data, x, z, r) {
+  let best = null;
+  for (const row of (data && data.drv) || []) {
+    for (let i = typeof row[0] === 'string' ? 1 : 0; i + 3 < row.length; i += 2) {
+      const d = distToSeg(x, z, row[i], row[i + 1], row[i + 2], row[i + 3]), L = Math.hypot(row[i + 2] - row[i], row[i + 3] - row[i + 1]);
+      if (d.d < r && L > 0.3 && (!best || d.d < best.d)) best = { x: d.x, z: d.z, d: d.d, hx: (row[i + 2] - row[i]) / L, hz: (row[i + 3] - row[i + 1]) / L };
+    }
+  }
+  return best;
+}
+// The crossings of a square: [x, z, hx, hz, width, driveway?]. OSM marks them on service roads and driveways too, and those are not
+// in the road list: they used to turn towards the next big street and lay half under its pavement.
+function crossings(data) {
+  const out = [];
+  for (const zb of data.zb || []) {
+    const s = nearestRoad(zb[0], zb[1]);
+    if (s.d < s.w / 2 + 0.5) { out.push([s.x, s.z, Math.sin(s.heading), -Math.cos(s.heading), Math.min(s.w, 16), 0]); continue; }
+    const q = drivewayAt(data, zb[0], zb[1], 1.5);
+    if (q) out.push([q.x, q.z, q.hx, q.hz, 3.2, 1]);
+  }
+  return out;
 }
 
 // How rural a road is: 0 = in town, 0.5 = village / edge of town, 1 = open country. OSM first (zone:traffic /
@@ -14120,13 +14140,17 @@ function* meshOsmExtras(group, data, opts) {
   // from before the tag was kept on the road: old behaviour, tagged rows or else implied for all)
   const tagged = !!(data.r && data.r.length && data.r[0]._hw !== undefined);
   const swRows = tagged ? (data.sw || []).concat(impliedSidewalks(data, true)) : ((data.sw && data.sw.length) ? data.sw : impliedSidewalks(data));
+  // pavements and footpaths leave the crossings of driveways free, as they do on streets
+  const cross = crossings(data), dw = cross.filter((c) => c[5]), dwNr = (data.nr || []).slice();
+  for (const c of dw) dwNr.push(c[0] - c[2] * 1.9, c[1] - c[3] * 1.9, c[0] + c[2] * 1.9, c[1] + c[3] * 1.9, 2.9);
+  const dwG = dw.length ? roadSegGrid(dw.map((c) => [3.2, 0, 0, 0, 0, c[0] - c[2] * 1.6, c[1] - c[3] * 1.6, c[0] + c[2] * 1.6, c[1] + c[3] * 1.6])) : null;
   const swTop = { pos: [], nor: [], uv: [] }, swSide = { pos: [], nor: [], uv: [] };
   for (const row of swRows) {
     const sideRaw = String(row[0] || 'both').toLowerCase();
     const side = sideRaw === 'left' || sideRaw === '1' ? 1 : (sideRaw === 'right' || sideRaw === '2' ? 2 : 0);
     const w = Number(row[1]) || 6.5, pts = row.slice(2);
-    if (side === 0 || side === 1) sidewalkGeoms(pts, 1, w, swTop, swSide, data.nr, row.road && row);
-    if (side === 0 || side === 2) sidewalkGeoms(pts, -1, w, swTop, swSide, data.nr, row.road && row);
+    if (side === 0 || side === 1) sidewalkGeoms(pts, 1, w, swTop, swSide, dwNr, row.road && row);
+    if (side === 0 || side === 2) sidewalkGeoms(pts, -1, w, swTop, swSide, dwNr, row.road && row);
     yield;
   }
   keepPavement(group, swTop.pos);
@@ -14135,7 +14159,7 @@ function* meshOsmExtras(group, data, opts) {
   for (const row of data.fw || []) {
     const kind = row[0] | 0, pts = row.slice(1);
     if (kind === 5) { meshPolys(group, [pts], mats.foot, 0.1); yield; continue; }
-    groundRibbons(kind === 1 ? cyG : (kind === 2 ? stG : fwG), pts, kind === 1 ? 1.6 : (kind === 2 ? 1.25 : (kind === 4 ? 1.8 : 1.75)), kind === 1 ? 0.27 : 0.26);
+    for (const q of dwG ? offCarriageway(dwG, pts, 0.05) : [pts]) groundRibbons(kind === 1 ? cyG : (kind === 2 ? stG : fwG), q, kind === 1 ? 1.6 : (kind === 2 ? 1.25 : (kind === 4 ? 1.8 : 1.75)), kind === 1 ? 0.27 : 0.26);
     yield;
   }
   for (const row of data.drv || []) {
@@ -14152,11 +14176,7 @@ function* meshOsmExtras(group, data, opts) {
   }
   if (pkPolys.length) meshPolys(group, pkPolys, mats.parking, 0.06);
   if (data.plat && data.plat.length) meshPolys(group, data.plat, mats.pave, 0.14);
-  for (const zb of data.zb || []) {
-    const snap = nearestRoad(zb[0], zb[1]);
-    const hx = Math.sin(snap.heading), hz = -Math.cos(snap.heading);
-    zbG.push(zebraGeom(zb[0], zb[1], hx, hz));
-  }
+  for (const c of cross) zbG.push(zebraGeom(...c));
   yield;
   addMerged(group, swG, mats.sidewalk, false, true, 1);
   if (swSideG) addMerged(group, [swSideG], mats.kerb, false, true, 1);
@@ -14771,6 +14791,11 @@ function* meshTrafficLights(group, rows, hidden) {
     const x = row[0], z = row[1], kind = row[2] | 0;
     const off = vergeXZ(x, z, group.userData.osm && group.userData.osm.r);
     if (off.bad) continue;
+    const dw = kind ? drivewayAt(group.userData.osm, off.x, off.z, 2.1) : null;
+    if (dw) { // the sign of a driveway stands beside it, not in the middle
+      const s = -(off.x - dw.x) * dw.hz + (off.z - dw.z) * dw.hx < 0 ? -1 : 1;
+      off.x = dw.x - dw.hz * 2.3 * s; off.z = dw.z + dw.hx * 2.3 * s;
+    }
     const g = new THREE.Group();
     g.userData.skipDrape = true;
     if (SIGN[kind]) g.add(new THREE.Mesh(O[SIGN[kind]].meshes[0].geometry, signVcMat()));
@@ -25432,6 +25457,7 @@ function updateDayNight(dt) {
   // the rest comes from the sky picture (updateSkyLight); these two only lift the darkest corners
   hemi.intensity = 0.36 + 0.14 * nightK;
   hemi.color.setRGB(0.70, 0.75, 0.84).lerp(_fogB.setRGB(0.30, 0.38, 0.62), nightK);
+  mats.park.color.setHex(0x5a9a3e).lerp(_fogB.setHex(0x52704a), nightK * 0.8); // green pales in the dark
   hemi.groundColor.setRGB(0.26, 0.22, 0.18).lerp(_fogB.setRGB(0.10, 0.08, 0.08), nightK);
   amb.intensity = 0.16 - 0.06 * nightK;
   amb.color.setRGB(0.6, 0.62, 0.68).lerp(_fogB.setRGB(0.32, 0.36, 0.55), nightK);
@@ -26370,7 +26396,7 @@ function tgPlaceCar(ai, link, s) {
   ai.row = link.row; ai.dir = link.dir; ai.lane = link.lane; ai.t = 0.5;
   const p = tgPointAt(link.path, s, {});
   ai.x = ai.px = p.x; ai.z = ai.pz = p.z; ai.heading = p.h; ai.hb = p.h;
-  ai.kx = ai.kz = ai.ky = ai.kvx = ai.kvz = ai.kr = ai.kT = ai.ev = ai.evv = 0;
+  ai.kx = ai.kz = ai.ky = ai.kvx = ai.kvz = ai.kr = ai.kT = ai.ev = ai.evv = ai.evy = ai.dg = ai.dgT = 0;
   ai.v = link.v0 * 0.7;
   ai.speed = ai.v;
   ai.stopT = 0;
@@ -26976,27 +27002,56 @@ function tgSignalBlocks(nd, link, distToLine, v) {
 }
 
 let trafficTick = 0;
-// You come at a car on its own side of the road: the driver brakes and swerves away from your path, up to DODGE m, then steers
-// back. ev = metres to the right of its lane, evv = speed of that. Works the same where traffic keeps left.
-const DODGE = 1.3;
+// You come at a car on its own side of the road: the driver brakes and steers out of your path, up to DODGE.max m, then back into
+// the lane. ev = metres to the right of its lane, evv = speed of that. The side is chosen once per meeting (ai.dg: -1 left, 1 right):
+// choosing it again every frame made the car jerk left and right as soon as you came straight at it. A car can only move sideways
+// as fast as it rolls (DODGE.slip), so it never slides or turns on the spot.
+const DODGE = { max: 1.4, see: 2.4, wide: 2.4, acc: 4.5, slip: 0.2, hold: 0.7 };
 function npcDodge(ai, dt) {
-  let want = 0;
-  const dx = drive.x - ai.x, dz = drive.z - ai.z;
-  if (!GHOST.on && !(ai.kT > 0) && Math.abs(dx) < 60 && Math.abs(dz) < 60 && !otherLevel(ai.gy) && airUp() < 1.3) {
+  const dx = drive.x - ai.x, dz = drive.z - ai.z, e = finite(ai.ev);
+  ai.dgT = Math.max(0, finite(ai.dgT) - dt);
+  if (!GHOST.on && !(ai.kT > 0) && Math.abs(dx) < 90 && Math.abs(dz) < 90 && airUp() < 1.3
+    && Math.abs((ai.gy ?? drive.y - 1.05) - (drive.y - 1.05)) < 2.5 + Math.hypot(dx, dz) * 0.12) { // same level (a slope may lie between)
     const hx = Math.sin(ai.hb), hz = -Math.cos(ai.hb), along = dx * hx + dz * hz, right = -dx * hz + dz * hx;
     const vA = drive.vx * hx + drive.vz * hz, vR = -drive.vx * hz + drive.vz * hx, near = ai.v - vA; // how fast the gap closes
-    if (along > 2 && vA < -5 && near > 8 && along / near < 1.7) {
-      const pass = right + vR * along / near + (ai.ev || 0); // where you will be beside it, from the middle of its lane
-      if (Math.abs(pass) < 2.3) {
-        want = pass > 0 ? -DODGE : DODGE;
-        ai.v = Math.max(0, ai.v - 5 * dt);
+    if (along < 0) ai.dgT = 0; // you are past
+    else if (along > 2 && vA < -5 && near > 8 && along / near < DODGE.see) {
+      const pass = right + vR * along / near + e; // where you will be beside it, from the middle of its lane
+      if (Math.abs(pass) < DODGE.wide + (ai.dg ? 0.6 : 0)) {
+        if (!ai.dg) {
+          ai.dg = Math.abs(pass) < 0.5 ? roadSide(ai.row || ai.link.row) : pass > 0 ? -1 : 1; // straight at it: towards its own kerb
+          if (dodgeTaken(ai, hx, hz, ai.dg)) ai.dg = dodgeTaken(ai, hx, hz, -ai.dg) ? 0 : -ai.dg;
+          ai.dgA = 0;
+        }
+        if (ai.dg) ai.dgA = Math.max(ai.dgA, Math.min(DODGE.max, Math.max(0.6, DODGE.wide + pass * ai.dg))); // only as far as it needs to
+        ai.v = Math.max(0, ai.v - (ai.dg && Math.abs(e) < ai.dgA * 0.7 ? 2.5 : 5) * dt); // first steer, then brake
       }
+      if (ai.dg) ai.dgT = DODGE.hold; // stays there until you are past
     }
   }
-  if (!want && !ai.ev && !ai.evv) return;
-  const e = finite(ai.ev), w = want ? 6.5 : 2.6;
-  ai.evv = finite(ai.evv) + ((want - e) * w * w - 2 * w * finite(ai.evv)) * dt; ai.ev = e + ai.evv * dt;
-  if (!want && Math.abs(ai.ev) < 0.02 && Math.abs(ai.evv) < 0.05) ai.ev = ai.evv = 0;
+  if (!(ai.dgT > 0)) ai.dg = 0;
+  if (!ai.dg && !e && !ai.evv && !ai.evy) return;
+  // Speed towards the wanted place, as much as still lets it stop there softly
+  const off = (ai.dg ? ai.dg * ai.dgA : 0) - e, top = Math.min(ai.dg ? 2.4 : 1.2, Math.max(0, ai.v) * DODGE.slip);
+  const v = Math.sign(off) * Math.min(top, Math.sqrt(2 * 2.2 * Math.abs(off)), Math.abs(off) * 5), step = Math.min(DODGE.acc, Math.max(0.6, ai.v)) * dt; // slow car = slow steering
+  ai.evv = finite(ai.evv) + Math.max(-step, Math.min(step, v - finite(ai.evv)));
+  ai.evv = Math.max(-Math.max(0, ai.v) * DODGE.slip, Math.min(Math.max(0, ai.v) * DODGE.slip, ai.evv));
+  ai.ev = e + ai.evv * dt;
+  if (!ai.dg && Math.abs(ai.ev) < 0.02 && Math.abs(ai.evv) < 0.12) ai.ev = ai.evv = 0;
+  // the nose points where the car rolls; it turns only while it rolls, a stopped car stays as it is
+  const nose = Math.atan2(ai.evv, Math.max(1, ai.v)), most = 0.9 * Math.min(1, ai.v / 3) * dt, y = finite(ai.evy);
+  ai.evy = Math.abs(nose - y) <= most ? nose : y + Math.sign(nose - y) * most;
+}
+// Is another car right there, on that side (1 = right)?
+function dodgeTaken(ai, hx, hz, side) {
+  for (const o of traffic) {
+    if (o === ai) continue;
+    const dx = o.x - ai.x, dz = o.z - ai.z;
+    if (Math.abs(dx) > 16 || Math.abs(dz) > 16 || Math.abs((o.gy ?? 0) - (ai.gy ?? 0)) > 2.5) continue;
+    const right = (-dx * hz + dz * hx) * side;
+    if (Math.abs(dx * hx + dz * hz) < 9 && right > 1 && right < 1 + DODGE.max + 2.4) return true;
+  }
+  return false;
 }
 // A shoved car hits what stands in its way: houses stop it, another car gets part of the push. It used to slide through both.
 function npcBump(ai) {
@@ -27211,7 +27266,7 @@ function updateTraffic(dt) {
     npcDodge(ai, step);
     const hs = Math.sin(ai.hb), hc = Math.cos(ai.hb), ev = ai.ev || 0;
     ai.x = p.x + (ai.kx || 0) + hc * ev; ai.z = p.z + (ai.kz || 0) + hs * ev;
-    ai.heading = ai.hb + (ai.ky || 0) + Math.atan2(ai.evv || 0, Math.max(4, ai.v)) * 0.8;
+    ai.heading = ai.hb + (ai.ky || 0) + (ai.evy || 0);
     if (ai.kvx || ai.kvz) npcBump(ai);
     ai.speed = ai.v;
   }

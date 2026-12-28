@@ -65,7 +65,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Traffic on the left — in the UK, Japan, Australia and every other country that drives on the left, cars keep left and you start in the correct lane (December 2026)
 - [x] Busy city, quiet countryside — traffic and pedestrians follow how built-up an area really is
 - [x] Trams — moving trams on real tram lines
-- [x] Traffic reacts to you — drivers brake and swerve when you come head-on, and hit cars are stopped by houses and other cars (December 2026)
+- [x] Traffic reacts to you — drivers brake and swerve calmly to one side when you come head-on, and hit cars are stopped by houses and other cars (December 2026)
+- [x] Real zebra crossings — stripes along the street from kerb to kerb, also on driveways and service roads (December 2026)
 - [x] Pedestrians — people on pavements who jump out of the way, café guests, umbrellas in the rain
 - [x] Birds — flocks overhead, pigeons taking off near the car
 

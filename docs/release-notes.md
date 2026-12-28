@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Cars that fit the continent
+## Next · Calmer oncoming cars
+- Oncoming cars no longer jerk left and right when you drive straight at them. The driver picks one side, steers there like in a real car, and goes back to the lane once you are past.
+- Zebra crossings look like real ones: the stripes point along the street and reach from kerb to kerb.
+- Driveways and service roads: pavements and footpaths no longer cover their crossings, and signs stand beside them, not in the middle.
+- Rivers and canals at night are dark blue. They used to be black, like a hole in the grass. Park grass looks calmer at night too.
+
+## 2.52 · 2026-12-28 · Cars that fit the continent
 - The 30 cars from Europe, Asia and America have new faces and tails, so you see at a glance where they come from. European cars have wide framed grilles, slim lamps and L-shaped tail lights. Asian cars have arrow-shaped lamps, a big open mouth and a light band across the back. American cars have a tall grille, stacked square lamps and big block tail lights. All of them carry a small Orvan sign, and all are still our own designs.
 - These cars now drive in the traffic. In Europe about 80 % of the private cars are European, 10 % Asian and 10 % American. In Asia and America it works the same way with their own cars. Everywhere else, for example in Australia or Africa, each group makes up a third.
 - Cabs and police cars look local too: a yellow cab in New York, a black and white patrol car in Tokyo. Vans, lorries and tractors are the same everywhere.
