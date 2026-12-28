@@ -1,6 +1,6 @@
 """
-Light traffic models of every Orvan car plus working vehicles, all in one file with the colours in the vertices:
-  python traffic.py --glb traffic.raw.glb [--blend traffic.blend] [--only hop36,van]
+Light traffic models of the regional Orvan cars (not the one-offs), a cab and a police car for each region, plus working vehicles, all in one file with the colours in the vertices:
+  python traffic.py --glb traffic.raw.glb [--blend traffic.blend] [--only tram43,van]
   npx gltfpack -cc -ce ext -vp 13 -vn 8 -vc 8 -kn -ke -i traffic.raw.glb -o ../../../assets/cars/traffic.glb
 Every vehicle is in the file twice: <id>.* with rounded shapes for the ones near you, <id>far.* plain and light for the rest.
 The nose points to glTF +Z here (the game turns traffic that way). Wheel positions travel in the node extras.
@@ -12,6 +12,7 @@ from mathutils import Matrix, Vector
 import orvan_kit as K
 from orvan_kit import box, prism
 import specs as S
+from regions import C
 
 ap = argparse.ArgumentParser(); ap.add_argument('--glb', required=True); ap.add_argument('--blend'); ap.add_argument('--only'); a = ap.parse_args()
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -22,9 +23,15 @@ def variant(base, custom=(), **over):
     s.setdefault('colour', (.5, .5, .5)); return s
 
 
-V = {k: v for k, v in S.CARS.items()}
-V['taxi'] = variant(S.CARS['way47'], [S.taxi_sign])
-V['police'] = variant(S.CARS['mile49'], [S.lamps(.56), S.band(.36, .47, 'blue', .22, .74)])
+def light(cid, custom=(), **over):   # a regional car: its face, and up close its spoiler
+    d = C[cid]; over.setdefault('stripe', None); far = list(d['face']); near = far + [p for p in d['parts'] if getattr(p, 'field', '') == 'e']
+    return dict(spec=variant(d['spec'], custom, **over), over=d['over'], lift=d['lift'], track=d['track'], near=near, far=far)
+
+
+V = {k: light(k) for k, d in C.items() if not d['unique']}
+V['taxieu'] = light('prom50', [S.taxi_sign]); V['taxias'] = light('cross46', [S.taxi_sign]); V['taxius'] = light('road49', [S.taxi_sign], roof_mat=None)
+V['poleu'] = light('via48', [S.lamps(.50), S.band(.36, .47, 'blue', .22, .74)]); V['polas'] = light('nmarket46', [S.lamps(.52)], roof_mat=None, two_tone=.38)
+V['polus'] = light('upt52v8', [S.lamps(.50), S.band(.16, .60, 'white', .325, .735)])
 V['van'] = variant(S.VAN)
 V['ambul'] = variant(S.VAN, [S.lamps(.30), S.lamps(.93, .6), S.band(.33, .42, 'red', .24, .73)])
 
@@ -119,7 +126,9 @@ only = a.only.split(',') if a.only else None; tot = {True: [], False: []}; LEVEL
 for near, sfx in LEVELS:
     for cid, spec in V.items():
         if only and cid not in only: continue
-        parts, info = K.build_lite(cid + sfx, spec, near); info['wheels'] = [[x, y, 1.0] for x, y in info['wheels']]; tot[near].append(export(cid + sfx, parts, info))
+        if 'near' in spec: parts, info = K.build_lite(cid + sfx, spec['spec'], near, spec['over'], spec['near' if near else 'far'], spec['lift'], spec['track'])
+        else: parts, info = K.build_lite(cid + sfx, spec, near)
+        info['wheels'] = [[x, y, 1.0] for x, y in info['wheels']]; tot[near].append(export(cid + sfx, parts, info))
     work = {cid: (lorry(W, L, cab, r, ax, load, cm), r, .30, .60, False, dict(L=L, W=W, H=H, r=r, wheels=[[x * (W / 2 - .17), y, 1.0] for y in ax for x in (-1, 1)]))
             for cid, (W, L, H, cab, r, ax, load, cm) in LORRIES.items()}
     work['tractor'] = (tractor(), .78, .42, .55, True, dict(L=3.9, W=2.0, H=2.54, r=.78, wheels=[[-.80, -.80, 1.0], [.80, -.80, 1.0], [-.66, 1.25, .60], [.66, 1.25, .60]]))

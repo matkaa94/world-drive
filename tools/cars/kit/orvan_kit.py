@@ -588,6 +588,60 @@ class Car:
         paint(bm.faces, mat)
         return bm
 
+    def skin_at(self, end, x, z):
+        """Point and outward normal of the plain skin on the nose ('f') or tail ('r'); x in half widths, z in heights."""
+        d = 1 if end == 'f' else -1; X, Z = x * self.hw, z * self.H
+        if not self.tree:
+            y = (self.fy if d > 0 else self.ry)(X, Z); return Vector((X, y, Z)), Vector((0, d, 0))
+        y0 = self.N if d > 0 else self.T; Z = max(Z, self.zb(0 if d > 0 else 1) + .02)
+        for k in range(14):
+            hit, no = self.tree.ray_cast(Vector((X, y0 + d, Z)), Vector((0, -d, 0)))[:2]
+            if hit and abs(hit.y - y0) < .8: return Vector((hit.x, hit.y, Z)), no
+            X *= .985
+        return Vector((X, y0, Z)), Vector((0, d, 0))
+
+    def ribbon(self, end, pts, w, mat, out=.008, depth=.03, closed=False, step=.07):
+        """Flat strip of w metres along a line of (x, z) points on the nose or tail, with mitred corners: frames, light hooks, letters."""
+        hw, H = self.hw, self.H; q = [Vector((x * hw, z * H)) for x, z in pts]; n = len(q); step = step if not self.lite else .30; bm = bmesh.new(); rows = []
+        dirs = [(q[(i + 1) % n] - q[i]).normalized() for i in range(n if closed else n - 1)]
+        def side(i):
+            a = dirs[i - 1] if closed or i > 0 else dirs[0]; b = dirs[i % len(dirs)] if closed or i < n - 1 else dirs[-1]
+            na, nb = Vector((-a.y, a.x)), Vector((-b.y, b.x)); m = (na + nb).normalized() if (na + nb).length > .2 else na
+            return m * min(2.2, 1 / max(.35, m.dot(na)))
+        seq = []
+        for i in range(n if closed else n - 1):
+            a, b = q[i], q[(i + 1) % n]; sa, sb = side(i), side((i + 1) % n if closed else i + 1); k = max(1, math.ceil((b - a).length / step))
+            seq += [(a + (b - a) * t / k, sa + (sb - sa) * t / k) for t in range(k)]
+        if not closed: seq.append((q[-1], side(n - 1)))
+        for c, s in seq:
+            f = []; b = []
+            for g in (-.5, .5):
+                e = c + s * w * g; p, no = self.skin_at(end, e.x / hw, e.y / H); f.append(bm.verts.new(p + no * out)); b.append(bm.verts.new(p + no * (out - depth)))
+            rows.append((f[0], f[1], b[1], b[0]))
+        for a, b in list(zip(rows, rows[1:])) + ([(rows[-1], rows[0])] if closed else []):
+            for i in range(3 if self.lite else 4): bm.faces.new((a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i])) if not (self.lite and i == 2) else None
+        if not closed and not self.lite: bm.faces.new(rows[0]); bm.faces.new(rows[-1][::-1])
+        paint(bm.faces, mat)
+        return bm
+
+    def patch(self, end, pts, mat, out=.004, depth=.02, step=.09):
+        """Flat plate with any outline of (x, z) points laid on the nose or tail: lamp housings, lamps, dark panels."""
+        hw, H = self.hw, self.H; bm = bmesh.new(); step = step if not self.lite else .40; q = [(x * hw, z * H) for x, z in pts]
+        bm.faces.new([bm.verts.new((x, 0, z)) for x, z in q])
+        for ax in (0, 2):
+            v = [p[ax // 2] for p in q]; k = math.floor((max(v) - min(v)) / step)
+            for i in range(1, k + 1):
+                co = Vector((0, 0, 0)); co[ax] = min(v) + (max(v) - min(v)) * i / (k + 1); no = Vector((0, 0, 0)); no[ax] = 1; cut(bm, list(bm.faces), co, no)
+        rim = [e for e in bm.edges if e.is_boundary]; F = {}; B = {}
+        for v in list(bm.verts):
+            p, no = self.skin_at(end, v.co.x / hw, v.co.z / H); F[v] = p + no * out; B[v] = p + no * (out - depth)
+        r = bmesh.ops.extrude_edge_only(bm, edges=rim); new = [v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)]
+        old = {tuple(round(c, 6) for c in v.co): v for v in F}
+        for v in new: v.co = B[old[tuple(round(c, 6) for c in v.co)]]
+        for v, p in F.items(): v.co = p
+        paint(bm.faces, mat)
+        return bm
+
     def ducktail(self, half, h, mat):
         """Boot spoiler that grows out of the deck and fades away towards its ends."""
         n = 6 if self.lite else 16; bm = bmesh.new(); rows = []; rl = self.fold[1][0]
@@ -722,6 +776,9 @@ class Car:
             if it[0] == 'disc':
                 _, x, z, r = it; out.append(self.disc(end, sg * x, z, r, mat, out=.010))
             elif it[0] == 'pillar': out.append(self.pillar_lamp(sg, *it[1:], mat))
+            elif it[0] == 'line': out.append(self.ribbon(end, [(sg * x, z) for x, z in it[1]], it[2], mat, out=it[3] if len(it) > 3 else .012))
+            elif it[0] == 'ring': out.append(self.ribbon(end, [(sg * it[1] + it[3] * math.cos(math.pi / 6 * k) / self.hw, it[2] + it[3] * math.sin(math.pi / 6 * k) / self.H) for k in range(12)], it[4], mat, out=it[5], closed=True))
+            elif it[0] == 'poly': out.append(self.patch(end, [(sg * x, z) for x, z in it[1]], mat, out=it[2] if len(it) > 2 else .010))
             else:
                 x0, x1, z0, z1 = it[:4]; o = max(.004, it[4] if len(it) > 4 else .004); sl = it[5] if len(it) > 5 else 0
                 out.append(self.strip(end, sg * x0, sg * x1, z0, z1, mat, out=o, depth=.02 if o < 0 else .035, slant=sl))
@@ -797,7 +854,7 @@ def split_material(ob, names, new):
     if not any(p.material_index in ids for p in me.polygons): return None
     for o in bpy.context.view_layer.objects: o.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')   # by face: a pillar between two windows is not glass
     for p in me.polygons: p.select = p.material_index in ids
     if all(p.select for p in me.polygons): ob.name = me.name = new; return ob
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
@@ -868,14 +925,19 @@ def export_lite(cid, obs, wheels, mats):
         if g: parts.append(g)
     if ob not in parts: ob.name = ob.data.name = f'{cid}.rest'; parts.append(ob)
     parts.append(wheels)
-    for o in parts: bake_colours(o)
+    for o in parts: o.data.validate(); bake_colours(o)
     return parts
 
 
-def build_lite(cid, spec, near=False):
+def build_lite(cid, spec, near=False, over={}, parts=(), lift=0, track=0):
+    """Light traffic copy. over, parts, lift, track: as in build_full, for the regional cars (their faces are drawn on by parts)."""
+    keep = {k: MATS[k] for k in over}; MATS.update({k: (v, *MATS[k][1:]) for k, v in over.items()})   # these colours go into the vertices
     c = Car(spec, lite=True, near=near); mats = materials(spec['colour'])
-    obs = [c.shell(mats), c.cabin(mats), *c.details(mats), *c.lights(mats)]
+    obs = [c.shell(mats), c.cabin(mats), *c.details(mats), *c.lights(mats)]; bms = [b for f in parts for b in f(c)]
+    if bms: ob = obj('parts', merge(bms), mats, angle=40); obs.append(finish(ob))
+    if lift:
+        for o in obs: o.data.transform(Matrix.Translation((0, 0, lift)))
     w = wheel_lite(f'{cid}.wheel', mats, c.R, c.s['wheel_w'], 5 if c.s['wheel'] != 'six' else 6, near=near)
-    parts = export_lite(cid, obs, w, mats)
-    info = dict(L=c.L, W=c.W, H=c.H, r=c.R, wheels=[[x * c.track, y * c.A] for y in (1, -1) for x in (-1, 1)])
-    return parts, info
+    out = export_lite(cid, obs, w, mats); MATS.update(keep)
+    info = dict(L=c.L, W=c.W + 2 * track, H=c.H + lift, r=c.R, wheels=[[x * (c.track + track), y * c.A] for y in (1, -1) for x in (-1, 1)])
+    return out, info

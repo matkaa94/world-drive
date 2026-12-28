@@ -1517,7 +1517,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildStreetProps, LAMP_HEAD, SIGNAL_LAMPS } from './props.js';
 import * as CL from './carlook.js';
 import { BUILDING_LAYERS, STYLE_GRID, bldMesher, buildingTexture, buildingMaterial } from './buildings.js';
-import { drivesLeft } from './sides.js';
+import { drivesLeft, regionAt } from './sides.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -15984,40 +15984,43 @@ const CAR_SPECS = {};
   add('velo46s',   'Velocity 46S',     'Long-legged grand tourer with huge power',         318, 10.2, 2.2, 14.2, 13.0, 1.85, 1.08, 0.9,  1600, [4.70, 1.97], 0.36,  2.32, 22000, 1.60, 1100, 2.2);
   add('over48s',   'Overdrive 48S',    'The fastest car in the range, maximum grip',       342, 11.8, 2.3, 15.6, 14.6, 1.80, 1.05, 0.8,  1450, [4.80, 2.05], 0.345, 2.41, 35000, 1.75, 1300, 2.5);
   // Regional lines: own designs in the style of a continent (tools/cars/kit/regions.py), small to big, two one-offs (X) each.
-  // like = the car from the traffic set that is shown while the model loads.
+  // like = the car from the traffic set that is shown while the model loads (cars that are in the set themselves need none).
   region = 'europe';
-  add('alley35', 'Alley 35', 'Tiny city car that fits in any gap', 155, 3.4, 1.7, 10.3, 9.6, 1.45, 0.85, 1.05, 920, [3.50, 1.64], 0.295, 1.76, 1100, 0.75, 300, 1).like = 'hop36';
-  add('quay40', 'Quayside 40', 'Hot hatch with bite, happy on tight streets', 235, 6.4, 1.9, 11.8, 11.6, 1.60, 1.0, 0.95, 1290, [4.02, 1.79], 0.325, 2.00, 6200, 1.10, 560, 1.4).like = 'route43';
-  add('tram43', 'Tramway 43', 'Neat family hatch, comfortable every day', 200, 4.7, 1.7, 10.9, 10.2, 1.50, 0.9, 1.0, 1320, [4.32, 1.80], 0.33, 2.14, 2100, 0.90, 400, 1.1).like = 'route43';
-  add('vine44t', 'Vineyard 44T', 'Stylish crossover for weekend trips', 195, 4.6, 1.7, 10.7, 9.7, 1.45, 0.85, 0.85, 1480, [4.40, 1.86], 0.36, 2.15, 2900, 1.05, 450, 1.2).like = 'trail44t';
-  add('hair45s', 'Hairpin 45S', 'Mid-engine wedge made for mountain roads', 308, 9.8, 2.1, 14.4, 13.9, 1.75, 1.0, 0.95, 1390, [4.48, 1.95], 0.35, 2.23, 19000, 1.5, 1000, 2.1).like = 'surge44s';
-  add('cause47s', 'Causeway 47S', 'Long bonnet, soft ride, far horizons', 290, 8.2, 2.0, 12.9, 12.0, 1.80, 1.05, 0.9, 1640, [4.72, 1.96], 0.365, 2.24, 14000, 1.4, 900, 1.8).like = 'velo46s';
-  add('via48', 'Viaduct 48', 'Fast estate: room for the dog, power for the motorway', 255, 6.6, 1.9, 12.0, 11.2, 1.60, 0.95, 0.9, 1720, [4.80, 1.85], 0.345, 2.24, 7800, 1.15, 700, 1.5).like = 'way47';
-  add('prom50', 'Promenade 50', 'Polished saloon for the grand entrance', 250, 6.3, 1.9, 11.7, 10.9, 1.60, 0.95, 0.9, 1880, [5.0, 1.90], 0.355, 2.30, 7200, 1.15, 720, 1.5).like = 'mile49';
-  add('cobble29x', 'Cobblestone 29X', 'One-off bubble car with its luggage on the roof', 125, 2.8, 1.6, 9.8, 9.0, 1.40, 0.8, 1.1, 560, [2.90, 1.50], 0.26, 1.46, 2400, 0.5, 250, 1).like = 'hop36';
-  add('pace41x', 'Pacenote 41X', 'One-off rally car: jumps, gravel, flying starts', 262, 10.6, 2.0, 13.6, 12.8, 2.0, 1.15, 0.75, 1080, [4.10, 2.06], 0.34, 2.05, 24000, 1.7, 950, 2.1).like = 'route43';
+  add('alley35', 'Alley 35', 'Tiny city car that fits in any gap', 155, 3.4, 1.7, 10.3, 9.6, 1.45, 0.85, 1.05, 920, [3.50, 1.64], 0.295, 1.76, 1100, 0.75, 300, 1);
+  add('quay40', 'Quayside 40', 'Hot hatch with bite, happy on tight streets', 235, 6.4, 1.9, 11.8, 11.6, 1.60, 1.0, 0.95, 1290, [4.02, 1.79], 0.325, 2.00, 6200, 1.10, 560, 1.4);
+  add('tram43', 'Tramway 43', 'Neat family hatch, comfortable every day', 200, 4.7, 1.7, 10.9, 10.2, 1.50, 0.9, 1.0, 1320, [4.32, 1.80], 0.33, 2.14, 2100, 0.90, 400, 1.1);
+  add('vine44t', 'Vineyard 44T', 'Stylish crossover for weekend trips', 195, 4.6, 1.7, 10.7, 9.7, 1.45, 0.85, 0.85, 1480, [4.40, 1.86], 0.36, 2.15, 2900, 1.05, 450, 1.2);
+  add('hair45s', 'Hairpin 45S', 'Mid-engine wedge made for mountain roads', 308, 9.8, 2.1, 14.4, 13.9, 1.75, 1.0, 0.95, 1390, [4.48, 1.95], 0.35, 2.23, 19000, 1.5, 1000, 2.1);
+  add('cause47s', 'Causeway 47S', 'Long bonnet, soft ride, far horizons', 290, 8.2, 2.0, 12.9, 12.0, 1.80, 1.05, 0.9, 1640, [4.72, 1.96], 0.365, 2.24, 14000, 1.4, 900, 1.8);
+  add('via48', 'Viaduct 48', 'Fast estate: room for the dog, power for the motorway', 255, 6.6, 1.9, 12.0, 11.2, 1.60, 0.95, 0.9, 1720, [4.80, 1.85], 0.345, 2.24, 7800, 1.15, 700, 1.5);
+  add('prom50', 'Promenade 50', 'Polished saloon for the grand entrance', 250, 6.3, 1.9, 11.7, 10.9, 1.60, 0.95, 0.9, 1880, [5.0, 1.90], 0.355, 2.30, 7200, 1.15, 720, 1.5);
+  add('cobble29x', 'Cobblestone 29X', 'One-off bubble car with its luggage on the roof', 125, 2.8, 1.6, 9.8, 9.0, 1.40, 0.8, 1.1, 560, [2.90, 1.50], 0.26, 1.46, 2400, 0.5, 250, 1).like = 'alley35';
+  add('pace41x', 'Pacenote 41X', 'One-off rally car: jumps, gravel, flying starts', 262, 10.6, 2.0, 13.6, 12.8, 2.0, 1.15, 0.75, 1080, [4.10, 2.06], 0.34, 2.05, 24000, 1.7, 950, 2.1).like = 'quay40';
   region = 'asia';
-  add('errand34', 'Errand 34', 'Tall little van, turns on a coin', 140, 3.2, 1.6, 10.0, 9.0, 1.35, 0.8, 1.0, 880, [3.39, 1.475], 0.275, 1.65, 800, 0.70, 280, 1).like = 'wander39';
-  add('short40', 'Shortcut 40', 'Light and quick, always finds a way through', 215, 5.5, 1.8, 11.3, 11.2, 1.60, 1.0, 1.0, 1150, [4.0, 1.74], 0.32, 1.99, 3800, 0.90, 450, 1.2).like = 'route43';
-  add('mon44t', 'Monsoon 44T', 'Sharp-edged crossover for wet city streets', 190, 4.6, 1.7, 10.7, 9.7, 1.45, 0.85, 0.85, 1460, [4.42, 1.85], 0.355, 2.17, 2800, 1.0, 450, 1.2).like = 'trail44t';
-  add('cross46', 'Crossing 46', 'Smooth hybrid that sips fuel', 185, 4.9, 1.6, 10.8, 10.1, 1.45, 0.85, 0.95, 1400, [4.62, 1.79], 0.335, 2.23, 3000, 0.55, 450, 1.2).like = 'way47';
-  add('nmarket46', 'Nightmarket 46', 'Winged sports saloon, loves to slide', 258, 7.9, 1.9, 12.6, 12.3, 1.85, 1.12, 0.9, 1420, [4.62, 1.82], 0.335, 2.22, 10000, 1.3, 750, 1.6).like = 'way47';
-  add('nline47s', 'Nightline 47S', 'All-wheel-drive coupé, brutal off the line', 312, 10.4, 2.1, 14.0, 13.6, 1.75, 1.05, 0.9, 1600, [4.70, 1.93], 0.355, 2.26, 21000, 1.55, 1050, 2.2).like = 'velo46s';
-  add('terr48t', 'Terrace 48T', 'Expedition off-roader, ready for anything', 180, 4.8, 1.7, 10.6, 9.2, 1.45, 0.85, 0.6, 2200, [4.78, 1.95], 0.41, 2.26, 5000, 1.35, 560, 1.3).like = 'outpost47t';
-  add('lay50', 'Layover 50', 'Rolling lounge for the whole crew', 200, 5.0, 1.7, 10.9, 9.6, 1.45, 0.85, 0.85, 2150, [4.99, 1.85], 0.35, 2.32, 5400, 1.10, 600, 1.4).like = 'base51t';
-  add('side44x', 'Sidestep 44X', 'One-off drift coupé: wide, loud, always sideways', 245, 7.6, 1.9, 12.4, 11.4, 2.15, 1.3, 0.9, 1240, [4.42, 2.0], 0.33, 2.12, 13000, 1.35, 800, 1.7).like = 'surge44s';
-  add('parade34x', 'Parade 34X', 'One-off mini truck with festival lanterns', 120, 3.0, 1.6, 9.8, 8.9, 1.4, 0.8, 1.0, 820, [3.40, 1.48], 0.29, 1.54, 2600, 0.65, 280, 1).like = 'wander39';
+  add('errand34', 'Errand 34', 'Tall little van, turns on a coin', 140, 3.2, 1.6, 10.0, 9.0, 1.35, 0.8, 1.0, 880, [3.39, 1.475], 0.275, 1.65, 800, 0.70, 280, 1);
+  add('short40', 'Shortcut 40', 'Light and quick, always finds a way through', 215, 5.5, 1.8, 11.3, 11.2, 1.60, 1.0, 1.0, 1150, [4.0, 1.74], 0.32, 1.99, 3800, 0.90, 450, 1.2);
+  add('mon44t', 'Monsoon 44T', 'Sharp-edged crossover for wet city streets', 190, 4.6, 1.7, 10.7, 9.7, 1.45, 0.85, 0.85, 1460, [4.42, 1.85], 0.355, 2.17, 2800, 1.0, 450, 1.2);
+  add('cross46', 'Crossing 46', 'Smooth hybrid that sips fuel', 185, 4.9, 1.6, 10.8, 10.1, 1.45, 0.85, 0.95, 1400, [4.62, 1.79], 0.335, 2.23, 3000, 0.55, 450, 1.2);
+  add('nmarket46', 'Nightmarket 46', 'Winged sports saloon, loves to slide', 258, 7.9, 1.9, 12.6, 12.3, 1.85, 1.12, 0.9, 1420, [4.62, 1.82], 0.335, 2.22, 10000, 1.3, 750, 1.6);
+  add('nline47s', 'Nightline 47S', 'All-wheel-drive coupé, brutal off the line', 312, 10.4, 2.1, 14.0, 13.6, 1.75, 1.05, 0.9, 1600, [4.70, 1.93], 0.355, 2.26, 21000, 1.55, 1050, 2.2);
+  add('terr48t', 'Terrace 48T', 'Expedition off-roader, ready for anything', 180, 4.8, 1.7, 10.6, 9.2, 1.45, 0.85, 0.6, 2200, [4.78, 1.95], 0.41, 2.26, 5000, 1.35, 560, 1.3);
+  add('lay50', 'Layover 50', 'Rolling lounge for the whole crew', 200, 5.0, 1.7, 10.9, 9.6, 1.45, 0.85, 0.85, 2150, [4.99, 1.85], 0.35, 2.32, 5400, 1.10, 600, 1.4);
+  add('side44x', 'Sidestep 44X', 'One-off drift coupé: wide, loud, always sideways', 245, 7.6, 1.9, 12.4, 11.4, 2.15, 1.3, 0.9, 1240, [4.42, 2.0], 0.33, 2.12, 13000, 1.35, 800, 1.7).like = 'nline47s';
+  add('parade34x', 'Parade 34X', 'One-off mini truck with festival lanterns', 120, 3.0, 1.6, 9.8, 8.9, 1.4, 0.8, 1.0, 820, [3.40, 1.48], 0.29, 1.54, 2600, 0.65, 280, 1).like = 'errand34';
   region = 'america';
-  add('board42t', 'Boardwalk 42T', 'Boxy beach off-roader with wooden sides', 175, 4.6, 1.7, 10.4, 9.2, 1.5, 0.9, 0.7, 1750, [4.22, 1.88], 0.40, 2.00, 3600, 1.3, 500, 1.3).like = 'outpost47t';
-  add('salt46s', 'Saltflat 46S', 'Low V8 sports car built for flat-out runs', 325, 10.0, 2.3, 13.6, 12.6, 1.85, 1.1, 0.9, 1480, [4.62, 1.96], 0.355, 2.19, 23000, 1.55, 1080, 2.2).like = 'velo46s';
-  add('home47t', 'Homestead 47T', 'Family SUV with room for everything', 200, 5.1, 1.7, 10.7, 9.5, 1.45, 0.85, 0.7, 1950, [4.74, 1.93], 0.38, 2.29, 4400, 1.25, 540, 1.3).like = 'outpost47t';
-  add('main48v8', 'Mainstreet 48V8', 'Muscle coupé with a stripe and a temper', 268, 7.7, 2.0, 11.9, 11.1, 1.95, 1.18, 0.85, 1720, [4.82, 1.93], 0.36, 2.33, 11500, 1.5, 750, 1.6).like = 'q48v8';
-  add('road49', 'Roadside 49', 'Chrome-nosed saloon, soft and unhurried', 195, 4.8, 1.8, 10.6, 9.6, 1.6, 0.95, 0.8, 1700, [4.92, 1.90], 0.34, 2.31, 2300, 1.2, 460, 1.1).like = 'mile49';
-  add('upt52v8', 'Uptown 52V8', 'Four doors, dark paint, big V8', 282, 8.1, 2.0, 12.2, 11.2, 1.9, 1.15, 0.8, 1980, [5.18, 1.95], 0.375, 2.41, 13000, 1.55, 850, 1.7).like = 'turn52v8';
-  add('camp54t', 'Campfire 54T', 'Huge SUV for long roads and big loads', 190, 5.4, 1.8, 10.7, 9.2, 1.45, 0.85, 0.5, 2600, [5.42, 2.05], 0.42, 2.55, 6800, 1.5, 700, 1.4).like = 'base51t';
-  add('tail57p', 'Tailgate 57P', 'Full-size pickup, very hard to hurt', 185, 5.6, 1.8, 10.6, 9.1, 1.5, 0.9, 0.5, 2450, [5.72, 2.03], 0.42, 2.74, 6000, 1.45, 680, 1.4).like = 'base51t';
-  add('drivein56x', 'Drive-in 56X', 'One-off cruiser with tall fins and whitewalls', 190, 5.8, 1.8, 10.2, 9.0, 1.8, 1.05, 0.75, 2050, [5.60, 2.02], 0.355, 2.55, 12500, 1.6, 800, 1.5).like = 'turn52v8';
-  add('tumble52x', 'Tumbleweed 52X', 'One-off desert racer on giant tyres', 215, 8.6, 1.9, 12.0, 11.0, 1.9, 1.1, 0.45, 1900, [5.20, 2.24], 0.48, 2.54, 18000, 1.7, 900, 1.9).like = 'base51t';
+  add('board42t', 'Boardwalk 42T', 'Boxy beach off-roader with wooden sides', 175, 4.6, 1.7, 10.4, 9.2, 1.5, 0.9, 0.7, 1750, [4.22, 1.88], 0.40, 2.00, 3600, 1.3, 500, 1.3);
+  add('salt46s', 'Saltflat 46S', 'Low V8 sports car built for flat-out runs', 325, 10.0, 2.3, 13.6, 12.6, 1.85, 1.1, 0.9, 1480, [4.62, 1.96], 0.355, 2.19, 23000, 1.55, 1080, 2.2);
+  add('home47t', 'Homestead 47T', 'Family SUV with room for everything', 200, 5.1, 1.7, 10.7, 9.5, 1.45, 0.85, 0.7, 1950, [4.74, 1.93], 0.38, 2.29, 4400, 1.25, 540, 1.3);
+  add('main48v8', 'Mainstreet 48V8', 'Muscle coupé with a stripe and a temper', 268, 7.7, 2.0, 11.9, 11.1, 1.95, 1.18, 0.85, 1720, [4.82, 1.93], 0.36, 2.33, 11500, 1.5, 750, 1.6);
+  add('road49', 'Roadside 49', 'Chrome-nosed saloon, soft and unhurried', 195, 4.8, 1.8, 10.6, 9.6, 1.6, 0.95, 0.8, 1700, [4.92, 1.90], 0.34, 2.31, 2300, 1.2, 460, 1.1);
+  add('upt52v8', 'Uptown 52V8', 'Four doors, dark paint, big V8', 282, 8.1, 2.0, 12.2, 11.2, 1.9, 1.15, 0.8, 1980, [5.18, 1.95], 0.375, 2.41, 13000, 1.55, 850, 1.7);
+  add('camp54t', 'Campfire 54T', 'Huge SUV for long roads and big loads', 190, 5.4, 1.8, 10.7, 9.2, 1.45, 0.85, 0.5, 2600, [5.42, 2.05], 0.42, 2.55, 6800, 1.5, 700, 1.4);
+  add('tail57p', 'Tailgate 57P', 'Full-size pickup, very hard to hurt', 185, 5.6, 1.8, 10.6, 9.1, 1.5, 0.9, 0.5, 2450, [5.72, 2.03], 0.42, 2.74, 6000, 1.45, 680, 1.4);
+  add('drivein56x', 'Drive-in 56X', 'One-off cruiser with tall fins and whitewalls', 190, 5.8, 1.8, 10.2, 9.0, 1.8, 1.05, 0.75, 2050, [5.60, 2.02], 0.355, 2.55, 12500, 1.6, 800, 1.5).like = 'road49';
+  add('tumble52x', 'Tumbleweed 52X', 'One-off desert racer on giant tyres', 215, 8.6, 1.9, 12.0, 11.0, 1.9, 1.1, 0.45, 1900, [5.20, 2.24], 0.48, 2.54, 18000, 1.7, 900, 1.9).like = 'tail57p';
+  // The first line (World) is not in the traffic: a regional car of the same shape stands in.
+  for (const [id, as] of Object.entries({ hop36: 'alley35', wander39: 'errand34', route43: 'tram43', trail44t: 'vine44t', way47: 'cross46', outpost47t: 'terr48t', getaway48: 'nmarket46', base51t: 'camp54t',
+    mile49: 'prom50', land51: 'prom50', turn52v8: 'upt52v8', inter50v8: 'main48v8', q48v8: 'main48v8', surge44s: 'hair45s', velo46s: 'cause47s', over48s: 'hair45s' })) CAR_SPECS[id].like = as;
 }
 const CAR_REGIONS = { world: 'World', europe: 'Europe', asia: 'Asia', america: 'America' };
 const FIRST_CAR = 'hop36', TOP_CAR = 'over48s';
@@ -25378,16 +25381,22 @@ const PAINTS = { // hex colours with their share; roughly what stands on a Europ
   mix: [[0xe9eaea, 20], [0x15171a, 17], [0x8d9299, 14], [0x4b5057, 14], [0x1f3f6e, 9], [0x9c1b20, 7], [0x5c7ea3, 4], [0x2f4a3a, 4], [0xb9a98a, 3], [0xc9541e, 2], [0xe0b030, 2], [0x6f7f6a, 2]],
   bold: [[0xe9eaea, 3], [0x15171a, 3], [0xb3141c, 4], [0xe0a010, 3], [0x1450a8, 3], [0xd8571a, 2], [0x3a7a3a, 1]],
   taxi: [[0xe8dfc4, 5], [0x15171a, 3], [0xe9eaea, 3]], white: [[0xf0f1f1, 1]], van: [[0xeef0f0, 12], [0x8d9299, 3], [0x1f3f6e, 2], [0x9c1b20, 2], [0xe0b030, 1]],
+  yellow: [[0xf0b016, 1]], black: [[0x15171a, 1]], dark: [[0x15171a, 5], [0xeef0f0, 2], [0x2c6b47, 2], [0xd99a1c, 1]],
   cab: [[0xeef0f0, 5], [0x1f4f9a, 3], [0xb3231c, 3], [0x2f6a3f, 1]], waste: [[0xe8641a, 1]], farm: [[0x2f6a2f, 3], [0xa8221c, 2], [0x2456a0, 2]]
 };
 const NPC_TYPES = [
-  // f: model, w: share of traffic, m: mass (kg), c: paint list (sizes come with the model)
-  { f: 'hop36', w: 11, m: 980 }, { f: 'wander39', w: 9, m: 1150 }, { f: 'route43', w: 17, m: 1300 }, { f: 'way47', w: 14, m: 1500 },
-  { f: 'getaway48', w: 6, m: 1650 }, { f: 'mile49', w: 6, m: 1800 }, { f: 'land51', w: 4, m: 2050 }, { f: 'trail44t', w: 11, m: 1500 },
-  { f: 'outpost47t', w: 7, m: 1950 }, { f: 'base51t', w: 5, m: 2350 },
-  { f: 'q48v8', w: 1, m: 1750, c: 'bold' }, { f: 'inter50v8', w: 1, m: 1900, c: 'bold' }, { f: 'turn52v8', w: 1.2, m: 1950, c: 'bold' },
-  { f: 'surge44s', w: 0.7, m: 1420, c: 'bold' }, { f: 'velo46s', w: 0.5, m: 1600, c: 'bold' }, { f: 'over48s', w: 0.25, m: 1450, c: 'bold' },
-  { f: 'taxi', w: 9, m: 1550, c: 'taxi' }, { f: 'police', w: 3.5, m: 1850, c: 'white' }, { f: 'van', w: 12, m: 2300, c: 'van' }, { f: 'ambul', w: 2, m: 3300, c: 'white' },
+  // f: model, w: share of its group, m: mass (kg), c: paint list (sizes come with the model)
+  // r: home of a private car; who drives where: npcTable below
+  ...Object.entries({
+    europe: [['tram43', 22, 1320], ['vine44t', 18, 1480], ['via48', 14, 1720], ['prom50', 12, 1880], ['alley35', 12, 920], ['quay40', 8, 1290], ['cause47s', 1.5, 1640, 'bold'], ['hair45s', 0.8, 1390, 'bold']],
+    asia: [['cross46', 18, 1400], ['mon44t', 18, 1460], ['errand34', 14, 880], ['short40', 14, 1150], ['lay50', 11, 2150], ['nmarket46', 8, 1420], ['terr48t', 7, 2200], ['nline47s', 1.6, 1600, 'bold']],
+    america: [['tail57p', 20, 2450], ['home47t', 18, 1950], ['road49', 15, 1700], ['camp54t', 12, 2600], ['board42t', 8, 1750], ['main48v8', 6, 1720, 'bold'], ['upt52v8', 6, 1980], ['salt46s', 1.2, 1480, 'bold']]
+  }).flatMap(([r, l]) => l.map(([f, w, m, c]) => ({ f, w, m, c, r }))),
+  // at: only drives at home, one design per region
+  { f: 'taxieu', w: 9, m: 1880, c: 'taxi', at: 'europe' }, { f: 'taxias', w: 9, m: 1400, c: 'dark', at: 'asia' }, { f: 'taxius', w: 9, m: 1700, c: 'yellow', at: 'america' },
+  { f: 'poleu', w: 3.5, m: 1720, c: 'white', at: 'europe' }, { f: 'polas', w: 3.5, m: 1420, c: 'white', at: 'asia' }, { f: 'polus', w: 3.5, m: 1980, c: 'black', at: 'america' },
+  // the same everywhere
+  { f: 'van', w: 12, m: 2300, c: 'van' }, { f: 'ambul', w: 2, m: 3300, c: 'white' },
   { f: 'boxtruck', w: 6, m: 6500, c: 'cab' }, { f: 'flatbed', w: 3, m: 5500, c: 'cab' }, { f: 'garbage', w: 2, m: 14000, c: 'waste' }, { f: 'fire', w: 1, m: 14000 }, { f: 'tractor', w: 1, m: 4500, c: 'farm' }
 ];
 const npcMats = {
@@ -25451,7 +25460,7 @@ function trafficStandIn(kind) {
   g.userData.skipDrape = true;
   return { group: g, wheels };
 }
-const npcDraw = { groups: [], types: [], batches: [], dummy: new THREE.Object3D(), last: 0, totalW: 0 };
+const npcDraw = { groups: [], types: [], batches: [], dummy: new THREE.Object3D(), last: 0, tables: {} };
 // Traffic as one BatchedMesh per material: bodies with wheels, glass, lamps = 3 draw calls for all vehicles. The batch
 // also skips cars and wheels outside the view. Needs WEBGL_multi_draw; without it the instanced path stays.
 function buildNpcBatches() {
@@ -25472,7 +25481,6 @@ function buildNpcBatches() {
   for (const v of KIT.npc) {
     const put = (l) => ({ body: l.parts.map((q) => ({ ...ids.get(q.geometry), k: q.k })), wL: ids.get(l.wL), wR: ids.get(l.wR) });
     npcDraw.types.push({ v, near: put(v), far: put(v.far), n: 0 });
-    npcDraw.totalW += v.t.w;
   }
   npcDraw.groups.push(npcDraw.batches);
   return true;
@@ -25575,13 +25583,32 @@ function updateCarLooks() {
 }
 const _glowV = new THREE.Vector2();
 function npcHash(n) { const x = Math.sin((n + 1) * 12.9898) * 43758.5453; return x - Math.floor(x); }
+// Private cars by continent: 80 % from the one you are on, 10 % from each of the other two; anywhere else a third each.
+// Cabs and police cars are always the local ones, vans and lorries are the same all over the world.
+const NPC_HOME = 0.8, NPC_PRIVATE = 95; // NPC_PRIVATE: weight of all private cars next to the working vehicles
+let npcReg = '', npcRegAt = -1e9;
+function npcRegion() {
+  if (performance.now() - npcRegAt > 5000) { npcRegAt = performance.now(); const ll = worldToLatLon(drive.x, drive.z); npcReg = regionAt(ll.lat, ll.lon); }
+  return npcReg;
+}
+function npcTable(reg) {
+  if (npcDraw.tables[reg]) return npcDraw.tables[reg];
+  const sum = {}, rows = [];
+  let tot = 0;
+  for (const { v: { t } } of npcDraw.types) if (t.r) sum[t.r] = (sum[t.r] || 0) + t.w;
+  for (const ty of npcDraw.types) {
+    const t = ty.v.t;
+    const w = t.r ? NPC_PRIVATE * t.w / sum[t.r] * (!reg ? 1 / 3 : t.r === reg ? NPC_HOME : (1 - NPC_HOME) / 2) : t.at && t.at !== (reg || 'europe') ? 0 : t.w;
+    if (w > 0) { tot += w; rows.push([tot, ty]); }
+  }
+  return (npcDraw.tables[reg] = { rows, tot });
+}
 // Vehicle type of an NPC (stable per car id) + its real size and mass for gaps and collisions.
 function npcType(ai) {
   if (ai.vt) return ai.vt;
   if (!npcDraw.types.length) return null;
-  let r = npcHash(ai.kind) * npcDraw.totalW;
-  let T = npcDraw.types[0];
-  for (const ty of npcDraw.types) { r -= ty.v.t.w; if (r <= 0) { T = ty; break; } }
+  const { rows, tot } = npcTable(ai.reg = npcRegion()), r = npcHash(ai.kind) * tot;
+  const T = (rows.find(([q]) => r <= q) || rows[0])[1];
   ai.vt = T; ai.paint = T.v.paint(npcHash(ai.kind * 1.7 + 3.1));
   ai.len = T.v.len; ai.hl = T.v.len / 2; ai.hw = T.v.wid / 2; ai.mass = T.v.t.m;
   return T;
@@ -25607,7 +25634,6 @@ function ensureNpcDraw() {
       const parts = body.concat([wL, wR].filter(Boolean));
       const ty = { v, body, wL, wR, parts, n: 0, nw: [0, 0] };
       npcDraw.types.push(ty);
-      npcDraw.totalW += v.t.w;
       npcDraw.groups.push(parts);
     }
     return;
@@ -25796,6 +25822,7 @@ function tgRespawn(ai, nearOnly) {
     // Busy streets in dense blocks, few cars on village roads (OSM built-up share).
     if (tries < 9 && Math.random() > 0.2 + 0.8 * urbanAt(p.x, p.z)) continue;
     tgPlaceCar(ai, link, s);
+    if (ai.vt && ai.reg !== npcRegion()) ai.vt = null; // travelled to another continent
     return true;
   }
   return false;
