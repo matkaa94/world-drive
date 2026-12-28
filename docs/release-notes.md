@@ -3,7 +3,14 @@
 <!--
 Public. The website (/about/releases.html) reads this file as it is, so write for players: plain language, no code names.
 Every push goes live, so every push needs a note:
-1. A "## Next · Play with friends
+1. A "## Next" section at the top? It is already live. Replace its heading with the one the live website shows
+   (https://matkaa94.github.io/world-drive/about/release-notes.md) first.
+2. Add your own section on top: "## Next · Short title", then one "- " line per change. The deploy fills in number and date.
+Nothing a player would notice: "## Next · Internal" with one line that says so. Two threads at once: keep both sections' lines.
+Never write anything here that is not true of the live game.
+-->
+
+## Next · Play with friends
 - New: friend groups. Tap Friends in the main menu, start a group and send your friends one link. They tap it, type a name and are in. No account needed.
 - You see your friends by name on every map, however far away they are, and "Show the way" leads you to them.
 - The Friends page shows who earned the most XP today.
@@ -11,14 +18,12 @@ Every push goes live, so every push needs a note:
 - Only people in your group see where you drive, and you can leave it any time. Groups stay together, so you meet again the next day.
 - Faster start in places nobody has loaded before: the quick first map did not work there.
 
-## Next" section at the top? It is already live. Replace its heading with the one the live website shows
-   (https://matkaa94.github.io/world-drive/about/release-notes.md) first.
-2. Add your own section on top: "## Next · Short title", then one "- " line per change. The deploy fills in number and date.
-Nothing a player would notice: "## Next · Internal" with one line that says so. Two threads at once: keep both sections' lines.
-Never write anything here that is not true of the live game.
--->
+## 2.48 · 2026-12-28 · Drift smoke and tyre marks
+- Drifts smoke properly now. The smoke was there before, but at speed it was behind the camera before you could see it. Now it starts bigger, grows fast, trails behind the car and gets thicker the longer you slide.
+- Tyre marks are smooth dark bands without gaps, wider and darker the more the car slides sideways. The front wheels leave lighter ones, and so does hard braking. The oldest marks fade out.
+- In the rain there is less smoke and the marks are fainter; on grass you get dust and dirt tracks.
 
-## Next · Tail fins sit right
+## 2.47 · 2026-12-28 · Tail fins sit right
 - The new tail fins start behind the side windows. Tall cars with a window all the way to the back no longer offer them.
 
 ## 2.46 · 2026-12-28 · 30 new cars from three continents
