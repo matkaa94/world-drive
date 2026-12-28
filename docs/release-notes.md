@@ -10,7 +10,34 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Tail fins sit right
+## Next · Friends on the main screen
+- The main screen shows which of your friends are online and in which town they drive.
+- Friend requests: send your link or your code, your friend asks and you accept or decline. Requests wait until you are back online.
+- The Friends page lists all your friends, also those who are offline and when they were last seen. You can remove a friend there.
+- Your friends list replaces the groups of version 2.49. Old group links no longer work, so please send your new link once.
+- Signed in with Google, you have the same friends on every device.
+
+## 2.50 · 2026-12-28 · New jobs and the right car for them
+- Some jobs now need a certain kind of car, and they pay more. VIP rides for comfortable cars: the guest wants a calm ride, so slides, jumps and small bumps cost stars. Heavy loads for strong cars: the car gets slower, and rough driving harms the load. Express runs for fast cars: being early pays much more, being late much less.
+- Post rounds: collect 3 to 5 packages at the post office and bring them to the addresses in any order you like. Any car can do it.
+- Towing: drive a strong car to a broken-down car at the roadside, hook it up and pull it to a garage. It really follows you through every corner, and the other traffic sees it.
+- Career > Drive > Jobs lists every kind of job with the car and the level it needs. Tap Find for a job, or See cars to find out which cars can do it. Each car at the dealer shows its jobs as well.
+- Job offers always fit the car you are driving. New levels open new jobs: post rounds from level 2, taxi 3, heavy loads 4, VIP rides 5, towing 6 and express runs 7.
+
+## 2.49 · 2026-12-28 · Play with friends
+- New: friend groups. Tap Friends in the main menu, start a group and send your friends one link. They tap it, type a name and are in. No account needed.
+- You see your friends by name on every map, however far away they are, and "Show the way" leads you to them.
+- The Friends page shows who earned the most XP today.
+- Race friends: a race that only your group can join, on any of the 16 courses. When a friend waits at a start, you get a message and can go there with one tap.
+- Only people in your group see where you drive, and you can leave it any time. Groups stay together, so you meet again the next day.
+- Faster start in places nobody has loaded before: the quick first map did not work there.
+
+## 2.48 · 2026-12-28 · Drift smoke and tyre marks
+- Drifts smoke properly now. The smoke was there before, but at speed it was behind the camera before you could see it. Now it starts bigger, grows fast, trails behind the car and gets thicker the longer you slide.
+- Tyre marks are smooth dark bands without gaps, wider and darker the more the car slides sideways. The front wheels leave lighter ones, and so does hard braking. The oldest marks fade out.
+- In the rain there is less smoke and the marks are fainter; on grass you get dust and dirt tracks.
+
+## 2.47 · 2026-12-28 · Tail fins sit right
 - The new tail fins start behind the side windows. Tall cars with a window all the way to the back no longer offer them.
 
 ## 2.46 · 2026-12-28 · 30 new cars from three continents

@@ -113,6 +113,14 @@ zoom-16 square, `tcMerge`, fallback `fetchTileDirect`. Hook `await __WD_TILECACH
 - These are cells no place on Earth has, so the published rules cover them and nothing has to be changed in the Firebase console. A cheater could write a wrong count; it is display only.
 - Test: `test-counts.mjs` (24 players): the whole list was read twice in 45 s by everybody together, one menu downloaded about 2.5 KB in that time.
 
+### Friends (2026-12-28, replaces the groups of 2.49)
+- Every player has a mailbox cell no place on Earth has: `cells/{91000..99999}_{10000..99999}`, picked at random; the 6-character friend code (`#add=CODE`) is that pair as one number in base 36 (810 million). Friends write their row into each other's mailbox, each player listens to their own one. The published rules cover it.
+- Row fields: see the comment "friends" in `live.js`. State 7 = request, 8 = declined / removed / taken back, 5 = offline (set by `onDisconnect`, the row stays as "last seen").
+- Only the game decides who is a friend. The server does not check it: somebody who knows a player's code and reads the database directly could read that mailbox. Strict rules would need a `friends/` branch and publishing new rules.
+- Own race lobby: the host's cell with a minus before the second number, told apart per course by the start point. `WDLive.room.join(n, me, host)`. Two lobbies opened at the same moment join in the one with the lower code.
+- Cost: one combined write when something changes, every 5 s while you drive and a friend is online, else once a minute. At most 50 friends.
+- Saved as `wd-friends-v1` (own code, name, friends with state), synced with Google sign-in: older code wins, newest change per friend.
+
 ### Car looks (2026-12-23)
 - Saved in `wd-career-v1` as `look: { carId: { c: code, n: plate, t: ms } }`. On a conflict every car keeps the look with the newest `t` (`keepParts` in cloud.js). 1.26 keeps the field and ignores it.
 - Mileage in `wd-career-v1`: `odo: { carId: { deviceId: km } }`, `odo0` (km from before the counters) and `idle.odo: { explorer: km }`. On a conflict the higher number per entry wins (`mergeOdo` in cloud.js). Km per day `days: { day: { m: { deviceId: km }, x: { explorer: km } } }` follow the same rule.

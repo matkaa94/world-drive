@@ -121,6 +121,12 @@
     'wd-openroad-v1': { kind: 'merge', merge: (a, b) => {
       const join = (k) => [...new Set([...((a && a[k]) || []), ...((b && b[k]) || [])])].filter(Number.isFinite).sort((x, y) => x - y).slice(-500);
       return { v: 1, uses: join('uses'), adds: join('adds') };
+    } },
+    // friends: the older friend code stays (friends know it), per friend the newest change
+    'wd-friends-v1': { kind: 'merge', merge: (a, b) => {
+      const old = !a || !a.code ? b : !b || !b.code ? a : (+b.ct || 0) <= (+a.ct || 0) ? b : a, f = Object.assign({}, b && b.f);
+      for (const [c, x] of Object.entries((a && a.f) || {})) if (!f[c] || (+x.t || 0) >= (+f[c].t || 0)) f[c] = x;
+      return Object.assign({}, b, a, { v: 1, code: (old && old.code) || '', ct: (old && old.ct) || 0, f });
     } }
   };
   // {v:1, list:[{id, lat, lon, h, label, t: last change, c?: built (when t moved on), home?, hs?: chosen as home at}], rm?: {id: removed at}, mv?: last move or removal}
@@ -202,7 +208,7 @@
   // together with what was driven in this guest session. Travel ticket use stays saved for guests,
   // or a reload would hand out new tickets.
   const GUEST_KEYS = ['wd-career-v1', 'wd-fog-v1', 'wd-streets-v1', 'wd-districts-v1', 'wd-garages-v1', 'wd-landmarks-v1', 'wd-trials-v1', 'wd-last-spot-v1'];
-  const PROGRESS_KEYS = GUEST_KEYS.concat(['wd-openroad-v1']);
+  const PROGRESS_KEYS = GUEST_KEYS.concat(['wd-openroad-v1', 'wd-friends-v1']);
   const shadow = new Map();
   const GUEST_NO_SAVE = false;
   let guest = !!(GUEST_NO_SAVE && FB && !meta.uid && SP);

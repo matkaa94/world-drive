@@ -13,6 +13,7 @@
 //                    n: name, t: server time }                             how often: see sendEvery()
 //   cells/90003_{0..3}/{uid} = the shared player count, cells/{20000+}_{lon}/{uid} = drivers per area (see "player counts")
 //   cells/90002_0/{uid} = look of that player's car while driving (see "car looks" below)
+//   cells/{91000..99999}_{code}/{uid} = friend mailbox, same with a minus before the code = that player's own race lobby (see "friends")
 //   cells/90001_{course}/{uid} = race room of a famous course (see "race rooms" below): the same row, other meaning
 // A cell is a 0.01° × 0.01° square (~1.1 × 0.75 km in Vienna). You write only your own cell and listen to
 // the 3 × 3 cells around you, so a driver ~1–1.5 km away appears, and traffic stays tiny however many
@@ -86,10 +87,12 @@
         if (st.cell) D.onDisconnect(D.ref(st.db, 'cells/' + st.cell + '/' + st.uid)).remove();
         area.at = 0;
         if (room.me) roomSend(true, true).catch(() => {});
+        for (const e of fr.to.values()) { e.key = ''; e.hook = false; }
         presence(st.pres || { p: 'Main menu', m: 'menu' }, true);
       });
       st.failAt = 0;
       menuSync();
+      frOpen();
       return st.uid;
     })();
     st.ready.catch((e) => { st.err = String(e && (e.code || e.message) || e); st.ready = null; console.warn('[live] off:', st.err); });
@@ -396,21 +399,24 @@
   //   r = metres driven, or the finish time in ms once finished; x / y = the course start, n, c, t as usual.
   // State: 0 in the lobby, 1 racing, 2 finished, 3 gave up. The game (index.html, "Races online") decides the rest.
   const ROOM_LAT = 90001, ROOM_BEAT_MS = 5000, ROOM_STALE_MS = 20000;
-  const room = { n: 0, rows: new Map(), off: null, me: null, last: 0 };
-  const roomPath = (n) => 'cells/' + ROOM_LAT + '_' + (n | 0);
+  const room = { n: 0, host: 0, rows: new Map(), off: null, me: null, last: 0 };
+  // host = number of a friend code: the private lobby of that player, the course is told apart by its start (x / y)
+  const roomPath = (n) => room.host ? frCell(room.host, true) : 'cells/' + ROOM_LAT + '_' + (n | 0);
+  const sameCourse = (v) => !room.host || !room.me || (Math.abs(+v.x - room.me.lat) < 1e-4 && Math.abs(+v.y - room.me.lon) < 1e-4);
   function roomRow(id, v) {
     if (!v || !Number.isFinite(+v.h) || !Number.isFinite(+v.t)) return null;
     const h = +v.h, state = ((h % 10) + 10) % 10;
     return { id, me: id === st.uid, joined: Math.floor(h / 10), state: state > 3 ? 3 : state, start: Math.max(0, +v.p || 0), val: Math.max(0, +v.r || 0),
       name: String(v.n || 'Driver').slice(0, 20), car: String(v.c || '').slice(0, 12), t: +v.t };
   }
-  async function roomJoin(n, me) {
+  async function roomJoin(n, me, host) {
     if (!FB) return false;
     if (!(await start()) || !st.db) return false;
     roomLeave();
+    room.host = host || 0;
     const { D } = st.mods, ref = D.ref(st.db, roomPath(n));
     room.n = n | 0; room.me = Object.assign({ state: 0, start: 0, val: 0, joined: now() }, me); room.last = 0;
-    const put = (s) => { const r = roomRow(s.key, s.val()); if (r) room.rows.set(s.key, r); };
+    const put = (s) => { const v = s.val(), r = roomRow(s.key, v); if (r && sameCourse(v)) room.rows.set(s.key, r); else room.rows.delete(s.key); };
     const offs = [D.onChildAdded(ref, put, () => {}), D.onChildChanged(ref, put, () => {}), D.onChildRemoved(ref, (s) => room.rows.delete(s.key), () => {})];
     room.off = () => offs.forEach((f) => f());
     try { await roomSend(true, true); } catch (e) { st.err = String(e.code || e.message || e); roomLeave(); return false; }
@@ -425,7 +431,7 @@
     const { D } = st.mods, ref = D.ref(st.db, roomPath(room.n) + '/' + st.uid);
     if (hook) D.onDisconnect(ref).remove();
     return D.set(ref, { x: r6(m.lat), y: r6(m.lon), h: Math.round(m.joined) * 10 + m.state, p: Math.round(m.start), r: Math.round(m.val), v: 0,
-      c: String(m.car || 'hop36').slice(0, 12), n: myName(), t: D.serverTimestamp() });
+      c: String(m.car || 'hop36').slice(0, 12), n: (room.host && fr.me.name) || myName(), t: D.serverTimestamp() });
   }
   // change my row; sent at once when something other than the metres changed
   function roomSet(o, beat) {
@@ -440,7 +446,7 @@
   function roomLeave() {
     if (room.off) room.off();
     if (room.me && st.db && st.uid) { const { D } = st.mods, ref = D.ref(st.db, roomPath(room.n) + '/' + st.uid); D.onDisconnect(ref).cancel(); D.remove(ref).catch(() => {}); }
-    room.off = null; room.me = null; room.n = 0; room.rows.clear();
+    room.off = null; room.me = null; room.n = 0; room.host = 0; room.rows.clear();
   }
   // how many drivers wait or race on these courses: Map(n → {wait, race})
   async function roomPeek(ns) {
@@ -448,17 +454,99 @@
     if (!FB || !(await start()) || !st.db) return out;
     const { D } = st.mods, t = now();
     await Promise.all(ns.map(async (n) => {
-      const e = { wait: 0, race: 0 }, s = await D.get(D.ref(st.db, roomPath(n))).catch(() => null), v = (s && s.val()) || {};
+      const e = { wait: 0, race: 0 }, s = await D.get(D.ref(st.db, 'cells/' + ROOM_LAT + '_' + (n | 0))).catch(() => null), v = (s && s.val()) || {};
       for (const id in v) { const r = roomRow(id, v[id]); if (r && t - r.t < ROOM_STALE_MS) { if (r.state === 0) e.wait++; else if (r.state === 1) e.race++; } }
       out.set(n, e);
     }));
     return out;
   }
 
+  // ---------------------------------------------------------------- friends (Matej 2026-12-28)
+  // Every player has a mailbox: a cell that no place on Earth has, picked at random by their 6-character friend code.
+  // Friends write one row into each other's mailbox, so a player only listens to their own one, and the published rules
+  // (everyone writes only their own row) cover it. A row stays when its writer goes offline: it is the friend request that
+  // waits, and later "last seen". Who may write is not checked by the server: the game shows only accepted friends.
+  // Fields of a row, written by the friend:
+  //   a = state (0 menu, 1 driving, 2 waiting at a race course, 3 at a course, 5 offline, 7 friend request, 8 no longer friends)
+  //   h = the writer's own code as a number, x / y = place to about 100 m (menu: 1 km; 0 / 0 = unknown), r = XP earned today,
+  //   p = course number + 1000 × code of the player whose own race lobby it is (0 = none or public),
+  //   n + c = name, a line break, town (24 + 12 characters).
+  // Cost: written when something changes, every 5 s while I drive and that friend is online, else once a minute.
+  const FR_LAT = 91000, FR_LATS = 9000, FR_LON = 10000, FR_LONS = 90000, FR_MAX = 100;
+  const FR_DRIVE_MS = 5000, FR_IDLE_MS = 60000, FR_STALE_MS = 150000;
+  const fr = { num: 0, me: { name: '', town: '', lat: 0, lon: 0, state: 0, race: 0, xp: 0 }, to: new Map(), rows: new Map(), off: null, timer: 0, got: false };
+  const frText = (n) => n.toString(36).toUpperCase().padStart(6, '0');
+  function frMake() { const r = new Uint32Array(2); crypto.getRandomValues(r); return frText((r[0] % FR_LATS) * FR_LONS + r[1] % FR_LONS || 1); }
+  function frNum(code) { // code → number, 0 when it is not a code
+    const c = String(code || '').trim().toUpperCase(), n = /^[0-9A-Z]{6}$/.test(c) ? parseInt(c, 36) : 0;
+    return n < FR_LATS * FR_LONS ? n : 0;
+  }
+  const frCell = (n, race) => 'cells/' + (FR_LAT + Math.floor(n / FR_LONS)) + '_' + (race ? '-' : '') + (FR_LON + n % FR_LONS);
+  const frRef = (n) => st.mods.D.ref(st.db, frCell(n) + '/' + st.uid);
+  function frOpen() {
+    if (!fr.num || fr.off || !st.db || !st.uid) return;
+    const { D } = st.mods, ref = D.query(D.ref(st.db, frCell(fr.num)), D.orderByKey(), D.limitToFirst(FR_MAX));
+    const put = (s) => {
+      const v = s.val(), num = v && Math.floor(+v.h);
+      if (!v || s.key === st.uid || !(num > 0 && num < FR_LATS * FR_LONS) || num === fr.num || !Number.isFinite(+v.x) || !Number.isFinite(+v.y) || !Number.isFinite(+v.t)) return;
+      const [name, town] = (String(v.n || '') + String(v.c || '')).split('\n'), state = Math.floor(+v.a) || 0, race = Math.max(0, Math.floor(+v.p) || 0);
+      const was = frIsOn(fr.rows.get(s.key));
+      const r = { id: s.key, code: frText(num), name: (name || 'Driver').slice(0, 16), town: String(town || '').slice(0, 24), lat: +v.x, lon: +v.y, known: !!(+v.x || +v.y), state: state >= 0 && state <= 8 ? state : 5,
+        course: race % 1000, host: Math.floor(race / 1000), xp: Math.max(0, Math.floor(+v.r) || 0), t: +v.t };
+      fr.rows.set(s.key, r);
+      if (!was && frIsOn(r)) { const e = fr.to.get(num); if (e) e.last = 0; } // just came online: tell them where I am at once
+    };
+    const offs = [D.onChildAdded(ref, put, () => {}), D.onChildChanged(ref, put, () => {}), D.onChildRemoved(ref, (s) => fr.rows.delete(s.key), () => {})];
+    D.get(ref).then(() => { fr.got = true; }).catch(() => {});
+    fr.off = () => offs.forEach((f) => f());
+    fr.timer = setInterval(frSend, 1000);
+  }
+  const frIsOn = (r) => !!r && r.state < 5 && now() - r.t < FR_STALE_MS;
+  // one row per friend: a friend with two devices counts where they drive
+  function frList() {
+    const m = new Map();
+    for (const r of fr.rows.values()) {
+      const o = m.get(r.code), on = frIsOn(r), oo = frIsOn(o);
+      if (!o || (on !== oo ? on : on && r.state !== o.state ? r.state > o.state : r.t > o.t)) m.set(r.code, r);
+    }
+    return [...m.values()].map((r) => Object.assign({}, r, { on: frIsOn(r) }));
+  }
+  function frRow(state) {
+    const m = fr.me, s = (m.name || 'Driver').slice(0, 16) + '\n' + (m.town || '').slice(0, 19), away = state > 4;
+    return { x: away ? 0 : r3(m.lat || 0), y: away ? 0 : r3(m.lon || 0), h: fr.num, v: 0, a: state, p: away ? 0 : m.race || 0, r: away ? 0 : Math.round(m.xp || 0), n: s.slice(0, 24), c: s.slice(24, 36), t: st.mods.D.serverTimestamp() };
+  }
+  const frErr = (e) => { st.err = String(e.code || e.message || e); };
+  function frSend() {
+    if (!fr.off || !st.connected) return;
+    const { D } = st.mods, m = fr.me, t = Date.now(), key = [m.state, m.race, m.town, m.name].join('|'), on = new Set(), up = {};
+    for (const r of fr.rows.values()) if (frIsOn(r)) on.add(frNum(r.code));
+    let n = 0;
+    for (const [num, e] of fr.to) {
+      if (e.key === key && !(on.has(num) && t - e.last >= (m.state ? FR_DRIVE_MS : FR_IDLE_MS)) && e.last) continue;
+      if (!e.last && e.key === key && !on.has(num)) { e.last = t; continue; }
+      if (!e.hook) { e.hook = true; D.onDisconnect(frRef(num)).update({ a: 5, p: 0, t: D.serverTimestamp() }).catch(() => {}); }
+      e.key = key; e.last = t; up[frCell(num) + '/' + st.uid] = frRow(m.state); n++;
+    }
+    if (n) D.update(D.ref(st.db), up).catch(frErr);
+  }
+  // who gets my status: exactly the accepted friends
+  function frTo(codes) {
+    const want = new Set(codes.map(frNum).filter((n) => n && n !== fr.num));
+    for (const n of fr.to.keys()) if (!want.has(n)) { if (st.db && st.uid) st.mods.D.onDisconnect(frRef(n)).cancel(); fr.to.delete(n); }
+    for (const n of want) if (!fr.to.has(n)) fr.to.set(n, { key: '', last: 0, hook: false });
+  }
+  // 7 = ask, 8 = decline, remove or take back
+  async function frTell(code, state) {
+    const n = frNum(code); if (!n || n === fr.num || !(await start()) || !st.db) return false;
+    try { await Promise.race([st.mods.D.set(frRef(n), frRow(state)), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000))]); return true; } catch (e) { frErr(e); return false; }
+  }
+  function frStart(code, me) { const n = frNum(code); if (!FB || !n) return false; fr.num = n; Object.assign(fr.me, me); frOpen(); return true; }
+
   window.WDLive = {
     enabled: !!FB,
     start, update, idle, remotes, now,
-    room: { join: roomJoin, set: roomSet, list: roomList, leave: roomLeave, peek: roomPeek, get on() { return !!room.me; }, get me() { return room.me; } },
+    room: { join: roomJoin, set: roomSet, list: roomList, leave: roomLeave, peek: roomPeek, get on() { return !!room.me; }, get host() { return room.host; }, get me() { return room.me; } },
+    friends: { make: frMake, num: frNum, start: frStart, to: frTo, tell: frTell, list: frList, set(o) { Object.assign(fr.me, o); }, get(id) { const r = fr.rows.get(id); return r && fr.to.has(frNum(r.code)) ? r : null; }, get code() { return fr.num ? frText(fr.num) : ''; }, get ready() { return fr.got && st.connected; } },
     get uid() { return st.uid; },
     get state() { return { uid: st.uid, connected: st.connected, cell: st.cell, err: st.err, cells: [...st.subs.keys()], remotes: st.remotes.size, sends: st.sends, online: cnt.sum ? cnt.sum.n : 0, driving: cnt.sum ? cnt.sum.driving : 0, near: area.near, towns: townList(), area: area.key, counter: cnt.mine }; },
     around,

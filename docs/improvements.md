@@ -9,6 +9,18 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Mapillary was removed on 2026-12-15 (not used in gameplay).
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
+## Cars with a job, post rounds, towing (Matej 2026-12-28)
+- Matej: "Implement idea 3 as well as other jobs, like postal service (deliver 3-5 packages) and towing cars with right category car".
+- `JOB_KIND` has one row per kind: level, class, pay, texts, `gentle` (slides, jumps, bumps from 3 m/s cost a star), `pace` (speed bonus). It is copied to the explorer worker, so no functions in it. How a job is laid out: `jobPlan(kind)`.
+- `CAR_CLASS` = comfort, strong, fast. A new car that fits needs its id there; a car in no class still does food, post and taxi. `setCarChoice` cancels a job the new car cannot do.
+- Post round: `j.stops`, each with `done`; any open stop counts, `j.to` is only the next one for the route.
+- Towing: `TOW.car` goes wait > hook > on > left. `towPose` lets the back axle follow the hitch (fold limit 1.1 rad), `towTick` runs in `updateJobs`, `towCollide` in `updateDrive`. The car stands half on the pavement (road edge + 0.55 m), so the lane beside it stays free. The chase camera sits 5 m further back and 1.7 m higher while towing (`camRig.tow`).
+- Loads change `ARC.a0` and `ARC.brake` through `jobLoad()` in `applyCarSpec`.
+- Pay per hour with normal driving (Vienna, London, Tokyo): food 510-535, post 690-735, taxi 620-695, heavy 910-950, VIP 860-935, express 1,040-1,095, towing about 1,050 EUR.
+- Claude's choices, Matej has not confirmed them: levels, pay, classes, 3 of 7 kinds behind a class.
+- Known: towing needs a garage 350 m to 2.4 km from the car. In a dense centre about one search in three finds nothing, then another kind is offered.
+- Tests: world-drive-tests/jobs (`game.cjs` with `jobs.cjs`, `drive.cjs`, `ui.cjs`).
+
 ## Walls on bridges (2026-12-27)
 Reported with a picture: on a motorway bridge the car falls off easily, no wall. Cause: the railing was one flat dark quad without any collision, and where carriageways are mapped too close it stood in the lanes of the other one.
 - Worker: `bridgeWall()` draws wall (`b_wall`) and steel rail (`b_rail`) per stretch and sends the line as `rails`. Main: `setRails()` runs with every drape: opens stretches at level streets (`levelStreet`) and merging decks (`deckBeside`), moves both walls to the middle between carriageways that overlap by up to 2.2 m. The drawn line is the line that holds (`railPush`), for the player (`bridgeWalls`) and for shoved traffic (`npcBump`).
@@ -438,7 +450,7 @@ Original arcade model in `updateDrive` (no third-party code). State: signed spee
 - Measured (60 Hz sim, no collisions): 0–100 4.7 s, top ~235–250 km/h, 100–0 in 31 m, 1.1 g grip, handbrake drift at 100 km/h holds 30° at constant speed, 140° hairpin in 3 s, exit 0.4–0.7 s, low-speed turning radius 5 m.
 - Camera: follows the car by offset (no speed lag), swings toward the travel direction while sliding, FOV up to ~80° at top speed, shake on impacts / at high speed.
 - Crashes: `crashImpact(dv)` from wall/tree/NPC velocity change → shake, `audioCrash`, damage (`dmg.v`), `dentCar` (vertex dents on a cloned geometry, capped), `updateSmoke` > 45 %, power/top-speed loss. Repair: stop at a fuel station (`nearFuelStation`, `updateRepair`).
-- Skid marks: instanced quads (`updateSkidMarks`, 700 ring buffer).
+- Tyre marks: one ribbon mesh (`updateSkidMarks`, see "Drift smoke and tyre marks").
 - Debug: `__WD_STEP(n, dt)`, `__WD_DMG()`, `__WD_CRASH(dv, dvx, dvz)`, `__WD_REPAIR()`, `__WD_SKID()`, `__WD_FUEL_NEAR()`.
 
 ### Claude pass, round 6 (2026-12-14)
@@ -1295,3 +1307,24 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - `MAX_BLD` 900 m; heights in feet are converted (`metricHeights`). Device map cache key is p19.
 - Checked with the game's own map code in 12 city centres (Vienna centre, Donau City, Alterlaa, London, Paris, Berlin, Frankfurt, Rotterdam, New York, Tokyo, Hong Kong, Moscow): floating pieces 45 to 0; houses that lost much of their volume 33 to 3 (those three have low parts and one tower that explains the height). Seen in the running game in Vienna, New York, Rotterdam and Hong Kong. Map work per 600 m square about 90 to 190 ms more, in the background worker. FPS on real devices not measured.
 - Tests: `/mnt/project-files/world-drive-tests/floating/` (`src.js` takes the worker source out of the page, `q2.sh` map data, `audit.js` floating pieces, `lost.js` lost volume, `pair.sh` before/after pictures).
+
+## Friend groups (2026-12-28, Matej: "Should be a fun and addictive game you can also play with friends")
+- Before: the invite link opened the game but did not connect the two players; friends were "Guest XXXX", visible only within about 1.5 km, and online races mixed them with strangers.
+- Now groups, see docs/cloud-saves.md "Friend groups". Friends are green on all maps, also when "Other players" is off in the filter. The old `#meet=` links still work; the "Meet near my car" switch is gone, because the group shows the place itself.
+- A link never joins by itself: the player types a name and taps "Join the group".
+- `MAX_BLD` was missing in the first map worker (`workerSrc`) since 2.23: `fetchPinOsm` threw for every place that is not in the shared map cache and has a building, and the start went on without the quick map. Both workers now get it from one constant.
+- Checked with three browsers against the emulators: joining, names, leaving, 3.3 km apart, way to a friend, private lobby while a stranger waits in the public one, both start on the same second. Work per call with 11 friends: 0.02 ms for the pins, 0.01 ms for the tick.
+
+## Drift smoke and tyre marks (2026-12-28, Matej: "while drifting, include smog from tires as well as tire marks on road while drifting")
+- [x] Both existed. Smoke: puffs began at 0.5 m and at 80 km/h were behind the camera after 0.3 s, still tiny and nearly transparent. Marks: loose 24 cm quads, teeth in every bend, rear wheels only.
+- Smoke, dust and landing dust use their own pool `puff` in `fxPools` (90, phone 56): lumpy picture, random turn, `fxLight` (haze + sun; 0.15 = lamps at night), grows fast at first, carried along at 42 % of the car's speed. `fxHeat` thickens it during a slide. Puffs fade between 7 and 2.5 m from the camera. `smoke` is left for the leaves of falling trees.
+- Marks: one mesh, `SKID_N` 2000 quads for four wheels, each starting on the last edge of the one before. Dark by slip, wider by angle, less in rain. The shader fades the oldest quarter by number, so nothing is updated per frame. `clearWorldMeshes` drops them. Smoke is drawn after them (`renderOrder` 3 over 2).
+- Pitfall: a whole number in a shader template (`${n * 0.75}` = `1500`) does not compile; use `toFixed(1)`.
+- Only the own car smokes and leaves marks, not other players or traffic.
+- Slowed-down phone test with constant drifting (`cmp.sh --drift --hud --smoke`, 4 alternating runs each): before 16.5, 16.0, 17.5, 17.3, after 16.2, 16.4, 17.2, 16.2 FPS, so no difference. The graphics chip is not part of that test: the smoke covers the PC screen 1.6 to 3.2 times over (counted with `fill.js`), a phone gets about two thirds of the puffs. Not measured on a real phone.
+- Tests: `/mnt/project-files/world-drive-tests/driving/smoke/` (POST to `srv.cjs`).
+
+## Friends on the main screen and friend requests (2026-12-28, Matej: "On main screen show friends online and location and make friend request and stuff also")
+- `#mm-friends` under the player count: one request with Accept first, then friends online (2 on phones, 4 on PC). Location = town, or the race course. `FR` = saved list, `frs` = what is live, `frTick` / `frRead` / `frMenu` / `invSync` in `index.html`, "friends" in `live.js`.
+- Replaces the friend groups above (one idea of "friends" is enough). A declined player is hidden for 7 days.
+- Checked with three browsers: request by link and by code, accept, decline, both asked, remove, last seen, restart, private race lobby, two lobbies at the same moment.

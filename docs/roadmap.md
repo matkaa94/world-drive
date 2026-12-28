@@ -70,6 +70,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 
 ### Driving
 - [x] Arcade handling — handbrake drifts, a view that widens with speed, skid marks and tyre smoke
+- [x] Drift smoke and tyre marks — smoke that thickens the longer you slide, and smooth tyre marks that get wider and darker the more the car goes sideways (December 2026)
 - [x] Jumps over crests — take a hilltop fast and the car flies, lands on its springs and shows how far it went (December 2026)
 - [x] Air bonus — XP for real jumps, by time in the air; bumps don't count, and a crash on landing cancels it (December 2026)
 - [x] Grass is not asphalt — soft ground is slower and more slippery, with dust, wheel tracks and its own sound; the SUVs keep their grip there (December 2026)
@@ -107,6 +108,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Time trials — a lap on real streets near you, against a ghost of your best time
 - [x] Races around the world — New York, London, Tokyo, Paris, Rome, San Francisco, Berlin and the Vienna Ring, as a time trial or online against other players
 - [x] Race tracks — eight real race tracks in their true shape, from 3.6 to 20.8 km, as a time trial or online; the race list is split into race tracks and street races (December 2026)
+- [x] Race friends — a race that only your friends can join, with a message when a friend waits at the start (December 2026)
 
 ### Career
 - [x] Uncover the world — the map starts under fog and every street you drive is revealed and counted
@@ -116,6 +118,9 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Km or miles — choose your units in Settings, for distances, speed and areas in the whole game (December 2026)
 - [x] Food delivery — pick up at real cafés and restaurants, deliver to real addresses
 - [x] Taxi — passengers from level 3
+- [x] Post rounds — 3 to 5 packages in one run, you choose the order of the addresses (December 2026)
+- [x] Cars with a job — VIP rides, heavy loads and express runs each need the right kind of car and pay more; the Jobs page and the dealer show which cars fit (December 2026)
+- [x] Towing — hook up a broken-down car with a strong car and pull it to a garage (December 2026)
 - [x] Jobs tab — see your current job, ask for one, or go off duty so no job offers pop up while you just want to drive (December 2026)
 - [x] Clean job runs — every job on time with 4 stars or more adds 10% pay and XP to the next one, up to +50%; being late, crashing a lot or cancelling ends the run. Jobs also pay more money and XP than before (December 2026)
 - [x] Goals — one small next step with a reward, first the basics, then new short goals; skip them or turn them off in the Jobs tab (December 2026)
@@ -147,6 +152,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Fair boxes — the daily pack stays free and separate from anything paid; an "i" button shows the exact chance of every reward and rarity; items can never be traded or sold for real money; extra packs cost in-game money only; no packs for real money without a legal check first (paid loot boxes count as gambling in some countries, e.g. Belgium, possibly Austria) (December 2026)
 
 ### Modes
+- [x] Friends — friend requests by link or code; the main screen shows who is online and in which town, you see each other on every map at any distance, find the way to each other and compare today's XP (December 2026)
 - [x] One game — the separate Open Road mode is gone; everything it offered is now part of the main game (December 2026)
 - [x] Travel tickets — travel to any street on Earth and keep playing there: streets, money and XP all count. One new ticket every 8 hours while you have fewer than 3; tickets from card packs are added on top and stay in your stash (December 2026)
 
@@ -206,9 +212,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Races with contact — up to 8 cars that can bump into each other (today they pass through)
 
 ### New jobs and challenges
-- [ ] Parcel rounds — several drops in one run, plan your own route
 - [ ] Bus driver — real bus routes and stops from OSM, on time
-- [ ] Tow truck — recover broken-down and crashed cars
+- [ ] Tow truck — a real tow truck to buy, for crashed cars too (towing broken-down cars with a strong car already works)
 - [ ] Snow plough and gritter — only when it really snows where you play
 - [ ] Ambulance and fire runs — emergency calls against the clock
 - [ ] Commute challenge — your real route to work as a time trial
