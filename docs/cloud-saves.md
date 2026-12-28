@@ -113,12 +113,13 @@ zoom-16 square, `tcMerge`, fallback `fetchTileDirect`. Hook `await __WD_TILECACH
 - These are cells no place on Earth has, so the published rules cover them and nothing has to be changed in the Firebase console. A cheater could write a wrong count; it is display only.
 - Test: `test-counts.mjs` (24 players): the whole list was read twice in 45 s by everybody together, one menu downloaded about 2.5 KB in that time.
 
-### Friend groups (2026-12-28)
-- One group = one cell no place on Earth has: `cells/{91000..99999}_{10000..99999}`, picked at random; the 6-character code in `#friends=CODE` is that pair as one number in base 36 (810 million). The published rules cover it, nothing to publish. Nobody can list groups, but whoever has the link can read one.
-- Row: `a` state (0 menu, 1 driving, 2 waiting at a course, 3 at a course), `p` course number (+100 = in the group's own lobby), `x`/`y` place (about 1 km in the menu, 0/0 unknown), `r` XP today, `n` name typed for friends (never shown to others).
-- Own race room: the same cell with a minus before the second number, told apart per course by the start point. `WDLive.room.join(n, me, true)`.
-- Cost: one row every 3 s while you drive and somebody else of the group is online, else every 30 s; at most 12 members are read. A row older than 75 s counts as gone.
-- Code: `groupJoin` ... in `live.js`, `grpTick` / `invSync` / `livePins` in `index.html`. Saved on the device only (`wd-group`, `wd-xp-day`).
+### Friends (2026-12-28, replaces the groups of 2.49)
+- Every player has a mailbox cell no place on Earth has: `cells/{91000..99999}_{10000..99999}`, picked at random; the 6-character friend code (`#add=CODE`) is that pair as one number in base 36 (810 million). Friends write their row into each other's mailbox, each player listens to their own one. The published rules cover it.
+- Row fields: see the comment "friends" in `live.js`. State 7 = request, 8 = declined / removed / taken back, 5 = offline (set by `onDisconnect`, the row stays as "last seen").
+- Only the game decides who is a friend. The server does not check it: somebody who knows a player's code and reads the database directly could read that mailbox. Strict rules would need a `friends/` branch and publishing new rules.
+- Own race lobby: the host's cell with a minus before the second number, told apart per course by the start point. `WDLive.room.join(n, me, host)`. Two lobbies opened at the same moment join in the one with the lower code.
+- Cost: one combined write when something changes, every 5 s while you drive and a friend is online, else once a minute. At most 50 friends.
+- Saved as `wd-friends-v1` (own code, name, friends with state), synced with Google sign-in: older code wins, newest change per friend.
 
 ### Car looks (2026-12-23)
 - Saved in `wd-career-v1` as `look: { carId: { c: code, n: plate, t: ms } }`. On a conflict every car keeps the look with the newest `t` (`keepParts` in cloud.js). 1.26 keeps the field and ignores it.

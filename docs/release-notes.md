@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · New jobs and the right car for them
+## Next · Friends on the main screen
+- The main screen shows which of your friends are online and in which town they drive.
+- Friend requests: send your link or your code, your friend asks and you accept or decline. Requests wait until you are back online.
+- The Friends page lists all your friends, also those who are offline and when they were last seen. You can remove a friend there.
+- Your friends list replaces the groups of version 2.49. Old group links no longer work, so please send your new link once.
+- Signed in with Google, you have the same friends on every device.
+
+## 2.50 · 2026-12-28 · New jobs and the right car for them
 - Some jobs now need a certain kind of car, and they pay more. VIP rides for comfortable cars: the guest wants a calm ride, so slides, jumps and small bumps cost stars. Heavy loads for strong cars: the car gets slower, and rough driving harms the load. Express runs for fast cars: being early pays much more, being late much less.
 - Post rounds: collect 3 to 5 packages at the post office and bring them to the addresses in any order you like. Any car can do it.
 - Towing: drive a strong car to a broken-down car at the roadside, hook it up and pull it to a garage. It really follows you through every corner, and the other traffic sees it.

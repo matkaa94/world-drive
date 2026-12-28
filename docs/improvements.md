@@ -1323,3 +1323,8 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - Only the own car smokes and leaves marks, not other players or traffic.
 - Slowed-down phone test with constant drifting (`cmp.sh --drift --hud --smoke`, 4 alternating runs each): before 16.5, 16.0, 17.5, 17.3, after 16.2, 16.4, 17.2, 16.2 FPS, so no difference. The graphics chip is not part of that test: the smoke covers the PC screen 1.6 to 3.2 times over (counted with `fill.js`), a phone gets about two thirds of the puffs. Not measured on a real phone.
 - Tests: `/mnt/project-files/world-drive-tests/driving/smoke/` (POST to `srv.cjs`).
+
+## Friends on the main screen and friend requests (2026-12-28, Matej: "On main screen show friends online and location and make friend request and stuff also")
+- `#mm-friends` under the player count: one request with Accept first, then friends online (2 on phones, 4 on PC). Location = town, or the race course. `FR` = saved list, `frs` = what is live, `frTick` / `frRead` / `frMenu` / `invSync` in `index.html`, "friends" in `live.js`.
+- Replaces the friend groups above (one idea of "friends" is enough). A declined player is hidden for 7 days.
+- Checked with three browsers: request by link and by code, accept, decline, both asked, remove, last seen, restart, private race lobby, two lobbies at the same moment.

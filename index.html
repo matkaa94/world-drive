@@ -457,7 +457,8 @@
     @keyframes rwOut { to { opacity: 0; transform: translate(-50%, -8px); } }
     @keyframes rwPop { 0% { transform: scale(.6); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
     @media (prefers-reduced-motion: reduce) { .rw, .rw::after, .rw-ico, #hud #cc-lvl { animation: none !important; } }
-    #live-online { flex: none; align-self: flex-start; margin-bottom: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; max-width: 100%; padding: 8px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--deep); font-size: 14px; line-height: 1.35; color: #b9c6dc; }
+    .mm-live { flex: none; align-self: flex-start; margin-bottom: auto; display: grid; justify-items: start; gap: 6px; max-width: 100%; position: relative; z-index: 2; }
+    #live-online { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; max-width: 100%; padding: 8px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--deep); font-size: 14px; line-height: 1.35; color: #b9c6dc; }
     #live-online[hidden] { display: none; }
     #live-online b { color: #fff; font-weight: 700; } #live-online .near { color: #8fe9ff; }
     #live-online .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #35e0ff; box-shadow: 0 0 8px #35e0ff; margin-right: 7px; vertical-align: 1px; animation: livePulse 1.6s ease-in-out infinite; }
@@ -799,6 +800,12 @@
     #grp-name-row { display: grid; gap: 6px; margin: 12px 0; font-size: 13px; color: var(--muted); } #grp-name-row[hidden] { display: none; } #grp-name { min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #0e1730; color: var(--ink); font: 16px InterVar, sans-serif; }
     #grp-list { display: grid; gap: 8px; } #grp-list:not(:empty) { margin-top: 12px; } .grp-m { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: #111b34; } .grp-m.me { border-color: var(--blue); }
     .grp-m > i { flex: none; width: 1.4em; font-style: normal; font-weight: 800; color: var(--muted); } .grp-m > div { flex: 1; min-width: 0; } .grp-m b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; } .grp-m small { font-size: 12.5px; color: var(--muted); } .grp-m > span { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; } .grp-m button { flex: none; min-height: 44px; padding: 6px 12px; font-size: 13px; }
+    .grp-m.off { opacity: .72; } .grp-m .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #5b6984; } .grp-m .dot.on { background: #5fe08a; box-shadow: 0 0 8px #5fe08a; } .grp-m.ask { border-color: var(--gold); } .grp-m button.x { width: 44px; padding: 0; background: none; border-color: transparent; color: var(--muted); } .grp-m button.x.sure { width: auto; padding: 0 12px; color: #ff8d80; border-color: #ff8d80; }
+    #inv-box h3 { margin: 0 0 4px; font-size: 15px; } #grp-code-row { margin-top: 10px; } #grp-code-row[hidden], #inv-box[hidden] { display: none; } #grp-list h3 { margin: 6px 0 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+    #mm-friends { display: grid; gap: 6px; max-width: min(100%, 340px); } #mm-friends[hidden] { display: none; }
+    #mm-friends .mf { display: flex; align-items: center; gap: 9px; width: 100%; min-width: 0; min-height: 44px; padding: 5px 13px; border: 1px solid var(--line); border-radius: 14px; background: var(--deep); text-align: left; font-size: 14px; } #mm-friends .mf.ask { border-color: var(--gold); padding-right: 5px; }
+    #mm-friends .mf > i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #5fe08a; box-shadow: 0 0 8px #5fe08a; } #mm-friends .mf > span { flex: 1; min-width: 0; line-height: 1.25; } #mm-friends b, #mm-friends small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #mm-friends small { font-size: 12.5px; font-weight: 500; color: #b9c6dc; } #mm-friends .mf .ic { color: var(--blue); }
+    #mm-friends .mf button { flex: none; min-height: 40px; padding: 4px 14px; font-size: 13px; } #mm-friends .more { justify-self: start; width: auto; min-height: 36px; font-size: 13px; }
     #grp-go { display: flex; flex-wrap: wrap; gap: 10px; } #grp-go:empty { display: none; } #grp-go button, .grp-foot button { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; } .grp-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; } .grp-foot button[hidden], .grp-foot:not(:has(:not([hidden]))) { display: none; }
     @media (max-width: 480px) { .grp-m { flex-wrap: wrap; } .grp-m button { flex-basis: 100%; } }
     #menu #btn-golden { border-color: var(--gold); color: #ffe08a; }
@@ -1232,7 +1239,7 @@
         <div id="wd-account-slot"></div>
       </header>
       <section class="car-pick" aria-label="Your car">
-        <p id="live-online" hidden></p>
+        <div class="mm-live"><p id="live-online" hidden></p><div id="mm-friends" hidden></div></div>
         <img id="car-img" alt="" width="1200" height="600" fetchpriority="high" />
         <div class="car-bar">
           <label for="car-sel"><span class="vh">Choose your car</span><select id="car-sel"></select></label>
@@ -1288,10 +1295,11 @@
         <p id="grp-text"></p>
         <label id="grp-name-row">Your name for friends<input id="grp-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="For example Alex" /></label>
         <div id="grp-go"></div>
-        <div id="inv-box"><p class="cr-note" id="inv-note"></p>
-        <div class="inv-link"><input id="inv-url" type="text" readonly aria-label="Link to the game" /><button type="button" id="inv-copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy link</button></div></div>
         <div id="grp-list"></div>
-        <div class="grp-foot"><button type="button" id="grp-race" hidden><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Race together</button><button type="button" id="grp-leave" hidden>Leave the group</button></div>
+        <div class="grp-foot"><button type="button" id="grp-race" hidden><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>Race together</button><button type="button" id="grp-rename" hidden>Change my name</button></div>
+        <div id="inv-box"><h3>Add a friend</h3><p class="cr-note" id="inv-note"></p>
+        <div class="inv-link"><input id="inv-url" type="text" readonly aria-label="Your friend link" /><button type="button" id="inv-copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy link</button></div>
+        <div class="inv-link" id="grp-code-row"><input id="grp-code" type="text" maxlength="120" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Friend's code or link" aria-label="Friend's code or link" /><button type="button" id="grp-ask"><svg class="ic" aria-hidden="true"><use href="#i-user-plus"/></svg>Send request</button></div></div>
       </div>
       <footer class="win-f"><div><p id="inv-msg" role="status"></p></div><button type="button" class="primary" id="inv-share">Share link</button></footer>
     </div></div>
@@ -22322,12 +22330,12 @@ function evCard() {
   if (el.hidden === show) { el.hidden = !show; EV.uiAt = -1; }
   if (!show || performance.now() - EV.uiAt < 250 && EV.uiAt >= 0) return;
   EV.uiAt = performance.now();
-  const tr = EV.tr, b = tr.best[carChoice], W = window.WDLive, net = !!(W && W.enabled && W.room), grpd = net && grpOn(), wait = grpd ? evFriends() : '';
+  const tr = EV.tr, b = tr.best[carChoice], W = window.WDLive, net = !!(W && W.enabled && W.room), grpd = net && frAny(), wait = grpd ? evFriends() : '';
   let h = '<b>' + tr.flag + ' ' + escHtml(tr.name) + '</b>';
   const btn = (k, t, c) => '<button type="button" data-ev="' + k + '"' + (c ? ' class="primary"' : '') + '>' + t + '</button>';
   if (EV.on === 'lobby') {
     const rows = W.room.list(), lob = rows.filter((q) => q.state === 0), left = EV.T ? Math.max(0, Math.ceil((EV.T - W.now()) / 1000)) : 0, busy = rows.filter((q) => q.state === 1).length;
-    h += '<p>' + (left ? 'The race starts in <strong>' + left + ' s</strong>' : busy ? 'A race is running with ' + busy + (busy === 1 ? ' driver' : ' drivers') + '. You are in the next one.' : WDLive.room.own ? 'Waiting for your friends. They get a message.' : 'Waiting for another driver.') + '</p>' +
+    h += '<p>' + (left ? 'The race starts in <strong>' + left + ' s</strong>' : busy ? 'A race is running with ' + busy + (busy === 1 ? ' driver' : ' drivers') + '. You are in the next one.' : WDLive.room.host ? 'Waiting for your friends. They get a message.' : 'Waiting for another driver.') + '</p>' +
       '<div class="ev-names">' + lob.slice(0, EV_MAX).map((q) => '<span' + (q.me ? ' class="me"' : '') + '>' + escHtml(q.me ? 'You' : q.name) + '</span>').join('') + '</div><div class="jo-btns">' + btn('out', 'Leave lobby') + '</div>';
   } else if (!EV.ready) {
     const pc = Math.min(99, Math.floor(EV.got / EV.keys.length * 100)), slow = EV.gotAt && performance.now() - EV.gotAt > 25000;
@@ -22347,13 +22355,15 @@ function evCard() {
   $('ev-card').addEventListener('pointerdown', fire); $('ev-card').addEventListener('click', fire);
 }
 // ---- online race ----
-// friends of my group in the private lobby of this course
-const evFriends = () => { const w = WDLive.group.list().filter((q) => q.state === 2 && q.course === EV.tr.n + 100).map((q) => q.name); return w.length ? w.join(', ') + (w.length > 1 ? ' wait' : ' waits') + ' for you' : ''; };
+// friends who wait on this course in a private lobby
+const evWaiting = () => frOnline().filter((q) => q.state === 2 && q.host && q.course === EV.tr.n);
+const evFriends = () => { const w = evWaiting().map((q) => q.name); return w.length ? w.join(', ') + (w.length > 1 ? ' wait' : ' waits') + ' for you' : ''; };
 async function evJoin(own) {
+  const w = own && evWaiting()[0], host = own ? (w ? w.host : WDLive.friends.num(FR.code)) : 0; // a friend waits already: into their lobby
   const v = EV, tr = v.tr; if (v.on || !v.ready) return;
   v.on = 'join'; v.T = 0; v.field.clear();
   let ok = false;
-  try { ok = await WDLive.room.join(tr.n, { lat: tr.p[0] / 1e6, lon: tr.p[1] / 1e6, car: carChoice }, own); } catch (e) { /* offline */ }
+  try { ok = await WDLive.room.join(tr.n, { lat: tr.p[0] / 1e6, lon: tr.p[1] / 1e6, car: carChoice }, host); } catch (e) { /* offline */ }
   if (EV !== v) { if (ok) WDLive.room.leave(); return; }
   v.on = ok ? 'lobby' : '';
   if (!ok) v.msg = 'No connection to the race server. Try again in a minute.';
@@ -22376,6 +22386,9 @@ function evNet() {
   const R = WDLive.room, me = R.me, now = WDLive.now(); if (!me) return;
   const rows = R.list();
   if (EV.on === 'lobby') {
+    if (R.host && rows.length === 1) { // two friends opened a lobby at the same moment: both go into the one with the lower code
+      const w = evWaiting()[0]; if (w && w.host < R.host) { EV.on = ''; R.leave(); evJoin(true); return; }
+    }
     const lob = rows.filter((q) => q.state === 0), others = lob.filter((q) => !q.me), in8 = lob.slice(0, EV_MAX).some((q) => q.me);
     let T = me.start;
     if (T && now >= T - EV_GRID) {
@@ -22391,9 +22404,9 @@ function evNet() {
       if (!others.length) T = 0;
       else for (const q of others) if (q.start > now + EV_GRID && q.start < T) T = q.start;
     } else if (in8) {
-      const c = others.map((q) => q.start).filter((s) => s > now + EV_GRID && s < now + (R.own ? EV_LEAD_OWN : EV_LEAD) * 1.5);
+      const c = others.map((q) => q.start).filter((s) => s > now + EV_GRID && s < now + (R.host ? EV_LEAD_OWN : EV_LEAD) * 1.5);
       if (c.length) T = Math.min(...c);
-      else if (others.length && lob[0].me) T = Math.round(now + (R.own ? EV_LEAD_OWN : EV_LEAD));
+      else if (others.length && lob[0].me) T = Math.round(now + (R.host ? EV_LEAD_OWN : EV_LEAD));
     }
     if (T !== me.start) R.set({ start: T }); else R.set({}, true);
     EV.T = T;
@@ -23769,24 +23782,74 @@ let inviteAt = (() => {
   const m = /^#meet=(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)$/.exec(location.hash);
   return m && Math.abs(+m[1]) <= 85 && Math.abs(+m[2]) <= 180 ? { lat: +m[1], lon: +m[2], label: 'Near your friend' } : null;
 })();
-const GRP_KEY = 'wd-group', PIN_FRIEND = { col: '#5fe08a', edge: '#06281a', ink: '#06281a' };
-const grp = { ask: '', at: 0, ui: 0, html: '', was: new Map(), since: 0, near: '', from: 'menu' };
-const grpNet = () => (window.WDLive && WDLive.enabled && WDLive.group) || null;
-const grpOn = () => { const G = grpNet(); return !!(G && G.code); };
-const grpClean = (t) => String(t || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, 16);
-function grpSaved() { try { const j = JSON.parse(localStorage.getItem(GRP_KEY) || '{}'); return j && typeof j === 'object' ? j : {}; } catch { return {}; } }
-function grpSave(o) { try { localStorage.setItem(GRP_KEY, JSON.stringify({ ...grpSaved(), ...o })); } catch { /* private mode */ } }
-function grpEnter(code, name) {
-  const G = grpNet(); if (!G || !G.join(code, { name })) return false;
-  grpSave({ code: G.code, name }); grp.was.clear(); grp.since = performance.now(); grp.at = 0;
-  return true;
+const FR_KEY = 'wd-friends-v1', PIN_FRIEND = { col: '#5fe08a', edge: '#06281a', ink: '#06281a' };
+// f[code] = { n: name, t: last change (server clock), s: 1 friend, 2 I asked, 0 removed, 3 I declined }, ct = when the code was made, town = last town driven in
+let FR = { v: 1, code: '', ct: 0, name: '', town: '', f: {} };
+try { const j = JSON.parse(localStorage.getItem(FR_KEY) || 'null'); if (j && typeof j === 'object') FR = { ...FR, ...j, f: j.f && typeof j.f === 'object' ? j.f : {} }; } catch { /* private mode */ }
+const frs = { ask: '', at: 0, ui: 0, html: '', menu: '', was: new Map(), since: 0, near: '', from: 'menu', rows: [], reqs: [], sure: '', sureAt: 0, rename: false };
+const frNet = () => (window.WDLive && WDLive.enabled && WDLive.friends) || null;
+const frClean = (t) => String(t || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, 16);
+const frCodes = (s) => Object.keys(FR.f).filter((c) => FR.f[c].s === s);
+const frAny = () => !!frNet() && frCodes(1).length > 0;
+function frSave() {
+  try { localStorage.setItem(FR_KEY, JSON.stringify(FR)); } catch { /* private mode */ }
+  const G = frNet(); if (G) G.to(frCodes(1));
 }
-const grpCourse = (n) => WORLD_COURSES.find((c) => c.n === n % 100);
+function frSet(code, s, n) { FR.f[code] = { n: n || (FR.f[code] || {}).n || '', t: WDLive.now(), s }; frSave(); }
+// the first time a name is typed the player gets a code of their own
+function frName(name) {
+  const G = frNet(); if (!G || !name) return false;
+  FR.name = name; if (!G.num(FR.code)) { FR.code = G.make(); FR.ct = Date.now(); }
+  frSave(); frs.since = performance.now(); frs.at = 0;
+  return G.start(FR.code, { name, town: FR.town });
+}
+async function frAsk(code) {
+  const G = frNet(), say = (t) => { $('inv-msg').textContent = t; };
+  code = String(code).toUpperCase();
+  if (!G.num(code)) return say('That is not a friend code');
+  if (code === FR.code) return say('That is your own code');
+  if ((FR.f[code] || {}).s === 1) return say('You are friends already');
+  if (frs.reqs.some((r) => r.code === code)) return frAccept(code);
+  if (frCodes(1).length + frCodes(2).length >= 50) return say('You can have up to 50 friends');
+  say('Sending…');
+  if (!(await G.tell(code, 7))) return say('No connection. Try again in a minute.');
+  frSet(code, 2); say('Request sent. Your friend sees it on the main screen.'); sfx('ok'); invSync();
+}
+function frAccept(code) {
+  const r = frs.reqs.find((q) => q.code === code);
+  frSet(code, 1, r && r.name); frs.reqs = frs.reqs.filter((q) => q.code !== code); frs.at = 0; $('inv-msg').textContent = 'You and ' + (r ? r.name : 'your friend') + ' are friends now'; sfx('goal'); frTick();
+}
+function frDrop(code, s) { frSet(code, s); frs.reqs = frs.reqs.filter((q) => q.code !== code); frs.at = 0; frNet().tell(code, 8); frTick(); }
+// what arrived in my mailbox: requests, answers, and what friends do
+function frRead() {
+  const G = frNet(), day = 864e5; let ch = false; frs.reqs = []; frs.rows = [];
+  for (const r of G.list()) {
+    const f = FR.f[r.code] || { s: -1, t: 0 };
+    if (f.s === 1) {
+      if (r.state === 8) { if (r.t > f.t) { f.s = 0; f.t = r.t; ch = true; } continue; }
+      if (r.name !== f.n) { f.n = r.name; ch = true; }
+      frs.rows.push(r.state === 7 ? { ...r, state: 5 } : r);
+    } else if (f.s === 2 && r.t > f.t) {
+      if (r.state === 8) { f.s = 0; f.t = r.t; ch = true; } else { FR.f[r.code] = { n: r.name, t: r.t, s: 1 }; ch = true; frs.rows.push(r); $('inv-msg').textContent = r.name + ' is your friend now'; if (mode === 'play') frSay(r.name + ' is your friend now', 'You see each other on the map', 3300); }
+    } else if (f.s === 2 && r.state === 7) { FR.f[r.code] = { n: r.name, t: WDLive.now(), s: 1 }; ch = true; frs.rows.push(r); $('inv-msg').textContent = r.name + ' is your friend now'; } // both asked
+    else if (r.state === 7 && f.s !== 2 && r.t > f.t + (f.s === 3 ? 7 * day : 0)) frs.reqs.push(r);
+  }
+  for (const c of frCodes(1)) if (!frs.rows.some((r) => r.code === c)) frs.rows.push({ code: c, id: '', name: FR.f[c].n || 'Friend', state: 5, on: false, t: 0, xp: 0, town: '' });
+  frs.rows.sort((a, b) => b.on - a.on || b.xp - a.xp || b.t - a.t);
+  if (ch) frSave();
+}
+const frOnline = () => frs.rows.filter((r) => r.on);
+const frCourse = (r) => (r.state === 2 || r.state === 3) && WORLD_COURSES.find((c) => c.n === r.course);
+function frWhat(r) {
+  const c = frCourse(r), at = r.town ? ' · ' + r.town : '';
+  if (r.on) return c ? (r.state === 2 ? 'Waits at the start: ' : 'At the race course: ') + c.name : r.state ? (r.town ? 'Driving in ' + r.town : 'Driving') : 'In the menu' + at;
+  if (!r.t) return 'Offline';
+  const m = Math.max(1, Math.round((WDLive.now() - r.t) / 60000));
+  return 'Last seen ' + (m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + (m < 2160 ? ' day' : ' days')) + ' ago' + at;
+}
 // the friend to start next to: one who is not in a race and not already where my car stands
-function grpMeet() {
-  const G = grpNet(); if (!G || !G.code) return null;
-  const me = invSpot();
-  const f = G.list().filter((q) => q.known && q.state < 2 && !(me && geoM(me.lat, me.lon, q.lat, q.lon) < 2000)).sort((a, b) => b.state - a.state)[0];
+function frMeet() {
+  const me = invSpot(), f = frOnline().filter((q) => q.known && q.state < 2 && !(me && geoM(me.lat, me.lon, q.lat, q.lon) < 2000)).sort((a, b) => b.state - a.state)[0];
   return f ? { lat: +f.lat.toFixed(2), lon: +f.lon.toFixed(2), label: 'Near ' + f.name, name: f.name } : null;
 }
 const geoM = (a, b, c, d) => { const k = Math.PI / 180, h = Math.sin((c - a) * k / 2) ** 2 + Math.cos(a * k) * Math.cos(c * k) * Math.sin((d - b) * k / 2) ** 2; return 12742000 * Math.asin(Math.min(1, Math.sqrt(h))); };
@@ -23795,97 +23858,117 @@ function invSpot() {
   const j = readLastSpot(), g = garagesGet().list[0];
   return j && Number.isFinite(j.lat) && Number.isFinite(j.lon) ? { lat: j.lat, lon: j.lon } : g ? { lat: g.lat, lon: g.lon } : null;
 }
-// twice a second, in the menu too: tell the group where I am, and the player what friends do
-function grpTick() {
-  const now = performance.now(), G = grpNet(); if (!G || now - grp.at < 500) return;
-  grp.at = now;
-  if (!G.code) { if (grp.was.size) grp.was.clear(); grpBadge(0); return; }
+// twice a second, in the menu too: tell my friends where I am, and the player what friends do
+function frTick() {
+  const now = performance.now(), G = frNet(); if (!G || now - frs.at < 500) return;
+  frs.at = now;
+  if (!G.code) { frMenu(); return; }
   const play = mode === 'play' && playMode === 'stream', at = play ? worldToLatLon(drive.x, drive.z) : null, home = play ? null : invSpot();
-  const race = play && EV ? (EV.on === 'lobby' ? 2 : 3) : 0, own = EV && EV.on && WDLive.room.own;
-  G.set({ lat: at ? at.lat : home ? +home.lat.toFixed(2) : 0, lon: at ? at.lon : home ? +home.lon.toFixed(2) : 0, h: play ? finite(drive.heading) : 0, v: play ? finite(drive.speed) : 0,
-    car: carChoice, state: race || (play ? 1 : 0), course: race ? EV.tr.n + (own ? 100 : 0) : 0, xp: xpToday() });
-  const list = G.list(); grpBadge(list.length);
-  const quiet = now - grp.since < 5000; // who was there when I came is no news
-  for (const f of list) {
-    const w = grp.was.get(f.id), news = !w || now - w.t > 180000 ? 'here' : f.state === 2 && f.course !== w.course ? 'race' : '';
-    const c = f.state > 1 && grpCourse(f.course);
-    if (news && !quiet && play && !paused && !(EV && TT.run)) grpSay(f.name + (c ? ' waits at the start' : f.state ? ' is driving now' : ' is online'), c ? c.name + (phoneUi ? '' : ' · Esc, Friends to join') : 'In your group', c ? 5000 : 3300);
-    grp.was.set(f.id, { t: now, course: f.state > 1 ? f.course : 0 });
+  if (play && !EV) { const t = livePlace(); if (t && t !== FR.town) { FR.town = t; frSave(); } }
+  const race = play && EV ? (EV.on === 'lobby' ? 2 : 3) : 0;
+  G.set({ lat: at ? at.lat : home ? +home.lat.toFixed(2) : 0, lon: at ? at.lon : home ? +home.lon.toFixed(2) : 0, town: FR.town, state: race || (play ? 1 : 0),
+    race: race ? EV.tr.n + 1000 * (WDLive.room.on ? WDLive.room.host : 0) : 0, xp: xpToday() });
+  frRead();
+  const quiet = now - frs.since < 6000; // who was there when I came is no news
+  for (const f of frOnline()) {
+    const w = frs.was.get(f.code), wait = f.state === 2 && f.host ? f.course : 0, news = !w || now - w.t > 180000 ? 'here' : wait && wait !== w.wait ? 'race' : '';
+    if (news && !quiet && play && !paused && !(EV && TT.run)) { const c = wait && frCourse(f); frSay(f.name + (c ? ' waits at the start' : f.state ? ' is driving now' : ' is online'), c ? c.name + (phoneUi ? '' : ' · Esc, Friends to join') : f.town, c ? 5000 : 3300); }
+    frs.was.set(f.code, { t: now, wait: wait || (w ? w.wait : 0) });
   }
-  if (mode === 'menu') { const m = grpMeet(), k = m ? m.lat + ',' + m.lon + m.name : ''; if (k !== grp.near) { grp.near = k; gmMenuSync(); } }
-  if (!ui.invite.hidden && now - grp.ui > 900) invSync();
+  if (!quiet) for (const r of frs.reqs) if (!frs.was.has('?' + r.code)) { if (play && !paused && !(EV && TT.run)) { frSay(r.name + ' wants to be your friend', phoneUi ? 'Pause, Friends' : 'Esc, Friends to answer', 5000); frs.was.set('?' + r.code, { t: now }); } }
+  if (mode === 'menu') { const m = frMeet(), k = m ? m.lat + ',' + m.lon + m.name : ''; if (k !== frs.near) { frs.near = k; gmMenuSync(); } }
+  frMenu();
+  if (!ui.invite.hidden && now - frs.ui > 900) invSync();
 }
-function grpSay(head, sub, ms) { $('gb-name').textContent = head; $('gb-sub').textContent = sub; bannerShow($('grp-banner'), ms); sfx('ok'); }
-function grpBadge(n) {
-  const e = $('mm-grp'); if (e.hidden === !n && e.textContent === String(n || '')) return;
-  e.hidden = !n; e.textContent = n || ''; e.setAttribute('aria-label', n + ' online');
-  $('pause-grp-txt').textContent = n ? 'Friends · ' + n + ' online' : 'Friends';
+function frSay(head, sub, ms) { $('gb-name').textContent = head; $('gb-sub').textContent = sub; bannerShow($('grp-banner'), ms); sfx('ok'); }
+// main screen: requests first, then who is online and where; the number on the button counts requests, else friends online
+function frMenu() {
+  const on = frOnline(), rq = frs.reqs, e = $('mm-grp'), n = rq.length || on.length, box = $('mm-friends');
+  if (e.textContent !== String(n || '')) { e.hidden = !n; e.textContent = n || ''; e.setAttribute('aria-label', rq.length ? n + ' friend requests' : n + ' friends online'); }
+  const pt = 'Friends' + (rq.length ? ' · ' + rq.length + (rq.length > 1 ? ' requests' : ' request') : on.length ? ' · ' + on.length + ' online' : ''); if ($('pause-grp-txt').textContent !== pt) $('pause-grp-txt').textContent = pt;
+  if (mode !== 'menu') return;
+  const max = innerHeight < 520 || innerWidth < innerHeight ? 2 : 4, a = rq.slice(0, 1), b = on.slice(0, max - a.length), left = rq.length - a.length + on.length - b.length, mine = frCodes(1).length;
+  let h = a.map((r) => '<div class="mf ask"><span><b>' + gmEsc(r.name) + '</b><small>wants to be your friend</small></span><button type="button" class="primary" data-mf-ok="' + r.code + '">Accept</button></div>').join('') +
+    b.map((r) => '<button type="button" class="mf" data-mf-open><i></i><span><b>' + gmEsc(r.name) + '</b><small>' + gmEsc(frWhat(r)) + '</small></span></button>').join('');
+  if (left > 0) h += '<button type="button" class="mf more" data-mf-open>' + left + ' more</button>';
+  else if (!h) h = '<button type="button" class="mf more" data-mf-open>' + ico(mine ? 'users' : 'user-plus') + (mine ? 'No friends online' : 'Add friends') + '</button>';
+  if (frs.menu !== h) { frs.menu = h; box.innerHTML = h; }
+  box.hidden = false;
 }
-function invUrl() {
-  const G = grpNet();
-  return location.origin + location.pathname.replace(/index\.html$/, '') + (G && G.code ? '#friends=' + G.code : '');
-}
+$('mm-friends').addEventListener('click', (e) => { const b = e.target.closest('[data-mf-ok]'); if (b) frAccept(b.dataset.mfOk); else if (e.target.closest('[data-mf-open]')) invOpen('menu'); });
+function invUrl() { return location.origin + location.pathname.replace(/index\.html$/, '') + (FR.code && FR.name ? '#add=' + FR.code : ''); }
 function invSync() {
-  grp.ui = performance.now();
-  const G = grpNet(), on = grpOn(), ask = !!grp.ask && !on, play = grp.from === 'pause', set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  frs.ui = performance.now();
+  const G = frNet(), on = !!G && !!FR.name && !!FR.code, ask = !!frs.ask, play = frs.from === 'pause', set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; }, named = on && !frs.rename;
   set('inv-back-txt', play ? 'Pause' : 'Main menu');
   set('grp-text', !G ? 'Send this link to a friend. The game opens in the browser, free and without an account.'
-    : ask ? 'A friend invites you to their group. You see each other on the map wherever you are, and you can race against each other.'
-      : on ? 'Send this link to your friends. Only people in the group see where the others drive.'
-        : 'Start a group and send your friends one link. You see each other on the map wherever you are, and you can race against each other.');
-  $('grp-name-row').hidden = !G || on;
-  $('inv-box').hidden = ask; $('inv-share').hidden = ask || !navigator.share || (!!G && !on);
-  $('inv-copy').classList.toggle('primary', on && !navigator.share);
-  $('grp-leave').hidden = !on; $('grp-race').hidden = !on || !!EV;
-  set('inv-note', on ? '' : G ? 'Or only share the game, without a group' : '');
+    : ask ? 'A friend invites you. Send a friend request, then you see each other on the map wherever you are, and you can race against each other.'
+      : !on ? 'Add your friends to see who is online and where they drive, find each other on the map and race against each other. First, what should they call you?'
+        : 'Your friends see when you are online and where you drive. A new friend sees it only after you accept them.');
+  $('grp-text').hidden = named && !ask && (frs.rows.length > 0 || frs.reqs.length > 0);
+  $('grp-name-row').hidden = !G || named;
+  $('inv-box').hidden = !!G && (!named || ask); $('grp-code-row').hidden = !on; $('inv-share').hidden = $('inv-box').hidden || !navigator.share;
+  $('inv-copy').classList.toggle('primary', !navigator.share && !frs.reqs.length);
+  $('grp-race').hidden = !named || ask || !!EV || !frs.rows.length; $('grp-rename').hidden = !named || ask;
+  set('inv-note', on ? 'Send this link, or tell them your code ' + FR.code + '. You get a request and accept it.' : '');
   if ($('inv-url').value !== invUrl()) $('inv-url').value = invUrl();
-  let go = '', h = '';
-  const btn = (k, t, c, v) => '<button type="button" data-grp="' + k + '"' + (v ? ' data-v="' + gmEsc(v) + '"' : '') + (c ? ' class="primary"' : '') + '>' + t + '</button>';
-  if (G && !on) go = ask ? btn('join', 'Join the group', 1) + btn('no', 'Not now') : btn('new', ico('user-plus') + 'Start a group', 1);
-  if (on) {
-    const play1 = mode === 'play', p0 = play1 ? worldToLatLon(drive.x, drive.z) : invSpot();
-    const rows = [{ me: 1, name: grpSaved().name || 'You', xp: xpToday() }, ...G.list()].sort((a, b) => b.xp - a.xp || (a.me ? -1 : b.me ? 1 : a.name < b.name ? -1 : 1));
-    h = rows.map((q, i) => {
-      const c = q.state > 1 && grpCourse(q.course), d = !q.me && q.known && p0 ? geoM(p0.lat, p0.lon, q.lat, q.lon) : -1, far = d >= 0 ? uTxt(d < 1000 ? Math.round(d / 50) * 50 + ' m' : uKm(d / 1000, d < 20000 ? 1 : 0)) + ' away' : '';
-      const what = q.me ? 'You' : c ? (q.state === 3 ? 'At the race course: ' : 'Waits at the start: ') + c.name : (q.state ? 'Driving' : 'In the menu') + (far ? ' · ' + far : '');
-      const act = q.me || EV ? '' : c ? btn('race', 'Go there', 0, c.id) : play1 && q.state && d > 30 && d < 300000 ? btn('route', 'Show the way', 0, q.id) : '';
-      return '<div class="grp-m' + (q.me ? ' me' : '') + '"><i>' + (i + 1) + '</i><div><b>' + gmEsc(q.name) + '</b><small>' + gmEsc(what) + '</small></div><span>' + q.xp.toLocaleString('en') + ' XP</span>' + act + '</div>';
-    }).join('') + '<p class="cr-note">' + (rows.length < 2 ? 'Nobody else is online yet. You stay in the group until you leave it, so you meet again next time.' : 'XP earned today. The list starts again at midnight.') + '</p>';
+  const btn = (k, t, c, v) => '<button type="button" data-grp="' + k + '"' + (v ? ' data-v="' + gmEsc(v) + '"' : '') + (c ? ' class="' + c + '"' : '') + '>' + t + '</button>';
+  let h = '', go = '';
+  if (G && !named) go = btn('name', ask ? 'Send friend request' : frs.rename ? 'Save name' : 'Continue', 'primary') + (ask ? btn('no', 'Not now') : '');
+  else if (ask) go = btn('ask', 'Send friend request', 'primary') + btn('no', 'Not now');
+  else if (on) {
+    const p0 = mode === 'play' ? worldToLatLon(drive.x, drive.z) : null;
+    h = frs.reqs.map((r) => '<div class="grp-m ask"><div><b>' + gmEsc(r.name) + '</b><small>wants to be your friend</small></div>' + btn('yes', 'Accept', 'primary', r.code) + btn('nope', 'Decline', '', r.code) + '</div>').join('');
+    const rows = frs.rows.slice(), me = { me: 1, name: FR.name, xp: xpToday(), on: true }, k = rows.findIndex((r) => !r.on || r.xp < me.xp); if (rows.length) rows.splice(k < 0 ? rows.length : k, 0, me);
+    h += rows.map((q) => {
+      const c = q.on && frCourse(q), d = p0 && q.on && q.known && !c ? geoM(p0.lat, p0.lon, q.lat, q.lon) : -1, far = d >= 0 ? ' · ' + uTxt(d < 1000 ? Math.round(d / 50) * 50 + ' m' : uKm(d / 1000, d < 20000 ? 1 : 0)) + ' away' : '';
+      const act = q.me || EV ? '' : c ? btn('race', 'Go there', '', c.id) : q.state === 1 && q.on && d > 30 && d < 300000 ? btn('route', 'Show the way', '', q.code) : '', sure = frs.sure === q.code && performance.now() - frs.sureAt < 4000;
+      return '<div class="grp-m' + (q.me ? ' me' : q.on ? '' : ' off') + '"><span class="dot' + (q.on ? ' on' : '') + '"></span><div><b>' + gmEsc(q.name) + '</b><small>' + gmEsc(q.me ? 'You' : frWhat(q) + far) + '</small></div>' + (q.on ? '<span>' + q.xp.toLocaleString('en') + ' XP</span>' : '') + act + (q.me ? '' : btn('del', sure ? 'Remove?' : ico('x') + '<span class="vh">Remove ' + gmEsc(q.name) + '</span>', 'x' + (sure ? ' sure' : ''), q.code)) + '</div>';
+    }).join('');
+    if (rows.length > 1) h += '<p class="cr-note">XP earned today</p>';
+    h += frCodes(2).map((c) => '<div class="grp-m off"><div><b>' + c + '</b><small>Request sent, waiting for an answer</small></div>' + btn('back', 'Take back', '', c) + '</div>').join('');
   }
   const all = h + '|' + go;
-  if (grp.html !== all) { grp.html = all; $('grp-list').innerHTML = h; $('grp-go').innerHTML = go; }
+  if (frs.html !== all) { frs.html = all; $('grp-list').innerHTML = h; $('grp-go').innerHTML = go; }
 }
 {
   const fire = pressOnce((e) => {
     const b = e.target.closest('button[data-grp]'); if (!b) return false;
-    const k = b.dataset.grp, v = b.dataset.v;
-    if (k === 'new' || k === 'join') {
-      const name = grpClean($('grp-name').value);
-      if (!name) { $('inv-msg').textContent = 'Type your name first'; $('grp-name').focus(); return; }
-      if (!grpEnter(k === 'join' ? grp.ask : grpNet().make(), name)) { $('inv-msg').textContent = 'This link does not work'; return; }
-      $('inv-msg').textContent = k === 'join' ? 'You are in the group' : 'Your group is ready, send the link';
-      grpAskEnd(); invSync(); sfx('goal');
-    } else if (k === 'no') { grpAskEnd(); invClose(); }
-    else if (k === 'race') { invHide(); evTravel(v); }
-    else if (k === 'route') { const f = grpNet().get(v); if (f) { setGpsDest(f.lat, f.lon, f.name); invHide(); paused = false; syncPhoneUi(); } }
+    const k = b.dataset.grp, v = b.dataset.v, say = (t) => { $('inv-msg').textContent = t; };
+    if (k === 'name') {
+      const name = frClean($('grp-name').value);
+      if (!name) { say('Type your name first'); $('grp-name').focus(); return; }
+      frs.rename = false; say('');
+      if (!frName(name)) { say('No connection. Try again in a minute.'); return; }
+      if (frs.ask) { const c = frs.ask; frAskEnd(); frAsk(c); }
+    } else if (k === 'ask') { const c = frs.ask; frAskEnd(); frAsk(c); }
+    else if (k === 'no') { frAskEnd(); invClose(); return; }
+    else if (k === 'yes') frAccept(v);
+    else if (k === 'nope') { frDrop(v, 3); say('Declined'); }
+    else if (k === 'back') { frDrop(v, 0); say('Request taken back'); }
+    else if (k === 'del') { if (frs.sure === v && performance.now() - frs.sureAt < 4000) { frs.sure = ''; frDrop(v, 0); say('Removed'); } else { frs.sure = v; frs.sureAt = performance.now(); } }
+    else if (k === 'race') { invHide(); evTravel(v); return; }
+    else if (k === 'route') { const f = frs.rows.find((q) => q.code === v); if (f) { setGpsDest(f.lat, f.lon, f.name); invHide(); paused = false; syncPhoneUi(); } return; }
+    invSync();
   });
   for (const id of ['grp-list', 'grp-go']) { $(id).addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') fire(e); }); $(id).addEventListener('click', fire); }
 }
-function grpAskEnd() { grp.ask = ''; if (/^#friends=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
+function frAskEnd() { frs.ask = ''; if (/^#(add|friends)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
 function invOpen(from) {
-  grp.from = from; $('inv-msg').textContent = ''; if (!$('grp-name').value) $('grp-name').value = grpClean(grpSaved().name || (window.WDCloud && WDCloud.board && WDCloud.user ? WDCloud.board.name() : ''));
+  frs.from = from; frs.rename = false; $('inv-msg').textContent = '';
+  if (!$('grp-name').value) $('grp-name').value = frClean(FR.name || (window.WDCloud && WDCloud.board && WDCloud.user ? WDCloud.board.name() : ''));
   if (from === 'pause') { ui.pause.hidden = true; ui.invite.hidden = false; syncPhoneUi(); } else { mode = 'about'; show(ui.invite); }
   invSync();
 }
-function invHide() { ui.invite.hidden = true; if (grp.from !== 'pause') { mode = 'menu'; show(ui.menu); } syncPhoneUi(); }
-function invClose() { invHide(); if (grp.from === 'pause') { ui.pause.hidden = false; syncPhoneUi(); } }
-// a friend's link: asked once, nobody joins a group without a tap
-function grpLink() {
-  const m = /^#friends=([0-9a-z]{6})$/i.exec(location.hash), G = grpNet(); if (!m || !G || !G.valid(m[1])) return;
-  if (G.code === m[1].toUpperCase()) { grpAskEnd(); return; }
+function invHide() { ui.invite.hidden = true; if (frs.from !== 'pause') { mode = 'menu'; show(ui.menu); } syncPhoneUi(); }
+function invClose() { invHide(); if (frs.from === 'pause') { ui.pause.hidden = false; syncPhoneUi(); } }
+// a friend's link: nothing is sent without a tap
+function frLink() {
+  const old = /^#friends=/.test(location.hash), m = /^#add=([0-9a-z]{6})$/i.exec(location.hash), G = frNet(); if (!G || (!old && !(m && G.num(m[1])))) return;
   if (mode !== 'menu' && mode !== 'about') return;
-  if (G.code) G.leave();
-  grp.ask = m[1].toUpperCase(); invOpen('menu');
+  const c = m ? m[1].toUpperCase() : '';
+  if (old || c === FR.code || (FR.f[c] || {}).s === 1) { frAskEnd(); invOpen('menu'); $('inv-msg').textContent = old ? 'This link is from an older version. Ask your friend for a new one.' : c === FR.code ? 'This is your own link. Send it to a friend.' : 'You are friends already'; return; }
+  invOpen('menu'); frs.ask = c; invSync();
 }
 async function invCopy() {
   const f = $('inv-url');
@@ -23895,20 +23978,24 @@ async function invCopy() {
 }
 $('btn-invite').onclick = () => invOpen('menu');
 $('btn-pause-friends').onclick = () => invOpen('pause');
-$('inv-back').onclick = () => { grpAskEnd(); invClose(); };
+$('inv-back').onclick = () => { frAskEnd(); invClose(); };
 $('grp-name').onkeydown = (e) => { if (e.key === 'Enter') { const b = $('grp-go').querySelector('.primary'); if (b) b.click(); } };
+$('grp-ask').onclick = () => { const v = $('grp-code').value.trim(), m = /#add=([0-9a-z]{6})$/i.exec(v); $('grp-code').value = ''; frAsk(m ? m[1] : v); };
+$('grp-code').onkeydown = (e) => { if (e.key === 'Enter') $('grp-ask').click(); };
 $('grp-race').onclick = () => { invHide(); openCareer('races'); };
-$('grp-leave').onclick = () => { const G = grpNet(); if (G) G.leave(); grpSave({ code: '' }); grp.was.clear(); grpBadge(0); $('inv-msg').textContent = 'You left the group'; invSync(); };
+$('grp-rename').onclick = () => { frs.rename = true; $('grp-name').value = FR.name; invSync(); $('grp-name').focus(); };
 $('inv-url').onfocus = (e) => e.target.select();
 $('inv-copy').onclick = invCopy;
 $('inv-share').onclick = async () => {
-  try { await navigator.share({ title: 'World Drive', text: grpOn() ? 'Drive with me in World Drive. This link puts you in my group.' : 'World Drive, a driving game on the real streets of the world.', url: invUrl() }); }
+  try { await navigator.share({ title: 'World Drive', text: 'Drive with me in World Drive, a driving game on the real streets of the world.', url: invUrl() }); }
   catch (e) { if (!e || e.name !== 'AbortError') invCopy(); }
 };
-window.addEventListener('hashchange', grpLink);
-{ const s = grpSaved(); if (s.code && s.name && grpNet()) grpEnter(s.code, grpClean(s.name)); }
-setTimeout(grpLink, 0); // once the page is complete
-$('btn-friend').onclick = () => pickPlace(garagesGet().list.length ? 'travel' : 'home', inviteAt || grpMeet());
+window.addEventListener('hashchange', frLink);
+// 2.49 had groups for a few hours: only the name is taken over
+try { const g = JSON.parse(localStorage.getItem('wd-group') || 'null'); if (g) { if (g.name && !FR.name) $('grp-name').value = frClean(g.name); localStorage.removeItem('wd-group'); } } catch { /* private mode */ }
+if (FR.name && FR.code && frNet()) { frName(FR.name); }
+setTimeout(frLink, 0); // once the page is complete
+$('btn-friend').onclick = () => pickPlace(garagesGet().list.length ? 'travel' : 'home', inviteAt || frMeet());
 function gmMenuSync() {
   const tk = orTokens();
   menuNavSync();
@@ -23929,7 +24016,7 @@ function gmMenuSync() {
     trav.innerHTML = ico('ticket') + 'Travel anywhere<small>' + orStatus(tk) + '</small>';
     cont.hidden = !last;
     const fr = $('btn-friend');
-    const meet = inviteAt || grpMeet(), who = gmEsc((meet && meet.name) || 'your friend');
+    const meet = inviteAt || frMeet(), who = gmEsc((meet && meet.name) || 'your friend');
     fr.hidden = !meet;
     fr.disabled = gl.length > 0 && trav.disabled;
     fr.innerHTML = (gl.length ? 'Travel to ' + who + '<small>' + orStatus(tk) + '</small>' : 'Start near ' + who + '<small>You choose the street on the map</small>');
@@ -24144,7 +24231,7 @@ function livePlace() { const d = DS.cur && DIST.d[DS.cur], t = d && d.t && DIST.
 function liveTick() {
   const W = window.WDLive;
   if (!W || !W.enabled) return;
-  grpTick();
+  frTick();
   const playing = mode === 'play' && playMode === 'stream';
   if (!playing) {
     if (live.wasPlaying) { live.wasPlaying = false; W.idle(); liveClear(); }
@@ -24159,7 +24246,7 @@ function liveTick() {
   // distance do not swap places all the time.
   const near = [];
   for (const r of W.remotes()) {
-    const f = W.group.get(r.id); if (f) { r.name = f.name; r.friend = true; }
+    const f = W.friends.get(r.id); if (f) { r.name = f.name; r.friend = true; }
     const p = latLonToWorld(r.lat, r.lon), d = Math.hypot(p.x - drive.x, p.z - drive.z);
     if (d <= 2500) near.push({ r, p, d, o: r.friend ? -1 : d - (live.cars.has(r.id) ? 30 : 0) });
   }
@@ -24193,9 +24280,9 @@ const PIN_PLAYER = { col: '#35e0ff', edge: '#06222c', ink: '#06222c' };
 const playerPins = new Map();
 // Friends of my group come from the group list, so they are there at any distance and also when "Other players" is off.
 function livePins() {
-  const out = [], on = mfOn('players'), G = grpNet();
+  const out = [], on = mfOn('players');
   for (const [id, o] of live.cars) if (o.x != null && (on || o.friend)) out.push({ id, x: o.x, z: o.z, name: o.name, friend: o.friend });
-  if (G && G.code) for (const f of G.list()) if (f.state && f.known && !live.cars.has(f.id)) { const p = latLonToWorld(f.lat, f.lon); out.push({ id: f.id, x: p.x, z: p.z, lat: f.lat, lon: f.lon, name: f.name, friend: true }); }
+  for (const f of frs.rows) if (f.on && f.state && f.known && !live.cars.has(f.id)) { const p = latLonToWorld(f.lat, f.lon); out.push({ id: f.id, x: p.x, z: p.z, lat: f.lat, lon: f.lon, name: f.name, friend: true }); }
   return out;
 }
 function syncDriveMapPlayers() {
@@ -28617,7 +28704,7 @@ window.addEventListener('keydown', (e) => {
     if (!$('career').hidden) { closeCareer(); return; }
     if (!ui.picker.hidden) { pickLeave(); return; }
     if (mode === 'play' && !paused) { paused = true; ui.pause.hidden = false; syncPhoneUi(); }
-    else if (!ui.invite.hidden) { grpAskEnd(); invClose(); }
+    else if (!ui.invite.hidden) { frAskEnd(); invClose(); }
     else if (mode === 'play' && paused && !ui.settings.hidden) { ui.settings.hidden = true; ui.pause.hidden = false; syncPhoneUi(); }
     else if (mode === 'play' && paused) { paused = false; ui.pause.hidden = true; syncPhoneUi(); }
     else if (mode === 'about') { mode = 'menu'; show(ui.menu); }
