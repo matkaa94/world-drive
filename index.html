@@ -7338,13 +7338,9 @@ function* meshPrefabs(group, rows) {
     // Snapshot lot without an OSM building under it: old behaviour, a kit on the lot.
     if (p.pts && p.pts.length >= 6) lots.push(p.pts);
     const kit = pickPrefabKit(p.k, Math.round(p.cx * 10 + p.cz));
-    placePrefabUniform(kit, p.fw || 10, p.fd || 8);
-    const hw = Math.max(1.2, (p.fw || 10) * 0.5), hd = Math.max(1.2, (p.fd || 8) * 0.5);
-    const placed = placeAabbOffRoads(p.cx, p.cz, hw, hd, roads);
-    if (!placed) continue;
-    if (placed.shrink) kit.scale.setScalar(Math.max(0.12, kit.scale.x * placed.shrink));
-    kit.position.set(placed.x, 0, placed.z);
-    kit.userData.sig = true;
+    const fr = poiFrontEdgeDir(p.cx, p.cz, roads), hw = (p.fw || 10) / 2, hd = (p.fd || 8) / 2;
+    if (!standOnLot(kit, [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([a, b]) => [p.cx + fr.ex * hw * a + fr.nx * hd * b, p.cz + fr.ez * hw * a + fr.nz * hd * b]))) continue;
+    const placed = kit.position;
     kit.userData.prefab = p.k;
     if (name) {
       const lab = prefabLabel(name, 7.2);
@@ -7792,32 +7788,59 @@ function meshYardGrid(group, minx, maxx, minz, maxz, mat, y) {
   group.add(mesh);
 }
 
+// Stands a ready-made building on its lot (outline pts): turned with the lot, front (+z) to the nearest street, and clear of
+// every carriageway. It used to be fitted into the north-south box around the lot without turning it, so beside a diagonal
+// street it came out too big and crooked, with a corner in the lanes. False = no room for it here.
+const KIT_ROAD_GAP = 1.2; // metres between its walls and the lanes
+function standOnLot(kit, pts, maxScale) {
+  const ob = bldObb(pts), size = kit.userData.kitSize;
+  if (!ob) return false;
+  const near = nearestRoad(ob.cx, ob.cz), tx = near ? near.x - ob.cx : 0, tz = near ? near.z - ob.cz : 1;
+  let f = null;
+  for (const [x, z, deep, wide] of [[ob.vx, ob.vz, ob.hb, ob.ha], [-ob.vx, -ob.vz, ob.hb, ob.ha], [ob.ux, ob.uz, ob.ha, ob.hb], [-ob.ux, -ob.uz, ob.ha, ob.hb]]) {
+    const k = x * tx + z * tz;
+    if (!f || k > f.k) f = { x, z, deep, wide, k };
+  }
+  const full = Math.min(2 * f.wide / size.x, 2 * f.deep / size.z, maxScale || 1e9);
+  const clear = (cx, cz, hw, hd) => {
+    const nw = Math.ceil(hw), nd = Math.ceil(hd);
+    for (let i = -nw; i <= nw; i++) for (let j = -nd; j <= nd; j++) {
+      const a = hw * i / nw, b = hd * j / nd;
+      if (carriageGap(cx + f.z * a + f.x * b, cz - f.x * a + f.z * b, null) < KIT_ROAD_GAP) return false;
+    }
+    return true;
+  };
+  for (const k of [1, 0.85, 0.7, 0.55]) {
+    const sc = full * k, hw = size.x * sc / 2, hd = size.z * sc / 2;
+    for (let back = 0; back <= 12; back += 1.5) for (const side of back ? [0] : [0, 3, -3, 6, -6]) {
+      const x = ob.cx - f.x * back + f.z * side, z = ob.cz - f.z * back - f.x * side;
+      if (!clear(x, z, hw, hd)) continue;
+      kit.scale.setScalar(sc);
+      kit.position.set(x, groundY(x, z), z);
+      kit.rotation.y = Math.atan2(f.x, f.z);
+      kit.userData.sig = true; // keeps its height when the ground arrives later
+      return true;
+    }
+  }
+  return false;
+}
 function meshFuelStations(group, rows) {
   if (!rows || !rows.length) return;
   const lots = [];
   for (const row of rows) {
     if (!row || row.length < 6) continue;
     lots.push(row);
-    let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9, sx = 0, sz = 0, n = 0;
-    for (let i = 0; i < row.length; i += 2) {
-      minx = Math.min(minx, row[i]); maxx = Math.max(maxx, row[i]);
-      minz = Math.min(minz, row[i + 1]); maxz = Math.max(maxz, row[i + 1]);
-      sx += row[i]; sz += row[i + 1]; n++;
-    }
+    let sx = 0, sz = 0, n = 0;
+    for (let i = 0; i < row.length; i += 2) { sx += row[i]; sz += row[i + 1]; n++; }
     const cx = sx / n, cz = sz / n;
     // the same station can come in twice (a forecourt crossing a tile edge is in both tiles)
     const reg = meshFuelStations.seen || (meshFuelStations.seen = []);
     for (let i = reg.length - 1; i >= 0; i--) if (!reg[i].g.parent && reg[i].g !== group) reg.splice(i, 1);
     if (reg.some((r) => Math.hypot(r.x - cx, r.z - cz) < 35)) { lots.pop(); continue; }
     reg.push({ x: cx, z: cz, g: group });
-    const fw = Math.max(4, maxx - minx), fd = Math.max(4, maxz - minz);
     const kit = row._popup && KIT.garage ? cloneBaked(KIT.garage) : makeFuelKit();
     if (row._popup) kit.userData.garage = true;
-    const nativeW = kit.userData.kitSize.x, nativeD = kit.userData.kitSize.z;
-    const scale = Math.min(fw / nativeW, fd / nativeD);
-    kit.scale.setScalar(scale);
-    kit.position.set(cx, groundY(cx, cz), cz);
-    kit.rotation.y = fw >= fd ? 0 : Math.PI / 2;
+    if (!standOnLot(kit, row, row._popup ? 0 : 1.5)) continue; // a canopy on a large forecourt keeps a real size
     kit.userData.fuel = true;
     group.add(kit);
   }
@@ -17367,8 +17390,9 @@ function ensureServiceNear() {
       for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pts.push(+(cx + ux * hw * a + nx * hd * b).toFixed(1), +(cz + uz * hw * a + nz * hd * b).toFixed(1));
       // lot must be clear of carriageways and buildings
       let ok = true;
-      for (let i = 0; i < pts.length && ok; i += 2) if (carriageGap(pts[i], pts[i + 1], null) < 1.2) ok = false;
-      if (ok && carriageGap(cx, cz, null) < 4) ok = false;
+      for (let a = -3; a <= 3 && ok; a++) for (let b = -2; b <= 2 && ok; b++) if (carriageGap(cx + ux * hw * a / 3 + nx * hd * b / 2, cz + uz * hw * a / 3 + nz * hd * b / 2, null) < 1.2) ok = false;
+      // streets of a square that is still loading could run through it
+      if (ok && chunkKeysAround(cx, cz, 60).some((k) => !chunkIndex.has(k))) ok = false;
       if (ok) {
         for (const key of chunkKeysAround(cx, cz, 30)) {
           const data = chunkIndex.get(key);

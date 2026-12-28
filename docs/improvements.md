@@ -1256,6 +1256,12 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - Checked in the running game with rays along both lanes at 1.2 m: Stockholm Slussen 49 walls in a lane to 0; Paris La Defense, Brussels and the reported spot 0. Drove through at 65 km/h both ways: no hits, no height jumps. Search time 1 to 9 ms, only when tunnels, houses or heights near one change. FPS on real devices not measured.
 - Tests: `/mnt/project-files/world-drive-tests/streets/` `city.cjs` (counts, pictures), `drive.cjs` (drive through). Debug: `__WD_TUNNELS().gates`.
 
+### Ready-made buildings on the road (2026-12-28, Matej: "in the image you see a building on the road")
+- [x] Cause: not an OSM house but the "Roadside garage" (`ensureServiceNear`). Its lot was checked and lay along the road, but `meshFuelStations` fitted the model into the north-south box around the lot without turning it: 21 x 21 m instead of 13 x 13 m beside a diagonal road, up to 4.9 m deep in the lanes. OSM fuel stations and repair shops without a building had the same fault.
+- `standOnLot(kit, pts, maxScale)` places all of them now: turned with the lot, front to the nearest street, whole footprint at least 1.2 m from every carriageway (moves back, then shrinks, else no model). Fuel canopies are capped at 1.5 x model size. New ready-made buildings: use it too.
+- The garage spot is checked all over its area and only where the neighbour squares are loaded.
+- Checked in the running game: reported spot -4.9 m to 2.5 m from the lanes, Barcelona Eixample -1.5 m to 2.5 m, Los Angeles clear. Test: `/mnt/project-files/world-drive-tests/streets/gar.cjs`.
+
 ## Manage garages (2026-12-24, Matej: "Make garages manageable and once per day you can move", "Or directly move which replaces old garage with actual spot")
 - [x] Career → Garage → My garages (`renderGarages`, tab `homes`, also from the main menu and with Manage on the main screen): start or fast travel, make home, move, remove, build. The list left the Upgrades page.
 - Move = the garage goes to where the car stands (on a street, stopped, 300 m from the other garages). It keeps its id, so explorers sent there move along. No picking on the map: garages are free fast-travel points, so that would be a free travel ticket a day.
