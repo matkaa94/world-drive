@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>World Drive: drive any street on Earth</title>
-<meta name="description" content="World Drive is a free browser driving game on the real map of the world. Real streets, real weather, 16 cars, races, jobs and a whole planet to uncover, on PC and phone.">
+<meta name="description" content="World Drive is a free browser driving game on the real map of the world. Real streets, real weather, 46 cars, races, jobs and a whole planet to uncover, on PC and phone.">
 <meta name="theme-color" content="#05070e">
 <meta property="og:title" content="World Drive: drive any street on Earth">
 <meta property="og:description" content="A free driving game on the real map of the world. In your browser, on PC and phone.">
@@ -48,7 +48,7 @@
     <p>No download and no hand-made map. The streets load around your car while you drive, and there are five good reasons to keep going.</p>
     <div class="rig"><ul>
       <li><a class="sign world" href="#world"><b>Real world</b><span>Streets and buildings</span><span>Live weather</span><span>Four seasons</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a></li>
-      <li><a class="sign drive" href="#drive"><b>Drive and race</b><span>16 cars</span><span>Drifts and crashes</span><span>16 race courses</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a></li>
+      <li><a class="sign drive" href="#drive"><b>Drive and race</b><span>46 cars</span><span>Drifts and crashes</span><span>16 race courses</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a></li>
       <li><a class="sign career" href="#career"><b>Career</b><span>Jobs and money</span><span>Skill tree</span><span>Daily card pack</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a></li>
       <li><a class="sign explore" href="#explore"><b>Explore</b><span>Uncover every street</span><span>129,000 sights</span><span>Idle explorers</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a></li>
       <li><a class="sign together" href="#together"><b>Play together</b><span>Other drivers</span><span>Leaderboards</span><span>PC and phone</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M12 3v17M4.5 12.5 12 20l7.5-7.5"/></svg></a></li>
@@ -94,10 +94,16 @@
     </div>
     <div class="cars">
       <div class="car"><img id="car-img" src="../assets/cars/orvan-quartermile-48v8-hero.webp" width="1200" height="600" alt="Orvan Quartermile 48V8" loading="lazy"></div>
-      <div aria-live="polite"><h3>16 cars to earn</h3>
+      <div aria-live="polite"><h3>46 cars to earn</h3>
         <p class="car-name" id="car-name">Orvan Quartermile 48V8</p><p class="car-note" id="car-note">V8 muscle car: strong, heavy, loves to drift</p>
         <dl class="spec"><div><dt>Top speed</dt><dd id="car-kmh">275 km/h</dd></div><div><dt>Price in the game</dt><dd id="car-price">€12,000</dd></div></dl></div>
-      <div class="car-list" role="group" aria-label="Choose a car">
+      <div class="car-list car-line" role="group" aria-label="Choose a line of cars">
+        <button type="button" aria-pressed="true" data-line="">World</button>
+        <button type="button" aria-pressed="false" data-line="europe">Europe</button>
+        <button type="button" aria-pressed="false" data-line="asia">Asia</button>
+        <button type="button" aria-pressed="false" data-line="america">America</button>
+      </div>
+      <div class="car-list" id="car-list" role="group" aria-label="Choose a car">
         <button type="button" aria-pressed="false" data-img="hop36" data-kmh="160" data-price="0" data-note="Small, cheerful and cheap to run">Hop 36</button>
         <button type="button" aria-pressed="false" data-img="wander39" data-kmh="168" data-price="900" data-note="Tall and roomy, easy to drive">Wander 39</button>
         <button type="button" aria-pressed="false" data-img="route43" data-kmh="195" data-price="1800" data-note="Compact all-rounder">Route 43</button>
@@ -114,6 +120,36 @@
         <button type="button" aria-pressed="false" data-img="surge44s" data-kmh="295" data-price="16000" data-note="Light mid-engine car, glued to the road">Surge 44S</button>
         <button type="button" aria-pressed="false" data-img="velo46s" data-kmh="318" data-price="22000" data-note="Long-legged grand tourer with huge power">Velocity 46S</button>
         <button type="button" aria-pressed="false" data-img="over48s" data-kmh="342" data-price="35000" data-note="The fastest car in the range, maximum grip">Overdrive 48S</button>
+        <button type="button" aria-pressed="false" data-img="alley35" data-kmh="155" data-price="1100" data-region="europe" data-note="Tiny city car that fits in any gap" hidden>Alley 35</button>
+        <button type="button" aria-pressed="false" data-img="quay40" data-kmh="235" data-price="6200" data-region="europe" data-note="Hot hatch with bite, happy on tight streets" hidden>Quayside 40</button>
+        <button type="button" aria-pressed="false" data-img="tram43" data-kmh="200" data-price="2100" data-region="europe" data-note="Neat family hatch, comfortable every day" hidden>Tramway 43</button>
+        <button type="button" aria-pressed="false" data-img="vine44t" data-kmh="195" data-price="2900" data-region="europe" data-note="Stylish crossover for weekend trips" hidden>Vineyard 44T</button>
+        <button type="button" aria-pressed="false" data-img="hair45s" data-kmh="308" data-price="19000" data-region="europe" data-note="Mid-engine wedge made for mountain roads" hidden>Hairpin 45S</button>
+        <button type="button" aria-pressed="false" data-img="cause47s" data-kmh="290" data-price="14000" data-region="europe" data-note="Long bonnet, soft ride, far horizons" hidden>Causeway 47S</button>
+        <button type="button" aria-pressed="false" data-img="via48" data-kmh="255" data-price="7800" data-region="europe" data-note="Fast estate: room for the dog, power for the motorway" hidden>Viaduct 48</button>
+        <button type="button" aria-pressed="false" data-img="prom50" data-kmh="250" data-price="7200" data-region="europe" data-note="Polished saloon for the grand entrance" hidden>Promenade 50</button>
+        <button type="button" aria-pressed="false" data-img="cobble29x" data-kmh="125" data-price="2400" data-region="europe" data-note="One-off bubble car with its luggage on the roof" hidden>Cobblestone 29X</button>
+        <button type="button" aria-pressed="false" data-img="pace41x" data-kmh="262" data-price="24000" data-region="europe" data-note="One-off rally car: jumps, gravel, flying starts" hidden>Pacenote 41X</button>
+        <button type="button" aria-pressed="false" data-img="errand34" data-kmh="140" data-price="800" data-region="asia" data-note="Tall little van, turns on a coin" hidden>Errand 34</button>
+        <button type="button" aria-pressed="false" data-img="short40" data-kmh="215" data-price="3800" data-region="asia" data-note="Light and quick, always finds a way through" hidden>Shortcut 40</button>
+        <button type="button" aria-pressed="false" data-img="mon44t" data-kmh="190" data-price="2800" data-region="asia" data-note="Sharp-edged crossover for wet city streets" hidden>Monsoon 44T</button>
+        <button type="button" aria-pressed="false" data-img="cross46" data-kmh="185" data-price="3000" data-region="asia" data-note="Smooth hybrid that sips fuel" hidden>Crossing 46</button>
+        <button type="button" aria-pressed="false" data-img="nmarket46" data-kmh="258" data-price="10000" data-region="asia" data-note="Winged sports saloon, loves to slide" hidden>Nightmarket 46</button>
+        <button type="button" aria-pressed="false" data-img="nline47s" data-kmh="312" data-price="21000" data-region="asia" data-note="All-wheel-drive coupé, brutal off the line" hidden>Nightline 47S</button>
+        <button type="button" aria-pressed="false" data-img="terr48t" data-kmh="180" data-price="5000" data-region="asia" data-note="Expedition off-roader, ready for anything" hidden>Terrace 48T</button>
+        <button type="button" aria-pressed="false" data-img="lay50" data-kmh="200" data-price="5400" data-region="asia" data-note="Rolling lounge for the whole crew" hidden>Layover 50</button>
+        <button type="button" aria-pressed="false" data-img="side44x" data-kmh="245" data-price="13000" data-region="asia" data-note="One-off drift coupé: wide, loud, always sideways" hidden>Sidestep 44X</button>
+        <button type="button" aria-pressed="false" data-img="parade34x" data-kmh="120" data-price="2600" data-region="asia" data-note="One-off mini truck with festival lanterns" hidden>Parade 34X</button>
+        <button type="button" aria-pressed="false" data-img="board42t" data-kmh="175" data-price="3600" data-region="america" data-note="Boxy beach off-roader with wooden sides" hidden>Boardwalk 42T</button>
+        <button type="button" aria-pressed="false" data-img="salt46s" data-kmh="325" data-price="23000" data-region="america" data-note="Low V8 sports car built for flat-out runs" hidden>Saltflat 46S</button>
+        <button type="button" aria-pressed="false" data-img="home47t" data-kmh="200" data-price="4400" data-region="america" data-note="Family SUV with room for everything" hidden>Homestead 47T</button>
+        <button type="button" aria-pressed="false" data-img="main48v8" data-kmh="268" data-price="11500" data-region="america" data-note="Muscle coupé with a stripe and a temper" hidden>Mainstreet 48V8</button>
+        <button type="button" aria-pressed="false" data-img="road49" data-kmh="195" data-price="2300" data-region="america" data-note="Chrome-nosed saloon, soft and unhurried" hidden>Roadside 49</button>
+        <button type="button" aria-pressed="false" data-img="upt52v8" data-kmh="282" data-price="13000" data-region="america" data-note="Four doors, dark paint, big V8" hidden>Uptown 52V8</button>
+        <button type="button" aria-pressed="false" data-img="camp54t" data-kmh="190" data-price="6800" data-region="america" data-note="Huge SUV for long roads and big loads" hidden>Campfire 54T</button>
+        <button type="button" aria-pressed="false" data-img="tail57p" data-kmh="185" data-price="6000" data-region="america" data-note="Full-size pickup, very hard to hurt" hidden>Tailgate 57P</button>
+        <button type="button" aria-pressed="false" data-img="drivein56x" data-kmh="190" data-price="12500" data-region="america" data-note="One-off cruiser with tall fins and whitewalls" hidden>Drive-in 56X</button>
+        <button type="button" aria-pressed="false" data-img="tumble52x" data-kmh="215" data-price="18000" data-region="america" data-note="One-off desert racer on giant tyres" hidden>Tumbleweed 52X</button>
       </div>
     </div>
     <div class="sub-h"><h3>Eight real race tracks</h3><p class="lead">The true line from the map, with its climbs and drops, from a 3.6 km lap in California to 20.8 km through the Eifel forest. Drive against the clock and the ghost of your best lap, or online against up to seven others.</p></div>
@@ -280,7 +316,11 @@ seasonB.forEach((b) => b.addEventListener('click', () => {
 }));
 
 // Cars
-const carB = $$('.car-list button');
+const carB = $$('#car-list button'), lineB = $$('.car-line button');
+lineB.forEach((b) => b.addEventListener('click', () => {
+  press(lineB, b); carB.forEach((c) => { c.hidden = (c.dataset.region || '') !== b.dataset.line; });
+  carB.find((c) => !c.hidden).click();
+}));
 carB.forEach((b) => b.addEventListener('click', () => {
   press(carB, b); const d = b.dataset, name = 'Orvan ' + b.textContent;
   $('#car-img').src = `../assets/cars/orvan-${d.img}-hero.webp`; $('#car-img').alt = name;
