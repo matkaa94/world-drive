@@ -60,7 +60,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Realistic water — waves from the real wind, rivers flowing downstream, sky and sun reflections, shoreline foam, rain rings, lakes that freeze after a real cold week
 
 ### Life in the city
-- [x] Traffic — 25 vehicle types of our own, in many colours, with brake lights, on real lanes, stopping at real traffic lights, STOP and give-way signs
+- [x] Traffic — 37 vehicle types of our own, in many colours, with brake lights, on real lanes, stopping at real traffic lights, STOP and give-way signs
+- [x] Regional traffic — in Europe, Asia and America about 80 % of the private cars come from that continent and 10 % from each of the other two, elsewhere a third each, with local cabs and police cars (December 2026)
 - [x] Traffic on the left — in the UK, Japan, Australia and every other country that drives on the left, cars keep left and you start in the correct lane (December 2026)
 - [x] Busy city, quiet countryside — traffic and pedestrians follow how built-up an area really is
 - [x] Trams — moving trams on real tram lines
@@ -235,7 +236,6 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 ### Cars
 - [ ] Reverse lights, indicators and parts that come off in a crash
 - [ ] Headlight colours and start numbers for your car
-- [ ] Regional traffic — the new European, Asian and American cars drive around on their own continent
 - [ ] Car cards — rare new cars (and legendary builds of our cars) in the daily pack
 
 ### More

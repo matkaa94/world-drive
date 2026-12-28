@@ -269,7 +269,7 @@ studies. For low-poly traffic, a reduced version of the Blender cars will look b
 
 - **Files:** `tools/cars/kit/orvan_kit.py` (shared builder), `specs.py` (figures and shape of every car), `build.py <id>` (one car to drive), `traffic.py` (all traffic).
 - **Cars to drive:** 15 more, 7,600–10,100 triangles, 122–162 KB each, loaded only when somebody drives one. Command as for the first car.
-- **Traffic:** `assets/cars/traffic.glb`, 25 vehicles in one file: a light version of every Orvan car plus taxi, police, van, ambulance, box lorry, flatbed, bin lorry, fire engine, tractor.
+- **Traffic:** `assets/cars/traffic.glb`, 25 vehicles in one file (37 since "Traffic by continent" below): a light version of every Orvan car plus taxi, police, van, ambulance, box lorry, flatbed, bin lorry, fire engine, tractor.
   Pack with `gltfpack -cc -ce ext -vp 13 -vn 8 -vc 8 -kn -ke` (small numbers instead of floats: 718 → 313 KB). No textures: colours sit in the corners, paint is its own white part that the game tints per car.
 - **Sheet changes for IP:** no ring-shaped lamps, Milestone with a low wide slot, Getaway with a two-part tail light, Overdrive and Surge with plain dark lamp housings and own air intakes, Basecamp with pillars in body colour, Turnpike with a smoother roof and simple tail rectangles, Velocity without the wing vent. Matej still signs off the looks.
 - **Light copy as stand-in:** until a full model has loaded, the light traffic version of the same car is shown (own car and other players).
@@ -303,5 +303,21 @@ studies. For low-poly traffic, a reduced version of the Blender cars will look b
 - **Files:** `tools/cars/kit/regions.py` (30 specs), `parts.py` (factory parts and regional details), `orvan_kit.py` (load bed, two-tone paint, contrast roof). Build: `python3 tools/cars/kit/build.py <id> … --glb <folder>/{}.glb`, then `npx gltfpack -cc -ce ext -noq -tr -kn -km -ke`, then `node tools/menu/gen.js cars orvan-<id> …` for the pictures.
 - **Factory parts** are own nodes `own_e` (spoiler), `own_b` (front), `own_d` (rear), `own_k` (sides), `own_h` (bonnet), `own_o` (arches), `own_q` (roof). The game hides one when the player fits another part in its place or picks "None". `own_x` = extras that always stay and do not count when the body is measured (aerial, spare wheel). List them in `OWN_PARTS` (carparts.js).
 - **Second colour:** material `accent`. It takes the player's second colour.
-- **New car =** row in `CAR_SPECS` with `region` and `like` (traffic car shown while the model loads), voice in `VOICE_OF`, plate in `PLATE_AT` (printed by build.py), spokes in `MODEL_SPOKES`, parts in `OWN_PARTS`, list on the website.
+- **New car =** row in `CAR_SPECS` with `region` (and `like` = traffic car shown while the model loads, only for cars that are not in `NPC_TYPES`), face in `faces.py`, voice in `VOICE_OF`, plate in `PLATE_AT` (printed by build.py), spokes in `MODEL_SPOKES`, parts in `OWN_PARTS`, list on the website.
 - **Size:** 13,000 to 19,700 triangles, 7.2 MB for all 30, a car is only loaded when somebody drives it.
+
+### Regional faces (2026-12-28)
+
+- **Files:** `tools/cars/kit/faces.py` holds nose and tail of all 30 cars as a list of pieces (`grille`, `lamp_eu`, `tail_as`, `letters`, `emblem` ...); `regions.py` keeps body, windows, wheels and parts.
+- **Europe:** wide framed grille with thin slats and one bright bar, slim dark lamps with two light hooks, corner intakes, L-shaped tail lamps with short slanted brake lamps, square twin exhausts.
+- **Asia:** needle-thin lamps that open to the corner, joined by a bright line, big open mouth below, silver hooks and a second lamp low in the corners, light band across the tail with a C at each end.
+- **America:** tall upright grille with one heavy bar or the name in block letters, stacked square lamps in a light bracket with amber inside, big block tail lamps, name on the tailgate.
+- **Never:** badge, split oval pair, one-piece hexagon frame, star, crossed bow, three upright tail bars, shield brackets beside the mouth, wing-shaped line under the lamps, four round tail lamps on a coupé. The Orvan sign is a flat bright capsule.
+- **How it is drawn:** `Car.ribbon` (line with mitred corners) and `Car.patch` (plate with any outline) lie on the finished skin, so they follow every curve. They go into `own_x`. Points are parts of the half width and the height, line widths in metres. Keep lamps inside x = 0.92, on wide rear wings 0.84, else the end folds round the corner.
+- **Rebuild all:** build.py for the cars, traffic.py, gen.js for the pictures, then compare the printed `PLATE_AT` with carlook.js (front and rear plates of the cars with chrome bumpers are set by hand).
+
+### Traffic by continent (2026-12-28)
+
+- `traffic.glb`: 37 vehicles, 1.15 MB, about 2,650 triangles near and 1,570 far. `traffic.py` takes every regional car that is no one-off, with its face and up close its spoiler, plus `taxieu/taxias/taxius` and `poleu/polas/polus`.
+- `regionAt(lat, lon)` in `sides.js` (source `tools/sides/sides.tpl.js`) gives europe, asia, america or ''. Test: 99 places in world-drive-tests/regional-cars/regions-test.mjs.
+- `NPC_TYPES`: `r` = home of a private car, `at` = only drives there, neither = everywhere. `npcTable(region)` turns the shares into the mix (`NPC_HOME` 0.8, `NPC_PRIVATE` = weight of private cars next to working vehicles). A car keeps its type until it is placed anew on another continent.

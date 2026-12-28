@@ -29,9 +29,18 @@ Reported with a picture: on a motorway bridge the car falls off easily, no wall.
 - Measured: 1,072 rams (15 to 90 degrees, 72 to 180 km/h) in Vienna, San Francisco, New York, Tokyo: 0 fell; without collision about 9 of 10 fell. Second check alone: 999 of 1,004 held. Lane check: 10 of 118,000 points touch a wall, all at narrow splits. Scrape at 100 km/h: 5 degrees -> 90 to 93 km/h, 15 degrees -> 84 to 87.
 - Cost: about 4,400 more triangles at a big river bridge, collision 0.01 to 0.02 ms per frame. Phone FPS not measured.
 
+## Recognisable regional cars and traffic by continent (2026-12-28)
+Request: make the 30 cars easier to recognise as a mix of the big makers of each continent, and let them drive in the traffic: 80 % from the continent you are on, 10 % from each of the other two, a third each on any other continent. Details: docs/car-pipeline.md "Regional faces" and "Traffic by continent".
+- All 30 fronts and tails redrawn (`tools/cars/kit/faces.py`). Every car blends details that several makers of its region use. No badge, no signature part of one maker.
+- 24 of the 30 are in `traffic.glb` (the six one-offs are not), plus a cab and a police car per region. The first 16 cars ("World") left the traffic, players can still buy and drive them.
+- Counted with 20,000 drawn cars: Vienna 80.0 / 9.8 / 10.1, New York 80.3 / 9.8 / 9.9, Tokyo 80.4 / 9.8 / 9.8, Sydney 32.8 / 33.8 / 33.4 %.
+- Claude's choices, Matej has not confirmed them: America = North and South America; the percentages count private cars, cabs and police are always local, vans and lorries the same everywhere; share of each car inside its region; European cabs and police where no region is at home.
+- Cost: `traffic.glb` 1.15 MB instead of 0.72, about 4 % more triangles near and 8 % far, still 3 draw calls, 4.6 MB on the graphics card. Phone FPS not measured.
+- A broken-down car for the towing job is one of this continent, if one is light enough for the player's car.
+
 ## Regional car lines and more body parts (2026-12-28)
 Request: put the European, Asian and American cars into the game with proper names, make them look more like cars of their continent without copying one, and more spoilers and parts for the garage. Details: docs/car-pipeline.md "Regional lines".
-- 30 cars reworked after the mock-ups, prices and driving figures are first guesses. Not in the traffic yet: `traffic.glb` has only the first 16, a regional set would be the next step.
+- 30 cars reworked after the mock-ups, prices and driving figures are first guesses. In the traffic now, see "Recognisable regional cars and traffic by continent".
 - `carparts.js`: 20 new parts, `NONE` takes off a factory part, `NO_ROOM` lists cars where a part has no place (no bonnet, no rear window, side window up to the tail).
 - Arches on low wings closed over the bonnet: they now follow the top edge of the wing. The wheel size for all parts comes from the wheels only, not from a spare wheel.
 - Checked: every new part on several cars, wings, arches, fins and bonnets on all 46; buying, changing, dents and sizes of the 30 in the running game. Not checked: a real phone, a second player online.

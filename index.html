@@ -20874,7 +20874,8 @@ function updateJobs(dt) {
 const TOW = { car: null, bar: 1.1 };
 const towOn = () => !!TOW.car && (TOW.car.st === 'hook' || TOW.car.st === 'on');
 function towPlan() {
-  const mine = (CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR]).mass, types = (KIT.npc || []).filter((v) => CAR_SPECS[v.t.f] && v.t.m < mine * 0.95);
+  const mine = (CAR_SPECS[carChoice] || CAR_SPECS[FIRST_CAR]).mass, light = (KIT.npc || []).filter((v) => CAR_SPECS[v.t.f] && v.t.m < mine * 0.95);
+  const reg = npcRegion(), home = light.filter((v) => v.t.r === reg), types = home.length ? home : light; // a car of this continent, if one is light enough
   const shops = services.list.filter((s) => s.kind === 'repair' || s.kind === 'garage');
   if (!types.length || !shops.length) return null;
   for (let t = 0; t < 60; t++) {
