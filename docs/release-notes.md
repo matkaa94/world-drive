@@ -10,7 +10,10 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · 30 new cars from three continents
+## Next · Tail fins sit right
+- The new tail fins start behind the side windows. Tall cars with a window all the way to the back no longer offer them.
+
+## 2.46 · 2026-12-28 · 30 new cars from three continents
 - 30 new Orvan cars at the car dealers: a line from small to big for Europe, Asia and America, each with eight models and two one-offs. From the little Errand 34 (€800) to the Pacenote 41X rally car (€24,000). All our own designs with made-up names.
 - The car list has buttons for World, Europe, Asia and America, your own cars come first, then the cheapest.
 - 20 new body parts at the mechanic. Spoilers: double wing, swan-neck wing, whale tail, window louvres and tail fins. Bumpers: canards, rally lamps, chrome in front and at the back, race diffuser, tow hitch. Also race skirts, side pipes, bigger bonnets, bolt-on arches, roof box, surfboards, luggage and a roof scoop.

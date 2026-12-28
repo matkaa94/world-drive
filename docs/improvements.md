@@ -20,7 +20,7 @@ Reported with a picture: on a motorway bridge the car falls off easily, no wall.
 ## Regional car lines and more body parts (2026-12-28)
 Request: put the European, Asian and American cars into the game with proper names, make them look more like cars of their continent without copying one, and more spoilers and parts for the garage. Details: docs/car-pipeline.md "Regional lines".
 - 30 cars reworked after the mock-ups, prices and driving figures are first guesses. Not in the traffic yet: `traffic.glb` has only the first 16, a regional set would be the next step.
-- `carparts.js`: 20 new parts, `NONE` takes off a factory part, `NO_ROOM` lists cars where a part has no place (no bonnet, no rear window).
+- `carparts.js`: 20 new parts, `NONE` takes off a factory part, `NO_ROOM` lists cars where a part has no place (no bonnet, no rear window, side window up to the tail).
 - Arches on low wings closed over the bonnet: they now follow the top edge of the wing. The wheel size for all parts comes from the wheels only, not from a spare wheel.
 - Checked: every new part on several cars, wings, arches, fins and bonnets on all 46; buying, changing, dents and sizes of the 30 in the running game. Not checked: a real phone, a second player online.
 

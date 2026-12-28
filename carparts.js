@@ -29,7 +29,8 @@ const OWN_PARTS = { over48s: 'e', quay40: 'bdeko', alley35: 'e', tram43: 'be', v
   errand34: 'eq', short40: 'bdehk', mon44t: 'ek', cross46: 'bek', nmarket46: 'bdehko', nline47s: 'bdehk', terr48t: 'bdkq', lay50: 'bek', side44x: 'behko', parade34x: 'o',
   board42t: 'kq', salt46s: 'bdk', home47t: 'ekq', main48v8: 'bdek', upt52v8: 'bdek', camp54t: 'ekq', tail57p: 'k', drivein56x: 'k', tumble52x: 'bdkoq' };
 // parts with no place on a car: no bonnet to speak of, no rear window that slopes, no rear wing under the window
-const NO_ROOM = { cobble29x: { h: 1 }, errand34: { h: 1, e: [10] }, parade34x: { h: 1, e: [9, 10] }, wander39: { e: [10] } };
+const NO_ROOM = { cobble29x: { h: 1, e: [10] }, errand34: { h: 1, e: [10] }, parade34x: { h: 1, e: [9, 10] } };
+for (const k of 'hop36 wander39 trail44t outpost47t base51t over48s alley35 terr48t lay50 home47t camp54t board42t'.split(' ')) NO_ROOM[k] = { e: [10] }; // the side window reaches the tail: no fins
 export function partFits(kind, f, v) {
   if (!(f in NONE) || !v) return true;
   if (v === NONE[f]) return (OWN_PARTS[kind] || '').includes(f);
@@ -231,11 +232,12 @@ const BUILD = {
       return;
     }
     if (v === 10) { // tail fins on the rear wings
-      const c0 = C.p.length, z0 = s.zr - s.R * 1.3, rows = [], belt = s.glass.min.y + 0.05;
-      let x0 = s.box.max.x * 0.7; while (x0 < s.box.max.x * 0.9 && Math.max(s.top(x0, z0), s.top(x0, s.zr), s.top(x0, s.zr + 0.25)) > belt) x0 += 0.02; // on the wing, beside the window
-      const yr = s.top(x0, s.zr - 0.05);
+      const c0 = C.p.length, rows = [], belt = s.glass.min.y + 0.05;
+      let z0 = s.zr - s.R * 1.3, x0 = s.box.max.x * 0.7; while (x0 < s.box.max.x * 0.9 && Math.max(s.top(x0, z0), s.top(x0, s.zr), s.top(x0, s.zr + 0.25)) > belt) x0 += 0.02; // on the wing, beside the window
+      const yr = s.top(x0, s.zr - 0.05), z9 = z0;
+      z0 = s.zr; while (z0 > z9 && s.top(x0 - 0.05, z0 - 0.05) < yr + 0.1) z0 -= 0.02; // starts behind the side window
       let z1 = s.box.max.z - 0.05; while (z1 > s.zr + 0.15 && s.top(x0, z1) < yr - 0.07) z1 -= 0.02; // ends where the wing starts to fall away
-      for (let i = 0; i <= 8; i++) { const t = i / 8, z = lerp(z0, z1, t), van = yr > belt, x = van ? Math.max(0.3, s.side(belt - 0.1, z - 0.03)) - 0.01 : x0, b = van ? belt - 0.1 : s.top(x, z - 0.03), y = van ? b : Math.max(b, s.top(x - 0.05, z - 0.03) - 0.06, s.wy), h = 0.012 + 0.15 * Math.pow(t, 1.4), w = lerp(0.012, 0.032, t); rows.push([[x - w, y - 0.05, z], [x - w * 0.4, y + h, z - 0.02 + 0.07 * t], [x + w * 0.4, y + h, z - 0.02 + 0.07 * t], [x + w, y - 0.05, z]]); }
+      for (let i = 0; i <= 8; i++) { const t = i / 8, z = lerp(z0, z1, t), van = yr > belt, x = van ? Math.max(0.3, s.side(belt - 0.1, z - 0.03)) - 0.01 : x0, b = van ? belt - 0.1 : s.top(x, z - 0.03), yi = s.top(x - 0.05, z - 0.03) - 0.06, y = van ? b : Math.min(yr + 0.06, Math.max(b, yi, s.wy)), h = 0.012 + 0.15 * Math.pow(t, 1.4), w = lerp(0.012, 0.032, t); rows.push([[x - w, y - 0.05, z], [x - w * 0.4, y + h, z - 0.02 + 0.07 * t], [x + w * 0.4, y + h, z - 0.02 + 0.07 * t], [x + w, y - 0.05, z]]); }
       C.skin(rows, true, true); C.mirror(c0); return;
     }
     if (v === 5) {
