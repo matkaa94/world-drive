@@ -110,6 +110,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Time trials — a lap on real streets near you, against a ghost of your best time
 - [x] Races around the world — New York, London, Tokyo, Paris, Rome, San Francisco, Berlin and the Vienna Ring, as a time trial or online against other players
 - [x] Race tracks — eight real race tracks in their true shape, from 3.6 to 20.8 km, as a time trial or online; the race list is split into race tracks and street races (December 2026)
+- [x] Way in races — an arrow at every checkpoint points to the next one, and the turn sign announces every bend (December 2026)
 - [x] Race friends — a race that only your friends can join, with a message when a friend waits at the start (December 2026)
 
 ### Career

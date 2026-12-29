@@ -10,7 +10,12 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Calmer oncoming cars
+## Next · Races show the way
+- Every checkpoint has a big arrow that points to the next one. The last one before the end points to the finish.
+- The turn sign works for every bend in a race now, also on race tracks and curved streets: left, right or hairpin, with the metres to go. Before, it only knew sharp street corners.
+- This goes for all races: race tracks, street races, online races and your own courses.
+
+## 2.53 · 2026-12-28 · Calmer oncoming cars
 - Oncoming cars no longer jerk left and right when you drive straight at them. The driver picks one side, steers there like in a real car, and goes back to the lane once you are past.
 - Zebra crossings look like real ones: the stripes point along the street and reach from kerb to kerb.
 - Driveways and service roads: pavements and footpaths no longer cover their crossings, and signs stand beside them, not in the middle.

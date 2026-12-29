@@ -6197,6 +6197,7 @@ function gpsSignSvg(kind) {
   if (kind === 'left') return '<svg viewBox="0 0 64 64"><path d="M38 52 V28 H22" fill="none" stroke="' + stroke + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 16 L20 28 L34 40" fill="' + stroke + '"/></svg>';
   if (kind === 'right') return '<svg viewBox="0 0 64 64"><path d="M26 52 V28 H42" fill="none" stroke="' + stroke + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 16 L44 28 L30 40" fill="' + stroke + '"/></svg>';
   if (kind === 'u') return '<svg viewBox="0 0 64 64"><path d="M20 52 V28 a12 12 0 0 1 24 0 V40" fill="none" stroke="' + stroke + '" stroke-width="8" stroke-linecap="round"/><path d="M54 28 L44 42 L34 28" fill="' + stroke + '"/></svg>';
+  if (kind === 'ul') return gpsSignSvg('u').replace('<svg ', '<svg style="transform:scaleX(-1)" ');
   if (kind === 'arrive') return '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="14" fill="none" stroke="' + stroke + '" stroke-width="6"/><circle cx="32" cy="32" r="6" fill="' + stroke + '"/></svg>';
   return '<svg viewBox="0 0 64 64"><path d="M32 12 V52" fill="none" stroke="' + stroke + '" stroke-width="8" stroke-linecap="round"/><path d="M18 26 L32 12 L46 26" fill="none" stroke="' + stroke + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
@@ -6219,7 +6220,7 @@ function renderGpsHud() {
   if (!gps.dest) { setHid(hud, true); return; }
   setHid(hud, false);
   const kind = gps.arrived ? 'arrive' : gps.sign || 'straight';
-  const turn = kind === 'left' || kind === 'right' || kind === 'u' ? fmtGpsM(gps.turnM) : ''; // white: the next turn
+  const turn = kind === 'left' || kind === 'right' || kind === 'u' || kind === 'ul' ? fmtGpsM(gps.turnM) : ''; // white: the next turn
   const end = gps.arrived ? uDist(0) : gpsEndTxt(); // gold: the whole way still to drive
   const key = kind + '|' + turn + '|' + end + '|' + toFuel;
   if (hud._k === key) return;
@@ -21878,12 +21879,23 @@ function ttArch() {
   const g = new THREE.Group(), l = new THREE.Mesh(G.post, mat), r = new THREE.Mesh(G.post, mat), b = new THREE.Mesh(G.bar, mat), f = new THREE.Mesh(G.line, mat);
   b.position.y = 4.9; f.position.y = 0.1;
   for (const o of [l, r, b, f]) { o.userData.noWx = true; o.renderOrder = 3; }
-  g.add(l, r, b, f); g.userData.skipDrape = true;
+  // arrow under the bar: which way the course goes on from here. Leans back a little, so straight on also reads as "forward"
+  if (!G.arrow) {
+    const shape = (e) => new THREE.Shape([[0, 1.25 + e * 1.5], [1.15 + e * 1.6, 0.05 - e * 0.65], [0.42 + e, 0.05 - e * 0.65], [0.42 + e, -1.15 - e], [-0.42 - e, -1.15 - e], [-0.42 - e, 0.05 - e * 0.65], [-1.15 - e * 1.6, 0.05 - e * 0.65]].map((p) => new THREE.Vector2(p[0], p[1])));
+    G.arrow = new THREE.ShapeGeometry(shape(0)); G.edge = new THREE.ShapeGeometry(shape(0.13)).translate(0, 0, -0.03);
+  }
+  const am = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.95, toneMapped: false });
+  const em = new THREE.MeshBasicMaterial({ color: 0x0b1530, side: THREE.DoubleSide, transparent: true, opacity: 0.8, toneMapped: false });
+  const w = new THREE.Group(), ae = new THREE.Mesh(G.edge, em), aw = new THREE.Mesh(G.arrow, am);
+  ae.renderOrder = 4; aw.renderOrder = 5; ae.userData.noWx = aw.userData.noWx = true;
+  w.add(ae, aw); w.position.y = 3.2; w.rotation.x = -0.45;
+  g.add(l, r, b, f, w); g.userData.skipDrape = true;
   scene.add(g);
-  return { g, l, r, b, f, mat };
+  return { g, l, r, b, f, w, mat };
 }
-function ttArchPut(a, q, col, op) {
+function ttArchPut(a, q, col, op, to) { // to = the next checkpoint
   a.g.visible = !!q; if (!q) return;
+  a.w.visible = !!to; if (to) a.w.rotation.z = -shortestAngle(q.h, gpsHeading(q.x, q.z, to.x, to.z));
   a.g.position.set(q.x, onRoadTop(q.x, q.z, surfaceY(q.x, q.z, groundY(q.x, q.z))), q.z);
   a.g.rotation.y = -q.h;
   const w = q.hw - 4; // the posts stand a little inside the zone that counts
@@ -21896,7 +21908,7 @@ function ttArches() {
   if (!TT.arch) TT.arch = [ttArch(), ttArch()];
   if (st) { ttArchPut(TT.arch[0], st.line, 0xffffff, 0.9); TT.arch[1].g.visible = false; return; }
   const fin = (i) => i === r.gates.length - 1;
-  ttArchPut(TT.arch[0], r.cd > 0 ? r.line : r.gates[r.i], r.cd > 0 || fin(r.i) ? 0xffffff : 0xffd23c, 0.95);
+  ttArchPut(TT.arch[0], r.cd > 0 ? r.line : r.gates[r.i], r.cd > 0 || fin(r.i) ? 0xffffff : 0xffd23c, 0.95, r.cd > 0 ? r.gates[0] : r.gates[r.i + 1]);
   const n = r.cd > 0 ? 0 : r.i + 1;
   ttArchPut(TT.arch[1], r.gates[n], fin(n) ? 0xffffff : 0xffd23c, 0.35);
 }
@@ -21960,7 +21972,7 @@ function ttStart(tr, on) { // on = {T, slot}: online race with a shared start ti
   }
   declineOffer(); removeOffRace(); svcClose();
   const kind = carChoice, best = tr.best[kind] || null;
-  TT.run = { tr, kind, pts: c.pts, s: c.s, line: c.line, gates: c.gates, i: 0, t: 0, cd: 3.4, cdN: 0, rec: [], recN: 0, splits: [], best: on ? null : best, gp: best && !on ? ttGhostRead(tr, best) : null, px: 0, pz: 0, missAt: -9, on: on || null, wait: false, prog: 0 };
+  TT.run = { tr, kind, pts: c.pts, s: c.s, line: c.line, gates: c.gates, i: 0, t: 0, cd: 3.4, cdN: 0, rec: [], recN: 0, splits: [], best: on ? null : best, gp: best && !on ? ttGhostRead(tr, best) : null, px: 0, pz: 0, missAt: -9, on: on || null, wait: false, prog: 0, turns: ttTurns(c.s) };
   const r = TT.run;
   if (EV) evRepair();
   ttGrid(r, on ? on.slot : 0);
@@ -21981,6 +21993,24 @@ function ttGrid(r, k) {
   NITRO.v = 1; NITRO.dry = false; // every race starts with a full bottle
 }
 function removeOffRace() { clearTraffic(); drawNpcs(); if (trams.group) trams.group.visible = false; }
+// The bends of a course for the turn sign: {at, mid, deg}, metres from the start line. A race track or a curved street has no
+// sharp corner point like a junction, so the heading is followed along the way: a stretch that keeps turning one way (radius
+// under about 150 m) by 32 degrees or more in all is one bend.
+function ttTurns(s) {
+  const n = s.length, W = 6, out = [], dir = [];
+  for (let i = 0; i < n; i++) { const a = s[Math.max(0, i - W)], b = s[Math.min(n - 1, i + W)]; dir.push(gpsHeading(a.x, a.z, b.x, b.z)); }
+  let c = null;
+  const end = () => { if (c && Math.abs(c.deg) >= 32) { let half = 0, mid = c.a; while (mid < c.b && Math.abs(half) < Math.abs(c.deg) / 2) { mid++; half += shortestAngle(dir[mid - 1], dir[mid]) * 180 / Math.PI; } out.push({ at: Math.min(c.a + W, mid), mid, deg: c.deg }); } c = null; };
+  for (let i = 1; i < n; i++) {
+    const k = shortestAngle(dir[i - 1], dir[i]) * 180 / Math.PI;
+    if (Math.abs(k) < 0.38) { if (c && i - c.b > 14) end(); continue; }
+    if (c && c.deg * k < 0) end();
+    if (!c) c = { a: i - 1, b: i, deg: 0 };
+    c.deg += k; c.b = i;
+  }
+  end();
+  return out;
+}
 // the course on the minimap and in the turn signs: from the last gate to the finish
 function ttRouteLine(d) {
   const r = TT.run, e = r.line, ll = worldToLatLon(e.x, e.z);
@@ -27897,10 +27927,14 @@ function updateGpsNav(forceReroute) {
     dist += step;
     curH = nh;
   }
+  if (TT.run) { // race: every bend of the course, not only street corners
+    const q = TT.run.turns.find((t) => t.mid > TT.run.prog);
+    turn = q ? { dist: Math.max(0, q.at - TT.run.prog), deg: q.deg } : null;
+  }
   gps.turnM = turn ? turn.dist : null;
   if (remain < 28) gps.sign = 'arrive';
   else if (!turn || turn.dist > 900) gps.sign = 'straight';
-  else if (Math.abs(turn.deg) > 150) gps.sign = 'u';
+  else if (Math.abs(turn.deg) > 150) gps.sign = TT.run && turn.deg < 0 ? 'ul' : 'u'; // a hairpin to the left
   else gps.sign = turn.deg > 0 ? 'right' : 'left';
   gps.instr = gps.sign + ' ' + fmtGpsM(turn ? turn.dist : remain);
   if (gEl) setHid(gEl, true);
