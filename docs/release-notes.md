@@ -15,6 +15,12 @@ Never write anything here that is not true of the live game.
 - Everything you learned stays learned, and every step still costs 1 skill point.
 - From there, one button takes you to the page where you give them orders.
 
+## 2.70 · 2026-12-29 · The wrong way
+- New: XP for driving against the traffic, on the oncoming side or the wrong way down a one-way street. From 40 km/h a new badge collects 1.5 XP per second, rising to 3 after half a minute. Get back to your side to collect it; a crash loses it.
+- Near misses count double while you are on the wrong side.
+- It knows which side each country drives on, so in London or Tokyo the wrong side is the right.
+- The crash-free run now ends when the car stands still, or almost, for 5 seconds. The badge counts down first, and XP you already got stays yours.
+
 ## 2.69 · 2026-12-29 · All World cars rebuilt
 
 - All 16 Universal cars have new bodies: rounder, with taller roofs, real wheel arches and better proportions. SUVs now stand tall, saloons and sports cars have cleaner lines. Your paint, parts and number plate stay as they are.
