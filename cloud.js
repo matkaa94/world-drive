@@ -122,6 +122,12 @@
       const join = (k) => [...new Set([...((a && a[k]) || []), ...((b && b[k]) || [])])].filter(Number.isFinite).sort((x, y) => x - y).slice(-500);
       return { v: 1, uses: join('uses'), adds: join('adds') };
     } },
+    // hidden players: per player the newest change
+    'wd-hidden-v1': { kind: 'merge', merge: (a, b) => {
+      const h = Object.assign({}, b && b.h);
+      for (const [c, x] of Object.entries((a && a.h) || {})) if (!h[c] || (+x.t || 0) >= (+h[c].t || 0)) h[c] = x;
+      return { v: 1, h };
+    } },
     // friends: the older friend code stays (friends know it), per friend the newest change
     'wd-friends-v1': { kind: 'merge', merge: (a, b) => {
       const old = !a || !a.code ? b : !b || !b.code ? a : (+b.ct || 0) <= (+a.ct || 0) ? b : a, f = Object.assign({}, b && b.f);
@@ -209,7 +215,7 @@
   // together with what was driven in this guest session. Travel ticket use stays saved for guests,
   // or a reload would hand out new tickets.
   const GUEST_KEYS = ['wd-career-v1', 'wd-fog-v1', 'wd-streets-v1', 'wd-districts-v1', 'wd-garages-v1', 'wd-landmarks-v1', 'wd-trials-v1', 'wd-last-spot-v1'];
-  const PROGRESS_KEYS = GUEST_KEYS.concat(['wd-openroad-v1', 'wd-friends-v1']);
+  const PROGRESS_KEYS = GUEST_KEYS.concat(['wd-openroad-v1', 'wd-friends-v1', 'wd-hidden-v1']);
   const shadow = new Map();
   const GUEST_NO_SAVE = false;
   let guest = !!(GUEST_NO_SAVE && FB && !meta.uid && SP);
@@ -627,7 +633,7 @@
     try { await boardPush(false); } catch (e) { pushErr = e; }
     const q = F.query(F.collection(st.db, 'leaderboard'), F.orderBy(field, 'desc'), F.limit(n || 20));
     const rows = [];
-    (await F.getDocs(q)).forEach((d) => { const v = d.data(); rows.push({ me: d.id === st.user.uid, name: nameRude(v.name) ? 'Driver' : String(v.name || 'Driver').slice(0, 20), v: +v[field] || 0 }); });
+    (await F.getDocs(q)).forEach((d) => { const v = d.data(); rows.push({ id: d.id, me: d.id === st.user.uid, name: nameRude(v.name) ? 'Driver' : String(v.name || 'Driver').slice(0, 20), v: +v[field] || 0 }); });
     return { signedIn: true, rows, me: boardRow(), pushErr: pushErr ? String(pushErr.code || pushErr.message || pushErr) : '' };
   }
   function boardSetName(name) {

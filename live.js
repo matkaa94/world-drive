@@ -48,6 +48,9 @@
   // what the game shows for another player's name: never a rude one, whatever was sent (filter in cloud.js)
   const shown = (n, max) => { n = String(n || 'Driver').slice(0, max); return window.WDCloud && WDCloud.rude && WDCloud.rude(n) ? 'Driver' : n; };
   const place = (n, max) => { n = String(n || '').slice(0, max); return shown(n, max) === n ? n : ''; };
+  // players I do not want to see (index.html "report or hide a player"): no car, no name, no friend request
+  let hidden = new Set();
+  const unseen = (id) => hidden.has(id) && !(fr.rows.has(id) && fr.to.has(frNum(fr.rows.get(id).code)));
   function myName() {
     const C = window.WDCloud;
     const n = C && C.board && (C.board.picked || (C.user && C.board.name())); // typed at the first start, guests too
@@ -374,7 +377,7 @@
     for (const [id, r] of st.remotes) {
       const t = now0 - r.delay;
       if (Date.now() - r.seen > CAR_STALE_MS) { st.remotes.delete(id); continue; }
-      const b = r.buf; if (!b.length) continue;
+      const b = r.buf; if (!b.length || unseen(id)) continue;
       let pose;
       if (t <= b[0].rt) pose = b[0];
       else {
@@ -411,7 +414,7 @@
     if (!v || !Number.isFinite(+v.h) || !Number.isFinite(+v.t)) return null;
     const h = +v.h, state = ((h % 10) + 10) % 10;
     return { id, me: id === st.uid, joined: Math.floor(h / 10), state: state > 3 ? 3 : state, start: Math.max(0, +v.p || 0), val: Math.max(0, +v.r || 0),
-      name: shown(v.n, 20), car: String(v.c || '').slice(0, 12), t: +v.t };
+      name: unseen(id) ? 'Hidden player' : shown(v.n, 20), car: String(v.c || '').slice(0, 12), t: +v.t };
   }
   async function roomJoin(n, me, host) {
     if (!FB) return false;
@@ -510,6 +513,7 @@
   function frList() {
     const m = new Map();
     for (const r of fr.rows.values()) {
+      if (r.state === 7 && unseen(r.id)) continue;
       const o = m.get(r.code), on = frIsOn(r), oo = frIsOn(o);
       if (!o || (on !== oo ? on : on && r.state !== o.state ? r.state > o.state : r.t > o.t)) m.set(r.code, r);
     }
@@ -547,6 +551,7 @@
   function frStart(code, me) { const n = frNum(code); if (!FB || !n) return false; fr.num = n; Object.assign(fr.me, me); frOpen(); return true; }
 
   window.WDLive = {
+    hide(ids) { hidden = new Set(ids); },
     renamed() { if (st.pres) presence(st.pres); }, // the online list shows a new name at once
     enabled: !!FB,
     start, update, idle, remotes, now,

@@ -10,7 +10,12 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Friendly names
+## Next · Hide a player
+- Somebody annoys you? Open Friends, tap the flag beside the name under "Players you met" and hide them. Their car, name and friend requests are gone for you, on the street and on all maps.
+- The flag is also beside friend requests and on the leaderboards. In a race a hidden driver is called "Hidden player".
+- They are not told. Friends lists everybody you hid, and one tap shows them again.
+
+## 2.58 · 2026-12-29 · Friendly names
 - Rude and hateful names are refused in more than ten languages, also with tricks like numbers for letters. Real names that only look similar still work.
 - If somebody gets around it, you see "Driver" instead of the name.
 - A player who already has such a name is asked for a new one.

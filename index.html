@@ -798,6 +798,9 @@
     #menu #btn-friend small { display: block; font-size: 12px; font-weight: 500; }
     #invite .win-f:has(#inv-msg:empty):has(#inv-share[hidden]) { display: none; } .inv-link { display: flex; gap: 8px; margin-bottom: 10px; } .inv-link input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #0e1730; color: var(--ink); font: inherit; text-overflow: ellipsis; } .inv-link button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 46px; } #inv-box { margin-top: 14px; } #inv-box .cr-note { font-size: 13px; } #inv-box .cr-note:empty { display: none; } #inv-box .inv-link { margin-bottom: 0; }
     #grp-name-row { display: grid; gap: 6px; margin: 12px 0; font-size: 13px; color: var(--muted); } #grp-name-row[hidden] { display: none; } #grp-name { min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #0e1730; color: var(--ink); font: 16px InterVar, sans-serif; }
+    body #rep.screen { background: rgba(4,7,15,.78); } #rep .card { width: min(460px, 92vw) !important; } #rep-name { overflow: hidden; text-overflow: ellipsis; } #rep-why { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; } #rep-why legend { margin-bottom: 6px; font-weight: 600; } #rep-why label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); cursor: pointer; } #rep-why label:has(:checked) { border-color: var(--blue); } #rep-why input { width: 18px; height: 18px; accent-color: var(--blue); }
+    #rep-msg { margin: 8px 0 0; font-weight: 600; color: #ff9d8f; } #rep-msg:empty { display: none; } #rep .win-f { padding-left: 12px; } @media (max-height: 500px) { #rep-why { grid-template-columns: 1fr 1fr; } }
+    #met-box { margin-top: 18px; } #met-box .cr-note { font-size: 13px; } #met-list { display: grid; gap: 8px; } .flag-b { flex: none; display: inline-grid; place-items: center; width: 44px; min-height: 44px; padding: 0 !important; background: none; border-color: transparent; color: var(--muted); } .flag-b:hover { color: var(--ink); } .lb-list .flag-b { margin: -7px -8px -7px 0; }
     body #name-ask.screen { background: rgba(4,7,15,.78); } #name-ask .card { width: min(460px, 92vw) !important; } #nm-in { display: block; width: 100%; min-height: 52px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #0e1730; color: var(--ink); font: 600 18px InterVar, sans-serif; } #nm-in[aria-invalid=true] { border-color: #ff8a7a; }
     #nm-msg { margin: 8px 0 0; font-weight: 600; color: #ff9d8f; } #nm-msg:empty { display: none; } #nm-note { margin: 10px 0 0; font-size: 13px; } #nm-ok { margin-left: auto; } #name-ask .win-f { flex-wrap: wrap; gap: 8px 16px; padding-left: 12px; } #nm-alt { font-size: 14px; }
     @media (max-height: 500px) { #name-ask { align-items: flex-start; padding-top: 8px; } } /* room for the phone keyboard */
@@ -810,7 +813,7 @@
     #mm-friends .mf > i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #5fe08a; box-shadow: 0 0 8px #5fe08a; } #mm-friends .mf > span { flex: 1; min-width: 0; line-height: 1.25; } #mm-friends b, #mm-friends small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #mm-friends small { font-size: 12.5px; font-weight: 500; color: #b9c6dc; } #mm-friends .mf .ic { color: var(--blue); }
     #mm-friends .mf button { flex: none; min-height: 40px; padding: 4px 14px; font-size: 13px; } #mm-friends .more { justify-self: start; width: auto; min-height: 36px; font-size: 13px; }
     #grp-go { display: flex; flex-wrap: wrap; gap: 10px; } #grp-go:empty { display: none; } #grp-go button, .grp-foot button { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; } .grp-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; } .grp-foot button[hidden], .grp-foot:not(:has(:not([hidden]))) { display: none; }
-    @media (max-width: 480px) { .grp-m { flex-wrap: wrap; } .grp-m button { flex-basis: 100%; } }
+    @media (max-width: 480px) { .grp-m { flex-wrap: wrap; } .grp-m button:not(.flag-b, .x) { flex-basis: 100%; } }
     #menu #btn-golden { border-color: var(--gold); color: #ffe08a; }
     /* until the game script has read the save, the page must not show start buttons that change a moment later */
     #menu-wait { display: none; text-align: center; padding: 14px 0; } .menu-wait #menu-wait { display: block; } .menu-wait #menu .stack, .menu-wait #gm-note { display: none; } .menu-wait .car-pick { visibility: hidden; }
@@ -1019,7 +1022,7 @@
     .cr-note .ic, .tt-best .ic, .jb-card p .ic, .pf-card b .ic, .inv-act .ic, .up-msg .ic, .wd-pop .ic, #boost-chip .ic, #job-line .ic, #goal-line .ic, #svc-title .ic, #ir-title .ic, #jo-meta .ic, #nofuel .ic, #btn-golden .ic, #btn-travel .ic, #tt-r-head .ic { display: inline-block; vertical-align: -.24em; margin-right: .3em; }
 
     /* ===== One window for everything: title bar with the way out at the top right, page below, main action at the bottom ===== */
-    .screen { background: rgba(4,7,15,.6); } #pause, #settings, #career, #invite, #name-ask { z-index: 11; } /* above every driving sign */
+    .screen { background: rgba(4,7,15,.6); } #pause, #settings, #career, #invite, #name-ask, #rep { z-index: 11; } /* above every driving sign */
     .win { display: flex; flex-direction: column; overflow: hidden; background: var(--panel); }
     .win-h { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--line); }
     .win-h > .ic { color: var(--blue); font-size: 19px; } .win-h h2 { flex: 1; font: 700 18px Orbitron, sans-serif; white-space: nowrap; }
@@ -1303,6 +1306,7 @@
         <div id="inv-box"><h3>Add a friend</h3><p class="cr-note" id="inv-note"></p>
         <div class="inv-link"><input id="inv-url" type="text" readonly aria-label="Your friend link" /><button type="button" id="inv-copy"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>Copy link</button></div>
         <div class="inv-link" id="grp-code-row"><input id="grp-code" type="text" maxlength="120" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Friend's code or link" aria-label="Friend's code or link" /><button type="button" id="grp-ask"><svg class="ic" aria-hidden="true"><use href="#i-user-plus"/></svg>Send request</button></div></div>
+        <div id="met-box" hidden><h3>Players you met</h3><p class="cr-note" id="met-note"></p><div id="met-list"></div></div>
       </div>
       <footer class="win-f"><div><p id="inv-msg" role="status"></p></div><button type="button" class="primary" id="inv-share">Share link</button></footer>
     </div></div>
@@ -1538,6 +1542,19 @@
         </section>
       </div>
     </div></div>
+    <div id="rep" class="screen" hidden><form class="card win" role="dialog" aria-modal="true" aria-labelledby="rep-name" novalidate>
+      <header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><h2 id="rep-name"></h2><button type="button" class="win-x" id="rep-x"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>Back</span></button></header>
+      <div class="win-b">
+        <p id="rep-note"></p>
+        <fieldset id="rep-why"><legend>What is wrong?</legend>
+          <label><input type="radio" name="rep-r" value="Rude name or number plate" />Rude name or number plate</label>
+          <label><input type="radio" name="rep-r" value="Annoys or follows me" />Annoys or follows me</label>
+          <label><input type="radio" name="rep-r" value="Cheats" />Cheats</label>
+          <label><input type="radio" name="rep-r" value="Something else" />Something else</label></fieldset>
+        <p id="rep-msg" role="alert"></p>
+      </div>
+      <footer class="win-f"><button type="button" id="rep-hide">Only hide</button><button type="submit" class="primary" id="rep-go">Report and hide</button></footer>
+    </form></div>
     <div id="name-ask" class="screen" hidden><form class="card win" role="dialog" aria-modal="true" aria-labelledby="nm-title" novalidate>
       <header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><h2 id="nm-title">What is your name?</h2></header>
       <div class="win-b">
@@ -22431,7 +22448,7 @@ function evNet() {
 // the drivers of this race: a row that disappears (tab closed) stays in the list as "left"
 function evField(rows) {
   const seen = new Set();
-  for (const q of rows) if (q.start === EV.T) { seen.add(q.id); EV.field.set(q.id, { id: q.id, name: q.name, me: q.me, state: q.state, val: q.val, joined: q.joined }); }
+  for (const q of rows) if (q.start === EV.T) { if (!q.me && !WDLive.friends.get(q.id)) metAdd(q.id, q.name, '', '', EV.tr.name); seen.add(q.id); EV.field.set(q.id, { id: q.id, name: q.name, me: q.me, state: q.state, val: q.val, joined: q.joined }); }
   for (const q of EV.field.values()) if (!seen.has(q.id) && q.state < 2 && !q.me) q.state = 3;
   const me = [...EV.field.values()].find((q) => q.me); if (me && TT.run && TT.run.on) me.val = TT.run.prog;
 }
@@ -23541,7 +23558,7 @@ function renderBoard() {
   let list = '<p class="lb-note">Loading…</p>';
   if (c && c.err) list = '<p class="lb-note">' + escHtml(c.err) + '</p>';
   else if (c) {
-    list = c.rows.length ? '<ol class="lb-list">' + c.rows.map((r, i) => '<li' + (r.me ? ' class="me"' : '') + '><span class="lb-rk">' + (i + 1) + '</span><span class="lb-nm">' + escHtml(r.name) + (r.me ? ' <em>you</em>' : '') + '</span><b>' + B.fmt(r.v) + '</b></li>').join('') + '</ol>' : '<p class="lb-note">No drivers on this board yet.</p>';
+    list = c.rows.length ? '<ol class="lb-list">' + c.rows.map((r, i) => '<li' + (r.me ? ' class="me"' : '') + '><span class="lb-rk">' + (i + 1) + '</span><span class="lb-nm">' + escHtml(hidOn(r.id) ? 'Hidden player' : r.name) + (r.me ? ' <em>you</em>' : '') + '</span><b>' + B.fmt(r.v) + '</b>' + (r.me ? '' : flagBtn(r.id, r.name)) + '</li>').join('') + '</ol>' : '<p class="lb-note">No drivers on this board yet.</p>';
   }
   el.innerHTML = tabs + mine + name + list;
   if ((!c || performance.now() - c.t > 60000) && !boardUi.busy) {
@@ -23557,6 +23574,8 @@ function renderBoard() {
 $('cr-board').addEventListener('click', (e) => {
   const t = e.target.closest('button[data-lb]');
   if (t) { boardUi.tab = t.dataset.lb; renderBoard(); return; }
+  const fl = e.target.closest('button[data-flag]');
+  if (fl) { const id = fl.dataset.flag, r = [...boardUi.cache.values()].flatMap((c) => c.rows || []).find((q) => q.id === id); if (r) { if (hidOn(id)) { hidSet(id, '', 0); renderBoard(); } else repOpen({ id, name: r.name, where: 'Leaderboard', done: (m) => { renderBoard(); if (!/…$/.test(m)) careerPop('Player hidden', m); } }); } return; }
   if (e.target.id === 'lb-nick-save') {
     const n = nameSet($('lb-nick').value);
     if (!n) { careerPop('Name not saved', nameWhy($('lb-nick').value), 'minus'); return; }
@@ -23968,7 +23987,7 @@ function invSync() {
   else if (ask) go = btn('ask', 'Send friend request', 'primary') + btn('no', 'Not now');
   else if (on) {
     const p0 = mode === 'play' ? worldToLatLon(drive.x, drive.z) : null;
-    h = frs.reqs.map((r) => '<div class="grp-m ask"><div><b>' + gmEsc(r.name) + '</b><small>wants to be your friend</small></div>' + btn('yes', 'Accept', 'primary', r.code) + btn('nope', 'Decline', '', r.code) + '</div>').join('');
+    h = frs.reqs.map((r) => '<div class="grp-m ask"><div><b>' + gmEsc(r.name) + '</b><small>wants to be your friend</small></div>' + btn('yes', 'Accept', 'primary', r.code) + btn('nope', 'Decline', '', r.code) + flagBtn(r.id, r.name) + '</div>').join('');
     const rows = frs.rows.slice(), me = { me: 1, name: FR.name, xp: xpToday(), on: true }, k = rows.findIndex((r) => !r.on || r.xp < me.xp); if (rows.length) rows.splice(k < 0 ? rows.length : k, 0, me);
     h += rows.map((q) => {
       const c = q.on && frCourse(q), d = p0 && q.on && q.known && !c ? geoM(p0.lat, p0.lon, q.lat, q.lon) : -1, far = d >= 0 ? ' · ' + uTxt(d < 1000 ? Math.round(d / 50) * 50 + ' m' : uKm(d / 1000, d < 20000 ? 1 : 0)) + ' away' : '';
@@ -23979,6 +23998,7 @@ function invSync() {
     h += frCodes(2).map((c) => '<div class="grp-m off"><div><b>' + c + '</b><small>Request sent, waiting for an answer</small></div>' + btn('back', 'Take back', '', c) + '</div>').join('');
   }
   const all = h + '|' + go;
+  metSync(ask || !G);
   if (frs.html !== all) { frs.html = all; $('grp-list').innerHTML = h; $('grp-go').innerHTML = go; }
 }
 {
@@ -24013,6 +24033,68 @@ function invOpen(from) {
 }
 function invHide() { ui.invite.hidden = true; if (frs.from !== 'pause') { mode = 'menu'; show(ui.menu); } syncPhoneUi(); }
 function invClose() { invHide(); if (frs.from === 'pause') { ui.pause.hidden = false; syncPhoneUi(); } }
+// ---- report or hide a player (Matej 2026-12-29) ----
+// Hidden = on this device (and the player's own cloud save) only: no car, no name, no friend request; the other one is not
+// told. HID.h[id] = { n: name, t: last change, s: 1 hidden, 0 shown again }, id = live or leaderboard id. The list of players
+// met (street, race) lives until the page closes. Reports go through WDReport (report.js);
+// without that file the window only offers to hide.
+const HID_KEY = 'wd-hidden-v1', met = new Map();
+let HID = { v: 1, h: {} };
+try { const j = JSON.parse(localStorage.getItem(HID_KEY) || 'null'); if (j && j.h && typeof j.h === 'object') HID = { v: 1, h: j.h }; } catch { /* private mode */ }
+function hidOn(id) { return !!HID.h[id] && HID.h[id].s === 1; }
+const hidIds = () => Object.keys(HID.h).filter(hidOn);
+function hidSet(id, name, s) {
+  HID.h[id] = { n: String(name || (HID.h[id] || {}).n || '').slice(0, 20), t: Date.now(), s };
+  const k = Object.keys(HID.h); if (k.length > 300) for (const c of k.sort((a, b) => HID.h[a].t - HID.h[b].t).slice(0, k.length - 300)) delete HID.h[c];
+  try { localStorage.setItem(HID_KEY, JSON.stringify(HID)); } catch { /* private mode */ }
+  if (window.WDLive && WDLive.hide) WDLive.hide(hidIds());
+}
+if (window.WDLive && WDLive.hide) WDLive.hide(hidIds());
+function metAdd(id, name, car, plate, where) {
+  let m = met.get(id);
+  if (!m) { if (met.size >= 30) met.delete([...met].sort((a, b) => a[1].t - b[1].t)[0][0]); met.set(id, m = { id }); }
+  m.name = name; m.t = performance.now(); if (car) { m.car = car; m.plate = plate; } m.where = where;
+}
+const repWord = () => window.WDReport ? 'Report or hide' : 'Hide';
+function flagBtn(id, name) { const h = hidOn(id); return '<button type="button" class="flag-b" data-flag="' + gmEsc(id) + '" title="' + (h ? 'Show again' : repWord()) + '">' + ico(h ? 'eye' : 'flag') + '<span class="vh">' + (h ? 'Show again' : repWord() + ' ' + gmEsc(name)) + '</span></button>'; }
+const metUi = { html: '' };
+function metSync(off) {
+  const now = performance.now(), l = off ? [] : [...met.values()].filter((m) => !hidOn(m.id)).sort((a, b) => b.t - a.t).slice(0, 8), h = off ? [] : hidIds().sort((a, b) => HID.h[b].t - HID.h[a].t);
+  $('met-box').hidden = !l.length && !h.length;
+  const html = l.map((m) => { const s = (now - m.t) / 60000; return '<div class="grp-m"><div><b>' + gmEsc(m.name) + '</b><small>' + gmEsc((s < 1 ? 'Just now' : Math.round(s) + ' min ago') + (m.where ? ' · ' + m.where : '')) + '</small></div>' + flagBtn(m.id, m.name) + '</div>'; }).join('') +
+    h.map((id) => '<div class="grp-m off"><div><b>' + gmEsc(HID.h[id].n || 'Player') + '</b><small>Hidden</small></div><button type="button" data-flag="' + gmEsc(id) + '">Show again</button></div>').join('');
+  if (metUi.html !== html) { metUi.html = html; $('met-list').innerHTML = html; $('met-note').textContent = l.length ? 'Tap the flag to ' + repWord().toLowerCase() + ' somebody.' : 'You do not see these players.'; }
+}
+$('invite').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-flag]'); if (!b) return;
+  const id = b.dataset.flag, m = met.get(id), r = frs.reqs.find((q) => q.id === id);
+  if (hidOn(id)) { hidSet(id, '', 0); $('inv-msg').textContent = 'You see this player again'; invSync(); return; }
+  if (m || r) repOpen({ id, name: (m || r).name, car: m && m.car ? m.car + (m.plate ? ' ' + m.plate : '') : '', where: m ? m.where : 'Friend request', done: (t) => { if (r && frs.reqs.some((q) => q.code === r.code)) frDrop(r.code, 3); $('inv-msg').textContent = t; frs.at = 0; frTick(); invSync(); } });
+});
+const rep = { p: null, back: null };
+function repOpen(p) {
+  rep.p = p; rep.back = document.activeElement; $('rep-name').textContent = p.name; $('rep-msg').textContent = '';
+  $('rep-note').textContent = p.where === 'Leaderboard' ? 'Hide: you no longer see this name on the leaderboards.' : 'Hide: you no longer see the car, the name or requests of this player. They are not told.';
+  for (const q of document.querySelectorAll('#rep-why input')) q.checked = false;
+  const on = !!window.WDReport; $('rep-why').hidden = $('rep-go').hidden = !on; $('rep-hide').textContent = on ? 'Only hide' : 'Hide player'; $('rep-hide').classList.toggle('primary', !on);
+  $('rep').hidden = false; ui.invite.inert = $('career').inert = true; $('rep-x').focus();
+}
+function repClose() { $('rep').hidden = true; ui.invite.inert = $('career').inert = false; if (rep.back && rep.back.isConnected) rep.back.focus(); rep.p = null; }
+function repDone(msg) { const p = rep.p; hidSet(p.id, p.name, 1); repClose(); p.done(msg); }
+$('rep').querySelector('form').onsubmit = (e) => {
+  e.preventDefault();
+  const p = rep.p, r = document.querySelector('#rep-why input:checked'); if (!p) return;
+  if (!r) { $('rep-msg').textContent = 'Choose what is wrong first.'; return; }
+  if (!window.WDReport) { repDone(p.name + ' is hidden.'); return; }
+  window.WDReport.send({ kind: 'player', who: p.id, whoName: String(p.name).slice(0, 20), why: r.value, text: '', info: JSON.stringify({ where: p.where || '', car: p.car || '' }) })
+    .then((s) => p.done(p.name + ' is hidden. ' + (s === 'kept' ? 'Your report is sent as soon as possible.' : 'Thank you, your report was sent.')))
+    .catch((x) => p.done(p.name + ' is hidden. ' + (x && x.code === 'limit' ? 'You have sent all your reports for today.' : 'The report could not be sent.')));
+  repDone(p.name + ' is hidden. Sending your report…');
+};
+$('rep-why').onchange = () => { $('rep-msg').textContent = ''; };
+$('rep-hide').onclick = () => repDone(rep.p.name + ' is hidden.');
+$('rep-x').onclick = repClose;
+$('rep').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') repClose(); });
 // a friend's link: nothing is sent without a tap
 function frLink() {
   const old = /^#friends=/.test(location.hash), m = /^#add=([0-9a-z]{6})$/i.exec(location.hash), G = frNet(); if (!G || (!old && !(m && G.num(m[1])))) return;
@@ -24303,6 +24385,7 @@ function liveTick() {
   for (const r of W.remotes()) {
     const f = W.friends.get(r.id); if (f) { r.name = f.name; r.friend = true; }
     const p = latLonToWorld(r.lat, r.lon), d = Math.hypot(p.x - drive.x, p.z - drive.z);
+    if (d <= 600 && !r.friend) metAdd(r.id, r.name, r.car, r.plate, livePlace());
     if (d <= 2500) near.push({ r, p, d, o: r.friend ? -1 : d - (live.cars.has(r.id) ? 30 : 0) });
   }
   const most = phoneUi ? 10 : 20;
@@ -28812,6 +28895,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape') {
+    if (!$('rep').hidden) { repClose(); return; }
     if (!$('name-ask').hidden) { if (!nm.must) $('nm-alt').click(); return; }
     if (!$('map-filter').hidden) { mfOpen(null); return; }
     if (mapOpen) { closeDriveMap(); return; }

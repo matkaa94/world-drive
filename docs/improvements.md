@@ -9,6 +9,13 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Mapillary was removed on 2026-12-15 (not used in gameplay).
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
+## Hide and report a player (Matej 2026-12-29)
+- Flag button `flagBtn(id, name)` opens `#rep` (`repOpen`). Hidden ids: `HID` (`wd-hidden-v1`, synced with Google sign-in, newest change per player); live.js leaves them out (`WDLive.hide`, `unseen`). Accepted friends are never hidden: remove the friend instead.
+- `met` = players seen within 600 m or in the same race since the page opened. The live id (anonymous login) and the leaderboard id (Google) of one person differ, so a player has to be hidden in both places.
+- Reports: `window.WDReport.send` from report.js (bug report thread). Without that file the window only offers to hide.
+- Limits: clearing the browser gives a player a new live id. A hidden player still sees you.
+- Tests: world-drive-tests/name/hide.cjs, hidedrive.cjs.
+
 ## Player name at the first start (Matej 2026-12-29)
 - Matej: "at beginning user has to define name but no unique names, multiple players can have same name".
 - Before: two names (leaderboards, friends), neither asked at the start, guests were "Guest XXXX". Now one name, see docs/cloud-saves.md "Player name". A friend's link asks for the name first, then for the request.
