@@ -23559,7 +23559,7 @@ $('cr-board').addEventListener('click', (e) => {
   if (t) { boardUi.tab = t.dataset.lb; renderBoard(); return; }
   if (e.target.id === 'lb-nick-save') {
     const n = nameSet($('lb-nick').value);
-    if (!n) { careerPop('Name too short', '2–16 letters or numbers', 'minus'); return; }
+    if (!n) { careerPop('Name not saved', nameWhy($('lb-nick').value), 'minus'); return; }
     boardUi.cache.clear(); setTimeout(() => { if (careerTab === 'board') renderBoard(); }, 600);
   }
 });
@@ -23809,6 +23809,7 @@ function frSet(code, s, n) { FR.f[code] = { n: n || (FR.f[code] || {}).n || '', 
 // typed) carry it to the player's other devices. Nobody is compared by name, only by id or friend code.
 const nm = { must: false, note: '' };
 const nameNow = () => (window.WDCloud && WDCloud.board.picked) || '';
+const nameWhy = (raw) => window.WDCloud && WDCloud.rude(raw) ? 'Please choose another name. Other players could find this one rude.' : 'Please type at least 2 letters or numbers.';
 function nameSet(raw) {
   const n = window.WDCloud && WDCloud.board.setName(raw); if (!n) return '';
   FR.name = n; FR.nt = Date.now();
@@ -23836,7 +23837,7 @@ function nameSync() {
 window.__WD_NAME_SYNC = nameSync;
 $('name-ask').querySelector('form').onsubmit = (e) => {
   e.preventDefault();
-  if (!nameSet($('nm-in').value)) { $('nm-msg').textContent = 'Please type at least 2 letters or numbers.'; $('nm-in').setAttribute('aria-invalid', 'true'); $('nm-in').focus(); return; }
+  if (!nameSet($('nm-in').value)) { $('nm-msg').textContent = nameWhy($('nm-in').value); $('nm-in').setAttribute('aria-invalid', 'true'); $('nm-in').focus(); return; }
   const first = nm.must; nameDone();
   if (first) frLink(); else $('set-name').focus();
 };
@@ -23987,7 +23988,7 @@ function invSync() {
     if (k === 'name') {
       const name = frClean($('grp-name').value);
       if (!name) { say('Type your name first'); $('grp-name').focus(); return; }
-      const n = nameSet(name); if (!n) { say('At least 2 letters or numbers'); $('grp-name').focus(); return; }
+      const n = nameSet(name); if (!n) { say(nameWhy(name)); $('grp-name').focus(); return; }
       frs.rename = false; say('');
       if (!frName(n)) { say('No connection. Try again in a minute.'); return; }
       if (frs.ask) { const c = frs.ask; frAskEnd(); frAsk(c); }
@@ -24043,6 +24044,7 @@ $('inv-share').onclick = async () => {
 window.addEventListener('hashchange', frLink);
 // 2.49 had groups for a few hours: only the name is taken over
 try { const g = JSON.parse(localStorage.getItem('wd-group') || 'null'); if (g) { if (g.name && !FR.name) FR.name = frClean(g.name); localStorage.removeItem('wd-group'); } } catch { /* private mode */ }
+if (FR.name && WDCloud.rude(FR.name)) { FR.name = ''; FR.nt = 0; }
 if (FR.name && FR.code && frNet()) { frName(FR.name); }
 // a name from the friends list, or a newer one from another device, counts for everything
 if (FR.name && (FR.nt ? FR.name !== nameNow() : !nameNow())) WDCloud.board.setName(FR.name);

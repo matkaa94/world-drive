@@ -12,7 +12,8 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 ## Player name at the first start (Matej 2026-12-29)
 - Matej: "at beginning user has to define name but no unique names, multiple players can have same name".
 - Before: two names (leaderboards, friends), neither asked at the start, guests were "Guest XXXX". Now one name, see docs/cloud-saves.md "Player name". A friend's link asks for the name first, then for the request.
-- Claude's choices, Matej has not confirmed them: existing players without a name are asked once, 2 to 16 characters, sign-in offered in the window, no filter for rude names.
+- Claude's choices, Matej has not confirmed them: existing players without a name are asked once, 2 to 16 characters, sign-in offered in the window.
+- Rude names (Matej 2026-12-29: "could be problematic when launching"): `nameRude()` in cloud.js, `WDCloud.rude(n)`. Checked when typed and when received (`shown()` in live.js, `boardTop`), a rude one from others reads "Driver". `RUDE_INSIDE` = anywhere in a word, `RUDE_ALONE` = whole word only. Checked against 173,000 real names worldwide: about 10 refused (Cock, Puto, Govno ...). After changing the lists run world-drive-tests/name/rude.cjs. Not caught: insults made of harmless words, languages outside the lists (Arabic, Chinese, ...). No report or block button yet.
 - Tests that open the game must set `wd-board-name` first, or the name window lies over the main screen. Test: world-drive-tests/name/name.cjs.
 
 ## Cars with a job, post rounds, towing (Matej 2026-12-28)

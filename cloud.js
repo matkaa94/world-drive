@@ -541,14 +541,58 @@
   // player. The name is the one the player typed at the first start (index.html "player name"; two players may have the
   // same one), never the Google name. "Driver XXXX" is only left for old saves that have not been asked yet.
   // Rules: firestore.rules (owner writes only their row, numbers checked).
+  // Rude names (Matej 2026-12-29). Checked when a name is typed AND when a name from another player arrives, because a
+  // changed game could send anything. Real names must pass (Dick, Hancock, Yoshitaka, Pornchai, Cassandra), so:
+  // INSIDE = refused anywhere in a word, only words that no real name contains; ALONE = refused only as a whole word.
+  // Number plates have their own, stricter filter (carlook.js). Test: world-drive-tests/name/rude.cjs.
+  const RUDE_INSIDE = ('fuck fvck nigger nigga faggot cunt bitch whore asshole arsehole dickhead cocksuck blowjob handjob cumshot vagina dildo masturbat wanker wetback douchebag childporn pornhub paedophil pedophil ' +
+    'bigdick smalldick suckmy mydick bullshit shithead shitface shitty bigcock mycock hitler himmler goebbels siegheil heilh neonazi whitepower holocaust auschwitz gaskammer gaschamber killjew killallj gasthej killyourself killurself nsdap ' +
+    'assmunch jigaboo raghead shemale gangbang rimjob footjob deepthroat orgasm jailbait bukkake clitoris daterape apeshit ' +
+    'arschloch hurensohn fotze wichser wixxer schlampe schwuchtel missgeburt schwanzlutsch ficker ficken fickdich scheisse pimmel kinderfick judensau drecksau votze ' +
+    'kurwa kurva kurcina kurac jebem jebote pizda pizdec pierdol skurwysyn jebany dziwka kokotina zmrd zkurv orospu siktir yarrak gotveren aminakoy klootzak kankerhoer kankerlijer godverdomme ' +
+    'hijodeputa hijaputa mierda pendejo gilipolla hijoputa putain enfoire bougnoule niquetamere connard connasse stronzo vaffanculo puttana stronza coglion mignotta caralho filhodaputa madarchod bhenchod behenchod chutiya bhosdi pidor pedercin ' +
+    'пизд ебать ебаны ебанут ебал хуило хуин охуе бляд пидор пидар мудак шлюха гандон гитлер нигер').split(' ');
+  const RUDE_ALONE = ('fuk fck fuc shit ass asses arse anal anus cum cock cocks tits boobs penis pussy pussies slut sluts twat fag fags jizz clit milf hentai incest porn porno sex rape raper rapist nazi nazis kkk kys pedo paedo retard retarded ' +
+    'tranny chink gook paki spic nigra niga bastard wank arsch fick hure huren nutte nutten neger kanake spast spasti titten muschi puta puto putas maricon cabron joder follar salope salaud pute putes merde encule negre batard cazzo merda frocio ' +
+    'foda foder buceta boceta viado porra chuj cipa jebac picka picke jebi supak govno ustasa ustase cetnik tschusch amcik kanker hoer neuken wichse spacko cyka blyat huj kokot kutas ' +
+    'хуй хуи хер сука суки нахуй похуй жопа ебат ебля говно').split(' ');
+  const RUDE_FINE = /scunthorpe|penistone|\bde cock\b/g;
+  const nmPlain = (s) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/[ßıłøđæ]/g, (c) => ({ ß: 'ss', ı: 'i', ł: 'l', ø: 'o', đ: 'd', æ: 'ae' }[c]));
+  // doubled letters stay doubled (Niger is a country), more of them never help to get past
+  // whole words are stricter about it, a doubled letter makes another word (Rapper, Hurree, Putte)
+  const nmRx = (w, one) => nmPlain(w).replace(/(.)\1/g, '$1{2,}').replace(/([^\d{},+])(?!\{)/g, one ? '(?:$1{3,}|$1)' : '$1+');
+  const RUDE_IN = new RegExp(RUDE_INSIDE.map((w) => nmRx(w)).join('|')), RUDE_ONE = new RegExp('^(?:' + RUDE_ALONE.map((w) => nmRx(w, true)).join('|') + ')$');
+  const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' }, ALIKE = { а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', х: 'x', у: 'y', к: 'k', т: 't', м: 'm', н: 'h', в: 'b', і: 'i', ѕ: 's', ј: 'j' };
+  const rudeSeen = new Map();
+  function nameRude(name) {
+    const raw = String(name || '').slice(0, 40);
+    if (rudeSeen.has(raw)) return rudeSeen.get(raw);
+    let bad = /(^|\D)(1488|8814)(\D|$)/.test(raw.replace(/[ ._'-]/g, ''));
+    const views = [raw, raw.replace(/(\p{Ll})(?=\p{Lu})/gu, '$1 ')].map((s) => nmPlain(s).replace(RUDE_FINE, ''));
+    for (const v of views) for (const x of [v, v.replace(/[авеіѕјкмнорстух]/g, (c) => ALIKE[c])]) for (const y of [x, x.replace(/\d/g, (c) => LEET[c] || c), x.replace(/1/g, 'l').replace(/\d/g, (c) => LEET[c] || c)]) {
+      const parts = y.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+      // letters written one by one ("a s s") count as a word
+      const words = parts.concat(parts.map((p) => p.replace(/^\d+|\d+$/g, '')));
+      let run = '';
+      for (const p of parts.concat('--')) { if ([...p].length === 1) run += p; else { if (run) words.push(run); run = ''; } }
+      if (words.some((w) => RUDE_IN.test(w) || RUDE_ONE.test(w))) bad = true;
+      // split in two ("fu ck you"): only from the start of a word to the end of a word
+      for (let i = 0; i < parts.length && !bad; i++) for (let j = i + 2; j <= parts.length; j++) { const w = parts.slice(i, j).join(''), m = RUDE_IN.exec(w); if (m && (m[0] === w || m[0] + 's' === w)) bad = true; }
+    }
+    if (rudeSeen.size > 2000) rudeSeen.clear();
+    rudeSeen.set(raw, bad);
+    return bad;
+  }
   const BOARD_FIELDS = ['km', 'districts', 'drift', 'earned', 'streets'];
   const BOARD_NAME_KEY = 'wd-board-name';
   function boardName() {
-    const n = (LS.get(BOARD_NAME_KEY) || '').trim();
+    const n = pickedName();
     return n || (st.user ? 'Driver ' + st.user.uid.slice(0, 4).toUpperCase() : 'Driver');
   }
   const NAME_MAX = 16;
-  const pickedName = () => (LS.get(BOARD_NAME_KEY) || '').trim();
+  // a rude name from before the filter counts as none: the player is asked again
+  const pickedName = () => { const n = (LS.get(BOARD_NAME_KEY) || '').trim(); return nameRude(n) ? '' : n; };
   // another device may have picked the name already
   async function boardPull() {
     if (!st.user || pickedName()) return;
@@ -583,12 +627,12 @@
     try { await boardPush(false); } catch (e) { pushErr = e; }
     const q = F.query(F.collection(st.db, 'leaderboard'), F.orderBy(field, 'desc'), F.limit(n || 20));
     const rows = [];
-    (await F.getDocs(q)).forEach((d) => { const v = d.data(); rows.push({ me: d.id === st.user.uid, name: String(v.name || 'Driver').slice(0, 20), v: +v[field] || 0 }); });
+    (await F.getDocs(q)).forEach((d) => { const v = d.data(); rows.push({ me: d.id === st.user.uid, name: nameRude(v.name) ? 'Driver' : String(v.name || 'Driver').slice(0, 20), v: +v[field] || 0 }); });
     return { signedIn: true, rows, me: boardRow(), pushErr: pushErr ? String(pushErr.code || pushErr.message || pushErr) : '' };
   }
   function boardSetName(name) {
     const n = String(name || '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._'-]/gu, '').replace(/ {2,}/g, ' ').trim().slice(0, NAME_MAX).trim();
-    if ([...n].length < 2 || !/[\p{L}\p{N}]/u.test(n)) return false; // the published rules want 2 characters
+    if ([...n].length < 2 || !/[\p{L}\p{N}]/u.test(n) || nameRude(n)) return false; // the published rules want 2 characters
     LS.set(BOARD_NAME_KEY, n);
     boardPush(true).catch(() => {});
     return n;
@@ -599,7 +643,7 @@
     get guest() { return guest; },
     get user() { return st.user ? { uid: st.user.uid, name: meta.name } : null; },
     get state() { return { lastSync: st.lastSync, newer: st.newer, err: st.err, busy: !!st.busy, bootLate: st.bootLate, note: st.note || '' }; },
-    signIn, signOut, wipe,
+    signIn, signOut, wipe, rude: nameRude,
     sync: () => sync({ full: false, apply: false }),
     keys: SAVE_KEYS,
     board: { fields: BOARD_FIELDS, top: boardTop, push: boardPush, name: boardName, setName: boardSetName, get picked() { return pickedName(); } },

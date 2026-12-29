@@ -45,6 +45,9 @@
   };
   const r6 = (v) => Math.round(v * 1e6) / 1e6, r3 = (v) => Math.round(v * 1000) / 1000;
 
+  // what the game shows for another player's name: never a rude one, whatever was sent (filter in cloud.js)
+  const shown = (n, max) => { n = String(n || 'Driver').slice(0, max); return window.WDCloud && WDCloud.rude && WDCloud.rude(n) ? 'Driver' : n; };
+  const place = (n, max) => { n = String(n || '').slice(0, max); return shown(n, max) === n ? n : ''; };
   function myName() {
     const C = window.WDCloud;
     const n = C && C.board && (C.board.picked || (C.user && C.board.name())); // typed at the first start, guests too
@@ -181,7 +184,7 @@
   }
   function townList() {
     const out = [];
-    for (let i = 1; cnt.sum && i <= TOWNS; i++) { const v = (cnt.rows[i] || {})[cnt.sum.id]; if (v && v.n && +v.h >= 1) out.push({ place: String(v.n).slice(0, 24), n: Math.floor(+v.h) }); }
+    for (let i = 1; cnt.sum && i <= TOWNS; i++) { const v = (cnt.rows[i] || {})[cnt.sum.id]; if (v && place(v.n, 24) && +v.h >= 1) out.push({ place: String(v.n).slice(0, 24), n: Math.floor(+v.h) }); }
     return out;
   }
 
@@ -352,7 +355,7 @@
     if (+v.t && now() - v.t > CAR_STALE_MS) return;
     let r = st.remotes.get(id);
     if (!r) { r = { id, buf: [], delay: INTERP_DELAY_MS }; st.remotes.set(id, r); }
-    r.cell = cell; r.name = String(v.n || 'Driver').slice(0, 20); r.car = /^[a-z0-9]{1,12}$/.test(v.c || '') ? v.c : 'hop36'; // the game draws unknown cars as the smallest one
+    r.cell = cell; r.name = shown(v.n, 20); r.car = /^[a-z0-9]{1,12}$/.test(v.c || '') ? v.c : 'hop36'; // the game draws unknown cars as the smallest one
     const s = { rt: performance.now(), lat: +v.x, lon: +v.y, h: +v.h || 0, v: +v.v || 0, a: +v.a || 0, p: +v.p || 0, r: +v.r || 0 };
     const last = r.buf[r.buf.length - 1];
     // a jump of > 300 m (fast travel, respawn) snaps instead of sliding across the city
@@ -408,7 +411,7 @@
     if (!v || !Number.isFinite(+v.h) || !Number.isFinite(+v.t)) return null;
     const h = +v.h, state = ((h % 10) + 10) % 10;
     return { id, me: id === st.uid, joined: Math.floor(h / 10), state: state > 3 ? 3 : state, start: Math.max(0, +v.p || 0), val: Math.max(0, +v.r || 0),
-      name: String(v.n || 'Driver').slice(0, 20), car: String(v.c || '').slice(0, 12), t: +v.t };
+      name: shown(v.n, 20), car: String(v.c || '').slice(0, 12), t: +v.t };
   }
   async function roomJoin(n, me, host) {
     if (!FB) return false;
@@ -492,7 +495,7 @@
       if (!v || s.key === st.uid || !(num > 0 && num < FR_LATS * FR_LONS) || num === fr.num || !Number.isFinite(+v.x) || !Number.isFinite(+v.y) || !Number.isFinite(+v.t)) return;
       const [name, town] = (String(v.n || '') + String(v.c || '')).split('\n'), state = Math.floor(+v.a) || 0, race = Math.max(0, Math.floor(+v.p) || 0);
       const was = frIsOn(fr.rows.get(s.key));
-      const r = { id: s.key, code: frText(num), name: (name || 'Driver').slice(0, 16), town: String(town || '').slice(0, 24), lat: +v.x, lon: +v.y, known: !!(+v.x || +v.y), state: state >= 0 && state <= 8 ? state : 5,
+      const r = { id: s.key, code: frText(num), name: shown(name, 16), town: place(town, 24), lat: +v.x, lon: +v.y, known: !!(+v.x || +v.y), state: state >= 0 && state <= 8 ? state : 5,
         course: race % 1000, host: Math.floor(race / 1000), xp: Math.max(0, Math.floor(+v.r) || 0), t: +v.t };
       fr.rows.set(s.key, r);
       if (!was && frIsOn(r)) { const e = fr.to.get(num); if (e) e.last = 0; } // just came online: tell them where I am at once

@@ -10,7 +10,12 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · What is your name?
+## Next · Friendly names
+- Rude and hateful names are refused in more than ten languages, also with tricks like numbers for letters. Real names that only look similar still work.
+- If somebody gets around it, you see "Driver" instead of the name.
+- A player who already has such a name is asked for a new one.
+
+## 2.57 · 2026-12-29 · What is your name?
 - The game asks for your name at the first start. If you never chose one, it asks you once too.
 - Names do not have to be unique: several players can have the same one.
 - One name for everything: the map, races, the leaderboards and your friends. Players without a Google sign-in now show their name instead of "Guest" and four letters.
