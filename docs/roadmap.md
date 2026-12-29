@@ -124,6 +124,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Driving beside a street counts — pavement, grass or field up to 20 m from the street uncovers it too; streets on a bridge above or in a tunnel below do not count (December 2026)
 - [x] Districts — real city districts and villages from OSM, each with its own % uncovered and a bonus when you finish it; world, state and town % on your profile
 - [x] Coverage from district to world — the top bar takes turns between district, city, country and world, with the % uncovered, the length of discovered streets and the gain since yesterday (December 2026)
+- [x] Career stats in groups — seven groups to open and close instead of one long wall of numbers (December 2026)
 - [x] Explored places, sorted — your districts by continent, country and city, with the place where you are on top (December 2026)
 - [x] Km or miles — choose your units in Settings, for distances, speed and areas in the whole game (December 2026)
 - [x] Food delivery — pick up at real cafés and restaurants, deliver to real addresses

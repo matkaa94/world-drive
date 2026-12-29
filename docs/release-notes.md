@@ -16,6 +16,10 @@ Never write anything here that is not true of the live game.
 - The distance and the driving time change with your choice, and the game remembers it.
 - To places far away, the fastest route takes its shortcuts in the streets around you and plans new ones while you drive.
 
+## 2.74 · 2026-12-29 · Career stats in groups
+- Career, Driver: the career stats are sorted into seven groups: Exploring, Jobs, Challenges, Stunts, Careful driving, Speed cameras, and Money and fuel. Tap one to open or close it.
+- Each group shows its most important numbers while it is closed.
+
 ## 2.73 · 2026-12-29 · Arrows for one-way streets
 - The small map and the big M map show arrows on one-way streets, so you see which way to go before you turn in. Streets you have not explored yet have them too.
 - Some one-way streets pointed the wrong way in the game: the arrows on the road, the traffic and the route. They follow the real direction now.
