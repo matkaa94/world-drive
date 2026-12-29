@@ -510,6 +510,13 @@
     .dist-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 5px; }
     .dist-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), #7ec8a0); }
     .dist-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+    /* explored places: continent > country > city > district, one fold in the other */
+    .dist-places { display: grid; gap: 8px; margin-bottom: 14px; } .dist-places details { min-width: 0; border: 1px solid var(--line); border-radius: 12px; } .dist-places .dp-part { border: 0; } .dp-part > .dp-in { padding: 2px 0 6px; } .dp-part > summary { background: var(--raise, #111b34); } .dp-part > summary .dp-n b { font-size: 16px; } .dp-land { background: rgba(17,27,52,.55); } .dp-city { background: rgba(5,7,14,.45); } .dist-places details.here { border-color: rgba(130,185,255,.6); }
+    .dist-places summary { display: flex; align-items: center; gap: 10px; min-height: 48px; box-sizing: border-box; padding: 6px 12px; border-radius: 12px; cursor: pointer; list-style: none; } .dist-places summary::-webkit-details-marker { display: none; } .dist-places summary:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+    .dist-places summary > .ic { flex: none; width: 20px; height: 20px; color: var(--blue); } .dist-places summary > .dp-v { width: 18px; height: 18px; color: var(--muted); transition: transform .18s; } .dist-places details[open] > summary > .dp-v { transform: rotate(90deg); }
+    .dp-n { flex: 1; min-width: 0; } .dp-n b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; } .dp-city .dp-n b { font-size: 14px; } .dp-n small, .dp-c small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); } .dp-c { flex: none; text-align: right; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; } .dp-c.all { color: #7ec8a0; }
+    .dp-in { display: grid; gap: 8px; padding: 0 8px 8px; } .dp-city .dist-list { padding: 0 8px 8px; } .dist-places .dist-list { margin: 0; } @media (hover: hover) { .dist-places summary:hover { background: rgba(130,185,255,.08); } }
+    @media (max-width: 560px) { body.phone .dist-places .dist-list { grid-template-columns: 1fr; } }
     .dist-row { border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
     .dist-row b { font-size: 13px; } .dist-row b em { font-style: normal; font-size: 10px; color: var(--gold); margin-left: 4px; }
     .dist-row .dist-bar { grid-column: 1 / -1; margin: 0; order: 3; } .dist-row .dist-p { font-size: 12px; color: var(--muted); } .dist-row small { grid-column: 1 / -1; order: 4; font-size: 10px; color: var(--muted); }
@@ -19861,6 +19868,16 @@ function fogBlockCount(k, q, g) {
 // knows how many km of street a whole country has. The km are always streets: what is discovered in the visited districts.
 // Total areas in km², Wikidata (P2046); the outlines of whole countries would be megabytes and include the sea.
 const COUNTRY_KM2 = Object.fromEntries('ad468 ae83600 af652230 ag440 ai98 al28748 am29743 ao1246700 ar2780085 as199 at83879 au7688287 aw193 ax1583 az86600 ba51209 bb439 bd147570 be30688 bf274200 bg110994 bh786 bi27834 bj114763 bl25 bm53 bn5765 bo1098581 bq322 br8509361 bs13878 bt38394 bw581737 by207600 bz22966 ca9984670 cc14 cd2345410 cf622984 cg342000 ch41291 ci322463 ck240 cl756102 cm475442 cn9562910 co1141748 cr51180 cu109884 cv4033 cw444 cx135 cy9242 cz78871 de357588 dj23200 dk42925 dm751 do48671 dz2381741 ec257204 ee45339 eg1010408 eh266000 er117600 es505990 et1129819 fi390905 fj18274 fk12173 fm702 fo1399 fr643801 ga267667 gb242495 gd348 ge69700 gf83534 gg78 gh238535 gi6.8 gl2166086 gm11300 gn245857 gp1628 gq28051 gr131957 gt108889 gu544 gw36125 gy214970 hk2755 hn112492 hr56594 ht27750 hu93036 id1916907 ie69797 il20770 im572 in3287593 iq437072 ir1648195 is103004 it302068 je118 jm10992 jo89341 jp377974 ke581309 kg199951 kh181035 ki811 km2034 kn272 kp120540 kr100295 kw17818 ky262 kz2724910 la236800 lb10452 lc617 li160 lk65610 lr111369 ls32963 lt65300 lu2593 lv64594 ly1759540 ma710850 mc2.1 md33844 me13883 mf56 mg587295 mh181 mk25713 ml1241231 mm676577 mn1564116 mo118 mp464 mq1128 mr1030700 ms102 mt316 mu2040 mv298 mw118484 mx1964375 my330803 mz801590 na825615 nc18576 ne1267000 nf35 ng923768 ni120340 nl42201 no385207 np147181 nr21 nu260 nz268021 om309500 pa74177 pe1285216 pf4167 pg462840 ph343448 pk881913 pl312683 pm242 pn46 pr9104 ps6020 pt92225 pw466 py406756 qa11437 re2512 ro238397 rs88499 ru17125191 rw26338 sa2149690 sb28400 sc459 sd1878000 se528861 sg719 sh394 si20271 sj61399 sk49035 sl71740 sm61 sn196722 so637657 sr163270 ss644329 st1001 sv21041 sx34 sy185180 sz17364 tc417 td1284000 tg56785 th513120 tj143100 tk12 tl14919 tm491210 tn163610 to749 tr783562 tt5128 tv26 tw36197 tz947303 ua603550 ug241038 us9833517 uy176215 uz448978 va0.4 vc389 ve912050 vg153 vi346 vn331690 vu12190 wf142 ws2842 xk10909 ye555000 yt374 za1220813 zm752618 zw390757'.split(' ').map((q) => [q.slice(0, 2), +q.slice(2)]));
+// Countries on two continents count where the UN puts them: Russia in Europe, Turkey and Kazakhstan in Asia, Egypt in Africa.
+const CONTINENT = {}; // country code -> name
+for (const [n, list] of Object.entries({
+  'Europe': 'ad al at ax ba be bg by ch cy cz de dk ee es fi fo fr gb gg gi gr hr hu ie im is it je li lt lu lv mc md me mk mt nl no pl pt ro rs ru se si sj sk sm ua va xk',
+  'Asia': 'ae af am az bd bh bn bt cc cn cx ge hk id il in iq ir jo jp kg kh kp kr kw kz la lb lk mm mn mo mv my np om ph pk ps qa sa sg sy th tj tl tm tr tw uz vn ye',
+  'Africa': 'ao bf bi bj bw cd cf cg ci cm cv dj dz eg eh er et ga gh gm gn gq gw ke km lr ls ly ma mg ml mr mu mw mz na ne ng re rw sc sd sh sl sn so ss st sz td tg tn tz ug yt za zm zw',
+  'North America': 'ag ai aw bb bl bm bq bs bz ca cr cu cw dm do gd gl gp gt hn ht jm kn ky lc mf mq ms mx ni pa pm pr sv sx tc tt us vc vg vi',
+  'South America': 'ar bo br cl co ec fk gf gy pe py sr uy ve',
+  'Oceania': 'as au ck fj fm gu ki mh mp nc nf nr nu nz pf pg pn pw sb tk to tv vu wf ws'
+})) for (const cc of list.split(' ')) CONTINENT[cc] = n;
 const MPH_LANDS = new Set(['us', 'gb', 'gg', 'im', 'je', 'lr', 'pr', 'gu', 'vi', 'as', 'mp', 'ky', 'vg', 'bs', 'bz', 'ag', 'ai', 'dm', 'gd', 'kn', 'lc', 'ms', 'tc', 'vc', 'fk', 'sh']);
 // Cities whose boroughs are towns of their own in OpenStreetMap: London, New York, Tokyo, Istanbul, Seoul, Moscow,
 // Brussels, Lisbon, Santiago. Everywhere else the town of the district is the city.
@@ -19878,9 +19895,9 @@ function countryName(cc) { try { ccNames = ccNames || new Intl.DisplayNames(['en
 // city above its boroughs. One question at a time.
 async function distUpper() {
   if (DS.upBusy || performance.now() - (DS.upAt ?? -1e9) < (DS.upFails ? Math.min(600000, 20000 * DS.upFails) : 3000)) return;
-  const d = DIST.d[DS.cur]; if (!d || !d.t) return;
+  const at = distHere(), d = DIST.d[at]; if (!d || !d.t) return;
   const up = distCityId(d), needCity = CITY_OF_TOWNS.has(up) && !(DIST.a[up] && DIST.a[up].km2 && DGEO[up]);
-  const id = [DS.cur, ...Object.keys(DIST.d)].find((x) => { const q = DIST.d[x]; return q.s && DIST.a[q.s] && !DIST.a[q.s].cc && distGeo(x); });
+  const id = [at, ...Object.keys(DIST.d)].find((x) => { const q = DIST.d[x]; return q.s && DIST.a[q.s] && !DIST.a[q.s].cc && distGeo(x); });
   if (!needCity && !id) return;
   DS.upBusy = true; DS.upAt = performance.now();
   try {
@@ -19892,11 +19909,12 @@ async function distUpper() {
     }
     if (needCity) {
       if (!DIST.a[up]) DIST.a[up] = { n: '', l: 5, km2: 0 };
-      if (!DIST.a[up].n) { const h = await distHierarchy(DS.near ? DS.near.lat : ringCentroid(distGeo(DS.cur)).lat, DS.near ? DS.near.lon : ringCentroid(distGeo(DS.cur)).lon), q = h.find((x) => x.id === up); if (q) { DIST.a[up].n = q.n; DIST.a[up].l = q.l; } }
+      if (!DIST.a[up].n) { const h = await distHierarchy(DS.near ? DS.near.lat : ringCentroid(distGeo(at)).lat, DS.near ? DS.near.lon : ringCentroid(distGeo(at)).lon), q = h.find((x) => x.id === up); if (q) { DIST.a[up].n = q.n; DIST.a[up].l = q.l; } }
       await distFetchGeo([up], 0.001);
       if (!DIST.a[up].km2 && DS['km2_' + up]) DIST.a[up].km2 = +DS['km2_' + up].toFixed(1);
     }
     distSave(); DS.upFails = 0; DS.lv = null;
+    if (id) setTimeout(() => { if (!$('career').hidden && !$('cr-stats').hidden) renderCareer(); }, 3100); // the place moves to its country, and the next one is asked for
   } catch (e) { DS.upFails = (DS.upFails || 0) + 1; console.warn('[districts] country', e); }
   DS.upBusy = false;
 }
@@ -19939,20 +19957,81 @@ function distLevel(k, id = DS.cur) {
 }
 function fmtPct(p) { if (p <= 0) return '0%'; if (p >= 10) return p.toFixed(1) + '%'; if (p >= 0.01) return p.toFixed(2) + '%'; return p.toFixed(Math.min(12, 1 - Math.floor(Math.log10(p)))) + '%'; }
 function distProfileHtml() {
-  const id = DIST.d[DS.cur] ? DS.cur : DIST.start, L = (k) => distLevel(k, id), city = L('city'), state = L('state'), country = L('country');
+  const id = distHere(), L = (k) => distLevel(k, id), city = L('city'), state = L('state'), country = L('country');
   const card = (lab, v) => !v ? '' : '<div class="pf-card dist-card"><span>' + lab + '</span><b>' + escHtml(v.n) + '</b><div class="dist-bar"><i style="width:' + Math.min(100, v.p).toFixed(2) + '%"></i></div><small>' + fmtPct(v.p) + ' of the map · ' + uArea(v.seen) + ' of ' + uArea(v.tot, 0) + '<br>' + uKm(v.km) + ' of streets</small></div>';
   const same = city && state && city.id === state.id;
   let h = '<div class="cr-h">Discovery</div><div class="pf dist-pf">' + card('World', Object.assign(L('world'), { n: 'Earth (land)' })) + card('Country', country) + card(same ? 'State · city' : 'State', state) + (same ? '' : card('City', city)) + '</div>';
-  const list = Object.entries(DIST.d).sort((x, y) => (y[0] === DS.cur) - (x[0] === DS.cur) || !!y[1].done - !!x[1].done || distPct(y[1]) - distPct(x[1]) || x[1].n.localeCompare(y[1].n));
-  const done = list.filter((x) => x[1].done).length;
-  h += '<div class="cr-h">Districts · ' + done + ' of ' + list.length + ' discovered</div><div class="dist-list">';
-  if (!list.length) h += '<p class="cr-note">Drive to find your first district.</p>';
-  for (const [id, d] of list) {
-    const p = distPct(d) * 100;
-    h += '<div class="dist-row' + (d.done ? ' done' : '') + (id === DS.cur ? ' cur' : '') + '"><b>' + escHtml(d.n) + (id === DS.cur ? ' <em>you are here</em>' : '') + '</b><span class="dist-bar"><i style="width:' + Math.min(100, p).toFixed(1) + '%"></i></span><span class="dist-p">' +
-      (d.done ? '✓ 100%' : d.tot ? p.toFixed(1) + '%' : 'not visited') + '</span><small>' + (d.km ? uKm(distStreetKm((x) => x === d)) + ' of ' + uKm(d.km) + ' streets · bonus ' + distBonus(d).xp.toLocaleString('en') + ' XP + €' + distBonus(d).money.toLocaleString('en') : d.km2 ? uArea(d.km2, 1) : '') + '</small></div>';
+  return h + distPlacesHtml(id);
+}
+// the district the player is in, or was in last when the page is opened from the main screen
+function distHere() {
+  if (DIST.d[DS.cur]) return DS.cur;
+  const l = readLastSpot(), id = l && Number.isFinite(l.lat) ? distAt(l.lat, l.lon) : '';
+  return id || (DIST.d[DIST.start] ? DIST.start : '');
+}
+// Explored places as continent > country > city > district (Matej 2026-12-29). Neighbours that are only known by their outline are
+// left out. The player's own continent, country and city come first and are open, the rest is closed until it is tapped.
+const distFold = { here: '', open: new Map() }; // what was opened or closed by hand, until the player is somewhere else
+function distPlaces(here) {
+  const lands = new Map();
+  for (const [id, d] of Object.entries(DIST.d)) {
+    if (!(d.done || d.seen > 0 || id === here)) continue;
+    const cc = distCc(d), key = cc || d.s || '?', city = (d.t && distCityId(d)) || '', state = DIST.a[d.s];
+    let L = lands.get(key);
+    if (!L) lands.set(key, L = { key, id, n: cc ? countryName(cc) : state ? state.n : 'Other places', cc, cities: new Map(), here: false, km: 0, all: 0, done: 0 });
+    const ck = city && city !== id ? city : ''; // a village is district and town in one: it stands on its own
+    let C = L.cities.get(ck);
+    if (!C) L.cities.set(ck, C = { key: ck, id, n: ck && DIST.a[ck] && DIST.a[ck].n || d.n, list: [], here: false, km: 0, done: 0 });
+    const km = d.km ? (d.done ? d.km : d.km * distCover(d)) : 0;
+    C.list.push([id, d]); C.km += km; L.km += km; L.all++;
+    if (d.done) { C.done++; L.done++; }
+    if (id === here) { C.here = L.here = true; C.id = L.id = id; }
+  }
+  const order = (x, y) => y.here - x.here || y.km - x.km || x.n.localeCompare(y.n);
+  const list = [...lands.values()].sort(order).map((L) => {
+    const towns = L.cities.get(''); L.cities.delete('');
+    L.cities = [...L.cities.values()].sort(order);
+    if (towns) { towns.n = L.cities.length ? 'Towns and villages' : ''; towns.here ? L.cities.unshift(towns) : L.cities.push(towns); }
+    for (const C of L.cities) C.list.sort((x, y) => (y[0] === here) - (x[0] === here) || !!y[1].done - !!x[1].done || distPct(y[1]) - distPct(x[1]) || x[1].n.localeCompare(y[1].n));
+    return L;
+  });
+  const parts = new Map();
+  for (const L of list) {
+    const n = CONTINENT[L.cc] || 'Other places'; let P = parts.get(n); // no country yet: it is looked up on the next drive there
+    if (!P) parts.set(n, P = { n, lands: [], here: false, km: 0, all: 0, done: 0 });
+    P.lands.push(L); P.here = P.here || L.here; P.km += L.km; P.all += L.all; P.done += L.done;
+  }
+  return [...parts.values()].sort((x, y) => (x.n === 'Other places') - (y.n === 'Other places') || order(x, y));
+}
+function distPlacesHtml(here) {
+  const parts = distPlaces(here), all = parts.reduce((a, P) => a + P.all, 0), done = parts.reduce((a, P) => a + P.done, 0);
+  if (parts.some((P) => P.n === 'Other places')) distUpper();
+  if (distFold.here !== here) { distFold.here = here; distFold.open.clear(); }
+  let h = '<div class="cr-h">Explored places' + (all ? ' · ' + done + ' of ' + all + (all === 1 ? ' district' : ' districts') + ' finished' : '') + '</div><div class="dist-places">';
+  if (!all) h += '<p class="cr-note">Drive to find your first district.</p>';
+  const fold = (cls, key, icon, q, n, lv, body) => {
+    const open = distFold.open.has(key) ? distFold.open.get(key) : q.here;
+    return '<details class="' + cls + (q.here ? ' here' : '') + '" data-fold="' + escHtml(key) + '"' + (open ? ' open' : '') + '><summary>' + ico(icon) + '<span class="dp-n"><b>' + escHtml(q.n) + '</b><small>' + (lv ? fmtPct(lv.p) + ' of the map · ' : '') + uKm(q.km) + ' of streets</small></span><span class="dp-c' + (q.done === n ? ' all' : '') + '">' + (q.done === n ? '✓ ' : '') + q.done + ' of ' + n + '<small>finished</small></span>' + ico('chevron-right', 'dp-v') + '</summary>' + body + '</details>';
+  };
+  const rows = (list) => '<div class="dist-list">' + list.map(([id, d]) => distRowHtml(id, d, here)).join('') + '</div>';
+  const landHtml = (L, lv) => {
+    const body = L.cities.map((C) => !C.n ? rows(C.list) : fold('dp-city', L.key + '/' + C.key, C.key ? 'building-2' : 'house', C, C.list.length, C.key ? distLevel('city', C.id) : null, rows(C.list))).join('');
+    return fold('dp-land', L.key, 'flag', L, L.all, lv, '<div class="dp-in">' + body + '</div>');
+  };
+  for (const P of parts) {
+    const lv = P.lands.map((L) => L.cc ? distLevel('country', L.id) : null), tot = Object.keys(CONTINENT).reduce((a, cc) => a + (CONTINENT[cc] === P.n ? COUNTRY_KM2[cc] || 0 : 0), 0);
+    h += fold('dp-part', P.n, 'earth', P, P.all, tot ? { p: lv.reduce((a, v) => a + (v ? v.seen : 0), 0) / tot * 100 } : null, '<div class="dp-in">' + P.lands.map((L, i) => landHtml(L, lv[i])).join('') + '</div>');
   }
   return h + '</div>';
+}
+$('cr-stats').addEventListener('click', (e) => { // kept, as the page is written again when a part or a setting changes
+  const q = e.target.closest('summary'), f = q && q.parentElement;
+  if (f && f.dataset.fold) distFold.open.set(f.dataset.fold, !f.open);
+});
+function distRowHtml(id, d, here) {
+  const p = distPct(d) * 100;
+  return '<div class="dist-row' + (d.done ? ' done' : '') + (id === here ? ' cur' : '') + '"><b>' + escHtml(d.n) + (id === here ? ' <em>' + (id === DS.cur ? 'you are here' : 'last drive') + '</em>' : '') + '</b><span class="dist-bar"><i style="width:' + Math.min(100, p).toFixed(1) + '%"></i></span><span class="dist-p">' +
+    (d.done ? '✓ 100%' : d.tot ? p.toFixed(1) + '%' : '…') + '</span><small>' + (d.km ? uKm(distStreetKm((x) => x === d)) + ' of ' + uKm(d.km) + ' streets · bonus ' + distBonus(d).xp.toLocaleString('en') + ' XP + €' + distBonus(d).money.toLocaleString('en') : d.km2 ? uArea(d.km2, 1) : '') + '</small></div>';
 }
 // ---- map drawing ----
 function distWorldRings(id) {

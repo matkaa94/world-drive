@@ -275,6 +275,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - Top bar (`distHud`): district, city, country and world take turns every 6 s (`DIST_LV`). The levels lie on top of each other, so the bar does not move.
 - `distLevel(k)` is the one source for top bar and profile. District % = streets, the others = uncovered map area. Km = streets discovered in the visited districts (`distStreetKm`), a finished district counts in full.
 - Country: looked up once per state (Nominatim, zoom 3) and saved as `DIST.a[state].cc`. Its area comes from `COUNTRY_KM2` (Wikidata), no country outlines are loaded. City = town of the district, or the city above it for boroughs that are towns of their own (`CITY_OF_TOWNS`: add a city there).
+- Explored places (Career, Driver; Matej 2026-12-29): `distPlaces` groups continent > country > city > district, own place first and open, only visited districts. Continents: `CONTINENT`. A district whose country is not known yet stands under "Other places" until `distUpper` has asked for it. Villages (district = town) stand under "Towns and villages".
 - `fogAreaKm2` counts per 64x64 block and remembers it (`FOG.areaN`): 3,600 blocks take 1 ms. Code that changes fog cells must go through `fogSet`.
 - Change since yesterday: `coverChange`, saved on the device in `wd-cover-v1`. "Yesterday" = the last value before today. `coverShow` 0/1/2 = none / beside the % / also beside the km.
 - Narrow bars: `distHudFit` leaves out the number of done districts, then the km gain, then the % gain.
