@@ -1687,9 +1687,9 @@ const terrainArrivals = [];
 let groundVer = 0;
 const groundLog = [];
 const terrainDirtyBoxes = []; // changed ground boxes not yet applied to terrain meshes (null = everything)
-function noteGroundChange(box) {
+function noteGroundChange(box, keepWet) { // keepWet: the height data itself is the same
   groundVer++;
-  dropGroundGrids(box);
+  dropGroundGrids(box, keepWet);
   groundLog.push([groundVer, box]);
   if (groundLog.length > 400) groundLog.splice(0, groundLog.length - 400);
   terrainArrivals.push(box);
@@ -2514,6 +2514,7 @@ const waterU = {
   uWind: { value: new THREE.Vector2(2.5, 0.8) }, uNorm: { value: waterNormTex }, uIce: { value: 0 },
   uT: skyMat.uniforms.uT, uCloud: skyMat.uniforms.uCloud, uGrey: skyMat.uniforms.uGrey, uSkyTime: skyMat.uniforms.uTime
 };
+const WATER_CUTS = 32; // = TUN_CUTS
 function makeWaterMat(shore) {
   return new THREE.ShaderMaterial({
     fog: true,
@@ -2550,7 +2551,10 @@ function makeWaterMat(shore) {
         }
         return acc;
       }
+      uniform int uCutN; uniform vec4 uCut[${WATER_CUTS}]; uniform float uCutW[${WATER_CUTS}];
       void main(){
+        for (int i = 0; i < ${WATER_CUTS}; i++) { if (i >= uCutN) break; vec2 cD = uCut[i].zw - uCut[i].xy, cQ = vW.xz - uCut[i].xy; float cL = max(length(cD), 0.01); cD /= cL;
+          float cA = dot(cQ, cD); if (cA > -0.05 && cA < cL + 0.05 && abs(cQ.x * cD.y - cQ.y * cD.x) < uCutW[i]) discard; } // a tunnel beside the river: no water in it
         vec3 vv = cameraPosition - vW; float dist = length(vv); vec3 v = vv / dist;
         vec2 p = vW.xz;
         float spd = length(uWind); vec2 wd = spd > 0.01 ? uWind / spd : vec2(1.0, 0.0);
@@ -3060,6 +3064,19 @@ function* groundGridRun(ix, iz, now) {
     }
     if (j & 1) yield;
   }
+  // invented hills over a river (height data) often reach a few metres onto the bank: there the lowest land beside counts
+  const wi = wetInfo(ix, iz), wl = waterLattice(ix, iz);
+  if (wi && wl) {
+    const R = (i, j) => (j + GRID_PAD) * N + i + GRID_PAD, set = [];
+    for (let j = 0; j < GRID_V; j++) for (let i = 0; i < GRID_V; i++) {
+      const o = (j + 1) * WET_V + i + 1, wt = wi.wet; if (wt[o]) continue;
+      let hill = false, low = 1e9;
+      const l = latticeAt(wl, ix, iz, x0 + i * GRID_C, z0 + j * GRID_C); if (l !== l || raw[R(i, j)] < l + 2.5) continue;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const v = raw[R(i + a, j + b)]; if (!wt[o + b * WET_V + a]) low = Math.min(low, v); else if (v > l + 2.5) hill = true; }
+      if (hill) set.push(R(i, j), Math.max(l + 0.3, low));
+    }
+    for (let k = 0; k < set.length; k += 2) raw[set[k]] = set[k + 1];
+  }
   const h = new Float32Array(GRID_V * GRID_V), segs = steep ? levelSegs(x0, z0) : null, ab = abutGrid.size > 0;
   for (let j = 0; j < GRID_V; j++) {
     for (let i = 0; i < GRID_V; i++) {
@@ -3071,17 +3088,23 @@ function* groundGridRun(ix, iz, now) {
     }
     yield;
   }
-  const fine = segs && segs.some((g) => g.kind.fast && g.near) ? fineGrid(h, x0, z0, segs, ab) : null;
+  const ws = wi && wl ? segs || levelSegs(x0, z0) : null;
+  if (ws) for (let j = 0; j < GRID_V; j++) for (let i = 0; i < GRID_V; i++) {
+    const o = (j + 1) * WET_V + i + 1, wt = wi.wet, shore = !wt[o] && (wt[o - 1] || wt[o + 1] || wt[o - WET_V] || wt[o + WET_V]);
+    if (wt[o] || shore) h[j * GRID_V + i] = wetGround(wl, ix, iz, ws, x0 + i * GRID_C, z0 + j * GRID_C, h[j * GRID_V + i], wt[o], shore);
+  }
+  if (ws) yield;
+  const fine = segs && segs.some((g) => g.kind.fast && g.near) ? fineGrid(h, x0, z0, segs, ab, ws && wi.wet) : null;
   if (!now && ver !== gridVer) return null; // the ground changed meanwhile
   if (groundGrids.size > 900) groundGrids.clear();
-  const g = { h: fine ? fine.H : h, cells: fine && fine.cells, n: fine ? 2 * TERRAIN_SEGS : TERRAIN_SEGS, ix, iz, miss: hMissAt !== m0 ? performance.now() : 0 };
+  const g = { wl, wet: wi && wi.wet, h: fine ? fine.H : h, cells: fine && fine.cells, n: fine ? 2 * TERRAIN_SEGS : TERRAIN_SEGS, ix, iz, miss: hMissAt !== m0 ? performance.now() : 0 };
   groundGrids.set(gridKey(ix, iz), g);
   return g;
 }
 // Squares with a motorway get cells of half the size: carriageways and slip roads lie a few metres apart at different
 // heights, with 6.25 m cells the bank between them reached into the lanes and made their edges jagged. Away from the
 // motorway the extra points lie exactly on the big triangles, so neighbour squares and all flat parts still fit.
-function fineGrid(h, x0, z0, segs, ab) {
+function fineGrid(h, x0, z0, segs, ab, wet) {
   const n = 2 * TERRAIN_SEGS, V = n + 1, c = GRID_C / 2, H = new Float32Array(V * V), S = TERRAIN_SEGS, cells = new Uint8Array(S * S); // cells: 1 = has small triangles
   const mark = (a, b) => { if (a >= 0 && b >= 0 && a < S && b < S) cells[b * S + a] = 1; };
   const fast = segs.filter((g) => g.kind.fast && g.near);
@@ -3095,12 +3118,146 @@ function fineGrid(h, x0, z0, segs, ab) {
       if (ex * ex + ez * ez < r * r) { near = true; break; }
     }
     if (!near) { H[j * V + i] = (h[mid[0]] + h[mid[1]]) / 2; continue; }
+    if (wet) { const q = (b + 1) * WET_V + a + 1, e = i & 1, f = j & 1; if (wet[q] || (e && wet[q + 1]) || (f && wet[q + WET_V]) || (e && f && wet[q + WET_V + 1])) { H[j * V + i] = (h[mid[0]] + h[mid[1]]) / 2; continue; } } // the bank is settled already
     mark(a, b); if (!(i & 1)) mark(a - 1, b); if (!(j & 1)) mark(a, b - 1); // a point on an edge belongs to both cells
     let y = levelRoads(segs, x, z, groundBase(x, z));
     if (ab) y = abutFill(x, z, y);
     H[j * V + i] = dips.length ? dipCut(x, z, y) : y;
   }
   return { H, cells };
+}
+// ---- Level water. The height data is useless on wide water: it holds made-up hills between the two banks (13 m high in the
+// East River in New York), the depth of the sea bed, or the deck of a bridge. The river was drawn along those heights and stood
+// above the street beside it. Now the height comes from the lowest of what the data says around there, over water and along
+// the banks, evened out over a few hundred metres, so a river still runs downhill. Sea and tidal rivers lie at 0 m.
+// Every ground square keeps the water height at 5 x 5 points (wl) and which ground points are wet; the ground there is put
+// at the water's height, except beside a street, which keeps its bank. Narrow water (below WIDE_WATER) follows the ground.
+const WIDE_WATER = 20, WL_N = 4, WL_C = CHUNK / WL_N, WL_FAR = 2; // WL_FAR: squares looked at around a point
+const wetInfos = new Map(), WET_V = GRID_V + 2;
+// wet: 0 land, 1 wide water, 2 sea, for the ground points of a square and one more on every side. cells: heights over water and at the bank.
+function wetInfo(ix, iz) {
+  const key = gridKey(ix, iz), had = wetInfos.get(key);
+  if (had !== undefined) return had;
+  const x0 = ix * CHUNK - GRID_C + 0.03, z0 = iz * CHUNK - GRID_C + 0.03, rings = []; // + 0.03: never exactly on the cut between two squares
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+    const d = chunkIndex.get((ix + a) + ',' + (iz + b));
+    if (d && d.w) for (const r of d.w) if (r._sea || r._wd >= WIDE_WATER) rings.push(r);
+  }
+  if (!rings.length) { wetInfos.set(key, null); return null; }
+  const wet = new Uint8Array(WET_V * WET_V), wd = new Float32Array(WL_N * WL_N), m0 = hMissAt, X = [];
+  let any = false;
+  for (const r of rings) {
+    const kind = r._sea ? 2 : 1;
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 1; i < r.length; i += 2) { if (r[i] < lo) lo = r[i]; if (r[i] > hi) hi = r[i]; }
+    for (let j = Math.max(0, Math.ceil((lo - z0) / GRID_C)); j < WET_V && z0 + j * GRID_C <= hi; j++) {
+      const z = z0 + j * GRID_C; X.length = 0;
+      for (let i = 0, k = r.length - 2; i < r.length; k = i, i += 2) if ((r[i + 1] > z) !== (r[k + 1] > z)) X.push(r[i] + (r[k] - r[i]) * (z - r[i + 1]) / (r[k + 1] - r[i + 1]));
+      X.sort((p, q) => p - q);
+      for (let q = 0; q + 1 < X.length; q += 2) for (let i = Math.max(0, Math.ceil((X[q] - x0) / GRID_C)); i < WET_V && x0 + i * GRID_C < X[q + 1]; i++) {
+        const o = j * WET_V + i; if (kind > wet[o]) wet[o] = kind; any = true;
+        const c = Math.min(WL_N - 1, Math.max(0, (j - 1) >> 3)) * WL_N + Math.min(WL_N - 1, Math.max(0, (i - 1) >> 3)); if (r._wd > wd[c]) wd[c] = r._wd;
+      }
+    }
+  }
+  if (!any) { wetInfos.set(key, null); return null; }
+  const quant = (L, q) => { L.sort((a, b) => a - b); return L[Math.min(L.length - 1, Math.floor(L.length * q))]; }, cells = [];
+  for (let c = 0; c < WL_N * WL_N; c++) {
+    const ci = c % WL_N, cj = (c / WL_N) | 0, W = [], B = []; let sea = 0;
+    for (let j = 1 + cj * 8; j < 9 + cj * 8; j++) for (let i = 1 + ci * 8; i < 9 + ci * 8; i++) {
+      const o = j * WET_V + i;
+      if (wet[o]) { if (wet[o] === 2) sea++; if (!((i ^ j) & 1)) W.push(groundBase(x0 + i * GRID_C, z0 + j * GRID_C)); }
+      else if (wet[o - 1] || wet[o + 1] || wet[o - WET_V] || wet[o + WET_V]) B.push(groundBase(x0 + i * GRID_C, z0 + j * GRID_C));
+    }
+    if (!W.length) continue;
+    cells.push({ x: (ix + (ci + 0.5) / WL_N) * CHUNK, z: (iz + (cj + 0.5) / WL_N) * CHUNK, wn: W.length, w: quant(W, 0.3), bn: B.length, b: B.length ? quant(B, 0.2) : 0, sea: sea > 0, wd: wd[c] });
+  }
+  const g = { wet, cells };
+  if (hMissAt === m0) { if (wetInfos.size > 1500) wetInfos.clear(); wetInfos.set(key, g); }
+  return g;
+}
+function waterLevelRaw(x, z, near) { // NaN = no wide water around
+  let sea = false, wd = 0;
+  for (const c of near) { const d = Math.hypot(c.x - x, c.z - z); if (d < 110) { if (c.sea) sea = true; wd = Math.max(wd, c.wd); } }
+  if (sea) return -terrainBase;
+  if (!wd) return NaN;
+  const R = Math.max(80, Math.min(300, wd * 2)), W = [], B = [];
+  let wn = 0, bn = 0;
+  for (const c of near) { if (c.sea || Math.hypot(c.x - x, c.z - z) > R) continue; W.push(c); wn += c.wn; if (c.bn) { B.push(c); bn += c.bn; } }
+  if (!wn) return NaN;
+  const pick = (L, v, n, stop) => { L.sort((a, b) => a[v] - b[v]); let q = 0; for (const c of L) { q += c[n]; if (q >= stop) return c[v]; } return L[L.length - 1][v]; };
+  let y = pick(W, 'w', 'wn', wn * 0.25);
+  if (bn > 3) { const b = pick(B, 'b', 'bn', bn * 0.2); y = Math.max(b - 1.5, Math.min(b, y)); }
+  return y;
+}
+function waterLattice(ix, iz) { // null without wide water near this square
+  const near = [];
+  let here = false;
+  for (let a = -WL_FAR; a <= WL_FAR; a++) for (let b = -WL_FAR; b <= WL_FAR; b++) {
+    const g = wetInfo(ix + a, iz + b);
+    if (g) { near.push(...g.cells); if (Math.abs(a) < 2 && Math.abs(b) < 2) here = true; }
+  }
+  if (!here) return null;
+  const M = WL_N + 3, raw = new Float32Array(M * M), out = new Float32Array((WL_N + 1) * (WL_N + 1));
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) raw[j * M + i] = waterLevelRaw(ix * CHUNK + (i - 1) * WL_C, iz * CHUNK + (j - 1) * WL_C, near);
+  for (let j = 0; j <= WL_N; j++) for (let i = 0; i <= WL_N; i++) {
+    let s = 0, n = 0;
+    for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) { const v = raw[(j + b) * M + i + a]; if (v === v) { const w = (a === 1 ? 2 : 1) * (b === 1 ? 2 : 1); s += v * w; n += w; } }
+    out[j * (WL_N + 1) + i] = n ? s / n : NaN;
+  }
+  return out;
+}
+function latticeAt(wl, ix, iz, x, z) {
+  const fx = Math.max(0, Math.min(WL_N, (x - ix * CHUNK) / WL_C)), fz = Math.max(0, Math.min(WL_N, (z - iz * CHUNK) / WL_C)), i = Math.min(WL_N - 1, fx | 0), j = Math.min(WL_N - 1, fz | 0), u = fx - i, v = fz - j, V = WL_N + 1, o = j * V + i;
+  let s = 0, n = 0;
+  for (const [k, w] of [[o, (1 - u) * (1 - v)], [o + 1, u * (1 - v)], [o + V, (1 - u) * v], [o + V + 1, u * v]]) if (wl[k] === wl[k] && w > 0) { s += wl[k] * w; n += w; }
+  return n > 0 ? s / n : NaN;
+}
+// Height of the water surface for wide water at (x, z); the ground's height where there is none.
+function waterY(x, z) {
+  const ix = Math.floor(x / CHUNK), iz = Math.floor(z / CHUNK), g = groundGrid(ix, iz), y = g.wl ? latticeAt(g.wl, ix, iz, x, z) : NaN;
+  return y === y ? y : groundY(x, z);
+}
+// Ground point under or beside wide water. A street on the bank keeps a strip of ground as high as itself.
+function wetGround(wl, ix, iz, segs, x, z, y, wet, shore) {
+  const l = latticeAt(wl, ix, iz, x, z);
+  if (l !== l) return y;
+  if (!wet) return shore && y < l + 0.15 && y > l - 4 ? l + 0.15 : y; // no land below the water beside it
+  let best = 1e9, by = 0;
+  for (const g of segs) {
+    const dx = x - g.ax, dz = z - g.az, s = Math.max(0, Math.min(g.L, dx * g.ux + dz * g.uz)), d = Math.hypot(dx - g.ux * s, dz - g.uz * s) - g.hw;
+    if (d < (g.kind.fast ? LEVEL_FINE : LEVEL_SIDE) && d < best) { best = d; by = levelAt(g, Math.round(s / g.st))[0]; }
+  }
+  return best < 1e9 ? Math.max(l + 0.3, by) : l;
+}
+// Water levels depend on what lies up to 400 m away. When more of a river has loaded, squares whose level really changed are done again.
+function noteWater(key, was, data) {
+  const wide = (d) => !!d && (d.w || []).some((r) => r._sea || r._wd >= WIDE_WATER);
+  if (!wide(data) && !wide(was)) return;
+  const [ix, iz] = key.split(',').map(Number);
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) wetInfos.delete(gridKey(ix + a, iz + b));
+  waterChanged([ix * CHUNK, (ix + 1) * CHUNK, iz * CHUNK, (iz + 1) * CHUNK]);
+}
+let waterLateAt = 0; const waterLate = [];
+function waterChanged(box) { waterLate.push(box); if (!waterLateAt) waterLateAt = performance.now() + 700; }
+function waterSettle() {
+  if (!waterLateAt || performance.now() < waterLateAt) return;
+  waterLateAt = 0;
+  const L = waterLate.splice(0), m = (WL_FAR + 1) * CHUNK, todo = [];
+  for (const g of groundGrids.values()) { const x = g.ix * CHUNK, z = g.iz * CHUNK; if (L.some((b) => !b || (x <= b[1] + m && x + CHUNK >= b[0] - m && z <= b[3] + m && z + CHUNK >= b[2] - m))) todo.push(g); }
+  const step = () => {
+    const t0 = performance.now();
+    while (todo.length && performance.now() - t0 < 3) {
+      const g = todo.pop();
+      if (groundGrids.get(gridKey(g.ix, g.iz)) !== g) continue;
+      const w = wetInfo(g.ix, g.iz), wl = waterLattice(g.ix, g.iz), a = g.wl;
+      let off = !!(w && w.wet.some((v, i) => (v > 0) !== !!(g.wet && g.wet[i]))) || (!w && !!g.wet);
+      if (!off && wl) for (let i = 0; i < wl.length; i++) if (wl[i] === wl[i] && !(a && Math.abs(a[i] - wl[i]) < 0.25)) { off = !!w; break; }
+      if (off) { noteGroundChange([g.ix * CHUNK + 1, (g.ix + 1) * CHUNK - 1, g.iz * CHUNK + 1, (g.iz + 1) * CHUNK - 1], true); terrainArrivalAt = performance.now(); terrainDirty = true; if (tunRows.size) tunDirty = true; } // tunnels took their depth from the old ground
+    }
+    if (todo.length) return step;
+  };
+  enqueueMeshJob(step, null, 'water');
 }
 function groundY(x, z) {
   if (!Number.isFinite(x) || !Number.isFinite(z)) return 0;
@@ -3111,9 +3268,14 @@ function groundY(x, z) {
   const d = h[o + V + 1];
   return d + (h[o + V] - d) * (1 - u) + (h[o + 1] - d) * (1 - v);
 }
-function dropGroundGrids(box) {
+function dropGroundGrids(box, keepWet) {
   gridVer++;
-  if (!box) { groundGrids.clear(); return; }
+  if (!box) { groundGrids.clear(); wetInfos.clear(); return; }
+  if (!keepWet && wetInfos.size) {
+    let any = false;
+    for (const [k, g] of wetInfos) { const x0 = (Math.floor(k / 65536) - 32768) * CHUNK, z0 = (k % 65536 - 32768) * CHUNK; if (x0 <= box[1] && x0 + CHUNK >= box[0] && z0 <= box[3] && z0 + CHUNK >= box[2]) { wetInfos.delete(k); if (g) any = true; } }
+    if (any) waterChanged(box);
+  }
   for (const [k, g] of groundGrids) {
     const x0 = g.ix * CHUNK, z0 = g.iz * CHUNK;
     if (x0 <= box[1] && x0 + CHUNK >= box[0] && z0 <= box[3] && z0 + CHUNK >= box[2]) groundGrids.delete(k);
@@ -3956,11 +4118,12 @@ function linkChains(rows, kind) {
   // a slip road that leaves from the middle of another way: that way is cut there, so all three meet in one joint
   const tips = new Set();
   for (const row of rows) { tips.add(ek(row[5], row[6])); tips.add(ek(row[row.length - 2], row[row.length - 1])); }
+  const cutRow = (row, a, b) => { const q = row.slice(0, 5).concat(row.slice(a, b)); if (row._lay) q._lay = row._lay; return q; };
   rows = rows.flatMap((row) => {
     const out = []; let from = 5;
-    for (let i = 7; i + 3 < row.length; i += 2) if (tips.has(ek(row[i], row[i + 1])) && i > from) { out.push(row.slice(0, 5).concat(row.slice(from, i + 2))); from = i; }
+    for (let i = 7; i + 3 < row.length; i += 2) if (tips.has(ek(row[i], row[i + 1])) && i > from) { out.push(cutRow(row, from, i + 2)); from = i; }
     if (!out.length) return [row];
-    out.push(row.slice(0, 5).concat(row.slice(from)));
+    out.push(cutRow(row, from));
     return out;
   });
   const ends = new Map();
@@ -3979,7 +4142,7 @@ function linkChains(rows, kind) {
   });
   for (const start of order) {
     if (used[start]) continue;
-    const pts = [], ws = []; // ws = width of the stretch that ends at each point: a bridge can get more lanes on the way
+    const pts = [], ws = [], ls = []; // ls = layer; ws = width of the stretch that ends at each point: a bridge can get more lanes on the way
     let cur = start, row = rows[cur];
     let fwd = deg(ek(row[5], row[6])) === 1 || deg(ek(row[row.length - 2], row[row.length - 1])) !== 1;
     let guard = 0;
@@ -3988,7 +4151,7 @@ function linkChains(rows, kind) {
       const p = [];
       for (let i = 5; i + 1 < row.length; i += 2) p.push([row[i], row[i + 1]]);
       if (!fwd) p.reverse();
-      for (const q of p) { const last = pts[pts.length - 1]; if (!last || Math.hypot(last[0] - q[0], last[1] - q[1]) > 0.3) { pts.push(q); ws.push(Math.max(4, +row[0] || 7)); } }
+      for (const q of p) { const last = pts[pts.length - 1]; if (!last || Math.hypot(last[0] - q[0], last[1] - q[1]) > 0.3) { pts.push(q); ws.push(Math.max(4, +row[0] || 7)); ls.push(row._lay | 0); } }
       const tail = p[p.length - 1], tk = ek(tail[0], tail[1]), nb = (ends.get(tk) || []).filter((j) => !used[j]);
       if (nb.length !== 1 || deg(tk) !== 2) break;
       cur = nb[0]; const r2 = rows[cur];
@@ -3997,7 +4160,7 @@ function linkChains(rows, kind) {
     if (pts.length < 2) continue;
     const cum = [0];
     for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    chains.push({ pts, ws, cum, L: cum[cum.length - 1], w: Math.max(4, +rows[start][0] || 7), row: rows[start] });
+    chains.push({ pts, ws, ls, cum, L: cum[cum.length - 1], w: Math.max(4, +rows[start][0] || 7), row: rows[start] });
   }
   // the two end points of every chain: k = joint name, free = nothing else there, gnd = a street carries on
   for (const c of chains) c.ends = [c.pts[0], c.pts[c.pts.length - 1]].map((p) => { const k = ek(p[0], p[1]); return { k, n: deg(k), gnd: ground.has(k), x: p[0], z: p[1] }; });
@@ -4413,6 +4576,8 @@ function rebuildTunnels() {
     c.S = [];
     const n = Math.max(2, Math.ceil(c.L / 5));
     for (let k = 0; k <= n; k++) { const s = c.L * k / n, p = chainPoint(c, s); c.S.push({ s, x: p.x, z: p.z, ux: p.ux, uz: p.uz, g: groundY(p.x, p.z) }); }
+    // single holes in the height data (sea floor beside a river that has not loaded yet) must not pull the whole tunnel down
+    const g = c.S.map((q) => q.g); c.S.forEach((q, k) => { const near = g.slice(Math.max(0, k - 6), k + 7).sort((a, b) => a - b); q.g = Math.max(q.g, near[near.length >> 1] - 4); });
   });
   const need = new Map();
   chains.forEach((c, i) => {
@@ -4427,7 +4592,9 @@ function rebuildTunnels() {
     need.set(r, q);
   });
   const deep = new Set();
-  chains.forEach((c, i) => { const q = need.get(find(i)); c.dip = Math.min(25, q.n ? q.far : q.mid); for (const v of c.S) { v.y = tunnelY(c, v.s); if (v.g - v.y >= TUN_COVER) deep.add(find(i)); } });
+  chains.forEach((c, i) => { const q = need.get(find(i)); c.dip = Math.min(25, q.n ? q.far : q.mid); });
+  levelTunnels(chains);
+  chains.forEach((c, i) => { for (const v of c.S) { v.y = tunnelY(c, v.s); if (v.g - v.y >= TUN_COVER) deep.add(find(i)); } });
   chains.forEach((c, i) => { c.deep = deep.has(find(i)); c.flat = !c.deep; });
   tunChains = chains.filter((c) => c.deep); flatTun = chains.filter((c) => !c.deep);
   // between the first and the last covered metre there is always a roof, also where the slope dips below it
@@ -4453,6 +4620,88 @@ function rebuildTunnels() {
   }
   meshTunnels();
 }
+// Two carriageways side by side are two tunnels in OSM, often closer together than our lanes are wide. Each got its own depth, so
+// the floor of one lay in the air of the other: the car drove inside the road, and the wall between them had holes. Where
+// they touch they now share one height; a street end keeps its own and the other one gives way.
+function levelTunnels(chains) {
+  const box = chains.map((c) => { let a = 1e9, b = -1e9, d = 1e9, e = -1e9; for (const q of c.S) { a = Math.min(a, q.x); b = Math.max(b, q.x); d = Math.min(d, q.z); e = Math.max(e, q.z); } return [a - 30, b + 30, d - 30, e + 30]; });
+  const pairs = chains.map(() => []);
+  const stack = []; // one above the other in the map's layers: [lower, sample, upper, s there]
+  const nearJoint = (c, s, o, t) => c.ends.some((e, q) => (q ? c.L - s : s) < 80 && o.ends.some((f, r) => f.k === e.k && (r ? o.L - t : t) < 80));
+  chains.forEach((c, i) => {
+    c.adj = null; c.nar = null;
+    chains.forEach((o, k) => {
+      if (k === i || box[i][0] > box[k][1] || box[i][1] < box[k][0] || box[i][2] > box[k][3] || box[i][3] < box[k][2]) return;
+      const reach = (c.w + o.w) / 2 + 1.8;
+      c.S.forEach((q, n) => {
+        let best = null;
+        for (let j = 1; j < o.pts.length; j++) { const [ax, az] = o.pts[j - 1], [bx, bz] = o.pts[j], d = distToSeg(q.x, q.z, ax, az, bx, bz); if (d.d < reach + 4 && (!best || d.d < best.d)) best = { j, d: d.d, s: o.cum[j - 1] + Math.hypot(d.x - ax, d.z - az), sd: (d.z - q.z) * q.ux - (d.x - q.x) * q.uz > 0 ? 0 : 1, al: Math.abs((bx - ax) * q.ux + (bz - az) * q.uz) / (Math.hypot(bx - ax, bz - az) || 1) }; }
+        if (!best) return;
+        let l = 1; while (l < c.pts.length - 1 && c.cum[l] < q.s) l++;
+        if (c.ls[l] !== o.ls[best.j] && best.d < (c.w + o.w) * 0.4 && !nearJoint(c, q.s, o, best.s)) { if (c.ls[l] < o.ls[best.j]) stack.push([c, n, o, best.s]); }
+        else if (best.al > 0.8) pairs[i].push({ n, o, s: best.s, d: best.d, sd: best.sd, w: Math.min(1, (reach + 4 - best.d) / 4) });
+      });
+    });
+  });
+  if (!pairs.some((p) => p.length) && !stack.length) return;
+  const free = (c, s) => Math.max(0, Math.min(1, Math.min(c.d[0] + s, c.d[1] + c.L - s) / 60));
+  for (let round = 0; round < 9; round++) {
+    const next = chains.map((c, i) => {
+      if (!pairs[i].length) return c.adj;
+      const T = new Float32Array(c.S.length), W = new Float32Array(c.S.length), step = c.S.length > 1 ? c.S[1].s - c.S[0].s : 5, r = Math.max(1, Math.round((round < 4 ? 30 : round < 6 ? 12 : 6) / step));
+      for (const p of pairs[i]) {
+        const y = tunnelY(c, c.S[p.n].s), dy = tunnelY(p.o, p.s) - y;
+        if (Math.abs(dy) > 7) continue; // really one above the other
+        const a = free(c, c.S[p.n].s), b = free(p.o, p.s), k = a + b > 0 ? a / (a + b) : 0;
+        T[p.n] += dy * k * p.w; W[p.n] += p.w;
+      }
+      const cor = T.map((v, n) => W[n] ? v / Math.max(1, W[n]) : 0), was = c.adj;
+      return cor.map((v, n) => {
+        let t = 0, m = 0;
+        for (let q = -r; q <= r; q++) { const e = Math.max(0, Math.min(cor.length - 1, n + q)), u = 1 - Math.abs(q) / (r + 1); t += cor[e] * u; m += u; }
+        return (was ? was[n] : 0) + t / m * Math.min(1, free(c, c.S[n].s) * 4);
+      });
+    });
+    chains.forEach((c, i) => { c.adj = next[i]; });
+    const J = new Map(); // branches of one joint stay together
+    for (const c of chains) c.ends.forEach((e, q) => { if (!e.j) return; const v = c.adj ? c.adj[q ? c.adj.length - 1 : 0] : 0, a = J.get(e.k) || [0, 0]; a[0] += v; a[1]++; J.set(e.k, a); });
+    for (const c of chains) c.ends.forEach((e, q) => {
+      if (!e.j) return;
+      const a = J.get(e.k), to = a[0] / a[1];
+      if (!c.adj) { if (Math.abs(to) < 0.01) return; c.adj = new Float32Array(c.S.length); }
+      const d = to - c.adj[q ? c.adj.length - 1 : 0];
+      c.S.forEach((v, n) => { const l = q ? c.L - v.s : v.s; if (l < 30) c.adj[n] += d * (1 - l / 30); });
+    });
+  }
+  // the lower one goes under the other, with ramps of 8 %
+  for (let turn = 0; turn < 3 && stack.length; turn++) {
+    const need = new Map();
+    for (const [c, n, o, t] of stack) { const m = tunnelY(c, c.S[n].s) - (tunnelY(o, t) - TUN_STACK); if (m > 0.05) { if (!need.has(c)) need.set(c, []); need.get(c).push([c.S[n].s, m]); } }
+    if (!need.size) break;
+    for (const [c, L] of need) {
+      if (!c.adj) c.adj = new Float32Array(c.S.length);
+      c.adj = c.adj.map((v, n) => { const s = c.S[n].s; let m = 0; for (const [t, k] of L) m = Math.max(m, k - 0.08 * Math.abs(s - t)); return v - m * Math.min(1, free(c, s) * 3); });
+    }
+  }
+  // side by side at different heights: both give up a little width, else the wall of one stands in the lanes of the other
+  chains.forEach((c, i) => {
+    const hw = c.w / 2 + 0.9;
+    for (const p of pairs[i]) {
+      const s = c.S[p.n].s, dy = Math.abs(tunnelY(c, s) - tunnelY(p.o, p.s)), ow = p.o.w / 2 + 0.9;
+      if (dy < 0.8 || dy > TUN_H + 0.4 || p.d >= hw + ow || p.d < 1) continue;
+      if (!c.nar) c.nar = [new Float32Array(c.S.length).fill(hw), new Float32Array(c.S.length).fill(hw)];
+      const to = Math.max(c.w / 2 - 1.4, p.d * hw / (hw + ow) - 0.05);
+      for (let q = Math.max(0, p.n - 1); q <= Math.min(c.S.length - 1, p.n + 1); q++) c.nar[p.sd][q] = Math.min(c.nar[p.sd][q], to);
+    }
+  });
+}
+const TUN_STACK = 6.2; // road to road where one tunnel runs above another
+// distance from the middle line to the wall, side 0 = +normal (-uz, ux), 1 = the other
+function tunnelHalf(c, s, side) {
+  if (!c.nar) return c.w / 2 + 0.9;
+  const a = c.nar[side], f = Math.max(0, Math.min(1, s / c.L)) * (a.length - 1), i = Math.min(a.length - 2, f | 0);
+  return a[i] + (a[i + 1] - a[i]) * (f - i);
+}
 function chainPoint(c, s) {
   let i = 1; while (i < c.pts.length - 1 && c.cum[i] < s) i++;
   const [ax, az] = c.pts[i - 1], [bx, bz] = c.pts[i], L = c.cum[i] - c.cum[i - 1] || 1, t = Math.max(0, Math.min(1, (s - c.cum[i - 1]) / L));
@@ -4464,30 +4713,36 @@ function chainPoint(c, s) {
 function tunnelY(c, s) {
   if (c.flat) { const S = c.S; let i = 1; while (i < S.length - 1 && S[i].s < s) i++; const a = S[i - 1], b = S[i]; return a.g + (b.g - a.g) * Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s || 1))); }
   const d = Math.max(0, Math.min(c.d[0] + s, c.d[1] + c.L - s)), r = TUN_GRADE * (d < 15 ? d * d / 30 : d - 7.5), D = Math.max(0.01, c.dip);
-  return c.y[0] + (c.y[1] - c.y[0]) * s / c.L - r * D / Math.pow(Math.pow(r, 4) + Math.pow(D, 4), 0.25);
+  let more = 0;
+  if (c.adj) { const f = Math.max(0, Math.min(1, s / c.L)) * (c.adj.length - 1), i = Math.min(c.adj.length - 2, f | 0); more = c.adj[i] + (c.adj[i + 1] - c.adj[i]) * (f - i); }
+  return more + c.y[0] + (c.y[1] - c.y[0]) * s / c.L - r * D / Math.pow(Math.pow(r, 4) + Math.pow(D, 4), 0.25);
 }
 // The deep tunnel under (x, z), or null: { c, s, y (road height), lat, hw, nx, nz } (nx, nz = from the point to the middle line)
 // y: height of who asks, picks the right one where tunnels cross above each other
-function tunnelAt(x, z, margin, y) {
+function tunnelAt(x, z, margin, y, not) { // not = leave this tunnel out
   if (tunDirty) rebuildTunnels();
   if (!tunChains.length) return null;
   const list = tunGrid.get(abutKey(Math.floor(x / BR_CELL), Math.floor(z / BR_CELL)));
   if (!list) return null;
   let best = null;
   for (const { c, i } of list) {
+    if (c === not) continue;
     const [ax, az] = c.pts[i - 1], [bx, bz] = c.pts[i], d = distToSeg(x, z, ax, az, bx, bz), hw = c.w / 2 + 0.9;
     if (d.d > hw + (margin || 0)) continue;
     const s = c.cum[i - 1] + Math.hypot(d.x - ax, d.z - az), ty = tunnelY(c, s), cost = d.d - hw + (y == null ? 0 : 2 * Math.abs(ty - y));
-    if (!best || cost < best.cost) best = { c, s, y: ty, cost, lat: d.d, hw, nx: d.x - x, nz: d.z - z };
+    if (!best || cost < best.cost) {
+      const l = Math.hypot(bx - ax, bz - az) || 1, along = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l; // out = metres before the mouth
+      best = { c, s, y: ty, cost, lat: d.d, hw, nx: d.x - x, nz: d.z - z, out: i === 1 && along < 0 ? -along : i === c.pts.length - 1 && along > l ? along - l : 0 };
+    }
   }
   return best;
 }
 // Road height of the tunnel if somebody at height refY is in it, else null. g = ground height there.
 function tunnelDeck(x, z, refY, g) {
-  const sure = refY != null && refY < TUN_REF / 2, y = sure ? refY - TUN_REF : refY, t = tunnelAt(x, z, 1.5, y);
+  const sure = refY != null && refY < TUN_REF / 2, y = sure ? refY - TUN_REF : refY, t = tunnelAt(x, z, sure ? 1.5 : 0.1, y);
   if (!t) return null;
   const depth = g - t.y;
-  if (roofed(t.c, t.s) && depth < TUN_COVER) return y != null && (sure || Math.abs(y - t.y) < 2.4) ? t.y : null; // roof above the slope
+  if (roofed(t.c, t.s) && depth < TUN_COVER) return y != null && (sure || Math.abs(y - t.y) < 0.7) ? t.y : null; // roof above the slope
   if (depth < 0.02) return null;
   if (refY == null) return depth < 2 ? t.y : null;
   return sure || y < t.y + (depth < TUN_COVER ? 2.4 : 4.4) ? t.y : null;
@@ -4496,18 +4751,21 @@ function tunnelDeck(x, z, refY, g) {
 const otherLevel = (y) => y != null && Math.abs(y - (drive.y - 1.05)) > 1.6;
 // Is the car below ground? Set once per step, keeps it there while the tunnel's far end is still loading.
 function tunnelStep() {
+  const was = drive.under;
   drive.under = 0;
   if (!tunRows.size) return;
-  const y = drive.y - 1.05, g = groundY(drive.x, drive.z), t = tunnelAt(drive.x, drive.z, 3, y);
+  const y = drive.y - 1.05, g = groundY(drive.x, drive.z), t = tunnelAt(drive.x, drive.z, was > 0 ? 3 : 0, y); // a ramp beside the street does not pull anybody in
   if (!t) return;
-  if (Math.abs(y - t.y) < 1.5 && roofed(t.c, t.s)) drive.under = Math.max(g - y, TUN_COVER + 0.1);
+  if (t.out > GATE_PAD + 1) return; // still on the street in front of it
+  if (Math.abs(y - t.y) < (was > 0 ? 1.5 : 0.6) && roofed(t.c, t.s)) drive.under = Math.max(g - y, TUN_COVER + 0.1);
   else if (g - y > 0.4) drive.under = g - y;
 }
 // The walls: keeps the car inside. (x, z) is the new place; returns the corrected one.
+function wallSide(t) { const p = chainPoint(t.c, t.s); return -t.nx * -p.uz + -t.nz * p.ux > 0 ? 0 : 1; }
 function tunnelWalls(x, z) {
   if (!(drive.under > 0.8)) return null;
-  const t = tunnelAt(x, z, 6, drive.y - 1.05), lim = t ? t.hw - carDims().hw - 0.1 : 0;
-  if (!t || t.lat <= lim) return null;
+  const t = tunnelAt(x, z, 6, drive.y - 1.05), lim = t ? tunnelHalf(t.c, t.s, wallSide(t)) - carDims().hw - 0.1 : 0;
+  if (!t || t.lat <= lim || t.out > 0) return null; // no wall across the mouth: driving in was a crash
   const k = (t.lat - lim) / t.lat, nx = t.nx / t.lat, nz = t.nz / t.lat, into = slideAlong(nx, nz, 0.12);
   if (into > 2) crashSparks(x - nx * carDims().hw, z - nz * carDims().hw, nx, nz, Math.min(10, 2 + Math.round(into)));
   return { x: x + t.nx * k, z: z + t.nz * k, hit: into > 1 };
@@ -4558,6 +4816,12 @@ function findGates(chains) {
       return out.filter((g) => g[1] > 0 && g[0] < c.L).map((g) => [g[0] - 1, g[1] + 1]); // a house beside the mouth is not above the tunnel
     };
     c.gates = spans(hit);
+    // a few open metres between two lids: one long lid, the light through the gaps only showed walls from behind
+    if (c.gates.length) {
+      const all = c.gates.concat(c.deep && c.roof[1] > c.roof[0] ? [c.roof.slice()] : []).sort((a, b) => a[0] - b[0]), out = [];
+      for (const g of all) { const l = out[out.length - 1]; if (l && g[0] - l[1] < 30) l[1] = Math.max(l[1], g[1]); else out.push(g.slice()); }
+      c.gates = out;
+    }
     for (const g of c.gates) {
       for (const s of g) { const p = gatePoint(c, s); c.S.push({ s, x: p.x, z: p.z, ux: p.ux, uz: p.uz, g: groundY(p.x, p.z) }); }
     }
@@ -4604,6 +4868,14 @@ function updateGates(cx, cz) {
     for (const o of list) o.material = gateMat(o.material);
   }
 }
+function onStreet(x, z) { // in the lanes of a street on the ground (passages under houses too)
+  const list = roadGrid.get((x / ROAD_CELL | 0) + ':' + (z / ROAD_CELL | 0));
+  for (let k = 0; list && k < list.length; k += 6) if (!list[k]._br && list[k]._tun !== 2 && isDriveRow(list[k])) {
+    const ax = list[k + 1], az = list[k + 2], ex = list[k + 3] - ax, ez = list[k + 4] - az, L = Math.hypot(ex, ez) || 1, t = ((x - ax) * ex + (z - az) * ez) / L;
+    if (t > 0.1 && t < L - 0.1 && Math.abs((x - ax) * ez - (z - az) * ex) / L < list[k + 5] / 2) return true; // beside it, not in line with its end: the street a tunnel leads into starts there
+  }
+  return false;
+}
 function meshTunnels() {
   const P = [], C = [], I = [], cuts = [];
   const quad = (a, b, c, d, col, col2) => { const v = P.length / 3; for (const [q, k] of [[a, col], [b, col], [c, col2 || col], [d, col2 || col]]) { P.push(q[0], q[1], q[2]); C.push(k[0], k[1], k[2]); } I.push(v, v + 1, v + 2, v, v + 2, v + 3); };
@@ -4611,9 +4883,9 @@ function meshTunnels() {
     const hw = c.w / 2 + 0.9, lanes = Math.max(1, c.row[1] | 0), R = [];
     for (const q of c.S) { // rings; a joint keeps its walls open for the other branch
       const y = tunnelY(c, q.s), nx = -q.uz, nz = q.ux;
-      const at = (o, h) => [q.x + nx * o, y + h, q.z + nz * o], gl = groundY(q.x + nx * hw, q.z + nz * hw), gr = groundY(q.x - nx * hw, q.z - nz * hw);
-      const wide = tunnelAt(q.x + nx * (hw + 0.4), q.z + nz * (hw + 0.4), 0, y), wider = tunnelAt(q.x - nx * (hw + 0.4), q.z - nz * (hw + 0.4), 0, y);
-      R.push({ s: q.s, y, at, g: Math.min(q.g, gl, gr), gl, gr, cov: (c.deep && q.s >= c.roof[0] && q.s <= c.roof[1]) || c.gates.some((g) => q.s >= g[0] && q.s <= g[1]), jl: wide && wide.c !== c && Math.abs(wide.y - y) < 1.5, jr: wider && wider.c !== c && Math.abs(wider.y - y) < 1.5, x: q.x, z: q.z });
+      const hl = tunnelHalf(c, q.s, 0), hr = tunnelHalf(c, q.s, 1), at = (o, h) => { o = Math.abs(o) > hw + 0.01 ? o : Math.max(-hr, Math.min(hl, o)); return [q.x + nx * o, y + h, q.z + nz * o]; }, gl = groundY(q.x + nx * hw, q.z + nz * hw), gr = groundY(q.x - nx * hw, q.z - nz * hw);
+      const cov = (c.deep && q.s >= c.roof[0] && q.s <= c.roof[1]) || c.gates.some((g) => q.s >= g[0] && q.s <= g[1]);
+      R.push({ s: q.s, y, at, g: Math.min(q.g, gl, gr), gl, gr, cov, x: q.x, z: q.z });
     }
     for (let i = 1; i < R.length; i++) {
       const a = R[i - 1], b = R[i], strip = (o0, o1, h, col) => quad(a.at(o0, h), a.at(o1, h), b.at(o1, h), b.at(o0, h), col);
@@ -4626,9 +4898,18 @@ function meshTunnels() {
         strip(c.w / 2 - 0.25, c.w / 2 - 0.1, 0.22, TUN_C.line); strip(-c.w / 2 + 0.1, -c.w / 2 + 0.25, 0.22, TUN_C.line);
       }
       if (road && i % 2) for (let l = 1; l < lanes; l++) strip(-c.w / 2 + c.w * l / lanes - 0.07, -c.w / 2 + c.w * l / lanes + 0.07, 0.22, TUN_C.line);
-      for (const [sd, open, ga, gb] of [[1, a.jl && b.jl, a.gl, b.gl], [-1, a.jr && b.jr, a.gr, b.gr]]) {
+      // no wall towards a tunnel right beside this one, nor in the lanes of one that joins at a split
+      const beside = (sd) => [0.4, -0.1].some((o) => {
+        const p = a.at(sd * (hw + o), 0), q = b.at(sd * (hw + o), 0), y = (a.y + b.y) / 2, t = tunnelAt((p[0] + q[0]) / 2, (p[2] + q[2]) / 2, 0, y, c);
+        return !!t && !(t.out > 0) && Math.abs(t.y - y) < 0.8 && ((t.s >= t.c.roof[0] && t.s <= t.c.roof[1]) || t.c.gates.some((g) => t.s >= g[0] && t.s <= g[1])) === cov;
+      });
+      // a slip road that comes up beside or in the lanes of another street: nothing of it may stand on that street
+      const high = Math.min(a.g - a.y, b.g - b.y) < TUN_H + 0.4;
+      const inLanes = (sd) => high && [a, b].some((q) => { const p = q.at(sd * (hw + 0.3), 0); return onStreet(p[0], p[2]); }), laneL = inLanes(1), laneR = inLanes(-1), lanes2 = laneL || laneR;
+      for (const [sd, open, ga, gb, lane] of [[1, beside(1), a.gl, b.gl, laneL], [-1, beside(-1), a.gr, b.gr, laneR]]) {
         if (open) continue;
-        const ta = cov ? TUN_H : Math.max(0.3, ga - a.y + 0.75), tb = cov ? TUN_H : Math.max(0.3, gb - b.y + 0.75);
+        const ta = lane ? Math.max(0, Math.min(TUN_H, ga - a.y - 0.05)) : cov ? TUN_H : Math.max(0.3, ga - a.y + 0.75), tb = lane ? Math.max(0, Math.min(TUN_H, gb - b.y - 0.05)) : cov ? TUN_H : Math.max(0.3, gb - b.y + 0.75);
+        if (lane && !cov) { quad(a.at(sd * hw, 0), b.at(sd * hw, 0), b.at(sd * hw, tb), a.at(sd * hw, ta), TUN_C.wall); continue; }
         const A = a.at(sd * hw, 0), B = b.at(sd * hw, 0), A1 = a.at(sd * hw, ta), B1 = b.at(sd * hw, tb);
         if (sd < 0) quad(A, B, B1, A1, TUN_C.wall, cov ? TUN_C.wallTop : TUN_C.wall); else quad(B, A, A1, B1, TUN_C.wall, cov ? TUN_C.wallTop : TUN_C.wall);
         if (!cov) { // the wall as seen from the street: a low parapet around the opening
@@ -4636,13 +4917,13 @@ function meshTunnels() {
           if (sd > 0) { quad(A1, B1, B2, A2, TUN_C.cap); quad(A2, B2, B3, A3, TUN_C.cap); } else { quad(B1, A1, A2, B2, TUN_C.cap); quad(B2, A2, A3, B3, TUN_C.cap); }
           if (i === 1 && c.ends[0].gnd) { const q = [A1, A2, a.at(o, -0.9), a.at(sd * hw, -0.9)]; quad(q[0], q[1], q[2], q[3], TUN_C.cap); quad(q[1], q[0], q[3], q[2], TUN_C.cap); } // end of the parapet
           if (i === R.length - 1 && c.ends[1].gnd) { const q = [B1, B2, b.at(o, -0.9), b.at(sd * hw, -0.9)]; quad(q[0], q[1], q[2], q[3], TUN_C.cap); quad(q[1], q[0], q[3], q[2], TUN_C.cap); }
-        } else if (i % 3 === 0) { // lamp strip high on the wall
+        } else if (i % 3 === 0 && !lane) { // lamp strip high on the wall
           const o = sd * (hw - 0.06), L0 = a.at(o, 4.3), L1 = b.at(o, 4.3), L2 = b.at(o, 4.55), L3 = a.at(o, 4.55);
           if (sd < 0) quad(L0, L1, L2, L3, TUN_C.lamp); else quad(L1, L0, L3, L2, TUN_C.lamp);
         }
       }
-      if (cov) quad(a.at(-hw, TUN_H), b.at(-hw, TUN_H), b.at(hw, TUN_H), a.at(hw, TUN_H), TUN_C.ceil);
-      if (bare) { // seen from outside: a concrete box
+      if (cov && !lanes2) quad(a.at(-hw, TUN_H), b.at(-hw, TUN_H), b.at(hw, TUN_H), a.at(hw, TUN_H), TUN_C.ceil);
+      if (bare && !lanes2) { // seen from outside: a concrete box
         const o = hw + 0.3, h = TUN_H + 0.35, dn = Math.min(-1, Math.min(a.g - a.y, b.g - b.y) - 2);
         quad(a.at(o, h), b.at(o, h), b.at(-o, h), a.at(-o, h), TUN_C.cap); quad(a.at(o, dn), b.at(o, dn), b.at(o, h), a.at(o, h), TUN_C.wall); quad(b.at(-o, dn), a.at(-o, dn), a.at(-o, h), b.at(-o, h), TUN_C.wall);
       }
@@ -4650,17 +4931,36 @@ function meshTunnels() {
         const l = Math.hypot(b.x - a.x, b.z - a.z) || 1, ex = (b.x - a.x) / l * 0.35, ez = (b.z - a.z) / l * 0.35, ea = a.cov ? 1 : 0, eb = b.cov ? 1 : 0;
         cuts.push(a.x - ex * ea, a.z - ez * ea, b.x + ex * eb, b.z + ez * eb, hw + 0.2);
       }
+      for (const [q, e, dir] of [[a, i === 1 && c.ends[0], -1], [b, i === R.length - 1 && c.ends[1], 1]]) if (e && e.j && c.deep) { // a wide tunnel splits into narrower ones: close the corners
+        const S = c.S[dir < 0 ? 0 : c.S.length - 1];
+        for (const sd of [1, -1]) {
+          let o = hw;
+          for (; o > 0.4; o -= 0.3) { const p = q.at(sd * o, 0), t = tunnelAt(p[0] + S.ux * dir * 0.6, p[2] + S.uz * dir * 0.6, 0, q.y, c); if (t && Math.abs(t.y - q.y) < 1.5 && !(t.out > 0)) break; }
+          if (o > hw - 0.2 || o < 0.5) continue;
+          const g = sd > 0 ? q.gl : q.gr, top = q.cov ? TUN_H : Math.max(0.3, g - q.y + 0.75), k = [q.at(sd * (o - 0.3), 0), q.at(sd * hw, 0), q.at(sd * hw, top), q.at(sd * (o - 0.3), top)];
+          quad(k[0], k[1], k[2], k[3], TUN_C.wall);
+        }
+      }
       for (const [q, on] of [[a, i === 1 && c.ends[0].gnd], [b, i === R.length - 1 && c.ends[1].gnd]]) if (on) quad(q.at(-hw - 0.3, -2), q.at(hw + 0.3, -2), q.at(hw + 0.3, 0.17), q.at(-hw - 0.3, 0.17), TUN_C.side); // closes the step where the ground falls away
       if (a.cov !== b.cov || (a.cov && i === 1 && !c.ends[0].j) || (b.cov && i === R.length - 1 && !c.ends[1].j)) { // portal face above the mouth
         const q = b.cov && !a.cov ? b : a.cov && !b.cov ? a : i === 1 ? a : b;
-        if (q) { const top = Math.max(Math.max(q.gl, q.gr, q.g) - q.y + 0.8, TUN_H + 0.7), m = hw + 0.3, z = [q.at(-m, TUN_H), q.at(m, TUN_H), q.at(m, top), q.at(-m, top)]; quad(z[0], z[1], z[2], z[3], TUN_C.cap); quad(z[1], z[0], z[3], z[2], TUN_C.cap);
+        if (q && !lanes2) { const top = Math.max(Math.max(q.gl, q.gr, q.g) - q.y + 0.8, TUN_H + 0.7), m = hw + 0.3, z = [q.at(-m, TUN_H), q.at(m, TUN_H), q.at(m, top), q.at(-m, top)]; quad(z[0], z[1], z[2], z[3], TUN_C.cap); quad(z[1], z[0], z[3], z[2], TUN_C.cap);
           for (const sd of [1, -1]) { const j = [q.at(sd * hw, 0), q.at(sd * m, 0), q.at(sd * m, TUN_H), q.at(sd * hw, TUN_H)]; quad(j[0], j[1], j[2], j[3], TUN_C.cap); quad(j[1], j[0], j[3], j[2], TUN_C.cap); }
         }
       }
     }
   }
   if (tunMesh) { scene.remove(tunMesh); tunMesh.geometry.dispose(); tunMesh = null; }
-  tunCuts.all = cuts; tunCuts.at = null;
+  const one = []; // straight runs as one piece: only the nearest TUN_CUTS go to the graphics card
+  for (let i = 0; i < cuts.length; i += 5) {
+    const o = one.length - 5, [ax, az, bx, bz, w] = [cuts[i], cuts[i + 1], cuts[i + 2], cuts[i + 3], cuts[i + 4]];
+    if (o >= 0 && one[o + 4] === w && Math.hypot(one[o + 2] - ax, one[o + 3] - az) < 0.8) {
+      const lx = bx - one[o], lz = bz - one[o + 1], l = Math.hypot(lx, lz), e = Math.abs((ax - one[o]) * lz - (az - one[o + 1]) * lx) / (l || 1);
+      if (l < 80 && e < 0.12 && (ax - one[o]) * lx + (az - one[o + 1]) * lz > 0) { one[o + 2] = bx; one[o + 3] = bz; continue; }
+    }
+    one.push(ax, az, bx, bz, w);
+  }
+  tunCuts.all = one; tunCuts.at = null;
   if (!I.length) return;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -4692,7 +4992,9 @@ function patchCut(m) {
   m.customProgramCacheKey = () => (key ? key() : '') + '|cut';
   m.needsUpdate = true;
 }
-for (const m of [terrainMat, mats.park, mats.grass, mats.pave, mats.foot, mats.parking, mats.yard]) if (m) patchCut(m);
+Object.assign(waterU, cutU);
+for (const m of [mats.water, mats.waterShore]) Object.assign(m.uniforms, cutU);
+for (const m of [terrainMat, mats.park, mats.grass, mats.pave, mats.foot, mats.parking, mats.yard, mats.sidewalk, mats.kerb, mats.cycle, mats.flower]) if (m) patchCut(m);
 // Street surfaces in one shader: asphalt, paving, paths, parking, lawns and kerbs differ only in colour, grain picture and in
 // whether they shine back at night or leave tunnel ramps open. Each had a shader of its own, and the graphics card is told all
 // lights again with every change of shader: that was the dearest part of drawing a street. What a surface does not do is
@@ -4706,6 +5008,7 @@ for (const m of [mats.road, mats.pave, mats.foot, mats.parking, mats.cycle, mats
   m.needsUpdate = true;
 }
 function updateTunnels() {
+  waterSettle();
   if (performance.now() - tunAt < 400) return;
   tunAt = performance.now();
   if (tunRows.size && (tunDirty || tunVer !== terrainVer)) rebuildTunnels();
@@ -4757,6 +5060,9 @@ function drapeGeometry(geo) {
     const an = geo.userData.anc; // the point on the own middle line: level across, and never the height of the slip road next to it
     for (let i = 0; i < pos.count; i++) { const x = arr[i * 3], z = arr[i * 3 + 2]; const d = an ? bridgeDeckAt(an[i * 2], an[i * 2 + 1], 4) : bridgeDeckAt(x, z, 4); arr[i * 3 + 1] = by[i] + (d ? by[i] < -1.2 && by[i] > -1.4 ? Math.max(0, Math.min(0.95, groundY(x, z) + 1.9 - d.y - by[i])) + d.y : d.y : groundY(x, z)); } // the slab is thinner where there is little room below
     if (geo.userData.rails) setRails(geo, arr, by);
+  } else if (geo.userData.lv) { // water: wide water is level, streams follow the ground
+    const an = geo.userData.anc, lv = geo.userData.lv;
+    for (let i = 0; i < pos.count; i++) { const x = an ? an[i * 2] : arr[i * 3], z = an ? an[i * 2 + 1] : arr[i * 3 + 2]; arr[i * 3 + 1] = by[i] + (lv[i] === 2 ? -terrainBase : lv[i] ? waterY(x, z) : groundY(x, z)); }
   } else if (geo.userData.anc) {
     const an = geo.userData.anc; // water shore strip: every vertex at the height of its bank vertex
     for (let i = 0; i < pos.count; i++) arr[i * 3 + 1] = by[i] + groundY(an[i * 2], an[i * 2 + 1]);
@@ -6233,7 +6539,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p20:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p21:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -8943,6 +9249,7 @@ function classify(tags, pts, b,r,w,p,tr, osmId){
       roadExtra(row, tags);
       if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') row._br=1; // same marks as the stream worker: the street index mixes both
       if (tags.tunnel && tags.tunnel!=='no') row._tun=(tags.tunnel==='building_passage' || tags.tunnel==='covered' || tags.covered==='yes' || tags.covered==='arcade' || tags.tunnel==='avalanche_protector' || tags.highway==='raceway') ? 1 : 2;
+      if (row._tun===2 && !row._br) row._lay=parseInt(tags.layer,10)||0;
       var sv=String(tags.service||'');
       if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
       r.push(row);
@@ -9501,7 +9808,7 @@ self.onmessage = function(ev){
   }
   if (msg.type === 'build') {
     if (msg.packed && (msg.packed.b || msg.packed.r)) {
-      index[msg.key] = msg.packed;
+      index[msg.key] = msg.packed; seaSeen(msg.key, msg.packed);
       var old = msg.packed._stale;
       if (old) { delete msg.packed._stale; msg.packed._fetched=false; }
       try {
@@ -9764,7 +10071,12 @@ function fetchBlock(bk, urgent, quick){
   blockInflight[bk]=p;
   return p;
 }
-function packTiles(json, bk){ return splitIntoTiles(tileWoods(tileWater(fromOverpass(json), bk), bk), bk); }
+function packTiles(json, bk){
+  var pk=tileWoods(tileWater(fromOverpass(json), bk), bk), sea=pk._sea; delete pk._sea;
+  var tiles=splitIntoTiles(pk, bk);
+  if (!json._part) seaTiles(bk, tiles, sea);
+  return tiles;
+}
 var SLICE_KINDS=['b','r','w','p','t','tr','fw','sw','lp','xo','pf','ov'];
 function sameSlice(a, b){ return SLICE_KINDS.every(function(q){ return ((a[q]&&a[q].length)||0)===((b[q]&&b[q].length)||0); }); }
 // The servers only gave the emergency answer (roads and buildings, or a square with a missing corner): show it,
@@ -9838,7 +10150,7 @@ function overpassQ(bbox, core, more){
   var box = bbox.s+','+bbox.w+','+bbox.n+','+bbox.e;
   var coreBits = 'way["building"];relation["building"]["type"="multipolygon"];way["highway"];node["highway"="traffic_signals"];node["highway"="stop"];node["highway"="give_way"];node["highway"="crossing"];';
   var extraBits = 'way["amenity"="parking"];way["amenity"="fuel"];way["amenity"="charging_station"];way["building"="fuel"];node["amenity"="fuel"];node["amenity"="charging_station"];way["railway"="tram"];way["railway"="platform"];way["railway"~"^(rail|subway|light_rail|narrow_gauge|monorail|preserved|funicular)$"]["bridge"];way["embedded_rails"];way["natural"="water"];way["waterway"];relation["natural"="water"];relation["waterway"="riverbank"];relation["landuse"="reservoir"];way["building:part"];way["leisure"~"^(park|garden|playground|pitch|common|recreation_ground|dog_park)$"];way["landuse"~"^(grass|meadow|village_green|recreation_ground|forest|cemetery|orchard|allotments|vineyard)$"];way["natural"~"^(grassland|wood|scrub|heath)$"];relation["leisure"="park"];relation["landuse"~"^(grass|forest|meadow|cemetery)$"];relation["natural"="wood"];node["highway"="street_lamp"];node["natural"="tree"];way["natural"="tree_row"];node["amenity"="recycling"];way["landuse"="construction"];way["highway"="construction"];relation["type"="restriction"];node["shop"];way["shop"="car_repair"];node["amenity"="vehicle_inspection"];node["craft"="car_repair"];node["amenity"~"^(police|pharmacy|restaurant|fast_food|pub|bar|cafe|ice_cream|bank|post_office|place_of_worship|school|kindergarten|hospital|clinic|doctors|dentist|townhall|library|cinema|theatre|community_centre|fire_station)$"];';
-  var moreBits = 'relation["building:part"];way["landuse"~"^(greenfield|greenery|flowerbed)$"];way["leisure"="golf_course"];relation["leisure"~"^(garden|common|recreation_ground|golf_course|pitch)$"];relation["landuse"~"^(village_green|recreation_ground|orchard|allotments|vineyard)$"];relation["natural"~"^(grassland|scrub|heath)$"];node["amenity"~"^(bench|waste_basket)$"];nw["amenity"="shelter"]["shelter_type"="public_transport"];node["highway"="bus_stop"];node["public_transport"="platform"];node["tourism"~"^(hotel|hostel|guest_house|motel|apartment|museum|gallery)$"];nwr["amenity"~"^(hospital|school|university|college|clinic)$"];node["amenity"~"^(nightclub|food_court|courthouse|arts_centre|university|college|marketplace)$"];node["leisure"~"^(fitness_centre|sports_centre|bowling_alley)$"];node["healthcare"];node["office"];node["highway"="speed_camera"];relation["type"="enforcement"]["enforcement"="maxspeed"];';
+  var moreBits = 'way["natural"="coastline"];relation["building:part"];way["landuse"~"^(greenfield|greenery|flowerbed)$"];way["leisure"="golf_course"];relation["leisure"~"^(garden|common|recreation_ground|golf_course|pitch)$"];relation["landuse"~"^(village_green|recreation_ground|orchard|allotments|vineyard)$"];relation["natural"~"^(grassland|scrub|heath)$"];node["amenity"~"^(bench|waste_basket)$"];nw["amenity"="shelter"]["shelter_type"="public_transport"];node["highway"="bus_stop"];node["public_transport"="platform"];node["tourism"~"^(hotel|hostel|guest_house|motel|apartment|museum|gallery)$"];nwr["amenity"~"^(hospital|school|university|college|clinic)$"];node["amenity"~"^(nightclub|food_court|courthouse|arts_centre|university|college|marketplace)$"];node["leisure"~"^(fitness_centre|sports_centre|bowling_alley)$"];node["healthcare"];node["office"];node["highway"="speed_camera"];relation["type"="enforcement"]["enforcement"="maxspeed"];';
   var bits = core==='more' ? moreBits : core ? coreBits : (coreBits + extraBits + (more ? moreBits : ''));
   return '[out:json][timeout:'+(core?25:40)+'][maxsize:268435456][bbox:'+box+'];('+bits+');out geom;';
 }
@@ -10152,6 +10464,7 @@ function isGreen(tags){ return !tags.building && (GREEN_LEISURE[tags.leisure] ||
 var WATER_LINE_W={stream:2.5, canal:8, ditch:1.2, drain:1.5, brook:1.5};
 // Flow speed class per waterway line (OSM waterways are drawn downstream, so the line gives the direction).
 var WATER_FLOW={river:1, stream:0.8, brook:0.8, canal:0.3, ditch:0.3, drain:0.3};
+var WIDE_WATER=${WIDE_WATER}; // metres
 // Still water (lakes, ponds, reservoirs, docks): a waterway line drawn through it does not make it flow.
 function isStillWater(tags){
   if (tags.waterway==='riverbank') return false;
@@ -10248,6 +10561,119 @@ function tileWoods(packed, bk){
   packed.p=outP;
   return packed;
 }
+// _wd = typical width of a water area in metres (2 x area / outline), _sea = 1 at sea level (coastline, tidal rivers).
+// Wide water is drawn level, see waterY() on the main thread; narrow streams follow the ground.
+function waterFacts(ring, tags){
+  var P=0; for (var i=0,n=ring.length/2;i<n;i++){ var j=(i+1)%n; P+=Math.hypot(ring[j*2]-ring[i*2], ring[j*2+1]-ring[i*2+1]); }
+  ring._wd=Math.round(P ? 2*Math.abs(area(ring))/P : 0);
+  if (tags && tags.tidal==='yes') ring._sea=1;
+  return ring;
+}
+function sameWater(to, from){ if (from._wd) to._wd=from._wd; if (from._sea) to._sea=1; return to; }
+// The sea. OSM has no area for it, only the coastline: lines with the land on their left and the water on their right.
+// For one block they are joined, cut at its edge, and closed along the edge so that the water stays on the right.
+// Returns { rings, holes } or null when no coastline runs through the block.
+function seaRings(coast, x0, z0, x1, z1){
+  var used={}, start={}, lines=[];
+  coast.forEach(function(c){ var n=c.length, k=c[0]+','+c[1]+'>'+c[n-2]+','+c[n-1]+':'+n; if (used[k]) return; used[k]=1; lines.push(c); });
+  lines.forEach(function(c){ start[c[0]+','+c[1]]=c; });
+  var done=new Set(), ends={}, chains=[];
+  lines.forEach(function(c){ ends[c[c.length-2]+','+c[c.length-1]]=1; });
+  var walk=function(c){
+    var out=c.slice(); done.add(c);
+    for (var g=0;g<4000;g++){ var nx=start[out[out.length-2]+','+out[out.length-1]]; if (!nx || done.has(nx)) break; done.add(nx); for (var i=2;i<nx.length;i++) out.push(nx[i]); }
+    chains.push(out);
+  };
+  lines.forEach(function(c){ if (!ends[c[0]+','+c[1]]) walk(c); });
+  lines.forEach(function(c){ if (!done.has(c)) walk(c); });
+  var inside=function(x,z){ return x>x0 && x<x1 && z>z0 && z<z1; };
+  var W=x1-x0, H=z1-z0, per=function(x,z){ // clockwise on the map from the north west corner
+    var a=Math.abs(z-z0), b=Math.abs(x-x1), c=Math.abs(z-z1), d=Math.abs(x-x0), m=Math.min(a,b,c,d);
+    return m===a ? x-x0 : m===b ? W+z-z0 : m===c ? W+H+x1-x : 2*W+H+z1-z;
+  };
+  var paths=[], rings=[], holes=[];
+  for (var q=0;q<chains.length;q++){
+    var c=chains[q], n=c.length, closed=c[0]===c[n-2] && c[1]===c[n-1], first=-1, i;
+    if (closed){
+      for (i=0;i<n;i+=2) if (!inside(c[i],c[i+1])) { first=i; break; }
+      if (first<0){ // whole island (or a closed piece of sea) in the block
+        var A=0; for (i=0;i+3<n;i+=2) A+=c[i]*c[i+3]-c[i+2]*c[i+1];
+        (A>0 ? rings : holes).push(c.slice(0,-2)); continue;
+      }
+      c=c.slice(first,-2).concat(c.slice(0,first+2)); n=c.length;
+    }
+    var cur=null;
+    if (inside(c[0],c[1])) return null; // the line starts here: a part is missing, better no sea than a wrong one
+    for (i=0;i+3<n;i+=2){
+      var ax=c[i], az=c[i+1], bx=c[i+2], bz=c[i+3], dx=bx-ax, dz=bz-az, t0=0, t1=1, ok=true;
+      [[-dx,ax-x0],[dx,x1-ax],[-dz,az-z0],[dz,z1-az]].forEach(function(e){ if (!ok) return; if (e[0]===0){ if (e[1]<=0) ok=false; return; } var r=e[1]/e[0]; if (e[0]<0) t0=Math.max(t0,r); else t1=Math.min(t1,r); });
+      if (!ok || t0>=t1) continue;
+      if (!cur){ cur={p:[ax+dx*t0,az+dz*t0]}; cur.a=per(cur.p[0],cur.p[1]); }
+      cur.p.push(ax+dx*t1, az+dz*t1);
+      if (t1<1){ cur.b=per(cur.p[cur.p.length-2],cur.p[cur.p.length-1]); paths.push(cur); cur=null; }
+    }
+    if (cur) return null;
+  }
+  if (!paths.length && !rings.length && !holes.length) return null;
+  var T=2*(W+H), corner=[[W,x1,z0],[W+H,x1,z1],[2*W+H,x0,z1],[T,x0,z0]];
+  var left=paths.slice();
+  while (left.length){
+    var p0=left[0], cp=p0, ring=[];
+    for (var g2=0;g2<2000;g2++){
+      left.splice(left.indexOf(cp),1);
+      for (i=0;i<cp.p.length;i++) ring.push(cp.p[i]);
+      var best=null, bd=1e9;
+      left.concat([p0]).forEach(function(o){ var d=(o.a-cp.b+T)%T; if (d<bd){ bd=d; best=o; } });
+      corner.map(function(k){ return [(k[0]-cp.b+T)%T,k[1],k[2]]; }).filter(function(k){ return k[0]<bd; }).sort(function(u,v){ return u[0]-v[0]; }).forEach(function(k){ ring.push(k[1],k[2]); });
+      if (best===p0) break;
+      cp=best;
+    }
+    if (ring.length>=6) rings.push(ring);
+  }
+  if (!rings.length) rings.push([x0,z0,x1,z0,x1,z1,x0,z1]); // only islands
+  return { rings:rings, holes:holes };
+}
+// Blocks without any coastline are all sea or all land. Which of the two is known from the corners they share with others.
+var seaCorner={}, seaWait={};
+function seaTiles(bk, tiles, sea){
+  var p=bk.split(','), bx=+p[0]*BLOCK, bz=+p[1]*BLOCK, i, j, list=[], v;
+  if (sea==null){
+    for (i=0;i<=BLOCK;i++) for (j=0;j<=BLOCK;j++){ v=seaCorner[(bx+i)+','+(bz+j)]; if (v!=null) list.push(v); }
+    if (!list.length){ seaWait[bk]=1; return false; }
+    sea=list.every(function(q){ return q; }) ? 1 : 0;
+  }
+  delete seaWait[bk];
+  if (sea===1){ // open water unless there is a town here: then the data is wrong
+    var land=0; for (var k0 in tiles) land+=((tiles[k0].b||[]).length>2 ? 1 : 0)+(tiles[k0].r||[]).filter(function(r){ return !r._br && !r._tun; }).length;
+    if (land>3) sea=0;
+  }
+  for (i=0;i<=BLOCK;i++) for (j=0;j<=BLOCK;j++) seaCorner[(bx+i)+','+(bz+j)]=typeof sea==='function' ? sea((bx+i)*CHUNK,(bz+j)*CHUNK) : sea;
+  for (i=0;i<BLOCK;i++) for (j=0;j<BLOCK;j++){
+    var kx=bx+i, kz=bz+j, k=kx+','+kz, t=tiles[k];
+    if (!t){ if (!sea) continue; t=tiles[k]=emptySlice(); }
+    t.sk=[seaCorner[k], seaCorner[(kx+1)+','+kz], seaCorner[kx+','+(kz+1)], seaCorner[(kx+1)+','+(kz+1)]];
+    if (sea===1){ var x=kx*CHUNK, z=kz*CHUNK, r=[x,z,x+CHUNK,z,x+CHUNK,z+CHUNK,x,z+CHUNK]; r._sea=1; r._wd=999; t.w=(t.w||[]).filter(function(o){ return !(o._wd>40); }).concat([r]); }
+  }
+  setTimeout(seaLate, 0);
+  return true;
+}
+function seaSeen(key, t){ // a square from the device cache knows its corners
+  if (!t || !t.sk) return;
+  var p=key.split(','), x=+p[0], z=+p[1];
+  t.sk.forEach(function(v,i){ if (v!=null) seaCorner[(x+(i&1))+','+(z+(i>>1))]=v; });
+  setTimeout(seaLate, 0);
+}
+function seaLate(){ // blocks that came before their neighbours
+  Object.keys(seaWait).forEach(function(bk){
+    var p=bk.split(','), tiles={}, any=false, cache={}, up=[];
+    if (!blockDone[bk]) return;
+    for (var dx=0;dx<BLOCK;dx++) for (var dz=0;dz<BLOCK;dz++){ var k=(p[0]*BLOCK+dx)+','+(p[1]*BLOCK+dz); if (index[k]) tiles[k]=index[k]; }
+    if (!seaTiles(bk, tiles, null)) return;
+    for (var k2 in tiles){ index[k2]=tiles[k2]; tiles[k2]._fetched=true; cache[k2]=tiles[k2]; if ((tiles[k2].w||[]).some(function(r){ return r._sea; }) && posted[k2]) up.push(k2); }
+    postMessage({type:'block', block:bk, tiles:cache});
+    if (up.length) postMessage({type:'upgrade', keys:up});
+  });
+}
 function tileWater(packed, bk){
   var p=bk.split(','), bx=+p[0], bz=+p[1], out=[];
   var bbOf=function(ring){ var a=1e9,b=-1e9,c=1e9,d=-1e9; for (var i=0;i<ring.length;i+=2){ a=Math.min(a,ring[i]); b=Math.max(b,ring[i]); c=Math.min(c,ring[i+1]); d=Math.max(d,ring[i+1]); } return {minx:a,maxx:b,minz:c,maxz:d}; };
@@ -10260,7 +10686,7 @@ function tileWater(packed, bk){
   (packed.rivers||[]).forEach(function(row){
     var rw=row[0], pts=row.slice(1), run=[];
     var wet=function(x,z){ for (var k=0;k<rings.length;k++){ var q=rings[k]; if (x<q.minx||x>q.maxx||z<q.minz||z>q.maxz) continue; if (ptInPoly(q.r,x,z)) return true; } return false; };
-    var flush=function(){ if (run.length>=4){ var L1=offsetLine(run, rw/2), R1=offsetLine(run, -rw/2), poly=L1.slice(); for(var q=R1.length-2;q>=0;q-=2) poly.push(R1[q],R1[q+1]); if(poly.length>=6) out.push(poly); } run=[]; };
+    var flush=function(){ if (run.length>=4){ var L1=offsetLine(run, rw/2), R1=offsetLine(run, -rw/2), poly=L1.slice(); for(var q=R1.length-2;q>=0;q-=2) poly.push(R1[q],R1[q+1]); if(poly.length>=6) out.push(waterFacts(poly)); } run=[]; };
     for (var i=0;i+3<pts.length;i+=2){
       var mx=(pts[i]+pts[i+2])/2, mz=(pts[i+1]+pts[i+3])/2;
       if (wet(mx,mz) && wet(pts[i],pts[i+1]) && wet(pts[i+2],pts[i+3])) { flush(); continue; }
@@ -10289,14 +10715,34 @@ function tileWater(packed, bk){
     if (!hs.length) return ring;
     try { var br=bldBridgeHoles(ccw(ring), hs); return br.length>=6 ? br : ring; } catch(e){ return ring; }
   };
+  var sx0=bx*BLOCK*CHUNK, sz0=bz*BLOCK*CHUNK, sx1=sx0+BLOCK*CHUNK, sz1=sz0+BLOCK*CHUNK, seaR=null;
+  if (packed.coast && packed.coast.length) { try { seaR=seaRings(packed.coast, sx0, sz0, sx1, sz1); } catch(e){ console.warn('coast', bk, e); } }
+  var inSea=function(x,z){ return !!seaR && seaR.rings.some(function(r){ return ptInPoly(r,x,z); }) && !seaR.holes.some(function(r){ return ptInPoly(r,x,z); }); };
+  if (seaR){ // streets in the sea: the line is broken or runs the wrong way round
+    var wetN=0, allN=0;
+    (packed.r||[]).forEach(function(row){ if (row._br||row._tun) return; for (var i=5;i+1<row.length;i+=2){ if (row[i]<sx0||row[i]>sx1||row[i+1]<sz0||row[i+1]>sz1) continue; allN++; if (inSea(row[i],row[i+1])) wetN++; } });
+    if (allN>10 && wetN>allN*0.3) seaR=null;
+  }
+  if (seaR){
+    seaR.holes.forEach(function(h){ var bb=bbOf(h); bb.h=h; holes.push(bb); });
+    seaR.rings.forEach(function(r){ var bb=bbOf(r); r._sea=1; r._wd=999; bb.r=r; rings.push(bb); });
+    packed._sea=function(x,z){ var e=0.5; return inSea(Math.max(sx0+e,Math.min(sx1-e,x)), Math.max(sz0+e,Math.min(sz1-e,z))) ? 1 : 0; };
+  }
+  // a river mouth is often mapped as an area too, on top of the sea: one of them is enough
+  var twice=function(c){
+    if (!seaR || c._wd===999) return false;
+    var bb=bbOf(c), n=0, m=0;
+    for (var i=1;i<6;i++) for (var j=1;j<6;j++){ var x=bb.minx+(bb.maxx-bb.minx)*i/6, z=bb.minz+(bb.maxz-bb.minz)*j/6; if (!ptInPoly(c,x,z)) continue; n++; if (inSea(x,z)) m++; }
+    return n>0 && m>n*0.6;
+  };
   rings.forEach(function(q){
     var ring=q.r;
-    if (q.maxx-q.minx<CHUNK*0.8 && q.maxz-q.minz<CHUNK*0.8) { out.push(withHoles(ring)); return; }
+    if (q.maxx-q.minx<CHUNK*0.8 && q.maxz-q.minz<CHUNK*0.8) { if (!twice(ring)) out.push(sameWater(withHoles(ring), ring)); return; }
     for (var dx=0;dx<BLOCK;dx++) for (var dz=0;dz<BLOCK;dz++){
       var x0=(bx*BLOCK+dx)*CHUNK, z0=(bz*BLOCK+dz)*CHUNK, x1=x0+CHUNK, z1=z0+CHUNK;
       if (q.maxx<x0||q.minx>x1||q.maxz<z0||q.minz>z1) continue;
       var c=clipRect(ring, x0, z0, x1, z1);
-      if (c.length>=6 && area(c)>=4) out.push(withHoles(c, x0, z0, x1, z1));
+      if (c.length>=6 && area(c)>=4 && !twice(sameWater(c, ring))) out.push(sameWater(withHoles(c, x0, z0, x1, z1), ring));
     }
   });
   packed.w=out;
@@ -10318,7 +10764,7 @@ function tileWater(packed, bk){
     }
   });
   packed.wf=wf;
-  delete packed.wh; delete packed.rivers; delete packed.lakes; delete packed.flows;
+  delete packed.coast; delete packed.wh; delete packed.rivers; delete packed.lakes; delete packed.flows;
   return packed;
 }
 // ---- Structures above the ground (bridged station halls, roofs on posts, skyways, rail viaducts).
@@ -10832,7 +11278,7 @@ function roadExtra(row, tags){
   if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
 }
 function fromOverpass(json){
-  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], mp=[], bparts=[], xo=[], ov=[], railBr=[], passW=[], elevParts=[], wood=[], wHole=[], rivers=[], lakes=[], flows=[];
+  var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], mp=[], bparts=[], xo=[], ov=[], railBr=[], passW=[], elevParts=[], wood=[], wHole=[], rivers=[], lakes=[], flows=[], coast=[];
   var els=((json&&json.elements)||[]).slice(), ownBld={};
   els.forEach(function(e){ if (e.type==='way' && e.tags && e.tags.building) ownBld[e.id]=1; });
   for (var i=0;i<els.length;i++){
@@ -10845,7 +11291,7 @@ function fromOverpass(json){
     if (el.type==='relation' && isWaterArea(tags)){
       var wr=mpRings(el, project);
       var still=isStillWater(tags);
-      wr.outer.forEach(function(ring){ var wp2=simp(ring,1.5,4000); if(wp2.length>=6 && area(wp2)>=30){ w.push(wp2); if (still) lakes.push(wp2); } });
+      wr.outer.forEach(function(ring){ var wp2=simp(ring,1.5,4000); if(wp2.length>=6 && area(wp2)>=30){ w.push(waterFacts(wp2,tags)); if (still) lakes.push(wp2); } });
       // islands (Gänsehäufel in the Alte Donau, river islands): inner rings are land, not water
       wr.inner.forEach(function(ring){ var wi2=simp(ring,1.2,2000); if(wi2.length>=6 && area(wi2)>=20) wHole.push(wi2); });
       continue;
@@ -11009,14 +11455,17 @@ function fromOverpass(json){
         roadExtra(row, tags);
         if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') { row._br=1; row._lay=layerOf(tags); }
         if (tags.tunnel && tags.tunnel!=='no') row._tun=isPassage(tags)||tags.tunnel==='avalanche_protector'||tags.highway==='raceway' ? 1 : 2; // 2 = a real road tunnel (race tracks have their own underpasses, see buildDips)
+        if (row._tun===2 && !row._br) row._lay=layerOf(tags);
         if (isPassage(tags)) passW.push({ pts: sp, w: m.w, mh: parseFloat(tags.maxheight), row: row });
         var sv=String(tags.service||'');
         if (tags.highway==='service' && (sv==='parking_aisle'||sv==='parking'||sv==='driveway'||!tags.name)) row._nav=0;
         r.push(row);
       }
+    } else if (tags.natural==='coastline'){
+      if (pts.length>=4) coast.push(simp(pts,1.5,4000));
     } else if (isWaterArea(tags)){
       // closed water areas only (an open river centre line used to be ear-clipped into a fan)
-      if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]){ pts=simp(pts.slice(0,-2),1.5,2000); if(pts.length>=6){ w.push(pts); if (isStillWater(tags)) lakes.push(pts); } }
+      if (pts.length>=6 && pts[0]===pts[pts.length-2] && pts[1]===pts[pts.length-1]){ pts=simp(pts.slice(0,-2),1.5,2000); if(pts.length>=6){ w.push(waterFacts(pts,tags)); if (isStillWater(tags)) lakes.push(pts); } }
     } else if (tags.waterway==='river' && tags.tunnel!=='culvert' && tags.tunnel!=='yes'){
       // rivers are normally mapped as water areas too; the centre line only fills in where none is mapped
       var rw=parseFloat(tags.width); if(!(rw>1)) rw=14;
@@ -11024,7 +11473,7 @@ function fromOverpass(json){
     } else if (WATER_LINE_W[tags.waterway] && tags.tunnel!=='culvert' && tags.tunnel!=='yes'){
       // streams, canals, ditches: real width when tagged, else a typical one
       var ww=parseFloat(tags.width); if(!(ww>0.5)) ww=WATER_LINE_W[tags.waterway];
-      if (pts.length>=4){ var L1=offsetLine(pts, ww/2), R1=offsetLine(pts, -ww/2), poly=L1.slice(); for(var q=R1.length-2;q>=0;q-=2) poly.push(R1[q],R1[q+1]); if(poly.length>=6) w.push(poly); flows.push([WATER_FLOW[tags.waterway]||0.5].concat(pts)); }
+      if (pts.length>=4){ var L1=offsetLine(pts, ww/2), R1=offsetLine(pts, -ww/2), poly=L1.slice(); for(var q=R1.length-2;q>=0;q-=2) poly.push(R1[q],R1[q+1]); if(poly.length>=6) w.push(waterFacts(poly)); flows.push([WATER_FLOW[tags.waterway]||0.5].concat(pts)); }
     } else if (isGreen(tags)){
       if (pts.length>=6 && pts[0]===pts[pts.length-2]) pts=pts.slice(0,-2);
       if ((tags.landuse==='forest'||tags.natural==='wood') && pts.length>=6){ var wd2=simp(pts,3,1500); if (wd2.length>=6 && area(wd2)>=200) wood.push(wd2); }
@@ -11108,7 +11557,7 @@ function fromOverpass(json){
     fu=keep.map(function(f){ return f.r; });
   }
   camRows(els, project).forEach(function(c){ xo.push(c); });
-  var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf,mp:mp,xo:xo,ov:ov,wood:wood, wh:wHole, rivers:rivers, lakes:lakes, flows:flows};
+  var out={b:b,r:r,w:w,p:p,t:t,tr:tr,fw:fw,sw:sw,pk:pk,lp:lp,zb:zb,sg:sg,drv:drv,plat:plat,rs:rs,fu:fu,bh:bh,pf:pf,mp:mp,xo:xo,ov:ov,wood:wood, wh:wHole, rivers:rivers, lakes:lakes, flows:flows, coast:coast};
   poiMatch(out);
   return out;
 }
@@ -12003,7 +12452,7 @@ function waterShoreParts(key, data, wp){
   }
   var flow=[];
   for (var v=0; v<wp.length; v+=3){ var f=segs.length?flowAt(wp[v], wp[v+2]):[0,0]; flow.push(f[0], f[1]); }
-  var pos=[], idx=[], sflow=[], shore=[], anc=[];
+  var pos=[], idx=[], sflow=[], shore=[], anc=[], lv=[];
   function upTri(A,B,C){
     var cr=(pos[B*3]-pos[A*3])*(pos[C*3+2]-pos[A*3+2])-(pos[B*3+2]-pos[A*3+2])*(pos[C*3]-pos[A*3]);
     if (cr>0) idx.push(A,C,B); else idx.push(A,B,C);
@@ -12046,13 +12495,13 @@ function waterShoreParts(key, data, wp){
         if (c<0.2){ mx=nx[e2]; mz=nz[e2]; k=W; } // flipped neighbour: no miter
         var x=row[pv*2], z=row[pv*2+1], f=segs.length?flowAt(x,z):[0,0];
         pos.push(x, 0.045, z, x+mx*k, 0.045, z+mz*k);
-        shore.push(1, 0); anc.push(x, z, x, z); sflow.push(f[0], f[1], f[0], f[1]);
+        shore.push(1, 0); anc.push(x, z, x, z); var lk=row._sea ? 2 : row._wd>=WIDE_WATER ? 1 : 0; lv.push(lk, lk); sflow.push(f[0], f[1], f[0], f[1]);
       });
       // quad: bank p0 (base), inner p0 (base+1), bank p1 (base+2), inner p1 (base+3); faces up
       upTri(base, base+1, base+2); upTri(base+2, base+1, base+3);
     }
   });
-  return {flow:flow, pos:pos, idx:idx, sflow:sflow, shore:shore, anc:anc};
+  return {flow:flow, pos:pos, idx:idx, sflow:sflow, shore:shore, anc:anc, lv:lv};
 }
 // One stretch of the barrier at the edge of a bridge. 12 points for the wall and 12 for the rail (see BRIDGE_WALL_V);
 // rails: the line that holds the cars (its foot on the lane side) and the direction to the lanes
@@ -12183,15 +12632,19 @@ function postChunk(key, data, source){
   addPart('rail', cRl.pos, cRl.idx);
   var gp=[], gi=[], wp=[], wi=[];
   (data.p||[]).forEach(function(row){ polyFill(row, 0.03, gp, gi); });
-  (data.w||[]).forEach(function(row){ polyFill(row, 0.06, wp, wi); });
+  var wideP=[], wideI=[], seaP=[], seaI=[];
+  (data.w||[]).forEach(function(row){ if (row._sea) polyFill(row, 0.06, seaP, seaI); else if (row._wd>=WIDE_WATER) polyFill(row, 0.06, wideP, wideI); else polyFill(row, 0.06, wp, wi); });
   var cG=conformTris(gp, gi);
   addPart('park', cG.pos, cG.idx);
   // streams/rivers are long thin polygons: without this a single triangle ran 100+ m down a slope and
   // cut a dark wall through the hillside (Rosenbach, Penzing)
   var cW=conformTris(wp, wi); wp=cW.pos; wi=cW.idx;
+  var narrow=wp.length/3, lv=[]; // lv: 1 = level water, 2 = sea level (needs no cutting along the ground grid)
+  [conformTris(wideP, wideI), {pos:seaP, idx:seaI}].forEach(function(c){ var o=wp.length/3, i; for (i=0;i<c.pos.length;i++) wp.push(c.pos[i]); for (i=0;i<c.idx.length;i++) wi.push(c.idx[i]+o); });
+  for (var lq=0;lq<wp.length/3;lq++) lv.push(lq<narrow ? 0 : lq<wp.length/3-seaP.length/3 ? 1 : 2);
   var ws=waterShoreParts(key, data, wp);
-  addPart('water', wp, wi, {flow: ws.flow});
-  addPart('water_s', ws.pos, ws.idx, {flow: ws.sflow, shore: ws.shore, anc: ws.anc});
+  addPart('water', wp, wi, {flow: ws.flow, lv: lv});
+  addPart('water_s', ws.pos, ws.idx, {flow: ws.sflow, shore: ws.shore, anc: ws.anc, lv: ws.lv});
   var trees=[], lamps=[], coll=[];
   (data.r||[]).forEach(function(row){
     if (row._br || row._tun===2 || row._hw==='raceway') return;
@@ -12358,6 +12811,7 @@ function applyWorkerParts(group, parts, skipBld) {
     if (part.flow) geo.setAttribute('flow', new THREE.BufferAttribute(part.flow, 2));
     if (part.shore) geo.setAttribute('shore', new THREE.BufferAttribute(part.shore, 1));
     if (part.anc) geo.userData.anc = part.anc;
+    if (part.lv) geo.userData.lv = part.lv;
     if (part.rails) { geo.userData.rails = part.rails; geo.userData.holds = kind === 'b_wall'; }
     if (kind.indexOf('bc') !== 0 && part.pos.length <= 18000) geo.computeVertexNormals();
     else if (kind.indexOf('bc') !== 0) enqueueMeshJob(() => { try { geo.computeVertexNormals(); } catch (e) {} });
@@ -12403,6 +12857,7 @@ function injectStreamChunk(msg) {
     const early = chunkIndex.get(msg.key);
     if (early && early !== msg.data) dropChunkRoads({ userData: { osm: early } });
     chunkIndex.set(msg.key, msg.data);
+    noteWater(msg.key, early, msg.data);
     noteUrban(msg.key, msg.data);
     if (msg.source !== 'snapshot' && !EV) osmCacheSet(msg.key, msg.data);
     if (msg.data.r) {
@@ -12415,7 +12870,7 @@ function injectStreamChunk(msg) {
     repoleForRoads(msg.data.r);
     const hasRoadPart = (msg.parts || []).some((p) => p && p.kind === 'road' && p.pos && p.pos.length);
     const hasBldPart = !kitsEvery && buildingStyle !== 'aerial' && (msg.parts || []).some((p) => p && (p.kind === 'bld' || p.kind === 'bld2'));
-    if (!hasRoadPart) meshRoads(group, (msg.data.r || []).filter(isDriveRow));
+    if (!hasRoadPart) meshRoads(group, (msg.data.r || []).filter((row) => isDriveRow(row) && !row._br && !isTunnel(row))); // a square with only tunnels or bridges: they have their own parts
     const data = msg.data;
     const localPf = chunkIndex.get(msg.key);
     if (localPf && localPf.pf && localPf.pf.length && !(data.pf && data.pf.length)) data.pf = localPf.pf;
@@ -13376,7 +13831,7 @@ function ensureChunk(key) {
     if (data) {
       group.userData.osm = data;
       addRoadRows(data.r);
-      meshRoads(group, (data.r || []).filter(isDriveRow));
+      meshRoads(group, (data.r || []).filter((row) => isDriveRow(row) && !isTunnel(row)));
       meshPolys(group, data.p, mats.park, 0.03);
       meshPolys(group, data.w, mats.water, 0.02);
       enqueueMeshJob(() => {
@@ -15797,6 +16252,7 @@ function placeTreesAndBushes(group, data, streetCand) {
     if (trees.length >= capT) break;
     let x = t[0], z = t[1];
     if (t[4] === 3 && wetOrPath(x, z)) continue;
+    if (t[4] !== 3 && waterAt(x, z) && !nearPath(data.fw, x, z, 4)) continue; // mapped a few metres off, in the river (trees on piers stay)
     const gap = carriageGap(x, z, drive);
     if (gap < 0.7) {
       if (t[4] === 3) continue; // forest fill point: just skip spots on/next to a road
@@ -25751,7 +26207,7 @@ function checkWater(dt) {
   if (window.__WD_NO_DROWN) return false;
   const deck = bridgeSegGrid.size ? bridgeDeckAt(drive.x, drive.z, 0, drive.y - 1.05) : null;
   if (deck && drive.y - 1.05 > deck.y - 1.5) { drown.inT = 0; return false; }
-  if (!waterAt(drive.x, drive.z)) { drown.inT = 0; return false; }
+  if (!waterAt(drive.x, drive.z) || groundY(drive.x, drive.z) > waterY(drive.x, drive.z) + 0.4) { drown.inT = 0; return false; } // the bank inside a mapped water area is dry
   // the bow of the car must be in too (a wheel over the quay edge is fine), and no street right here
   // (fords, causeways and quays mapped a little into the water polygon)
   const fx = Math.sin(drive.heading), fz = -Math.cos(drive.heading);
@@ -25971,7 +26427,8 @@ function updateCamera(dt) {
   if (!Number.isFinite(camRig.pos.x) || !Number.isFinite(camRig.look.x)) { snapCamera(); return; }
   if (drive.under > 0.8) { // stay between the walls and under the ceiling
     const t = tunnelAt(camRig.pos.x, camRig.pos.z, 12, drive.y);
-    if (t && t.lat > t.hw - 0.6) { const k = (t.lat - t.hw + 0.6) / t.lat; camRig.pos.x += t.nx * k; camRig.pos.z += t.nz * k; }
+    const half = t ? tunnelHalf(t.c, t.s, wallSide(t)) - 0.6 : 0;
+    if (t && t.lat > half) { const k = (t.lat - half) / t.lat; camRig.pos.x += t.nx * k; camRig.pos.z += t.nz * k; }
     if (t && groundY(camRig.pos.x, camRig.pos.z) - t.y >= TUN_COVER) camRig.pos.y = Math.min(camRig.pos.y, t.y + TUN_H - 0.6);
   }
   else if (camMode === 0) {
@@ -25980,6 +26437,11 @@ function updateCamera(dt) {
     camRig.free = want < now ? THREE.MathUtils.damp(now, want, 22, dt) : THREE.MathUtils.damp(now, want, 2.5, dt); // in at once, out slowly
     if (camRig.free < 0.995) { camRig.pos.x = px + dx * camRig.free; camRig.pos.z = pz + dz * camRig.free; }
     camRig.pos.y = Math.max(camRig.pos.y, surfaceY(camRig.pos.x, camRig.pos.z, drive.air ? drive.sy : drive.y - 1.05) + 1.3); // hill or road behind the car
+  }
+  if (camMode === 0 && !orbiting && !drive.air && bridgeSegGrid.size) { // a low bridge above the car: the camera ducks under it as well
+    const road = drive.y - 1.05, dx = camRig.pos.x - px, dz = camRig.pos.z - pz; let lid = 1e9;
+    for (const k of [0, 0.5, 1, 1.3]) { const d = bridgeDeckAt(px + dx * k, pz + dz * k, 0.6); if (d && road < d.y - DECK_UNDER) lid = Math.min(lid, d.y - 1.75); }
+    if (camRig.pos.y > lid) { const low = Math.max(road + 1.5, lid); camRig.look.y = Math.min(camRig.look.y, Math.max(road + 1, low - 0.3)); camRig.pos.y = low; }
   }
   camera.position.copy(camRig.pos);
   camera.up.set(0, 1, 0);
@@ -27433,6 +27895,7 @@ function pedPickPath() {
     const near = nearestRoad(x, z);
     if (!near || !near.row || near.d > 60) continue;
     const row = near.row;
+    if (row._tun === 2) continue; // nobody walks above a tunnel, over the river
     if (+row[3] >= 70 || !isThroughRoad(row)) continue;
     if (Math.random() > 0.15 + 0.85 * urbanAt(near.x, near.z)) continue;
     const side = Math.random() < 0.5 ? -1 : 1;
