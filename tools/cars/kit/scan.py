@@ -132,7 +132,7 @@ class ScanCar(Car):
         self.ff = blur(fill(d['front'], boxes('front', Xf, Zf) | (d['front'] < .30)), s.get('soft_end', 2.4)); self.fr = blur(fill(d['rear'], boxes('rear', Xf, Zf) | (d['rear'] > -.30)), s.get('soft_end', 2.4))
         self.belt = curve([(u, z * self.H) for u, z in s.get('belt') or [(u, z - .005) for u, z in s['top']]]); self.zbot = s['clear']; self.memo = {}
         self.roof = lambda u: self.Zt(0, self.y(u)); end = s['rw'][1] if s['rw_axis'] == 'z' else 2; self.zc = lambda u: self.Zt(0, self.y(u)) if u < s['ws'][0] or u > end else min(self.belt(u), self.Zt(0, self.y(u))); self.cdrop = lambda u: 0
-        self.plan = lambda u: self.Xs(self.y(u), .635 * self.H) / self.hw + .004; self.xb = lambda u: self.Xs(self.y(u), self.belt(u) + .02) / self.hw
+        self.plan = lambda u: self.Xs(self.y(u), .605 * self.H) / self.hw + .010; self.xb = lambda u: self.Xs(self.y(u), self.belt(u) + .02) / self.hw
 
     def Xs(self, y, z): return at(self.fs, YS, ZS, (y - self.ox) / self.L, z / self.zk) * self.L * self.sx
     def Zt(self, x, y): return at(self.ft, XS, YS, abs(x) / self.L / self.sx, (y - self.ox) / self.L) * self.zk
@@ -175,7 +175,7 @@ class ScanCar(Car):
             q = min(max(q, 0), end); i = max(1, min(int(np.searchsorted(S, q)), len(P) - 1)); w = (q - S[i - 1]) / max(1e-6, S[i] - S[i - 1]); return P[i - 1].lerp(P[i], w)
         q = [edge * t for t in (0, .25, .5, .72, .87)] + [edge - min(.035, edge * .06), edge, edge + min(.035, (belt - edge) * .3)] + [edge + (belt - edge) * t for t in (.4, .6, .8, 1)]
         q += [belt + (end - belt) * t for t in (.06, .13, .21, .3, .4, .5, .6, .7, .8, .9, 1)]
-        out = [get(v) for v in q]; out[0].x = 0; out[-1].x -= .045; out[-2].x -= .008; self.memo[key] = out
+        out = [get(v) for v in q]; out[0].x = 0; out[-1].x -= .045; out[-2].x -= .008; w = min(1, max(0, (self.A + .1 - abs(y)) / .3)); out[-1].y += (self.zbot - out[-1].y) * w; out[-2].y += (min(out[-2].y, (out[-3].y + self.zbot) / 2 + .01) - out[-2].y) * w; self.memo[key] = out
         return out
 
     def rows(self):
@@ -188,7 +188,7 @@ class ScanCar(Car):
             for k in range(m):
                 j = 60
                 for i in range(1, 61):
-                    if (G[i][k] - G[i - 1][k]).length > s.get('rim', 1.0) * abs(ys[i] - ys[i - 1]) and all((G[q][k] - G[q - 1][k]).length > .6 * abs(ys[q] - ys[q - 1]) for q in range(i, min(i + 4, 61))) and abs(ys[i] - lim) < s.get('reach', .5): j = i - 1; break
+                    if (G[i][k] - G[i - 1][k]).length > (s.get('rim', 1.0) if d > 0 else s.get('rim_r', 1.0)) * abs(ys[i] - ys[i - 1]) and all((G[q][k] - G[q - 1][k]).length > .6 * abs(ys[q] - ys[q - 1]) for q in range(i, min(i + 4, 61))) and abs(ys[i] - lim) < s.get('reach', .5): j = i - 1; break
                 rim.append(ys[j])
             for _ in range(s.get('even', 6)): rim = [rim[0] * .75 + rim[1] * .25] + [(a + 2 * b + c) / 4 for a, b, c in zip(rim, rim[1:], rim[2:])] + [rim[-1]]
             out = []
@@ -203,7 +203,7 @@ class ScanCar(Car):
 
     def skin(self):
         """Closed skin of the car without openings."""
-        rows = self.rows(); rows = [r + [(0, r[-1][1], r[-1][2])] for r in rows]; bm = loft(rows); hw = self.hw
+        s = self.s; rows = self.rows(); rows = [r + [(0, r[-1][1], r[-1][2])] for r in rows]; bm = loft(rows); hw = self.hw
         for row, f, d in ((rows[0], self.ff, 1), (rows[-1], self.fr, -1)):
             big = [q for q in bm.faces if len(q.verts) > 20]; face = max(big, key=lambda q: d * q.calc_center_median().y)
             keep = {v: v.co.y for v in face.verts}; y0 = (self.N if d > 0 else self.T) + d
@@ -220,6 +220,10 @@ class ScanCar(Car):
                     if q < best[0]: best = (q, ry[i - 1] * (1 - t) + ry[i] * t)
                 return best[1]
             for v in {v for q in fs for v in q.verts}: v.co.y = keep[v] if v in keep else rim(v) if any(q not in inner for q in v.link_faces) else at(f, XS, ZS, abs(v.co.x) / self.L / self.sx, v.co.z / self.zk) * self.L + self.ox
+            near = {v for q in fs for v in q.verts if any(p not in inner for p in v.link_faces)}
+            for _ in range(s.get('seam', 3)): near |= {e.other_vert(v) for v in near for e in v.link_edges}
+            near = [v for v in near if v.co.z > z0 + .06]
+            for _ in range(s.get('seam_n', 8)): bmesh.ops.smooth_vert(bm, verts=near, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)   # no dents along the seam
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.normal_update()
         return bm
 
@@ -241,7 +245,7 @@ class ScanCar(Car):
         for mat, depth, pts in s['side']:   # scoops in the flanks
             for sg in (-1, 1): fs = region(bm, Yu(pts), 'x', lambda f, sg=sg: f.normal.x * sg > .3); inset(bm, fs, .014, -depth, 'trim', mat)
         if s['stripe']:
-            for a, b in s['stripe']: paint(region(bm, [(a, 9), (b, 9), (b, -9), (a, -9)], 'z', lambda f: f.normal.z > .3 and f.material_index == MI['paint']), s.get('stripe_mat', 'paint_2'))
+            for a, b in s['stripe']: paint(region(bm, [(a, 9), (b, 9), (b, -9), (a, -9)], 'z', lambda f: f.normal.z > .1 and f.calc_center_median().z > .47 * H and f.material_index == MI['paint']), s.get('stripe_mat', 'paint_2'))
         paint([f for f in bm.faces if f.normal.z < -.6 and f.calc_center_median().z < s['clear'] + .16], 'trim')
         for u, lean in s['doors']:
             a = self.y(u); z1 = self.belt(u) + .02
@@ -293,6 +297,8 @@ class ScanCar(Car):
     def dark(self):
         """Black lower body: bumpers and sills."""
         s = self.s; c = s['clad']; z = s['sill']; a, b = (self.N - self.A) / self.L, (self.N + self.A) / self.L; P = [('trim', 0, 'x', [(a, z), (b, z), (b, 0), (a, 0)])]
+        for end, k, u in (('f', 'bumper_f', (-1, a - self.arch_r / self.L)), ('r', 'bumper_r', (b + self.arch_r / self.L, 2))):   # black bumper on a car without black arches
+            if s.get(k): P += [('trim', 0, end, [(2, s[k]), (2, 0)]), ('trim', 0, 'x', [(u[0], s[k]), (u[1], s[k]), (u[1], 0), (u[0], 0)])]
         if c:
             f, r = c['front'], c['rear']; P += [('trim', 0, 'x', [(-1, f), (a, f), (a, 0), (-1, 0)]), ('trim', 0, 'x', [(b, r), (2, r), (2, 0), (b, 0)]), ('trim', 0, 'f', [(2, f), (2, 0)]), ('trim', 0, 'r', [(2, r), (2, 0)])]
         return P
