@@ -246,6 +246,7 @@ class ScanCar(Car):
             for sg in (-1, 1): fs = region(bm, Yu(pts), 'x', lambda f, sg=sg: f.normal.x * sg > .3); inset(bm, fs, .014, -depth, 'trim', mat)
         if s['stripe']:
             for a, b in s['stripe']: paint(region(bm, [(a, 9), (b, 9), (b, -9), (a, -9)], 'z', lambda f: f.normal.z > .1 and f.calc_center_median().z > .47 * H and f.material_index == MI['paint']), s.get('stripe_mat', 'paint_2'))
+        if s.get('bumper_r'): paint([f for f in bm.faces if f.normal.z > .4 and f.calc_center_median().z < s['bumper_r'] * H and f.calc_center_median().y < -self.A - self.arch_r], 'trim')   # a ledge under the tail is part of the black bumper
         paint([f for f in bm.faces if f.normal.z < -.6 and f.calc_center_median().z < s['clear'] + .16], 'trim')
         for u, lean in s['doors']:
             a = self.y(u); z1 = self.belt(u) + .02
