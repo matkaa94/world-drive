@@ -1427,3 +1427,10 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - [x] `oneWayTags` (both map workers): `oneway=-1` ways were never turned round, so road arrows, traffic and routes went against the real direction. Now a street row with `row[2]` = 1 always runs in the direction of its points. Roundabouts and motorways without a oneway tag count as one-way.
 - Device cache key p21.
 - Checked in Manhattan and Milan (roundabout without a tag) and with made-up ways in both workers. FPS on a real phone not measured. Hook: `__WD_ONEWAY(wayId)`.
+
+## Legal or fastest route (2026-12-29, Matej: "toggle button to either drive legally or just the fastest roads", ignoring one-way streets; legal = the route as it was, default)
+- [x] Switch `#gps-mode` in the footer of the G map, `setGpsRoute('legal' | 'fast')`, kept in `wd-gps-route`. `planGps()` plans again from the car without touching the destination or a job.
+- Legal: unchanged (shortest way, one-way streets, turn bans). Fast: `buildNavGraph(true)` adds the way against one-way streets (not motorways), no turn bans, and `astarNav` counts seconds (limit x `ETA_PACE` + `ETA_TURN_S` per corner). Route points reached against the direction carry `wrong: true`.
+- Jobs, fuel search and races keep calling `routeGps` without the last argument, so pay and distances did not change.
+- Far targets: OSRM only knows legal ways. `gpsQuicker()` plans the part through the loaded streets again (up to 3 km), at the start and every 400 m driven.
+- Tests: `__WD_GPS_ROUTE(kind)`, `__WD_GPS().wrong` (points), `__WD_GPS_AUDIT()` (metres of the route against one-way streets, checked against the street rows).

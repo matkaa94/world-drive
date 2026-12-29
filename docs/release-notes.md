@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Arrows for one-way streets
+## Next · Legal or fastest route
+- New switch on the map: "Legal" or "Fastest". Legal is the route you know, it obeys one-way streets and turn bans.
+- Fastest takes the quickest way and also goes against one-way streets. Only motorways stay one-way. The map tells you when a part goes against the direction.
+- The distance and the driving time change with your choice, and the game remembers it.
+- To places far away, the fastest route takes its shortcuts in the streets around you and plans new ones while you drive.
+
+## 2.73 · 2026-12-29 · Arrows for one-way streets
 - The small map and the big M map show arrows on one-way streets, so you see which way to go before you turn in. Streets you have not explored yet have them too.
 - Some one-way streets pointed the wrong way in the game: the arrows on the road, the traffic and the route. They follow the real direction now.
 - Roundabouts and motorways are always one-way now. Some counted as two-way before.
