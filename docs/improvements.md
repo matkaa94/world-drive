@@ -384,6 +384,7 @@ Matej: jobs or exploration choosable per explorer, exploration by default; aroun
   - Range stays at 3 km because of the download: the OSM fallback for a dense centre is already about 28 requests.
   - Simulated, average of Salzburg and Vienna's city centre, 8 h, before → after: level 5 100 → 270 km, 276 → 638 streets, €474 → €1,329 after costs, 3,080 → 3,740 XP. Levels 5/3/1 for a week: 660 → 4,680 streets, 7,400 → 27,800 XP (before, they ran dry).
   - `idleRoute` may ignore one-way rules when a job explorer is trapped behind them.
+- [x] **One skill for the explorers** (Matej 2026-12-29: "Idle explorer and explorer skill trees could be combined to one"). Read as: Idle explorer, Explorer crew and Explorer jobs become one stop, "Idle explorers", at the end of the Explorer road (0-16 points). `IDLE_PARTS` lists its parts, `skOpen` says which one takes a point now, `crewHtml` draws the list. The ids in `career.skills` (`idle`, `crew`, `idle2`, `idle3`, `gigs`) are unchanged, so nothing had to be converted in saves or the cloud.
 
 ## Legal / IP readiness (Matej 2026-12-16, planning only, no code yet)
 Why: ODbL lets us use OSM data, and wrong OSM facts are not our liability, but trademarks are different. A brand owner sends a cease & desist to the game, not to the OSM volunteer; "fix it on OSM" does not stop that, and an OSM edit can take days. Industry practice (MSFS, truck sims, Pokémon GO): fictionalise commercial POIs, license prominent brands, and remove on complaint.

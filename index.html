@@ -904,7 +904,7 @@
     .sk-info { position: sticky; top: 0; align-self: center; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 16px; background: #111b34; }
     .sk-info h3 { display: flex; align-items: center; gap: 12px; font-size: 18px; } .sk-info h3 .ic { color: var(--c); font-size: 24px; } .sk-info h3 small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--muted); }
     .sk-txt { font-size: 14px; line-height: 1.5; color: #d3deef; } .sk-info dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: 12px; } .sk-info dt { color: var(--muted); } .sk-info dd { font-weight: 600; color: #fff; } .sk-info dd.nx { color: var(--gold); }
-    .sk-crew { list-style: none; display: grid; gap: 8px; margin-top: 10px; } .sk-crew li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 8px 10px; border-radius: 12px; background: #0a1122; } .sk-crew b { display: block; font-size: 14px; color: #fff; } .sk-crew small { font-size: 12px; color: var(--muted); } .sk-crew em { grid-column: 1 / -1; font-style: normal; font-size: 12px; line-height: 1.35; color: #d3deef; } .sk-crew .off { opacity: .6; }
+    .sk-crew { list-style: none; display: grid; gap: 8px; margin-bottom: 10px; } .sk-crew li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 8px 10px; border-radius: 12px; background: #0a1122; } .sk-crew b { display: block; font-size: 14px; color: #fff; } .sk-crew small { font-size: 12px; color: var(--muted); } .sk-crew em { grid-column: 1 / -1; font-style: normal; font-size: 12px; line-height: 1.35; color: #d3deef; } .sk-crew .off { opacity: .6; } .sk-max { display: flex; align-items: center; gap: 5px; font-style: normal; font-size: 13px; color: var(--muted); }
     #career .sk-info .sk-crew button { min-height: 44px; padding: 4px 12px; font-size: 13px; }
     #career .sk-info > button { min-height: 50px; font-size: 16px; } .sk-hint { font-size: 12px; color: var(--muted); }
     @media (min-width: 1000px) and (min-height: 640px) {
@@ -12930,10 +12930,10 @@ const LOAD_HINTS = [
   ['A free card pack waits for you every day under Cards.', null, () => packFreeReady()],
   ['Hire an idle explorer in the skill tree: he uncovers streets around your home garage while you are away.', null, () => gameMode !== 'open' && !skR('idle')],
   ['Your explorer works for up to 8 hours per break. Each level makes him faster and safer.', null, () => gameMode !== 'open' && skR('idle') > 0 && skR('idle') < 5],
-  ['One explorer is not enough? The Explorer crew skill adds a second and a third one, each with his own level.', null, () => gameMode !== 'open' && skR('idle') > 0 && skR('crew') < 2],
+  ['One explorer is not enough? The skill Idle explorers has room for a second and a third one, each with his own level.', null, () => gameMode !== 'open' && skR('idle') > 0 && skR('crew') < 2],
   ['A travel ticket puts you on any street in the world. You get a new one every 8 hours while you have fewer than 3.', null, () => gameMode !== 'open'],
   ['Tell your explorers what to do under Career, Drive, Explorers. A ticket sends one of them anywhere in the world.', null, () => gameMode !== 'open' && skR('idle') > 0],
-  ['Your explorers can earn money too: learn Explorer jobs in the Tycoon branch and send them on deliveries and taxi rides.', null, () => gameMode !== 'open' && skR('idle') > 0 && !skR('gigs')],
+  ['Your explorers can earn money too: unlock jobs in the skill Idle explorers and send them on deliveries and taxi rides.', null, () => gameMode !== 'open' && skR('idle') > 0 && !skR('gigs')],
   ['Press Q for a ghost run: for a few seconds you pass through traffic, but not through houses.', 'Tap the ghost button: for a few seconds you pass through traffic, but not through houses.', () => skR('ghost') > 0],
   ['Rain here is real rain. The road is slippery when it is wet, so brake earlier.'],
   ['Lakes and rivers are real too. Drive in and a tow truck pulls you out, for a fee.', null, () => gameMode !== 'open'],
@@ -18554,8 +18554,7 @@ const SKILLS = {
     { id: 'local', name: 'Local knowledge', d: '+12% time for delivery speed bonuses', max: 3 },
     { id: 'hunter', name: 'Street hunter', d: 'Each new street: +€3 and +10 XP extra', max: 3 },
     { id: 'range', name: 'Long range', d: '+5 L fuel tank per level (every car starts with 20 L)', max: 5, root: true },
-    { id: 'idle', name: 'Idle explorer', d: 'While you are away, a hired driver explores new streets around your home garage or wherever you send him (at most 8 h per break), then moves on to the next area. Each level makes him faster and safer, with a wider range and less fuel; you pay his fuel and repairs', max: 5, after: 'hunter' },
-    { id: 'crew', name: 'Explorer crew', d: 'Hire a second and a third idle explorer. All of them drive at the same time, and each has his own level', max: 2, after: 'idle' }] },
+    { id: 'idle', name: 'Idle explorers', d: 'They explore new streets while you are away, up to 8 h per break. You pay their fuel and repairs', max: 5, after: 'hunter' }] },
   racer: { label: 'Racer', col: '#e0704a', list: [
     { id: 'engine', name: 'Tuned engine', d: '+5% acceleration', max: 3 },
     { id: 'grip', name: 'Sticky tyres', d: '+4% cornering grip', max: 3 },
@@ -18569,7 +18568,6 @@ const SKILLS = {
     { id: 'tips', name: 'Big tips', d: '+10% pay for every job', max: 3 },
     { id: 'eco', name: 'Eco driver', d: '−8% fuel use', max: 3 },
     { id: 'rush', name: 'Rush hour', d: 'Job offers 25% more often and +5% pay', max: 3 },
-    { id: 'gigs', name: 'Explorer jobs', d: 'Lets you send each idle explorer on deliveries and taxi rides instead of exploring. Their normal levels bring more jobs and better pay, at no extra cost', max: 1, after: 'idle' },
     { id: 'garage', name: 'New garage', d: '+1 garage: build it where you stand (Garage, My garages), at least 300 m from your other garages. Start there or fast travel to it', max: 5, root: true }] }
 };
 // What a skill gives at rank r (shown on the skill card as "Now … · next …"); null = no line
@@ -18579,14 +18577,21 @@ const SKILL_NOW = {
   engine: (r) => '+' + 5 * r + '% acceleration', grip: (r) => '+' + 4 * r + '% grip', drift: (r) => '+' + 30 * r + '% drift XP', top: (r) => '+' + 4 * r + '% top speed', nerves: (r) => 'lost at car hit ' + (1 + r) + ' or post ' + (POST_LIMIT + r), nitro: (r) => nitroSec(r) + ' s of nitro',
   haggle: (r) => '−' + 7 * r + '% prices', tips: (r) => '+' + 10 * r + '% job pay', eco: (r) => '−' + 8 * r + '% fuel use', rush: (r) => '+' + 25 * r + '% offers, +' + 5 * r + '% pay',
   garage: (r) => r + ' extra garage' + (r === 1 ? '' : 's'),
-  idle: (r) => uTxt(idleKmh(r) + ' km/h, ' + Math.round(idleCrashKm(r) * 100) / 10 + ' crashes per 10 km, ' + (idleRadius(r) / 1000).toFixed(1) + ' km range, ' + Math.round(idleThrift(r) * 100) + '% fuel use' + (skR('gigs') ? ', up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay' : '')),
-  gigs: () => 'Up to ' + idleJobsMax(1) + ' jobs in 8 h at level 1, ' + idleJobsMax(5) + ' at level 5'
+  idle: (r) => uTxt(idleKmh(r) + ' km/h, ' + (idleRadius(r) / 1000).toFixed(1) + ' km range') + ', ' + Math.round(idleCrashKm(r) * 100) / 10 + uTxt(' crashes per 10 km, ') + Math.round(idleThrift(r) * 100) + '% fuel'
 };
-// Extra levels of the hired explorers 2 and 3 (they start at level 1). They count as points of the crew stop, not as
-// stops of their own. career.skills.idle2 / idle3 = points spent on top of level 1.
+// Everything about the idle explorers is one stop: explorer 1 (idle), hiring 2 and 3 (crew), their levels on top of
+// level 1 (idle2, idle3) and jobs (gigs). These used to be three skills; the ids in career.skills stay as they were,
+// so older saves keep every point.
 const CREW_UP = [{ id: 'idle2', max: 4 }, { id: 'idle3', max: 4 }];
-const skPts = (s) => s.id === 'crew' ? skR('crew') + CREW_UP.reduce((a, u) => a + skR(u.id), 0) : skR(s.id);
-const skPtsMax = (s) => s.id === 'crew' ? s.max + CREW_UP.reduce((a, u) => a + u.max, 0) : s.max;
+const IDLE_PARTS = [{ id: 'idle', max: 5 }, { id: 'crew', max: 2 }, ...CREW_UP, { id: 'gigs', max: 1 }];
+const skParts = (s) => s.id === 'idle' ? IDLE_PARTS : [s];
+const skPts = (s) => skParts(s).reduce((a, u) => a + skR(u.id), 0);
+const skPtsMax = (s) => skParts(s).reduce((a, u) => a + u.max, 0);
+// may a point go into this part now (points in hand not checked)
+function skOpen(u) {
+  const up = CREW_UP.indexOf(u);
+  return skR(u.id) < u.max && (up >= 0 ? skR('crew') > up : u.id === 'crew' || u.id === 'gigs' ? skR('idle') > 0 : true);
+}
 const UPGRADES = [
   { id: 'engine', name: 'Engine tune', d: '+7% power and +3% top speed per stage', price: [400, 900, 1800] },
   { id: 'tyres', name: 'Sport tyres', d: '+6% cornering grip per stage', price: [250, 600, 1200] },
@@ -19423,14 +19428,14 @@ const idleCrashKm = idleLv([0.25, 0.15, 0.09, 0.05, 0.02]);    // crashes per km
 const idleSmart = (r) => 0.35 + 0.15 * (r - 1);                // how often he picks the unseen street at a junction
 const idleRadius = idleLv([1500, 1900, 2300, 2700, 3000]);     // m around his start; a wider area is too big to download on a phone
 const idleThrift = idleLv([1, 0.85, 0.7, 0.6, 0.5]);           // share of the normal fuel use
-// Jobs (Tycoon skill "Explorer jobs"): an explorer with job orders does deliveries and taxi rides instead of exploring,
+// Jobs (unlocked in the skill "Idle explorers"): an explorer with job orders does deliveries and taxi rides instead of exploring,
 // better with every normal explorer level. He really drives to the pick-up and the drop-off and uncovers streets there. Pay = share of what the player gets
 // for the same job, XP = a quarter of that share (IDLE_XP). A crash on a job halves both.
 const idleJobGap = (r) => ([0, 25, 20, 16, 13, 10][r] || 10) / (1 + 0.25 * skR('rush')); // minutes parked until the next customer calls
 const idleJobPay = (r) => 0.4 + 0.1 * r;                       // share of the player's pay
 const IDLE_JOB_STOP = 4;                                       // minutes at the pick-up and at the door
 const idleJobsMax = (r) => Math.floor(480 / (idleJobGap(r) + 2.4 / idleKmh(r) * 60 + 2 * IDLE_JOB_STOP)); // in 8 h without crashes, about 2.4 km each
-// The crew: explorer 1 is the "Idle explorer" skill itself; 2 and 3 are hired with "Explorer crew" at level 1 and
+// The crew: explorer 1 is skills.idle itself; 2 and 3 are hired (skills.crew) at level 1 and
 // upgraded on their own (CREW_UP). They drive at the same time, each with his own orders (idleOrder), and share one map and one
 // purse, so nobody drives the streets another one has just uncovered.
 const idleLevel = (n) => n < 2 ? skR('idle') : skR('idle') && skR('crew') >= n - 1 ? Math.min(5, 1 + skR(CREW_UP[n - 2].id)) : 0;
@@ -24148,36 +24153,41 @@ function closeCareer() {
   syncPhoneUi();
 }
 // ---- skill roads: each branch is a road, each skill a stop on it; the picked stop is explained beside the map ----
-const SKILL_ICO = { eyes: 'eye', carto: 'map', local: 'compass', hunter: 'signpost', range: 'fuel', idle: 'bot', crew: 'users', engine: 'gauge', grip: 'disc-3', drift: 'flame', top: 'rocket', nitro: 'zap', ghost: 'ghost', nerves: 'shield-check', haggle: 'percent', tips: 'hand-coins', eco: 'leaf', rush: 'timer', gigs: 'briefcase', garage: 'warehouse' };
+const SKILL_ICO = { eyes: 'eye', carto: 'map', local: 'compass', hunter: 'signpost', range: 'fuel', idle: 'bot', engine: 'gauge', grip: 'disc-3', drift: 'flame', top: 'rocket', nitro: 'zap', ghost: 'ghost', nerves: 'shield-check', haggle: 'percent', tips: 'hand-coins', eco: 'leaf', rush: 'timer', garage: 'warehouse' };
 let skillPick = '';
 // every skill with its branch, rank and the skill it needs first (null = none)
 function skillRows() {
   const out = [];
   for (const bk in SKILLS) SKILLS[bk].list.forEach((s, i, l) => {
-    const req = s.root || (!i && !s.after) ? null : s.after ? Object.values(SKILLS).flatMap((b) => b.list).find((q) => q.id === s.after) : l[i - 1];
+    const req = s.root || (!i && !s.after) ? null : s.after ? l.find((q) => q.id === s.after) : l[i - 1];
     out.push({ s, bk, br: SKILLS[bk], req, r: skR(s.id), locked: !!req && skR(req.id) < 1 });
   });
   return out;
 }
-// the crew stop: every explorer with his level, what he does now and his own upgrade button
+// the idle explorers' stop: hire and upgrade every explorer, unlock their jobs
 function crewHtml(q) {
   if (q.locked) return '';
+  const btn = (id, can, word, label) => '<button type="button" data-skill="' + id + '"' + (can && career.sp > 0 ? '' : ' disabled') + ' aria-label="' + label + ' for 1 point">' + word + ' <b class="sp">' + spIco(1) + '</b></button>';
+  const row = (name, sub, off, act, txt) => '<li' + (off ? ' class="off"' : '') + '><span><b>' + name + '</b><small>' + sub + '</small></span>' + act + (txt ? '<em>' + txt + '</em>' : '') + '</li>';
   let h = '<ul class="sk-crew">';
   for (let n = 1; n <= 3; n++) {
-    const r = idleLevel(n), id = n > 1 ? CREW_UP[n - 2].id : 'idle';
-    h += '<li' + (r ? '' : ' class="off"') + '><span><b>Explorer ' + n + '</b><small>' + (r ? 'Level ' + r + ' of 5' : 'Not hired') + '</small></span>' +
-      (r ? '<button type="button" data-skill="' + id + '"' + (r >= 5 || career.sp < 1 ? ' disabled' : '') + ' aria-label="Upgrade explorer ' + n + ' for 1 point">' + (r >= 5 ? 'Max' : 'Upgrade <b class="sp">' + spIco(1) + '</b>') + '</button><em>' + SKILL_NOW.idle(r) + '</em>' : '') + '</li>';
+    const r = idleLevel(n), id = n > 1 ? CREW_UP[n - 2].id : 'idle', name = 'Explorer ' + n, first = n > 1 && !idleLevel(n - 1);
+    if (r) h += row(name, 'Level ' + r + ' of 5', false, r < 5 ? btn(id, true, 'Upgrade', 'Upgrade explorer ' + n) : '<i class="sk-max">' + ico('check') + 'Max</i>', SKILL_NOW.idle(r));
+    else h += row(name, first ? 'Hire explorer ' + (n - 1) + ' first' : 'Not hired', first, first || n < 2 ? '' : btn('crew', true, 'Hire', 'Hire explorer ' + n), n < 2 ? SKILL_NOW.idle(1) : ''); // explorer 1: the big button below
   }
+  const jobs = skR('gigs') > 0, any = skR('idle') > 0;
+  h += row('Jobs', jobs ? 'Learned' : any ? 'Not learned' : 'Hire explorer 1 first', !any, jobs ? '<i class="sk-max">' + ico('check') + 'Max</i>' : any ? btn('gigs', true, 'Learn', 'Learn jobs') : '',
+    'Deliveries and taxi rides: up to ' + idleJobsMax(1) + ' in 8 h at level 1, ' + idleJobsMax(5) + ' at level 5');
   return h + '</ul>';
 }
 // ---- Explorers page: what each explorer does while you are away, and where ----
 function renderExplorers() {
   const crew = idleCrewList(), gl = garagesGet().list, tk = orTokens(), jobs = skR('gigs') > 0, can = tk.pass || tk.n > 0;
   let h = '<p class="cr-note">They work while you are away, up to 8 hours per break. The report waits for you at the next start.</p>';
-  if (!crew.length) h += '<div class="xp-card off"><header>' + ico('bot') + '<b>No explorer yet</b></header><p>Learn "Idle explorer" and he uncovers streets while you are away.</p><button type="button" class="primary" data-goto="skills" data-pick="idle">Open the skill tree</button></div>';
+  if (!crew.length) h += '<div class="xp-card off"><header>' + ico('bot') + '<b>No explorer yet</b></header><p>Hire one with the skill "Idle explorers" and he uncovers streets while you are away.</p><button type="button" class="primary" data-goto="skills" data-pick="idle">Open the skill tree</button></div>';
   for (let n = 1; crew.length && n <= 3; n++) {
     const r = idleLevel(n);
-    if (!r) { h += '<div class="xp-card off"><header>' + ico('bot') + '<b>Explorer ' + n + '</b><small>Not hired</small></header><button type="button" data-goto="skills" data-pick="crew">Hire him in the skill tree</button></div>'; continue; }
+    if (!r) { h += '<div class="xp-card off"><header>' + ico('bot') + '<b>Explorer ' + n + '</b><small>Not hired</small></header><button type="button" data-goto="skills" data-pick="idle">Hire him in the skill tree</button></div>'; continue; }
     const o = idleOrder(n), task = (job, icon, label) => '<button type="button" data-xt="' + n + ':' + job + '"' + (o.job === !!job ? ' class="on"' : '') + ' aria-pressed="' + (o.job === !!job) + '"' + (job && !jobs ? ' disabled' : '') + '>' + ico(icon) + label + '</button>';
     h += '<div class="xp-card"><header>' + ico('bot') + '<b>Explorer ' + n + '</b><small>Level ' + r + ' of 5</small></header>' +
       '<div class="seg" role="group" aria-label="Task of explorer ' + n + '">' + task(0, 'compass', 'Explore') + task(1, jobs ? 'briefcase' : 'lock', 'Jobs') + '</div>' +
@@ -24188,7 +24198,7 @@ function renderExplorers() {
       '<button type="button" data-xs="' + n + '"' + (can ? '' : ' disabled') + '>' + ico('map-pin') + 'Send him anywhere<small>' + (tk.pass ? 'free' : '1 ticket') + '</small></button></div>';
   }
   if (crew.length) h = '<div class="xp-tk">' + ico('ticket') + '<b>' + (tk.pass ? 'Golden ticket' : orCount(tk.n)) + '</b><span>' + (tk.pass ? 'free until ' + passUntilText() : tk.next ? 'next in ' + fmtWait(tk.next - Date.now()) : 'New ones come only below 3') + '</span></div>' + h.replace('</p>', '</p><div class="xp-list">') + '</div>' +
-    (jobs ? '' : '<p class="cr-note">Jobs need the skill "Explorer jobs" (Tycoon). <button type="button" class="xp-link" data-goto="skills" data-pick="gigs">Show it</button></p>');
+    (jobs ? '' : '<p class="cr-note">Unlock jobs in the skill "Idle explorers". <button type="button" class="xp-link" data-goto="skills" data-pick="idle">Show it</button></p>');
   const old = (career.stats.idleKm || 0) - odoSum(idleState().odo);
   if (crew.length && old >= 0.1) h += '<p class="cr-note">Your explorers also drove ' + fmtKm(old) + ' together before the game kept mileage per explorer.</p>';
   $('cr-explorers').innerHTML = h;
@@ -24244,7 +24254,7 @@ $('cr-days').addEventListener('pointerover', (e) => { // a mouse shows the day w
   if (b && b.dataset.kmd !== kmView.pick) { kmView.pick = b.dataset.kmd; renderDays(); }
 });
 function renderSkills() {
-  const rows = skillRows();
+  const rows = skillRows(), old = document.querySelector('.sk-txt'), top = old && old.dataset.of === skillPick ? old.scrollTop : 0;
   if (!rows.some((q) => q.s.id === skillPick)) skillPick = (rows.find((q) => !q.locked && q.r < q.s.max) || rows[0]).s.id;
   let h = '<div class="sk-map">';
   for (const bk in SKILLS) {
@@ -24252,20 +24262,20 @@ function renderSkills() {
     const got = mine.reduce((a, q) => a + skPts(q.s), 0), max = mine.reduce((a, q) => a + skPtsMax(q.s), 0);
     h += '<section class="sk-road" style="--c:' + br.col + '"><h3>' + br.label + '<small>' + got + ' of ' + max + '</small></h3><div class="sk-stops">';
     line.forEach((q, i) => {
-      const s = q.s, at = line.findIndex((w) => w.s === q.req), span = at < 0 ? 0 : i - at, /* no road to a skill of another branch */ pts = skPts(s), ptsMax = skPtsMax(s), can = !q.locked && career.sp > 0 && (s.id === 'crew' ? q.r < s.max || CREW_UP.some((u, k) => k < q.r && skR(u.id) < u.max) : q.r < s.max);
+      const s = q.s, at = line.findIndex((w) => w.s === q.req), span = at < 0 ? 0 : i - at, pts = skPts(s), ptsMax = skPtsMax(s), can = !q.locked && career.sp > 0 && skParts(s).some(skOpen);
       h += '<button type="button" class="sk' + (q.locked ? ' locked' : '') + (q.r ? ' got' : '') + (can ? ' can' : '') + (span > 1 ? ' loop' : span ? ' next' : '') + '" data-sk="' + s.id + '" aria-pressed="' + (s.id === skillPick) + '" style="--span:' + span + ';--p:' + pts / ptsMax + (s.root ? ';grid-column:-2' : '') + '"' +
         ' aria-label="' + s.name + ', level ' + pts + ' of ' + ptsMax + (q.locked ? ', locked' : '') + '"><span class="sk-sign">' + ico(SKILL_ICO[s.id] || 'route') + (q.locked ? '<i>' + ico('lock') + '</i>' : pts >= ptsMax ? '<i>' + ico('check') + '</i>' : '') + '</span><b>' + s.name + '</b><small>' + pts + '/' + ptsMax + '</small></button>';
     });
     h += '</div></section>';
   }
   const q = rows.find((w) => w.s.id === skillPick), s = q.s, now = SKILL_NOW[s.id], pts0 = skPts(s) < skPtsMax(s);
-  const crew = s.id === 'crew', why = q.r >= s.max ? (crew ? 'All explorers hired' : 'Fully learned') : q.locked ? 'Needs ' + q.req.name : career.sp < 1 ? 'No skill points' : '';
-  h += '</div><aside class="sk-info" style="--c:' + q.br.col + '" aria-live="polite"><h3>' + ico(SKILL_ICO[s.id] || 'route') + '<span>' + s.name + '<small>' + q.br.label + (crew ? ', ' + (q.locked ? 0 : q.r + 1) + ' of 3 explorers' : ', level ' + q.r + ' of ' + s.max) + '</small></span></h3><div class="sk-txt"><p>' + (s.id === 'ghost' ? ghostSkillText(q.r, s.max) : s.id === 'range' ? s.d + '. Your tank now: ' + Math.round(tankL()) + ' L' : uTxt(s.d)) + '</p>';
-  if (['idle', 'crew', 'gigs'].includes(s.id) && skR('idle')) h += '<button type="button" class="sk-goto" data-goto="explorers">' + ico('bot') + 'Give them orders</button>';
-  if (crew) h += crewHtml(q);
-  else if (now) h += '<dl><dt>Now</dt><dd>' + (q.r ? now(q.r) : 'Not learned') + '</dd>' + (q.r < s.max ? '<dt>Next</dt><dd class="nx">' + now(q.r + 1) + '</dd>' : '') + '</dl>';
-  h += '</div><button type="button" data-skill="' + s.id + '"' + (why ? ' disabled' : ' class="primary"') + '>' + (why || (crew ? 'Hire explorer ' + (q.r + 2) + ' ' : 'Learn for ') + '<b class="sp">' + spIco(1) + '</b>') + '</button>' + (career.sp < 1 && pts0 && !q.locked ? '<p class="sk-hint">Each new level gives you a skill point.</p>' : '') + '</aside>';
+  const crew = s.id === 'idle', why = q.r >= s.max ? 'Fully learned' : q.locked ? 'Needs ' + q.req.name : career.sp < 1 ? 'No skill points' : '';
+  h += '</div><aside class="sk-info" style="--c:' + q.br.col + '" aria-live="polite"><h3>' + ico(SKILL_ICO[s.id] || 'route') + '<span>' + s.name + '<small>' + q.br.label + (crew ? ', ' + idleCrewList().length + ' of 3 explorers' : ', level ' + q.r + ' of ' + s.max) + '</small></span></h3><div class="sk-txt" data-of="' + s.id + '">' + (crew ? crewHtml(q) : '') + '<p>' + (s.id === 'ghost' ? ghostSkillText(q.r, s.max) : s.id === 'range' ? s.d + '. Your tank now: ' + Math.round(tankL()) + ' L' : uTxt(s.d)) + '</p>';
+  if (!crew && now) h += '<dl><dt>Now</dt><dd>' + (q.r ? now(q.r) : 'Not learned') + '</dd>' + (q.r < s.max ? '<dt>Next</dt><dd class="nx">' + now(q.r + 1) + '</dd>' : '') + '</dl>';
+  h += '</div>' + (crew && q.r ? '<button type="button" class="sk-goto" data-goto="explorers">' + ico('bot') + 'Give them orders</button>'
+    : '<button type="button" data-skill="' + s.id + '"' + (why ? ' disabled' : ' class="primary"') + '>' + (why || (crew ? 'Hire explorer 1 ' : 'Learn for ') + '<b class="sp">' + spIco(1) + '</b>') + '</button>') + (career.sp < 1 && pts0 && !q.locked ? '<p class="sk-hint">Each new level gives you a skill point.</p>' : '') + '</aside>';
   $('cr-skills').innerHTML = h;
+  if (top) document.querySelector('.sk-txt').scrollTop = top; // an upgrade must not jump the list back up
 }
 function renderCareer() {
   const need = xpNeed(career.lvl), group = crGroup(careerTab), wait = mode === 'menu' && CR_DRIVING.includes(careerTab);
@@ -24398,16 +24408,17 @@ $('career').addEventListener('click', (e) => {
   const sb = e.target.closest('button[data-skill]');
   if (sb) {
     const id = sb.dataset.skill;
-    let def = null; for (const bk in SKILLS) for (const s of SKILLS[bk].list) if (s.id === id) def = s;
-    const up = CREW_UP.findIndex((u) => u.id === id);
-    if (up >= 0 && up < skR('crew')) def = CREW_UP[up];
-    if (!def || career.sp < 1 || skR(id) >= def.max) return;
+    const def = Object.values(SKILLS).flatMap((b) => b.list).flatMap(skParts).find((u) => u.id === id);
+    if (!def || career.sp < 1 || !skOpen(def)) return;
     if (id === 'crew') idleHired(skR('crew') + 2);
     if (id === 'gigs') idleHired('jobs');
     career.skills[id] = skR(id) + 1; career.sp--; cs.dirty = true; sfx('goal');
     applyCarSpec(); careerSave(true); renderCareer();
     if (id === 'garage') gmGarageUnlocked();
-    if (skillPick === 'crew' && id !== 'crew') { const b = document.querySelector('.sk-crew button[data-skill="' + id + '"]'); if (b) (b.disabled ? document.querySelector('.sk[data-sk="crew"]') : b).focus({ preventScroll: true }); return; }
+    if (skillPick === 'idle') { // stay in the list: the same button, or the next one that still takes a point
+      const b = document.querySelector('.sk-crew button[data-skill="' + id + '"]:not(:disabled)') || document.querySelector('.sk-crew button:not(:disabled)') || document.querySelector('.sk[data-sk="idle"]');
+      b.focus({ preventScroll: true }); return;
+    }
     const card = document.querySelector('.sk[data-sk="' + id + '"]'); if (card) { card.classList.add('flash'); const go = document.querySelector('.sk-info > button'); (go && !go.disabled ? go : card).focus({ preventScroll: true }); }
     return;
   }

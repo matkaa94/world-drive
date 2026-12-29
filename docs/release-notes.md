@@ -16,6 +16,11 @@ Never write anything here that is not true of the live game.
 - Roundabouts and motorways are always one-way now. Some counted as two-way before.
 - The game downloads its map data once more after this update.
 
+## 2.72 · 2026-12-29 · One skill for all idle explorers
+- "Idle explorer", "Explorer crew" and "Explorer jobs" are one skill now: "Idle explorers" in the Explorer branch. Hire and upgrade all three explorers there and unlock their jobs.
+- Everything you learned stays learned, and every step still costs 1 skill point.
+- From there, one button takes you to the page where you give them orders.
+
 ## 2.70 · 2026-12-29 · The wrong way
 - New: XP for driving against the traffic, on the oncoming side or the wrong way down a one-way street. From 40 km/h a new badge collects 1.5 XP per second, rising to 3 after half a minute. Get back to your side to collect it; a crash loses it.
 - Near misses count double while you are on the wrong side.
