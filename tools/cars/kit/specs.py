@@ -320,7 +320,11 @@ SCAN = {
     'velo46s': dict(size=(4.70, None, 1.25, 2.675), wheel_d=.70, wheel_w=.27, axle_u=.214, clear=.16, arch_gap=.03, rim=.55, ws=(.355, .505, .68, .53), rw=(.735, .90, .44, .42), mirror_u=.455, bumper_r=.33, rim_r=1.2, masks=dict(rear=[(-1, .095, 0, .115)]),
         extras=dict(bars=[('f', 0, .54, .185, .315, 5)], splitter=.05, fins=(-.42, -.30, .30, .42), pipes=[(.055, .225, .036), (.175, .225, .036)], lip=(.955, .50, .010, 'paint')),
         glass=[(.445, .735), (.545, .935), (.655, .935), (.735, .85), (.705, .765)], pillars=[(.665, .66, .045)], doors=[(.395, 0), (.675, 0)], handles=[(.63, .60)]),
-    'over48s': dict(size=(4.80, None, 1.18, 2.75), wheel_d=.70, wheel_w=.30, axle_u=.215, clear=.12),
+    'over48s': dict(size=(4.80, None, 1.18, 2.77), wheel_d=.66, wheel_w=.30, axle_u=.222, clear=.13, arch_gap=.02, well=.05, rim=.55, rim_r=1.2, ws=(.215, .375, .62, .44), rw=(.63, .83, .34, .32), mirror_u=.35,
+        masks=dict(side=[(-.6, -.385, .183, .4)], top=[(-1, 1, -.6, -.385)]),
+        glass=[(.31, .735), (.42, .915), (.545, .905), (.565, .875), (.545, .80)], doors=[(.31, .0), (.575, 0)],
+        side=[('trim', .06, [(.585, .33), (.63, .33), (.69, .69), (.63, .645)])],
+        extras=dict(splitter=.05, fins=(-.36, -.18, 0, .18, .36), wing=(.93, .98, 1.02, .30), louvres=(.63, .82, .33, 6), exhaust=[(.0, .46, .34, .07)], custom=[housing(.41, .87, .372, .421, .055)])),
 }
 def tuck(v, q=.83, x0=.45):
     """Lamps, grilles and dark panels of the old bodies pulled in from the corners: the new bodies turn round there."""

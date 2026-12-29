@@ -288,7 +288,8 @@ class ScanCar(Car):
         cu = obj('CUT', merge(wells), mats); m = ob.modifiers.new('Wells', 'BOOLEAN'); m.object = cu; m.operation = 'DIFFERENCE'; whole = len(ob.data.polygons) * .6
         for sv in ('EXACT', 'MANIFOLD', 'FLOAT'):
             m.solver = sv; bpy.context.view_layer.update()
-            if len(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons) > whole: break
+            me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data   # good: nothing lost, and the cutters did not stay on the car
+            if len(me.polygons) > whole and max(abs(v.co.x) for v in me.vertices) < hw + .12: print('WELLS', sv); break
         else: raise RuntimeError('wheel wells failed: ' + s['name'])
         b = ob.modifiers.new('Bevel', 'BEVEL'); b.width = .010; b.segments = 1; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(40)
         finish(ob); bpy.data.objects.remove(cu, do_unlink=True)
