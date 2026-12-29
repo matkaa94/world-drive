@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Calmer oncoming cars
+## Next · Your cars, your daily challenges
+- The car list on the main screen shows only the cars you own. Car dealers still show every car.
+- The general goals, like "Finish 2 jobs", are gone, together with their rewards and their card on the Jobs page.
+- The line under the street name shows only a daily challenge that is still open. Once all three are done, it disappears.
+- Main screen on a phone held sideways: "Add friends" no longer covers the logo.
+
+## 2.53 · 2026-12-28 · Calmer oncoming cars
 - Oncoming cars no longer jerk left and right when you drive straight at them. The driver picks one side, steers there like in a real car, and goes back to the lane once you are past.
 - Zebra crossings look like real ones: the stripes point along the street and reach from kerb to kerb.
 - Driveways and service roads: pavements and footpaths no longer cover their crossings, and signs stand beside them, not in the middle.

@@ -824,7 +824,7 @@
     .mm-foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; font-size: 12px; color: #b9c6dc; } .mm-foot p { margin: 0; } .mm-foot p:last-of-type { margin-left: auto; } .mm-foot a { color: #7fcbff; margin-left: 10px; }
     @media (max-height: 500px) and (orientation: landscape) {
       #menu .card { grid-template-columns: minmax(0, 1fr) min(410px, 50vw); }
-      h1.logo img { height: 50px; } .car-pick { margin-top: -26px; } .menu-go { gap: 8px; } #menu .stack { gap: 8px; } #menu .stack button { min-height: 44px; font-size: 14px; } #menu .stack button.primary { min-height: 48px; font-size: 16px; }
+      h1.logo img { height: 50px; } .car-pick { margin-top: -26px; } .mm-live { margin-top: 26px; } .menu-go { gap: 8px; } #menu .stack { gap: 8px; } #menu .stack button { min-height: 44px; font-size: 14px; } #menu .stack button.primary { min-height: 48px; font-size: 16px; }
       #menu .mm-nav button { min-height: 54px; padding-top: 9px; gap: 4px; font-size: 12px; } .mm-ico { font-size: 16px; } #menu #gm-note, #car-info p { display: none; }
       #menu select { min-height: 44px; } .car-bar label { flex-basis: 250px; min-width: 180px; } #menu #car-sel { font-size: 13px; } #car-info b { font-size: 15px; } .mm-foot { flex-wrap: nowrap; } .mm-foot .mm-osm { display: none; } /* no room on a phone held sideways: About and every map carry it */ .mm-foot p { white-space: nowrap; } #live-online { margin-top: 30px; padding: 4px 12px; font-size: 13px; } #live-online small { display: none; }
     }
@@ -16222,15 +16222,9 @@ function carMenuSync() {
   const sel = $('car-sel'), sp = CAR_SPECS[carChoice];
   if (!sel) return;
   const key = career.cars.join();
-  if (sel._k !== key) { // your cars first, then what the dealers sell
+  if (sel._k !== key) { // only your own cars (Matej 2026-12-29), the dealers show the rest
     sel._k = key; sel.innerHTML = '';
-    const group = (label) => { const g = document.createElement('optgroup'); g.label = label; return g; }, g1 = group('Your cars'), g2 = {};
-    for (const r in CAR_REGIONS) g2[r] = group('At the car dealer: ' + CAR_REGIONS[r]);
-    for (const id in CAR_SPECS) {
-      const c = CAR_SPECS[id], own = ownsCar(id), o = new Option(own ? c.label : c.label + ' · €' + c.price.toLocaleString('en'), id);
-      o.disabled = !own; (own ? g1 : g2[c.region]).append(o);
-    }
-    sel.append(g1); for (const g of Object.values(g2)) if (g.children.length) sel.append(g);
+    for (const id in CAR_SPECS) if (ownsCar(id)) sel.append(new Option(CAR_SPECS[id].label, id));
   }
   sel.value = carChoice;
   const im = $('car-img');
@@ -20671,7 +20665,6 @@ function renderJobs(note) {
   }
   if (runN()) h += '<p class="cr-note">' + runTxt() + ' pay and XP on the next job. Keep it: on time, 4 stars or more.</p>';
   else h += '<p class="cr-note">Clean run: every job on time with 4 stars or more adds 10% pay and XP to the next one, up to +50%.</p>';
-  h += goalCard();
   h += '<div class="cr-h">All kinds of jobs</div>' + Object.keys(JOB_KIND).map((k) => jobKindRow(k, !!(j || o))).join('');
   $('cr-jobs').innerHTML = uiEmo(h);
 }
@@ -20698,9 +20691,6 @@ $('cr-jobs').addEventListener('click', (e) => {
   else if (what === 'accept') acceptOffer();
   else if (what === 'skip') declineOffer();
   else if (what === 'cancel') cancelJob();
-  else if (what === 'gskip') { goalNext(false); careerSave(true); }
-  else if (what === 'goff') { career.goal.off = !career.goal.off; careerSave(true); }
-  if (what[0] === 'g') goalTick(0, true);
   renderJobs(note);
   if (what === 'find') document.querySelector('.cr-main').scrollTop = 0; // the offer, or why there is none, stands at the top
 });
@@ -21083,73 +21073,19 @@ function finishJob(j) {
   careerSave(true);
 }
 
-// ===================== Goals: always one small next step =====================
-// First the basics, each taught by doing it (thresholds on career.stats, so veterans skip what they have done).
-// Then today's open daily challenges, and an endless rotation of short goals counted from the moment they start. One line under the street name,
-// hidden while a job or a GPS route runs; the Jobs tab shows the reward, Skip and an on/off switch.
-//   career.goal = {i: starter step, n: finished rotation goals, k: rotation index, b: start value, off: hidden}
-const ph = () => document.body.classList.contains('phone');
-const hasLm = () => typeof LM_TIER !== 'undefined'; // landmark goals join in once the Landmark hunt is in the game (needs career.stats.landmarks)
-const GOAL_START = [
-  { v: (s) => s.streets, n: 3, t: () => 'Discover 3 new streets', h: () => 'just drive', eur: 40, xp: 40 },
-  { v: (s) => s.jobs, n: 1, t: () => 'Finish a delivery', h: () => ph() ? 'accept an offer' : 'accept an offer or press J', eur: 60, xp: 60 },
-  { v: () => Object.values(career.skills).reduce((a, b) => a + (b | 0), 0), n: 1, t: () => 'Spend a skill point', h: () => ph() ? 'tap your level badge' : 'press K', eur: 40, xp: 30 },
-  { v: (s) => s.packs | 0, n: 1, t: () => 'Open your free card pack', h: () => 'Career → Cards', eur: 40, xp: 30 },
-  { v: (s) => s.landmarks | 0, n: 1, t: () => 'Find a landmark', h: () => 'see the Landmarks tab', eur: 60, xp: 60, on: hasLm },
-  { v: (s) => s.drifts, n: 1, t: () => 'Do a drift', h: () => ph() ? 'HANDBRAKE in a fast corner' : 'SPACE in a fast corner', eur: 40, xp: 40 },
-  { v: (s) => s.carefulStops | 0, n: 1, t: () => 'Stop at a red light or STOP sign', h: () => 'full stop, 1 second', eur: 40, xp: 40 },
-  { v: (s) => s.trials | 0, n: 1, t: () => 'Finish a time trial', h: () => 'Career → Races', eur: 60, xp: 60 }
-];
-const GOAL_LOOP = [
-  { v: (s) => s.jobs, n: 2, t: 'Finish 2 jobs', eur: 60, xp: 80 },
-  { v: (s) => s.streets, n: 6, t: 'Discover 6 new streets', eur: 50, xp: 80 },
-  { v: (s) => s.landmarks | 0, n: 2, t: 'Find 2 landmarks', eur: 60, xp: 80, on: hasLm },
-  { v: (s) => s.carefulStops | 0, n: 3, t: 'Make 3 full stops at red lights or STOP signs', eur: 50, xp: 80 },
-  { v: (s) => s.nearMiss | 0, n: 3, t: 'Get 3 near misses', eur: 50, xp: 80 },
-  { v: (s) => Math.floor(s.km), n: 5, km: true, t: 'Drive 5 km', eur: 40, xp: 60 }
-];
+// ===================== Line under the street name: today's open daily challenge =====================
+// Hidden while a job runs and once all three are done. The general goals ("Finish 2 jobs", first steps) are gone (Matej 2026-12-29);
+// old saves still carry career.goal, nothing reads it.
+const hasLm = () => typeof LM_TIER !== 'undefined'; // landmark challenges need the landmark list
 let goalAt = 0, goalKey = '';
-function goalSkipDone() { const g = career.goal; while (g.i < GOAL_START.length && ((GOAL_START[g.i].on && !GOAL_START[g.i].on()) || GOAL_START[g.i].v(career.stats) >= GOAL_START[g.i].n)) g.i++; }
-function goalNow() {
-  const g = career.goal || (career.goal = { i: 0, n: 0, k: 0, b: null, off: false, init: false });
-  const st = career.stats;
-  if (!g.init) { g.init = true; goalSkipDone(); }
-  if (g.i < GOAL_START.length) { const q = GOAL_START[g.i]; return { q, t: q.t(), h: q.h(), have: Math.min(q.n, q.v(st)), step: g.i + 1 }; }
-  for (let i = 0; i < GOAL_LOOP.length && GOAL_LOOP[g.k % GOAL_LOOP.length].on && !GOAL_LOOP[g.k % GOAL_LOOP.length].on(); i++) { g.k = (g.k + 1) % GOAL_LOOP.length; g.b = null; }
-  const q = GOAL_LOOP[g.k % GOAL_LOOP.length], v = q.v(st);
-  if (g.b == null || g.b > v) g.b = v; // new goal, or a cloud save with lower numbers was loaded
-  return { q, t: uTxt(q.t), h: '', have: Math.min(q.n, v - g.b), step: 0 };
-}
-const goalCount = (a) => a.q.km && uMi() ? (a.have * MI).toFixed(1) + '/' + (a.q.n * MI).toFixed(1) : a.have + '/' + a.q.n;
-function goalNext(done) {
-  const g = career.goal;
-  if (g.i < GOAL_START.length) { g.i++; goalSkipDone(); }
-  else { g.k = (g.k + 1) % GOAL_LOOP.length; g.b = null; if (done) g.n++; }
-  cs.dirty = true; goalKey = '';
-}
-function goalTick(now, force) {
-  if (!force && now - goalAt < 400) return;
+function goalTick(now) {
+  if (now - goalAt < 400) return;
   goalAt = now;
-  const el = $('goal-line'), a = goalNow();
-  if (!career.goal.off && a.have >= a.q.n) {
-    goalNext(true);
-    careerPop('🎯 Goal done', a.t); sfx('goal');
-    setTimeout(() => { addXp(a.q.xp, 'Goal'); addMoney(a.q.eur, 'Goal'); }, 700);
-    coinBurst(12, 0x9ce8b0);
-    return;
-  }
-  const txt = career.goal.off || cs.job || gameMode === 'open' || !$('gps-line').hidden ? '' : (!a.step && dayLine()) || '🎯 ' + a.t + (a.q.n > 1 ? ' · ' + goalCount(a) : a.h ? ' · ' + a.h : '');
+  const txt = cs.job || gameMode === 'open' ? '' : dayLine();
   if (txt === goalKey) return;
+  const el = $('goal-line');
   goalKey = txt; putUi(el, txt); el.hidden = !txt;
-  document.body.classList.toggle('has-goal', !!txt);
 }
-function goalCard() {
-  const a = goalNow(), off = career.goal.off;
-  return '<div class="jb-card"><span class="jb-ico">🎯</span><div class="ui"><b>' + (off ? 'Goals are off' : a.t + ' · ' + goalCount(a)) + '</b><p>' +
-    (off ? 'Turn them on for a small next step with a reward.' : (a.step ? 'First steps ' + a.step + ' of ' + GOAL_START.length + ' · ' : '') + 'Reward €' + a.q.eur + ' · ' + a.q.xp + ' XP' + (a.h ? ' · ' + a.h : '')) + '</p></div>' +
-    '<div class="jb-act">' + (off ? '' : '<button type="button" data-jb="gskip">Skip</button>') + '<button type="button" data-jb="goff">' + (off ? 'Turn on' : 'Turn off') + '</button></div></div>';
-}
-window.__WD_GOAL = (cmd) => { if (cmd === 'skip') goalNext(false); if (cmd === 'tick') goalTick(0, true); const a = goalNow(); return { t: a.t, have: a.have, n: a.q.n, g: career.goal, line: $('goal-line').textContent, shown: !$('goal-line').hidden }; };
 
 // ===================== Daily challenges (Matej 2026-12-24) =====================
 // Three a day, the same for everybody: one each from work + careful driving, exploring and thrills. Every list is shuffled
@@ -21311,7 +21247,7 @@ function dayLine() {
   const D = dayNow(), t = cs.clock || 0, open = [0, 1, 2].filter((i) => !D.t[i].ok);
   if (!open.length) return '';
   const i = open.includes(dayUi.last) && t - dayUi.lastT < 12 ? dayUi.last : open[Math.floor(t / 14) % open.length], a = D.t[i], q = dayDef(a, i);
-  return '📅 ' + q.t(a.p) + (dayGoal(a, q) > 1 ? ' · ' + dayVal(a, q) + '/' + dayAim(a, q) : '');
+  return '📅 Daily: ' + q.t(a.p) + (dayGoal(a, q) > 1 ? ' · ' + dayVal(a, q) + '/' + dayAim(a, q) : '');
 }
 function daySwap(i) {
   const D = dayNow(), a = D.t[i];
@@ -21385,7 +21321,7 @@ function coachTick(dt) {
       if (++COACH.i >= COACH_STEPS.length) {
         coachEnd(); coachShow('');
         sfx('goal');
-        careerPop('You can drive!', career.goal && career.goal.off ? 'Every new street earns XP and money' : 'First goal: ' + goalNow().t.toLowerCase());
+        careerPop('You can drive!', 'Every new street earns XP and money');
         return;
       }
       COACH.held = 0;

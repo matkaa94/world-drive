@@ -125,7 +125,6 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Towing — hook up a broken-down car with a strong car and pull it to a garage (December 2026)
 - [x] Jobs tab — see your current job, ask for one, or go off duty so no job offers pop up while you just want to drive (December 2026)
 - [x] Clean job runs — every job on time with 4 stars or more adds 10% pay and XP to the next one, up to +50%; being late, crashing a lot or cancelling ends the run. Jobs also pay more money and XP than before (December 2026)
-- [x] Goals — one small next step with a reward, first the basics, then new short goals; skip them or turn them off in the Jobs tab (December 2026)
 - [x] Money, fuel and repairs — wallet, fuel tank, fill up at real petrol stations, repair at real garages
 - [x] Skill tree — Explorer, Racer and Tycoon branches
 - [x] New main menu and skill map — your car on a planet of real streets, skills as stops along a road; every skill can be tapped on the phone, upright and sideways (December 2026)
