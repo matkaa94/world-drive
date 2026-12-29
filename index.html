@@ -16475,9 +16475,10 @@ function nearestRoadMeta(x, z) {
   return best;
 }
 
-function nearestRoad(x, z) {
+function nearestRoad(x, z, ok) { // ok(row): only these streets
   let best = null, bestD = 1e9, heading = drive.heading, hitRow = null;
   eachDriveSeg(null, (row, x0, z0, x1, z1) => {
+    if (ok && !ok(row)) return;
     const d = distToSeg(x, z, x0, z0, x1, z1);
     if (d.d < bestD) {
       bestD = d.d;
@@ -18168,7 +18169,7 @@ function ensureServiceNear() {
   if (ready < 9) return;
   const cand = [];
   for (const row of roadIndex) {
-    if (!isThroughRoad(row) || +row[3] >= 80 || row._br) continue;
+    if (!isThroughRoad(row) || +row[3] >= 80 || row._br || isTunnel(row)) continue; // a garage above a tunnel cannot be reached
     for (let i = 5; i + 3 < row.length; i += 2) {
       const ax = row[i], az = row[i + 1], bx = row[i + 2], bz = row[i + 3];
       const L = Math.hypot(bx - ax, bz - az);
@@ -21297,14 +21298,53 @@ const runN = () => Math.max(0, career.jobRun | 0);
 const runMul = () => 1 + RUN_STEP * Math.min(RUN_MAX, runN());
 const runTxt = () => runN() ? '🔥 clean run ' + runN() + ' · +' + Math.round((runMul() - 1) * 100) + '%' : '';
 function runEnd(why) { if (runN() > 1) careerPop('Clean run of ' + runN() + ' over', why, 'minus'); career.jobRun = 0; cs.dirty = true; }
-function curbPoint(x, z) {
-  const n = nearestRoad(x, z);
-  if (!n || !n.row || n.d > 70 || !isThroughRoad(n.row)) return null;
-  const w = n.w || 6.5;
-  let ux = x - n.x, uz = z - n.z; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
-  const off = Math.max(0, w / 2 - 1.6);
-  return { x: n.x + ux * off, z: n.z + uz * off, street: roadName(n.row) || '' };
+// Is there a raised pavement on this side of the street? side as in roadRoom (see impliedSidewalks and sidewalkGeoms)
+function hasPavement(row, side, x, z) {
+  if (row._sw === 0 || row._br || row._sd === (side > 0 ? 2 : 1) || /^(service|track|parking_aisle|driveway)$/.test(roadType(row))) return false;
+  return row._sw === 1 || (roadRuralTag(row) !== 1 && ruralAt(row, x, z) < 0.75);
 }
+// The middle of the pavement beside point n of a street (its verge where there is no pavement), or null when another
+// carriageway, a house or water is in the way. kx, kz = the lane at the kerb next to it, where the car stops.
+// foot: only on a footpath that runs beside the street, up to 6 m from the kerb (many cities map their pavements that way).
+const KERB_OFF = [1.25, 0.95, 0.7], FOOT_OFF = [0.8, 1.2, 1.6, 2, 2.4, 2.8, 3.2, 3.6, 4, 4.4, 4.8, 5.2, 5.6, 6];
+function kerbStop(n, side, foot) {
+  const nx = Math.cos(n.heading) * side, nz = Math.sin(n.heading) * side, e = n.w / 2, k = Math.max(0, e - 1.6);
+  if (waterAt(n.x + nx * k, n.z + nz * k)) return null; // the car would sink there
+  for (const o of foot ? FOOT_OFF : KERB_OFF) { // narrow pavements between houses: closer to the kerb
+    const x = n.x + nx * (e + o), z = n.z + nz * (e + o);
+    if (foot && !nearPath(((chunkIndex.get(Math.floor(x / CHUNK) + ',' + Math.floor(z / CHUNK)) || {}).fw || []).filter((q) => (q[0] | 0) !== 1), x, z, 0.35)) continue;
+    if (carriageGap(x, z, null) < Math.min(o - 0.2, 1) || waterAt(x, z)) continue;
+    const f = pedWallFree(x, z, 0.45);
+    if (Math.hypot(f.x - x, f.z - z) > 0.05) continue;
+    return { x, z, kx: n.x + nx * k, kz: n.z + nz * k, street: roadName(n.row) || '' };
+  }
+  return null;
+}
+// How high the pavement at a stop is: 0 = none there, null = that map square is not drawn yet.
+function paveUp(q) {
+  const g = chunks.get(Math.floor(q.x / CHUNK) + ',' + Math.floor(q.z / CHUNK));
+  return g && g.userData.swQuads ? paveLift(g, q.x, q.z) : null;
+}
+// Where a job stops for the place at x, z: on the pavement of its street, on its own side and as near as possible. Up to
+// 28 m along the street or on the other side when a junction, a house wall or a missing pavement is in the way.
+const stopRow = (row) => isThroughRoad(row) && !row._br && !isTunnel(row) && !/^motorway/.test(roadType(row));
+function curbPoint(x, z) {
+  const n = nearestRoad(x, z, stopRow);
+  if (!n.row || n.d > 70) return null;
+  const own = (x - n.x) * Math.cos(n.heading) + (z - n.z) * Math.sin(n.heading) < 0 ? -1 : 1, spots = [];
+  for (const d of [0, 4, -4, 8, -8, 12, -12, 16, -16, 22, -22, 28, -28]) {
+    const m = d ? nearestRoad(n.x + Math.sin(n.heading) * d, n.z - Math.cos(n.heading) * d, stopRow) : n;
+    if (!m.row || (d && (m.d > 3 || Math.abs(Math.sin(m.heading - n.heading)) > 0.5)) || !stopRow(m.row)) continue;
+    spots.push([m, Math.cos(m.heading - n.heading) < 0 ? -1 : 1]); // -1: this piece of the street is drawn the other way round
+  }
+  for (const paved of [true, false]) for (const side of [own, -own]) for (const [m, f] of spots) {
+    const at = kerbStop(m, side * f, paved && !hasPavement(m.row, side * f, m.x, m.z));
+    if (at && !(paved && paveUp(at) === 0)) return at;
+  }
+  return null;
+}
+// The car is beside a stop: near the marker on the pavement or on the lane at the kerb next to it.
+const atStop = (q) => Math.min(Math.hypot(q.x - drive.x, q.z - drive.z), Math.hypot(q.kx - drive.x, q.kz - drive.z)) < 4.2;
 function poisAround(x, z, r0, r1, kinds) {
   const out = [];
   for (const key of chunkKeysAround(x, z, r1)) {
@@ -21538,15 +21578,15 @@ function jobMarker(j, at, pickup) {
   removeJobMarker(j);
   if (!jobGeo) {
     jobGeo = {
-      ring: new THREE.TorusGeometry(3.2, 0.16, 5, 28).rotateX(Math.PI / 2),
-      beam: new THREE.CylinderGeometry(2.9, 2.9, 36, 20, 1, true).translate(0, 18, 0),
+      ring: new THREE.TorusGeometry(1.05, 0.1, 5, 24).rotateX(Math.PI / 2), // as wide as a pavement
+      beam: new THREE.CylinderGeometry(0.95, 0.95, 36, 16, 1, true).translate(0, 18, 0),
       box: new THREE.BoxGeometry(0.95, 0.22, 0.95), chev: new THREE.ConeGeometry(0.75, 1.3, 4).rotateX(Math.PI)
     };
   }
   const col = pickup ? JOB_KIND[j.kind].col : 0x5ad0ff;
   const g = new THREE.Group();
   const ringM = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.95, toneMapped: false });
-  const beamM = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const beamM = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
   const ring = new THREE.Mesh(jobGeo.ring, ringM), ring2 = new THREE.Mesh(jobGeo.ring, ringM);
   ring2.scale.setScalar(0.62);
   const beam = new THREE.Mesh(jobGeo.beam, beamM);
@@ -21568,15 +21608,23 @@ function jobMarker(j, at, pickup) {
   } else icon = new THREE.Mesh(jobGeo.chev, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.6, flatShading: true }));
   for (const o of [ring, ring2, beam]) { o.userData.noWx = true; o.renderOrder = 3; }
   g.add(ring, ring2, beam, icon);
-  const y = surfaceY(at.x, at.z, groundY(at.x, at.z));
-  g.position.set(at.x, y + 0.12, at.z);
+  g.position.set(at.x, 0, at.z);
   g.userData.skipDrape = true;
   scene.add(g);
-  j.marker = { g, ring, ring2, icon, pickup, base: y, person: pickup && !!JOB_KIND[j.kind].person };
+  j.marker = { g, ring, ring2, icon, pickup, at, more: [], person: pickup && !!JOB_KIND[j.kind].person };
   for (const q of jobStops(j)) if (q !== at) { // the other addresses of a post round: a smaller ring each, any of them can be next
-    const r2 = new THREE.Mesh(jobGeo.ring, new THREE.MeshBasicMaterial({ color: JOB_KIND[j.kind].col, transparent: true, opacity: 0.8, toneMapped: false })), b2 = new THREE.Mesh(jobGeo.beam, new THREE.MeshBasicMaterial({ color: JOB_KIND[j.kind].col, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-    for (const o of [r2, b2]) { o.position.set(q.x - at.x, surfaceY(q.x, q.z, groundY(q.x, q.z)) - y, q.z - at.z); o.userData.noWx = true; o.renderOrder = 3; g.add(o); }
+    const r2 = new THREE.Mesh(jobGeo.ring, new THREE.MeshBasicMaterial({ color: JOB_KIND[j.kind].col, transparent: true, opacity: 0.8, toneMapped: false })), b2 = new THREE.Mesh(jobGeo.beam, new THREE.MeshBasicMaterial({ color: JOB_KIND[j.kind].col, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    for (const o of [r2, b2]) { o.position.set(q.x - at.x, 0, q.z - at.z); o.userData.noWx = true; o.renderOrder = 3; g.add(o); }
+    j.marker.more.push([q, r2, b2]);
   }
+  jobMarkerY(j.marker);
+}
+// Markers stand on the pavement. Asked again now and then: ground and pavement of a far stop may load later than the marker.
+function jobMarkerY(m) {
+  const up = (q) => groundY(q.x, q.z) + (paveUp(q) || 0.02);
+  const y = m.g.position.y = up(m.at);
+  for (const [q, ...o] of m.more) { const h = up(q) - y; for (const e of o) e.position.y = h; }
+  m.ring.position.y = m.ring2.position.y = 0.05;
 }
 function taxiPassenger(vip) {
   const g = new THREE.Group();
@@ -21619,6 +21667,7 @@ function updateJobs(dt) {
   const m = j.marker;
   if (m) {
     const tt = now * 0.001;
+    if ((m.yT = (m.yT || 0) + dt) > 1) { m.yT = 0; jobMarkerY(m); }
     m.ring.scale.setScalar(1 + Math.sin(tt * 3) * 0.06);
     m.ring2.rotation.y = tt * 0.8;
     if (m.person) {
@@ -21631,10 +21680,10 @@ function updateJobs(dt) {
     if (j.rough > 0.4 && now - (j.roughAt || 0) > 6000) { j.roughAt = now; jobMark(j); }
   }
   let at = jobAt(j);
-  const stops = jobStops(j), hit = stops.length > 1 && stops.find((q) => Math.hypot(q.x - drive.x, q.z - drive.z) < 4.2);
+  const stops = jobStops(j), hit = stops.length > 1 && stops.find(atStop);
   if (hit) at = hit; // a post round: any open address counts
   const d = Math.hypot(at.x - drive.x, at.z - drive.z);
-  if (d < 4.2 && Math.abs(drive.speed) < 4) {
+  if (atStop(at) && Math.abs(drive.speed) < 4) {
     if (j.phase === 'pickup') {
       j.phase = 'drop'; j.t0 = j.t; applyCarSpec();
       sfx('ok');
@@ -21656,7 +21705,7 @@ function updateJobs(dt) {
   const line = $('job-line');
   if (line) {
     const K = JOB_KIND[j.kind];
-    const txt = (d < 30 ? 'Stop in the ring · ' : jobTask(j)) + at.label;
+    const txt = (d < 30 ? 'Stop beside the ring · ' : jobTask(j)) + at.label;
     // the way to go stands next to the turn arrow; here only while the arrow leads somewhere else (gas station)
     const far = gps.dest && Math.hypot(gps.dest.x - at.x, gps.dest.z - at.z) < 2 ? '' : '~' + fmtDist(d);
     const k = txt + far + '|' + Math.ceil(left);
@@ -21686,7 +21735,7 @@ function towPlan() {
     const a = Math.random() * Math.PI * 2, r = 150 + Math.random() * 700, n = nearestRoad(drive.x + Math.cos(a) * r, drive.z + Math.sin(a) * r);
     if (!n || !n.row || n.d > 60 || !isThroughRoad(n.row) || n.row._br || isTunnel(n.row) || +n.row[3] >= 80 || !(n.w > 5)) continue;
     const h = n.heading + (!n.row[2] && Math.random() < 0.5 ? Math.PI : 0), fx = Math.sin(h), fz = -Math.cos(h), side = roadSide(n.row), sx = Math.cos(h) * side, sz = Math.sin(h) * side;
-    const m = nearestRoad(n.x + fx * 8.5, n.z + fz * 8.5); // the ring lies on the street in front of the car
+    const m = nearestRoad(n.x + fx * 8.5, n.z + fz * 8.5); // the ring lies on the pavement in front of the car
     if (!m || m.row !== n.row || m.d > 1 || Math.abs(Math.sin(m.heading - n.heading)) > 0.2) continue;
     if ([-9, -18].some((o) => { const b = nearestRoad(n.x + fx * o, n.z + fz * o); return !b || b.d > 1 || Math.abs(Math.sin(b.heading - n.heading)) > 0.2; })) continue; // straight behind it too: cars coming round a corner would cut through it
     const x = n.x + sx * (n.w / 2 + 0.55), z = n.z + sz * (n.w / 2 + 0.55); // half on the pavement: traffic in the lane beside it still fits past
@@ -21694,8 +21743,10 @@ function towPlan() {
     const near = shops.map((s) => ({ s, d: Math.hypot(s.x - x, s.z - z) })).filter((q) => q.d > 350 && q.d < 2400).sort((p, q) => p.d - q.d).slice(0, 4);
     const to = stopAt(near.map((q) => ({ x: q.s.x, z: q.s.z, label: q.s.name })), 6);
     if (!to) return null;
-    const v = pickOne(types), off = Math.max(0, m.w / 2 - 1.6), street = roadName(n.row);
-    return { from: { x: m.x + sx * off, z: m.z + sz * off, label: CAR_SPECS[v.t.f].short + (street ? ' · ' + street : '') }, to, car: { f: v.t.f, m: v.t.m, x, z, h, paint: v.paint(Math.random()).getHex() } };
+    const k = Math.cos(m.heading - h) < 0 ? -side : side, at = kerbStop(m, k, !hasPavement(m.row, k, m.x, m.z)) || kerbStop(m, k);
+    if (!at) continue;
+    const v = pickOne(types), street = roadName(n.row);
+    return { from: { ...at, label: CAR_SPECS[v.t.f].short + (street ? ' · ' + street : '') }, to, car: { f: v.t.f, m: v.t.m, x, z, h, paint: v.paint(Math.random()).getHex() } };
   }
   return null;
 }

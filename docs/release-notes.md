@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Legal or fastest route
+## Next · Job stops on the pavement
+- Passengers, packages and all other job stops now wait on the pavement in front of the place, no longer in the middle of the street. Stop on the road beside the ring, you don't have to drive onto the pavement.
+- The ring and its light are slimmer, so they fit on a pavement and hide less of the road.
+- Job stops are never in a tunnel, on a bridge or on a motorway.
+- The garage that the game adds where no repair shop is near no longer stands above a tunnel, where you could not reach it.
+
+## 2.76 · 2026-12-29 · Legal or fastest route
 - New switch on the map: "Legal" or "Fastest". Legal is the route you know, it obeys one-way streets and turn bans.
 - Fastest takes the quickest way and also goes against one-way streets. Only motorways stay one-way. The map tells you when a part goes against the direction.
 - The distance and the driving time change with your choice, and the game remembers it.
