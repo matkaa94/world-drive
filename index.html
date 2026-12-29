@@ -420,7 +420,7 @@
     body.phone.steer-right #car-status { right: auto; left: max(12px, env(safe-area-inset-left)); }
     body.phone #fuel-hud { flex-wrap: wrap; row-gap: 2px; } body.phone #fuel-bar { flex-basis: 30px; } body.phone #fuel-l { flex-basis: 100%; min-width: 0; text-align: right; font-size: 10px; }
     body.phone #cc-lvl { min-width: 22px; height: 22px; font-size: 11px; }
-    body.phone .pf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; } body.phone .pf-card, body.phone #cr-stats .st { padding: 5px 7px; } body.phone .pf-card b, body.phone #cr-stats .st b { font-size: 12px; } body.phone .pf-card span, body.phone #cr-stats .st span { font-size: 8px; }
+    body.phone .pf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; } body.phone .pf-card { padding: 5px 7px; } body.phone .pf-card b { font-size: 12px; } body.phone .pf-card span { font-size: 8px; }
     body.career-open #drift-hud, body.career-open #cruise-hud, body.career-open #clean-hud, body.career-open #wrong-hud { display: none !important; }
     /* Streak badges (Matej 2026-12-24: symbols instead of text, the border shows the hits left). One road-sign shape per streak: wheel nut =
        drift, shield = crash-free, round sign = steady. Border: left half = car hits, right half = lights and signs; a used one turns red.
@@ -629,6 +629,8 @@
     .up-msg button { min-height: 34px; padding: 4px 12px; font-size: 12px; }
     .cr-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
     #cr-stats { display: block; }
+    .st-groups { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); align-items: start; } .st-rows { margin: 0; padding: 2px 12px 8px; } .st-rows div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 7px 0; } .st-rows div + div { border-top: 1px solid var(--line); } .st-rows dt { font-size: 14px; color: var(--muted); } .st-rows dd { margin: 0; text-align: right; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .st-reset button { white-space: nowrap; } .st-reset { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 4px 12px 10px; } .st-reset span { font-size: 14px; color: var(--muted); }
     /* Explorers page: one card per explorer with his orders */
     .xp-tk { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; } .xp-tk .ic { color: var(--gold); font-size: 20px; } .xp-tk span { color: var(--muted); font-size: 13px; }
     .xp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -20543,6 +20545,7 @@ function distHere() {
 }
 // Explored places as continent > country > city > district (Matej 2026-12-29). Neighbours that are only known by their outline are
 // left out. The player's own continent, country and city come first and are open, the rest is closed until it is tapped.
+const statOpen = new Set(); // the groups of Career stats that are open
 const distFold = { here: '', open: new Map() }; // what was opened or closed by hand, until the player is somewhere else
 function distPlaces(here) {
   const lands = new Map();
@@ -20599,6 +20602,7 @@ function distPlacesHtml(here) {
 $('cr-stats').addEventListener('click', (e) => { // kept, as the page is written again when a part or a setting changes
   const q = e.target.closest('summary'), f = q && q.parentElement;
   if (f && f.dataset.fold) distFold.open.set(f.dataset.fold, !f.open);
+  if (f && f.dataset.stat) statOpen[f.open ? 'delete' : 'add'](f.dataset.stat);
 });
 function distRowHtml(id, d, here) {
   const p = distPct(d) * 100;
@@ -24315,11 +24319,20 @@ function renderCareer() {
       '<div class="pf-card"><span>Car</span><b>' + spec.label + '</b></div>' +
       '<div class="pf-card"><span>Parts fitted</span><b>' + parts + ' / ' + partsMax + '</b></div>' +
       '<div class="pf-card"><span>Skill points</span><b><i class="sp">' + spIco(career.sp) + '</i> free, ' + spent + ' spent</b></div>' + pf + '</div>' + distProfileHtml() + '<div class="cr-h">Career stats</div>';
-    const rows = [['Distance driven', uKm(st.km)], ['Map uncovered', uArea(fogAreaKm2(null))], ['Districts discovered', (st.districts || 0)], ['Landmarks found', lmCount()], ['Streets discovered', st.streets], ['Streets by your idle explorer', (st.idleStreets || 0) + ' · ' + uKm(st.idleKm || 0)], ['Jobs by your explorers', st.idleJobs || 0], ['Blocks uncovered', st.blocks],
-      ...Object.keys(JOB_KIND).map((k) => [{ food: 'Food deliveries', post: 'Post rounds', taxi: 'Taxi rides', heavy: 'Heavy loads', vip: 'VIP rides', tow: 'Cars towed', express: 'Express runs' }[k], jobsDone(k)]), ['Packages delivered', st.packages || 0], ['Longest clean job run', st.bestRun || 0], ['Time trials finished', st.trials || 0], ['Daily challenges done', st.daily || 0], ['Days with all three', st.fullDays || 0], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
-      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', st.nearMiss || 0], ['Jumps', st.jumps || 0], ['Longest jump', (st.bestJump || 0).toFixed(1) + ' s · ' + uTxt((st.farJump || 0) + ' m')], ['Careful stops', st.carefulStops || 0], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Longest crash-free run', (st.bestClean || 0) + ' s'], ['Longest wrong-way drive', (st.bestWrong || 0) + ' s'], ['Crashes', st.crashes || 0], ['Speed camera photos', st.camN || 0], ['Best speed title', st.camN ? CAM_RANK[camRank(st.camOver || 0)][1] : 'None yet'], ['Fastest camera photo', uV(st.camTop || 0) + uVU()], ['Speeding fines paid', '€' + (st.camPaid || 0).toLocaleString('en')], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
-    $('cr-stats').innerHTML = head + '<div class="pf">' + rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
-      '<div class="st"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div></div>';
+    const eur = (v) => '€' + Math.round(v || 0).toLocaleString('en'), num = (v) => (v || 0).toLocaleString('en');
+    const jobRows = Object.keys(JOB_KIND).map((k) => [{ food: 'Food deliveries', post: 'Post rounds', taxi: 'Taxi rides', heavy: 'Heavy loads', vip: 'VIP rides', tow: 'Cars towed', express: 'Express runs' }[k], jobsDone(k)]);
+    // grouped (Matej 2026-12-29: "Thats too much stats and confusing"): name, icon, the line under the name, the rows
+    const groups = [
+      ['Exploring', 'compass', uKm(st.km) + ' driven · ' + num(st.streets) + ' streets', [['Distance driven', uKm(st.km)], ['Map uncovered', uArea(fogAreaKm2(null))], ['Streets discovered', num(st.streets)], ['Blocks uncovered', num(st.blocks)], ['Districts discovered', num(st.districts)], ['Landmarks found', num(lmCount())], ['Streets by your idle explorers', num(st.idleStreets)], ['Distance by your idle explorers', uKm(st.idleKm || 0)]]],
+      ['Jobs', 'briefcase', num(jobRows.reduce((a, q) => a + q[1], 0)) + ' done by you · ' + num(st.idleJobs) + ' by your explorers', [...jobRows, ['Packages delivered', num(st.packages)], ['Longest clean job run', num(st.bestRun)], ['Jobs by your explorers', num(st.idleJobs)]]],
+      ['Challenges', 'trophy', num(st.daily) + ' daily challenges · ' + num(st.trials) + ' time trial' + (st.trials === 1 ? '' : 's'), [['Daily challenges done', num(st.daily)], ['Days with all three', num(st.fullDays)], ['Time trials finished', num(st.trials)]]],
+      ['Stunts', 'flame', num(st.drifts) + ' drifts · ' + num(st.nearMiss) + ' near misses', [['Drifts', num(st.drifts)], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', num(st.nearMiss)], ['Jumps', num(st.jumps)], ['Longest jump', (st.bestJump || 0).toFixed(1) + ' s · ' + uTxt((st.farJump || 0) + ' m')], ['Longest wrong-way drive', (st.bestWrong || 0) + ' s']]],
+      ['Careful driving', 'shield-check', 'Crash-free for ' + (st.bestClean || 0) + ' s · ' + num(st.crashes) + ' crashes', [['Longest crash-free run', (st.bestClean || 0) + ' s'], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Careful stops', num(st.carefulStops)], ['Crashes', num(st.crashes)]]],
+      ['Speed cameras', 'camera', st.camN ? num(st.camN) + ' photo' + (st.camN === 1 ? '' : 's') + ' · ' + uV(st.camTop || 0) + uVU() + ' at most' : 'No photos yet', [['Photos', num(st.camN)], ['Fastest photo', uV(st.camTop || 0) + uVU()], ['Best speed title', st.camN ? CAM_RANK[camRank(st.camOver || 0)][1] : 'None yet'], ['Fines paid', eur(st.camPaid)]]],
+      ['Money and fuel', 'banknote', eur(st.earned) + ' earned · ' + eur(st.spent) + ' spent', [['Money earned', eur(st.earned)], ['Money spent', eur(st.spent)], ['Fuel in the tank', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']]]
+    ];
+    $('cr-stats').innerHTML = head + '<div class="dist-places st-groups">' + groups.map(([n, ic, sub, rows]) => '<details class="dp-part" data-stat="' + n + '"' + (statOpen.has(n) ? ' open' : '') + '><summary>' + ico(ic) + '<span class="dp-n"><b>' + n + '</b><small>' + sub + '</small></span>' + ico('chevron-right', 'dp-v') + '</summary><dl class="st-rows">' + rows.map((r) => '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>').join('') + '</dl></details>').join('') +
+      '</div><div class="st-reset"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div>';
     const rb = $('btn-career-reset');
     rb.onclick = () => {
       if (!rb._armed) { rb._armed = true; rb.textContent = 'Tap again to wipe all'; return; }
