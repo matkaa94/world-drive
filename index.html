@@ -1082,6 +1082,7 @@
 
     #drive-pin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .win-f #drive-eta { color: #9ad8ff; font-size: 15px; font-variant-numeric: tabular-nums; }
     .win-f .seg button { min-height: 42px; } #drive-map .win-f > div:first-child { flex: 1; }
+    @media (orientation: portrait) { #drive-map.map3d .win-f { gap: 8px; } #drive-map.map3d .win-f > div:first-child, #drive-map.map3d #gps-mode { flex: 1 1 100%; } #drive-map #gps-mode button { flex: 1; } }
     #drive-btns { flex: none; display: flex; gap: 8px; } #drive-map:not(.has-dest) #drive-btns, #drive-map.has-dest .win-f .muted { display: none; }
 
     .addr-list button.addr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; } .addr b, .addr span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .addr span { grid-row: 2; font-size: 12px; color: var(--muted); } .addr em { grid-area: 1 / 2 / 3 / 3; align-self: center; font-style: normal; font-size: 13px; color: #9ad8ff; }
@@ -1953,16 +1954,9 @@ function parseColour(raw, fallback) {
   return named[s.replace(/[^a-z]/g, '')] || fallback;
 }
 
-// One-way: 1 = along the points, -1 = against them, 0 = both ways. Roundabouts and motorways are one-way without a tag.
-function owDir(tags) {
-  const o = String(tags.oneway || '');
-  if (o === 'yes' || o === 'true' || o === '1') return 1;
-  if (o === '-1' || o === 'reverse') return -1;
-  return !o && (tags.junction === 'roundabout' || tags.junction === 'circular' || tags.highway === 'motorway') ? 1 : 0;
-}
 function roadMeta(tags) {
   const hw = tags.highway;
-  const ow = owDir(tags);
+  const ow = tags.oneway === 'yes' || tags.oneway === 'true' || tags.oneway === '1' || tags.oneway === '-1';
   let lanes = parseInt(String(tags.lanes || '').split(';')[0], 10);
   if (!(lanes >= 1)) {
     if (ow) lanes = ({ motorway: 2, trunk: 2, primary: 2, secondary: 1, tertiary: 1, residential: 1, unclassified: 1, living_street: 1, service: 1, motorway_link: 1, trunk_link: 1, primary_link: 1, secondary_link: 1, tertiary_link: 1 })[hw] || 1;
@@ -6242,7 +6236,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p21:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p20:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -8761,14 +8755,8 @@ function raceTags(tags){
   var o={}; for (var k in tags) if (k!=='highway') o[k]=tags[k];
   return o;
 }
-function owDir(tags){ // see the one outside the worker
-  var o=String(tags.oneway||'');
-  if (o==='yes'||o==='true'||o==='1') return 1;
-  if (o==='-1'||o==='reverse') return -1;
-  return !o && (tags.junction==='roundabout'||tags.junction==='circular'||tags.highway==='motorway') ? 1 : 0;
-}
 function roadMeta(tags){
-  var hw=tags.highway, ow=owDir(tags);
+  var hw=tags.highway, ow=tags.oneway==='yes'||tags.oneway==='true'||tags.oneway==='1'||tags.oneway==='-1';
   var lanes=parseInt(String(tags.lanes||'').split(';')[0],10);
   if(!(lanes>=1)){
     if(ow) lanes=({motorway:2,trunk:2,primary:2,secondary:1,tertiary:1,residential:1,unclassified:1,living_street:1,service:1,motorway_link:1,trunk_link:1,primary_link:1,secondary_link:1,tertiary_link:1})[hw]||1;
@@ -8777,7 +8765,7 @@ function roadMeta(tags){
   if(hw==='raceway') lanes=1;
   var w=parseFloat(String(tags.width||'').replace(',','.').split(';')[0]);
   var wt=w>=2&&w<=30 ? 1 : 0; // a measured width
-  if(!wt) w=+((ow&&!tags.oneway&&!tags.lanes&&hw!=='motorway'?2:lanes)*(LANE_W[hw]||3.2)).toFixed(2); // one wide lane around a roundabout
+  if(!wt) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
   var ms=limitKmh(tags.maxspeed);
   var lf=parseInt(String(tags['lanes:forward']||'').split(';')[0],10);
   var lb=parseInt(String(tags['lanes:backward']||'').split(';')[0],10);
@@ -8912,7 +8900,7 @@ function roadExtra(row, tags){
   if (/rural|motorway|trunk/.test(zn)) row._zone=1; else if (/urban|zone|living_street|walk/.test(zn)) row._zone=2;
   var sd=String(tags.sidewalk||tags['sidewalk:both']||'').toLowerCase();
   if (sd==='no'||sd==='none'||sd==='separate') row._sw=0;
-  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes'){ row._sw=1; row._sd=sd==='left'?1:sd==='right'?2:0; if (row._sd && owDir(tags)<0) row._sd=3-row._sd; }
+  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes'){ row._sw=1; row._sd=sd==='left'?1:sd==='right'?2:0; }
   else if ((tags['sidewalk:left']==='no'||tags['sidewalk:left']==='separate') && (tags['sidewalk:right']==='no'||tags['sidewalk:right']==='separate')) row._sw=0;
   var lt=String(tags.lit||'').toLowerCase();
   if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
@@ -8953,7 +8941,6 @@ function classify(tags, pts, b,r,w,p,tr, osmId){
     var sp=keepRoadPts(pts);
     if (sp.length>=4){
       var m=roadMeta(tags);
-      if (owDir(tags)<0) for (var ra=0, rb=sp.length-2; ra<rb; ra+=2, rb-=2){ var rx=sp[ra], rz=sp[ra+1]; sp[ra]=sp[rb]; sp[ra+1]=sp[rb+1]; sp[rb]=rx; sp[rb+1]=rz; } // points run with the traffic
       var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
       row._id=osmId; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb; if (m.wt) row._wt=1;
       roadExtra(row, tags);
@@ -10112,14 +10099,8 @@ function raceTags(tags){
   var o={}; for (var k in tags) if (k!=='highway') o[k]=tags[k];
   return o;
 }
-function owDir(tags){ // see the one outside the worker
-  var o=String(tags.oneway||'');
-  if (o==='yes'||o==='true'||o==='1') return 1;
-  if (o==='-1'||o==='reverse') return -1;
-  return !o && (tags.junction==='roundabout'||tags.junction==='circular'||tags.highway==='motorway') ? 1 : 0;
-}
 function roadMeta(tags){
-  var hw=tags.highway, ow=owDir(tags);
+  var hw=tags.highway, ow=tags.oneway==='yes'||tags.oneway==='true'||tags.oneway==='1'||tags.oneway==='-1';
   var lanes=parseInt(String(tags.lanes||'').split(';')[0],10);
   if(!(lanes>=1)){
     if(ow) lanes=({motorway:2,trunk:2,primary:2,secondary:1,tertiary:1,residential:1,unclassified:1,living_street:1,service:1,motorway_link:1,trunk_link:1,primary_link:1,secondary_link:1,tertiary_link:1})[hw]||1;
@@ -10128,7 +10109,7 @@ function roadMeta(tags){
   if(hw==='raceway') lanes=1;
   var w=parseFloat(String(tags.width||'').replace(',','.').split(';')[0]);
   var wt=w>=2&&w<=30 ? 1 : 0; // a measured width
-  if(!wt) w=+((ow&&!tags.oneway&&!tags.lanes&&hw!=='motorway'?2:lanes)*(LANE_W[hw]||3.2)).toFixed(2); // one wide lane around a roundabout
+  if(!wt) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
   var ms=limitKmh(tags.maxspeed);
   var lf=parseInt(String(tags['lanes:forward']||'').split(';')[0],10);
   var lb=parseInt(String(tags['lanes:backward']||'').split(';')[0],10);
@@ -10848,7 +10829,7 @@ function roadExtra(row, tags){
   if (/rural|motorway|trunk/.test(zn)) row._zone=1; else if (/urban|zone|living_street|walk/.test(zn)) row._zone=2;
   var sd=String(tags.sidewalk||tags['sidewalk:both']||'').toLowerCase();
   if (sd==='no'||sd==='none'||sd==='separate') row._sw=0;
-  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes'){ row._sw=1; row._sd=sd==='left'?1:sd==='right'?2:0; if (row._sd && owDir(tags)<0) row._sd=3-row._sd; }
+  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes'){ row._sw=1; row._sd=sd==='left'?1:sd==='right'?2:0; }
   else if ((tags['sidewalk:left']==='no'||tags['sidewalk:left']==='separate') && (tags['sidewalk:right']==='no'||tags['sidewalk:right']==='separate')) row._sw=0;
   var lt=String(tags.lit||'').toLowerCase();
   if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
@@ -11026,7 +11007,6 @@ function fromOverpass(json){
       var sp=keepRoadPts(pts);
       if (sp.length>=4){
         var m=roadMeta(tags);
-        if (owDir(tags)<0) for (var ra=0, rb=sp.length-2; ra<rb; ra+=2, rb-=2){ var rx=sp[ra], rz=sp[ra+1]; sp[ra]=sp[rb]; sp[ra+1]=sp[rb+1]; sp[rb]=rx; sp[rb+1]=rz; } // points run with the traffic
         var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
         row._id=el.id; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb; if (m.wt) row._wt=1;
         roadExtra(row, tags);
@@ -30258,7 +30238,7 @@ function gpsMapLine() {
   const el = $('drive-eta'); el.hidden = !on;
   if (on) {
     const air = airM(gps.dest.lat, gps.dest.lon);
-    el.textContent = left ? fmtDist(left.m) + ' · about ' + fmtDrive(left.s) + ' at the speed limits' + (gpsAhead().some((p) => p.wrong) ? ', partly against one-way streets' : '')
+    el.textContent = left ? fmtDist(left.m) + ' · about ' + fmtDrive(left.s) + (gpsAhead().some((p) => p.wrong) ? ', partly against one-way streets' : ' at the speed limits')
       : gps.none || (gps.fail && !gps.wait) ? gps.fail + '. ' + fmtDist(air) + ' in a straight line.'
       : gps.wait ? 'Finding the way…' : air < 60 ? 'You are there' : 'No street leads there. ' + fmtDist(air) + ' in a straight line.';
   }
