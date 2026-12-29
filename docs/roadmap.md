@@ -130,6 +130,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Food delivery — pick up at real cafés and restaurants, deliver to real addresses
 - [x] Taxi — passengers from level 3
 - [x] Post rounds — 3 to 5 packages in one run, you choose the order of the addresses (December 2026)
+- [x] Job stops on the pavement — passengers and packages wait in front of the place, you stop on the road beside them (December 2026)
 - [x] Cars with a job — VIP rides, heavy loads and express runs each need the right kind of car and pay more; the Jobs page and the dealer show which cars fit (December 2026)
 - [x] Towing — hook up a broken-down car with a strong car and pull it to a garage (December 2026)
 - [x] Jobs tab — see your current job, ask for one, or go off duty so no job offers pop up while you just want to drive (December 2026)

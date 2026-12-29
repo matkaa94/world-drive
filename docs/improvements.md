@@ -89,7 +89,8 @@ Report (video): railings do not work, and after falling off one bridge the car w
 - Pay per hour with normal driving (Vienna, London, Tokyo): food 510-535, post 690-735, taxi 620-695, heavy 910-950, VIP 860-935, express 1,040-1,095, towing about 1,050 EUR.
 - Claude's choices, Matej has not confirmed them: levels, pay, classes, 3 of 7 kinds behind a class.
 - Known: towing needs a garage 350 m to 2.4 km from the car. In a dense centre about one search in three finds nothing, then another kind is offered.
-- Tests: world-drive-tests/jobs (`game.cjs` with `jobs.cjs`, `drive.cjs`, `ui.cjs`).
+- Stops (Matej 2026-12-29: "During jobs the destinations should be on walkway, not middle of street"): `curbPoint(x, z)` finds the pavement in front of a place. Order: raised pavement or mapped footpath on its own side, up to 28 m along the street, then the other side, then the verge. `kerbStop` refuses carriageways, houses and water; `stopRow` leaves out bridges, tunnels and motorways. `kx, kz` = the lane beside it. `atStop` = within 4.2 m of the ring or of that lane. `jobMarkerY` asks for the height again every second, because pavement and ground of a far stop load later.
+- Tests: world-drive-tests/jobs (`game.cjs` with `jobs.cjs`, `drive.cjs`, `ui.cjs`, `stops.cjs`).
 
 ## Walls on bridges (2026-12-27)
 Reported with a picture: on a motorway bridge the car falls off easily, no wall. Cause: the railing was one flat dark quad without any collision, and where carriageways are mapped too close it stood in the lanes of the other one.
