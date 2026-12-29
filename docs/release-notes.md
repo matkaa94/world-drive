@@ -10,7 +10,10 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Report a bug
+## Next · Reports arrive
+- Bug reports and player reports now reach us right away. Reports that were waiting on your device go out by themselves.
+
+## 2.60 · 2026-12-29 · Report a bug
 - Something broken? Tap "Report a bug" on the main screen or in the pause menu, write what happened and add up to three pictures.
 - From the pause menu a picture of the game is added by itself. You can take it out before you send.
 - Only the makers of the game can read reports, and the window shows exactly what is sent along. Without internet the report waits on your device and goes out later.

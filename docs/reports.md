@@ -10,7 +10,7 @@ Bugs (text and up to three pictures) and reports about other players. Players on
 | Store and rights | Firestore `reports/{b or p}_{uid}_{day}_{n}` + `pics/{0..2}`, `cloud/firebase/firestore.rules` |
 | Reading | page `/about/reports.html` (private link), `node tools/reports.mjs` |
 
-## Switching on
+## Switching on (done 2026-12-29)
 1. Firebase console, Firestore Database, Rules: replace everything with `cloud/firebase/firestore.rules`, Publish.
 2. `reports: true` in `config.js`. Until then reports wait on the players' devices (30 days, at most ten).
 
