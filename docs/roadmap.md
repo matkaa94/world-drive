@@ -22,6 +22,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Smooth start — the first seconds of driving no longer stutter, your idle explorer's report opens right with the game, and the loading screen shows driving hints (Dec 2026)
 - [x] Live OpenStreetMap — streets, buildings, parks, water and street objects stream in around the car, cached on your device
 - [x] Smoother and faster start — about a quarter less work per frame in our city test drive, fewer stutters when new streets come in, a shorter wait before you can drive, slow devices fill in the map faster, no hiccup when the sharpness changes, less work per frame on phones, smoother drifts, and smoother fast drives on motorways (December 2026)
+- [x] Smoother big cities — what is hidden behind buildings or out of view is no longer drawn, less than half the work per picture in Manhattan with the same look (December 2026)
 - [x] Smoother on computers — map squares and districts load in small steps without freezing the picture, lamps that are off cost nothing, day and night change without a hiccup, and the picture sharpness follows the frame rate (December 2026)
 - [x] Every map square complete — the game checks each part of the map and repairs what is missing while you drive; loading no longer gets stuck (December 2026)
 - [x] Faster map loading — new areas come in about a second instead of half a minute; bigger map pieces were tested and turned out slower, so the small ones stay (December 2026)
@@ -45,9 +46,11 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Road numbers — unnamed roads show their real number (B1, A23) instead of nothing
 - [x] Repaired ground and roads — roads, rails and paths lie exactly on the ground worldwide, mountain roads are level from side to side, underground passages are off the street
 - [x] Real road tunnels — drive through the hill, with portals, walls and lamps; city underpasses go below the street (December 2026)
-- [x] Walls on bridges — a visible wall on both sides that holds the car, open where a slip road joins (December 2026)
+- [x] Walls on bridges — a visible wall on both sides that holds the car all the time, open where a slip road joins; a car that falls from above lands on the bridge (December 2026)
 - [x] Even motorways and main roads — no waves, steps or jagged edges from rough height data (December 2026)
 - [x] No houses across tunnel roads — where a house stands on top of a tunnel entrance, the road runs through a real opening under it (December 2026)
+- [x] No houses on raised roads — where a road on a bridge runs through or over a house, the house is open there; metro halls under the ground no longer stand on the street (December 2026)
+- [x] No flickering houses — where two walls of a tall building lie in the same place, only one is drawn (December 2026)
 - [x] Garages and fuel stations off the road — they stand along their street, facing it, and keep clear of the lanes (December 2026)
 - [x] Elevated motorways — they stay up where they split or join, and cars above or below you are on their own level (December 2026)
 

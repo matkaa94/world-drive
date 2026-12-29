@@ -216,7 +216,7 @@ function calm(c) { // tagged colours keep their hue but lose the neon: saturatio
   const c8 = (v) => (v >= 1 ? 255 : v <= 0 ? 0 : Math.round(Math.sqrt(v) * 255));
   function build(rows, ctx, ov, regionId, roads, holesAll) {
   const rg = RG[regionId] || RG.ww;
-  const [B, D] = bufs; B.n = B.m = D.n = D.m = 0; let A = B; const foot = [], tops = [], footOf = new Map(); // tops: wall height per footprint, keeps low houses out of the hill (drapeBuildingGeometry)
+  const [B, D] = bufs; B.n = B.m = D.n = D.m = 0; let A = B; const foot = [], tops = [], deck = [], footOf = new Map(); // tops: wall height per footprint, keeps low houses out of the hill (drapeBuildingGeometry)
   let sd = 0, bw_ = 3, fh_ = 3, bid = -1;
   const V = (p, nx, ny, nz, c, u, v, l) => { if (A.n >= A.cap) grow(A); const i = A.n++, a = i * 3, q = i * 4; const P = A.pos, N = A.nor, C = A.col, I = A.inf;
     P[a] = p[0]; P[a + 1] = p[1]; P[a + 2] = p[2]; N[q] = nx; N[q + 1] = ny; N[q + 2] = nz; C[q] = c8(c[0]); C[q + 1] = c8(c[1]); C[q + 2] = c8(c[2]); C[q + 3] = 255; A.uv[i * 2] = u; A.uv[i * 2 + 1] = v;
@@ -265,9 +265,45 @@ function calm(c) { // tagged colours keep their hue but lose the neon: saturatio
     for (const row of ctx) addRow(row, 0, true, box0);
   const G = new Map(), gk = (x, z) => Math.floor(x / 40) + ',' + Math.floor(z / 40); for (const b of bl) for (let x = Math.floor(b.x0 / 40); x <= Math.floor(b.x1 / 40); x++) for (let z = Math.floor(b.z0 / 40); z <= Math.floor(b.z1 / 40); z++) { const k = x + ',' + z; (G.get(k) || G.set(k, []).get(k)).push(b); }
   const kin = (a, b) => a.s === b.s || (a.pt && b.pt); // pieces of one building
-    const at = (x, z, me, own) => { let h = null; for (const b of G.get(gk(x, z)) || []) if (b !== me && (own ? kin(me, b) : !b.base && !(me.pt && b.pt) && b.s !== me.s) && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && (!h || b.H > h.H) && inside(b.p, x, z)) h = b; return h; };
+    const at = (x, z, me, own) => { let h = null; for (const b of G.get(gk(x, z)) || []) if (b !== me && (own ? kin(me, b) && (b.t.dk !== 1 || me.t.dk) : !b.base && !(me.pt && b.pt) && b.s !== me.s) && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && (!h || b.H > h.H) && inside(b.p, x, z)) h = b; return h; };
     const hAt = (x, z, me) => { const o = at(x, z, me, false); return o && !inside(o.p, me.cx, me.cz) ? o.H : 0; }; // a tower standing in its podium's outline is no neighbour
     const nKin = new Map(); for (const b of bl) nKin.set(b.s, (nKin.get(b.s) || 0) + 1); // only pieces with company look for kin
+  // Walls in the same place. OSM draws a tower as pieces that share outer edges (podium 20 m, shaft 180 m, both up to the pavement), and
+  // some houses twice. Both walls were drawn in one plane, each with its own windows, and flickered. The highest piece keeps its
+  // wall; every other one moves that edge in by steps of INSET until no wall is there, and `spans` then finds it hidden and leaves
+  // it out. Equal roofs: the lower ranked piece ends SINK lower.
+  { const INSET = .15, SINK = .12, ord = bl.filter((b) => b.t.dk !== 1).sort((a, b) => b.H - a.H || b.area - a.area || a.cx - b.cx || a.cz - b.cz);
+    const hit = (p, q, c) => { for (let i = 0; i < p.length; i += 2) if (inside(q, p[i] + (c.cx - p[i]) * .05, p[i + 1] + (c.cz - p[i + 1]) * .05)) return true; return inside(q, c.cx, c.cz); };
+    ord.forEach((b) => { const p0 = b.p, n = p0.length / 2, near = new Set(); b.done = true;
+      for (let x = Math.floor((b.x0 - .1) / 40); x <= Math.floor((b.x1 + .1) / 40); x++) for (let z = Math.floor((b.z0 - .1) / 40); z <= Math.floor((b.z1 + .1) / 40); z++) for (const o of G.get(x + ',' + z) || []) if (o !== b && o.done && o.x0 < b.x1 + .1 && o.x1 > b.x0 - .1 && o.z0 < b.z1 + .1 && o.z1 > b.z0 - .1 && o.base < b.H - .2 && b.base < o.H - .2) near.add(o);
+      const hs = holesAll.length ? holesAll.filter((h) => inHole(b, h)) : []; // courtyards, clockwise
+      if (hs.length) b.hr = hs.map((h) => { if (area(h) < 0) return h.slice(); const r = []; for (let i = h.length - 2; i >= 0; i -= 2) r.push(h[i], h[i + 1]); return r; });
+      if (!near.size) return;
+      const free = (x, z, l, ux, uz) => { const at = []; // how far a wall must move in to have its plane for itself
+        for (const o of near) for (const q of o.hr ? [o.p, ...o.hr] : [o.p]) { const m = q.length;
+          for (let c = 0; c < m; c += 2) { const e = (c + 2) % m, ax = q[c] - x, az = q[c + 1] - z, gx = q[e] - q[c], gz = q[e + 1] - q[c + 1], g = gx * ux + gz * uz; if (g <= .05) continue;
+            const s0 = ax * ux + az * uz, lo = Math.max(0, s0), hi = Math.min(l, s0 + g); if (hi - lo < .25) continue;
+            const h0 = ax * uz - az * ux, sl = (gx * uz - gz * ux) / g; if (Math.abs(sl) > .06) continue; const a = h0 + sl * (lo - s0), c2 = h0 + sl * (hi - s0); // how far out the other wall is
+            if (Math.min(a, c2) < .1 && Math.max(a, c2) > -1.5) at.push(Math.min(a, c2), Math.max(a, c2)); } }
+        let t = 0; for (let k = 0; k < 10 && at.length; k++) { let ok = true; for (let q = 0; q < at.length; q += 2) if (at[q] < .08 - t && at[q + 1] > -.08 - t) { ok = false; break; } if (ok) break; t += INSET; }
+        return t; };
+      const d = []; let any = 0;
+      if (b.hr) b.hr = b.hr.map((r) => { let t = 0; for (let i = 0, m = r.length; i < m; i += 2) { const j = (i + 2) % m, dx = r[j] - r[i], dz = r[j + 1] - r[i + 1], l = Math.hypot(dx, dz) || 1e-6; t = Math.max(t, free(r[i], r[i + 1], l, dx / l, dz / l)); } if (!t) return r; const q = offset(r, new Array(r.length / 2).fill(-t)); return Math.abs(area(q)) > Math.abs(area(r)) ? q : r; });
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n, x = p0[i * 2], z = p0[i * 2 + 1], dx = p0[j * 2] - x, dz = p0[j * 2 + 1] - z, l = Math.hypot(dx, dz) || 1e-6, t = free(x, z, l, dx / l, dz / l);
+        d.push(-t); if (t) any = 1; }
+      let sink = 0; for (const o of near) if (Math.abs(o.H - (o.sink || 0) - b.H + sink) < .1 && sink < .4 && (hit(p0, o.p, b) || hit(o.p, p0, o))) sink += SINK;
+      b.sink = sink;
+      if (!any) return;
+      // the moved edges as lines; an edge that would turn round (a short one between two moved ones) is left out
+      let E = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = p0[j * 2] - p0[i * 2], dz = p0[j * 2 + 1] - p0[i * 2 + 1], l = Math.hypot(dx, dz) || 1e-6, ux = dx / l, uz = dz / l; E.push([p0[i * 2] + uz * d[i], p0[i * 2 + 1] - ux * d[i], ux, uz, l]); }
+      let per = 0, put = false; for (const e of E) per += e[4];
+      for (let turn = 0; turn < 8 && E.length > 2; turn++) { const p = [], m = E.length;
+        for (let i = 0; i < m; i++) { const a = E[(i + m - 1) % m], c = E[i], cr = a[2] * c[3] - a[3] * c[2], wx = c[0] - a[0], wz = c[1] - a[1], t = (wx * c[3] - wz * c[2]) / cr;
+          if (Math.abs(cr) < .03 || Math.abs(t - a[4]) > 6) p.push((a[0] + a[2] * a[4] + c[0]) / 2, (a[1] + a[3] * a[4] + c[1]) / 2); else p.push(a[0] + a[2] * t, a[1] + a[3] * t); }
+        let bad = -1, worst = -1e-3; for (let i = 0; i < m; i++) { const j = (i + 1) % m, g = (p[j * 2] - p[i * 2]) * E[i][2] + (p[j * 2 + 1] - p[i * 2 + 1]) * E[i][3]; if (g < worst) { worst = g; bad = i; } }
+        if (bad < 0) { if (area(p) > Math.min(2, b.area * .3)) { b.p = p; put = true; } break; }
+        E.splice(bad, 1); }
+      if (!put && 2 * b.area < 1.4 * per) b.skip = true; }); } // a splinter thinner than that beside a higher wall
   const RGd = new Map(); for (const r of roads) for (let i = 5; i + 3 < r.length; i += 2) { const n = Math.ceil(Math.hypot(r[i + 2] - r[i], r[i + 3] - r[i + 1]) / 6); for (let k = 0; k <= n; k++) { const x = r[i] + (r[i + 2] - r[i]) * k / n, z = r[i + 1] + (r[i + 3] - r[i + 1]) * k / n, g = gk(x, z); if (x < box1[0] || x > box1[1] || z < box1[2] || z > box1[3]) continue; (RGd.get(g) || RGd.set(g, []).get(g)).push([x, z]); } }
   const street = (x, z, nx, nz) => { let best = 99; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of RGd.get(gk(x + a * 40, z + b * 40)) || []) { const dx = q[0] - x, dz = q[1] - z, d = Math.hypot(dx, dz); if (d < best && d < 26 && (dx * nx + dz * nz) > .72 * d) best = d; } return best; };
   // 1) class + height
@@ -291,13 +327,14 @@ function calm(c) { // tagged colours keep their hue but lose the neon: saturatio
   // solid: only pieces that hide the wall for certain (same landmark, same ground height, at least as high).
   // Returns [from, to, covered] with 0 = left, 1 = right, seen from outside.
   const spans = (b, i, d, solid) => { const e = b.e[i], ox = b.p[i * 2] + e.nx * d, oz = b.p[i * 2 + 1] + e.nz * d, gx = e.ux * e.l, gz = e.uz * e.l, near = new Set(), cuts = [0, 1];
-    for (let s = 0, n = Math.ceil(e.l / 20); s <= n; s++) for (const o of G.get(gk(ox + gx * s / n, oz + gz * s / n)) || []) if (o !== b && (solid ? b.pt && o.pt && o.s === b.s && !o.skip && o.base <= b.base + .01 && o.H >= b.H : !o.base)) near.add(o);
+    for (let s = 0, n = Math.ceil(e.l / 20); s <= n; s++) for (const o of G.get(gk(ox + gx * s / n, oz + gz * s / n)) || []) if (o !== b && (solid ? b.pt && o.pt && !o.t.dk && o.s === b.s && !o.skip && o.base <= b.base + .01 && o.H >= b.H : !o.base)) near.add(o);
     for (const o of near) for (let k = 0, m = o.p.length; k < m; k += 2) { const j = (k + 2) % m, ax = o.p[k] - ox, az = o.p[k + 1] - oz, bx = o.p[j] - ox, bz = o.p[j + 1] - oz, sa = ax * gz - az * gx, sb = bx * gz - bz * gx; if (sa > 0 === sb > 0) continue; const f = sa / (sa - sb), q = ((ax + (bx - ax) * f) * gx + (az + (bz - az) * f) * gz) / (e.l * e.l); if (q > 0 && q < 1) cuts.push(q); }
     cuts.sort((p, q) => p - q); const out = []; for (let k = cuts.length - 1; k > 0; k--) { if (cuts[k] - cuts[k - 1] < 1e-4) continue; const m = (cuts[k] + cuts[k - 1]) / 2, x = ox + gx * m, z = oz + gz * m; let c = false; for (const o of near) if (inside(o.p, x, z)) { c = true; break; } const w = out[out.length - 1]; if (w && w[2] === c) w[1] = 1 - cuts[k - 1]; else out.push([w ? w[1] : 0, 1 - cuts[k - 1], c]); }
     return out; };
   // 2) mesh
   for (const b of bl) { if (b.skip) continue;
-    if (b.pt) { bid = footOf.get(b.s) ?? -1; if (bid < 0) { bid = foot.length; footOf.set(b.s, bid); foot.push(b.p.slice()); } else for (const v of b.p) foot[bid].push(v); } // parts of one landmark stand on one ground height
+    if (b.t.dk) { bid = foot.length; foot.push(b.p); deck.push([bid, b.t.dk, b.base, b.H]); } // follows the deck of a bridge (drapeToDeck)
+    else if (b.pt) { bid = footOf.get(b.s) ?? -1; if (bid < 0) { bid = foot.length; footOf.set(b.s, bid); foot.push(b.p.slice()); } else for (const v of b.p) foot[bid].push(v); } // parts of one landmark stand on one ground height
     else { bid = foot.length; foot.push(b.p); }
     const t = b.t, r1 = H3(b.s, 1), r2 = H3(b.s, 2), r3 = H3(b.s, 3), r4 = H3(b.s, 4); sd = Math.floor(1 + r4 * 250);
     let H = b.H; const lev = b.levels || Math.max(1, Math.round(H / 3.5)); const yr = t.y || 0; const y00 = b.base; let sk; const old = yr ? yr < 1935 : (r1 < rg.oldShare && lev <= 6 && b.touch > .1);
@@ -316,7 +353,7 @@ function calm(c) { // tagged colours keep their hue but lose the neon: saturatio
     const rcT = t.rc; const rMatT = t.rm || ''; const rl = rk === 'flat' ? 'rFlat' : /slate/.test(rMatT) ? 'rSlate' : /metal|copper/.test(rMatT) ? 'rMetal' : roofLay === 'rFlat' ? 'rSlate' : roofLay;
     const hexc = (s) => { s = String(s).trim(); if (/^#[0-9a-f]{6}$/i.test(s)) return parseInt(s.slice(1), 16); return ({ red: 0xa8503c, grey: 0x77797c, gray: 0x77797c, black: 0x3a3c40, brown: 0x7a5240, white: 0xe6e6e2, green: 0x5f7a66 })[s] ?? null; };
     const rcH = rcT != null ? hexc(rcT) : null; const rc = lin(rcH != null ? calm(rcH) : rk === 'flat' ? [0x9c9a94, 0xaaa69c, 0x8e8c88][Math.floor(r2 * 3)] : roofs[Math.floor(r2 * roofs.length)]);
-    const holes = holesAll.filter((h) => inHole(b, h)).map((h) => area(h) > 0 ? (() => { const r = []; for (let i = h.length - 2; i >= 0; i -= 2) r.push(h[i], h[i + 1]); return r; })() : h.slice()); const rings = [b.p, ...holes];
+    const holes = b.hr || []; const rings = [b.p, ...holes];
     const edges = [b.e, ...holes.map((h) => { const n = h.length / 2, e = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = h[j * 2] - h[i * 2], dz = h[j * 2 + 1] - h[i * 2 + 1], l = Math.hypot(dx, dz) || 1e-6; e.push({ l, ux: dx / l, uz: dz / l, nx: dz / l, nz: -dx / l, party: false, rp: false, st: 99, fromT: 0 }); } return e; })];
     // pitched roof on the real outline: slope every free edge inwards, leave party walls upright
     let ins = null, dR = 0; const pitch = Math.tan((pit || 30) * Math.PI / 180); const eo = rk === 'flat' ? 0 : b.c === 'gar' ? .2 : X.corn ? .5 * Math.min(1, X.corn) + .1 : .45;
@@ -325,6 +362,7 @@ function calm(c) { // tagged colours keep their hue but lose the neon: saturatio
     if (rk !== 'flat' && !gableO && !ins && !pyr) rk = 'flat';
     const riseMax = b.c === 'church' ? 9 : b.c === 'house' ? 4 : 4.6; let rise = gableO ? Math.min(riseMax, Math.min(gableO.ha, gableO.hb) * pitch) : ins ? Math.min(riseMax, dR * pitch) : 0; const half = Math.min(b.x1 - b.x0, b.z1 - b.z0) / 2; if (pyr) rise = t.rh || (/dome/.test(shp) ? half : /onion/.test(shp) ? half * 1.7 : Math.min(9, half * 1.1)); else if (t.rh && gableO) rise = Math.min(t.rh, half * 3); else if (t.rh && ins) rise = Math.min(t.rh, dR * 2.2);
     if (b.hTag && rk !== 'flat') { rise = Math.min(rise, b.hTag * (pyr ? .7 : .4)); H = b.hTag - rise; } // `height` includes the roof, `building:levels` does not
+    if (b.sink) H -= b.sink;
     H = Math.max(y00 + 1, 2.4, H); tops[bid] = y00 ? tops[bid] || 0 : Math.max(tops[bid] || 0, H);
     // storeys fitted to the real height
     let gf = b.c === 'house' || b.c === 'gar' ? Math.min(H, 3) : sk === 'ind' ? Math.min(H, 4.2) : Math.min(H, X.corn ? 4.1 : 3.6); if (y00) gf = y00; const up = H - gf; let nf = b.levels > 1 ? Math.round(b.levels) - 1 : Math.round(up / 3.2); if (up < 1.6) { nf = 0; if (!y00) gf = H; } else nf = Math.max(1, nf); let fh = nf ? up / nf : 0; if (nf && fh < 2.4) { nf = Math.max(1, Math.floor(up / 2.7)); fh = up / nf; } if (nf && fh > 4.6) { nf = Math.round(up / 3.4); fh = up / nf; }
@@ -386,7 +424,7 @@ function calm(c) { // tagged colours keep their hue but lose the neon: saturatio
     else { const ph = b.c === 'gar' ? .12 : cor ? .45 : .7, inn = rings.map((p, k) => offset(p, edges[k].map(() => -.3))); const okI = okRings(rings, inn); cap(rings, H, rc, 'rFlat', 4); if (okI) { const pc = cor ? trim : mul(wc, .92); strip(rings, H, rings, H + ph, pc, pc, L.plaster, 0, 0); strip(rings, H + ph, inn, H + ph, mul(trim, .85), mul(trim, .85), L.plaster, 0, 0); strip(inn, H + ph, inn, H, mul(pc, .7), mul(pc, .7), L.plaster, 0, 0); }
       if (b.c !== 'gar' && !b.low && b.area > 120 && H > 8) { A = D; const k = b.area > 700 ? 3 : b.area > 300 ? 2 : 1; for (let i = 0; i < k; i++) { const e = b.e[Math.floor(H3(b.s, 20 + i) * b.e.length)]; let x = b.cx + (H3(b.s, 30 + i) - .5) * (b.x1 - b.x0) * .6, z = b.cz + (H3(b.s, 40 + i) - .5) * (b.z1 - b.z0) * .6; if (![[-2.6, -2.6], [2.6, -2.6], [2.6, 2.6], [-2.6, 2.6]].every((o) => inside(b.p, x + o[0], z + o[1])) || holes.some((h) => inside(h, x, z))) continue; if (i === 0 && rg.tank && r3 < rg.tank && lev >= 5) { const y0 = H + 2, w = lin(0x7a5a42); for (const s of [-1, 1]) for (const q of [-1, 1]) box(x + s, z + q, 1, 0, .08, .08, H, y0, lin(0x44403c), L.plaster); const N = 8; for (let a = 0; a < N; a++) { const f = (v) => [x + Math.cos(v / N * 6.2832) * 1.6, z + Math.sin(v / N * 6.2832) * 1.6], p = f(a), q = f(a + 1); quad([q[0], y0, q[1]], [p[0], y0, p[1]], [p[0], y0 + 3.2, p[1]], [q[0], y0 + 3.2, q[1]], mul(w, .8), w, 0, 0, .4, 1, L.siding); quad([q[0], y0 + 3.2, q[1]], [p[0], y0 + 3.2, p[1]], ...(() => { const t = [x, y0 + 4.2, z]; return [t, t]; })(), mul(w, .7), mul(w, .7), 0, 0, .4, .4, L.plaster); } } else box(x, z, e.ux, e.uz, i ? 1.1 : 2, i ? .9 : 1.5, H, H + (i ? 1.1 : 2.5), i ? lin(0xb7bcbf) : mul(wc, .9), i ? L.corr : L[X.b], lin(0x8c8a86)); } } }
   }
-    return { n: foot.length, foot, tops, B: fin(B), D: fin(D) };
+    return { n: foot.length, foot, tops, deck, B: fin(B), D: fin(D) };
   }
   // one map tile: its own rows plus what the neighbouring tiles hold (party walls and streets across the edge)
   function tile(key, data, get, origin, size) {

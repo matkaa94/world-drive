@@ -15,6 +15,38 @@ const C = {
   iron: 0x4b5259, steel: 0x868d94, zinc: 0xa9afb4, black: 0x1b1d20, white: 0xeceae4, wood: 0xa06f45, wood2: 0x8d5f3a,
   concrete: 0xa7a39a, soil: 0x4a3a2c, red: 0xb8242c, signRed: 0xc4122e, blue: 0x1f5fae, yellow: 0xe3b32c, orange: 0xe0701c, green: 0x2f7a4a, brown: 0x6b4a30
 };
+// Stores corner points that are equal (place, direction, colour) once. Our models are put together from loose triangles, so
+// every point was there up to six times, and the graphics chip worked out each copy. The picture stays the same.
+// skip: attributes that do not count, e.g. ['normal'] for flat-shaded far models.
+export function weld(g, skip = []) {
+  const names = Object.keys(g.attributes), key = names.filter((k) => !skip.includes(k)), src = g.index, m = src ? src.count : g.attributes.position.count, nv = g.attributes.position.count;
+  if (names.some((k) => g.attributes[k].isInterleavedBufferAttribute)) return g;
+  const size = key.reduce((a, k) => a + g.attributes[k].itemSize, 0), K = new Int32Array(nv * size);
+  let o = 0;
+  for (const k of key) { const a = g.attributes[k], q = k === 'position' ? 1e4 : 1e3; for (let i = 0; i < nv; i++) for (let c = 0; c < a.itemSize; c++) K[i * size + o + c] = Math.round(a.getComponent(i, c) * q); o += a.itemSize; }
+  let cap = 16; while (cap < nv * 2) cap *= 2;
+  const table = new Int32Array(cap).fill(-1), to = new Int32Array(nv), keep = [];
+  for (let i = 0; i < nv; i++) {
+    let h = 0; for (let c = 0; c < size; c++) h = Math.imul(h ^ K[i * size + c], 0x9E3779B1) ^ (h >>> 15);
+    for (h &= cap - 1; ; h = (h + 1) & (cap - 1)) {
+      const j = table[h];
+      if (j < 0) { table[h] = i; to[i] = keep.length; keep.push(i); break; }
+      let same = true; for (let c = 0; c < size && same; c++) same = K[i * size + c] === K[j * size + c];
+      if (same) { to[i] = to[j]; break; }
+    }
+  }
+  const out = new THREE.BufferGeometry(), ix = [];
+  for (const k of names) {
+    const a = g.attributes[k], z = a.itemSize, b = new a.array.constructor(keep.length * z);
+    for (let i = 0; i < keep.length; i++) for (let c = 0; c < z; c++) b[i * z + c] = a.array[keep[i] * z + c];
+    out.setAttribute(k, new THREE.BufferAttribute(b, z, a.normalized));
+  }
+  for (let i = 0; i + 2 < m; i += 3) { const a = to[src ? src.getX(i) : i], b = to[src ? src.getX(i + 1) : i + 1], c = to[src ? src.getX(i + 2) : i + 2]; if (a !== b && b !== c && a !== c) ix.push(a, b, c); }
+  out.setIndex(ix); out.userData = g.userData; out.name = g.name;
+  out.computeBoundingBox(); out.computeBoundingSphere();
+  g.dispose();
+  return out;
+}
 const _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0), _c = new THREE.Color();
 
 function paint(g, hex, ao) {
@@ -125,7 +157,7 @@ class Kit {
     g.translate(o.x || 0, o.y || 0, z);
     return this.add(g, hex, o.name, false);
   }
-  geo() { const g = mergeGeometries(this.parts, false); this.parts.forEach((p) => p.dispose()); g.computeBoundingBox(); return g; }
+  geo() { const g = mergeGeometries(this.parts, false); this.parts.forEach((p) => p.dispose()); return weld(g); }
 }
 const ngon = (n, r, rot = 0, sy = 1) => { const o = []; for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2; o.push(Math.cos(a) * r, Math.sin(a) * r * sy); } return o; };
 
@@ -361,7 +393,7 @@ export function buildStreetProps(mat, glow) {
     const k = new Kit(); PROP_BUILDERS[n](k);
     const geometry = k.geo(), size = geometry.boundingBox.getSize(new THREE.Vector3());
     const meshes = [{ geometry, material: mat, name: n }];
-    if (LENS[n]) { const g = LENS[n]().toNonIndexed(); g.deleteAttribute('uv'); meshes.push({ geometry: g, material: glow, name: n + '-lens' }); }
+    if (LENS[n]) { const g = LENS[n](); g.deleteAttribute('uv'); meshes.push({ geometry: weld(g), material: glow, name: n + '-lens' }); }
     for (const m of meshes) m.geometry.userData.keep = true; // shared by all tiles: never freed with one of them
     out[n] = { meshes, size, src: 'own', name: n };
   }

@@ -9,6 +9,49 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Mapillary was removed on 2026-12-15 (not used in gameplay).
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
+## Houses on raised roads, flickering houses (Matej 2026-12-29)
+Report (video): "On beginning one building is flickering and later on you see i drive trough buildings and shortly disappear below street."
+- **Under the ground** (`isBuried`, both parsers): metro halls, crypts and underground car parks (`location=underground`, or a negative layer on something only described as underground) were drawn as houses 10.5 m high. Now left out. A plain `layer=-1` stays: in the test data most of those are ordinary houses below a viaduct or on a slope.
+- **Raised road through or over a house** (`carveDecks`, `deckPiece` in the stream worker): the outline is cut along the deck. What stands below stays as a low piece (`_bt.dk` 1), a mapped passage keeps the storeys above (`_bt.dk` 2). Only the main thread knows the height of a deck, so `drapeToDeck` presses the low piece under it (`DECK_SLAB`) and lifts the upper one to `DECK_ROOM`. These meshes are in `bridgeGeos` and follow when the heights settle. Narrow rests of the outline beside the deck become low as well (terrace, not a wall).
+- **Railway decks and canopies** in the way (`markDecks`, `overToDeck`) go under the deck, or over it when there is no room. A railway whose layer is above the road gets a second level of 13.2 m.
+- **Two walls in one plane** (start of `build` in buildings.js): pieces of a tower share outer edges, some houses are mapped twice. The highest piece keeps its wall, others move that edge in by steps of 15 cm, `spans` then leaves out what is hidden. Courtyards count too. Equal roofs end 12 cm lower.
+- **Building relations** (`type=building`): the parts in them were read as outlines of 10.5 m. Only the outline counts, and not when it is mapped as a house itself (`mpRings`, `ownBld`).
+- Measured in the running game, metres of lane with a house or slab in it, before and after: test route 318 -> 0, Moscow 142 -> 0, Osaka 84 -> 8, Genoa 52 -> 0, Hong Kong 20 -> 0, Chicago 6 -> 6 (one bridge end), Tokyo and Bangkok 0.
+- Walls in one plane, m2 before and after: test route 898,000 -> 13,500, Hong Kong 318,000 -> 3,300, Moscow 70,900 -> 2,600, London 65,000 -> 1,900, Chicago 60,600 -> 1,800, San Francisco 50,200 -> 1,100, Shibuya 44,900 -> 500, Vienna 13,600 -> 1,300. Double roofs 42,200 -> 1,500 on the test route. Triangles 6 % fewer there, building a square takes about 5 % longer.
+- Pictures old next to new in seven cities, old building style, bridge walls 500 of 500 rams hold, floating audit 0. FPS in the slowed test the same.
+- Not changed: the old building style (Settings) still has walls in one plane. Seen: people walk on the water above a river tunnel.
+- Tests: world-drive-tests/houses-on-roads. A test page that stops drawing while the map loads can paint the sky light black: reset `skyLight.key` first.
+
+## Smooth in big cities (Matej 2026-12-29)
+Report (video, Manhattan at night on his phone): "In bigger cities with lots of objects it seems to struggle to keep fps stable." His idea: "Maybe fewer triangles only where the driver cant see? Behind buildings for example."
+- His speed display, 39 readings: 16 to 33 FPS, 850,000 triangles and 220 draws per frame on average. Frame 41 ms = game 20 ms, page 4 ms, waiting for the graphics chip 17 ms. A straight line through the readings: about 20 ms per million triangles. The number of draws hardly matters there, triangles do.
+- **Parts of 50 m** (`cutParts`, `cellsOf`, `cellPass`, `layerDrawList`): a square of 200 m used to be drawn whole when a corner of it was in view. Its copy in the page is now cut into parts, and only parts in view are drawn (`multiDraw`, no extra draws).
+- **Horizon of house walls** (`HZ`, `findWalls`, `updateHorizon`, `hzHide`; after Downs, Moeller, Sequin 2001, "Occlusion horizons for driving through urban scenery"): walls near the car are drawn into a small table (direction -> how high the houses hide). A part wholly below that line is left out. 0.2 ms per frame. Checked by drawing with and without it: 20 views, at most 26 pixels differ, all at the far edge of view. Hooks: `__WD_HORIZON(on)`, `__WD_NO_HORIZON`.
+- **Equal corner points once** (`weld()` in props.js): own models had every corner three times. Same shape, about 60 % less work per model.
+- **Ground squares and small paths** are drawn together (`groundUpkeep`, `addPolys`); footways were about 575 separate meshes around the car.
+- **One shader for all street surfaces** (`customProgramCacheKey` 'street'), lamps of all traffic lights in one material (`SIG_MAT`, colours in `SIG_COL`), speed limit signs as copies of one kit (`speedSignKit`).
+- **Shadows**: small street objects throw a shadow only up to 55 m (`SMALL_SHADE`).
+- **Stutters**: spare lamps were switched on during the loading screen, so every shader was built for the wrong number of lamps and again while driving (one stop of 0.6 s). New ground is worked out in small steps (`groundGridRun`, `groundAhead`); the district counter looks up each block once.
+- Measured on Matej's route (same place, old next to new): triangles 707,000 -> 336,000, draws 206 -> 104. Single views: Manhattan 989,000 -> 226,000, Vienna 680,000 -> 195,000, San Francisco 674,000 -> 97,000, Tokyo 931,000 -> 213,000, Amsterdam 768,000 -> 189,000, a village 287,000 -> 76,000.
+- Processor time per frame is only slightly lower (about 0 to 7 % at a four times slowed processor). The gain is on the graphics side. On his phone (video of 2026-12-29, same route): mostly 45 to 60 FPS instead of 16 to 33, with a sharper picture. "Way smoother".
+- Pictures old next to new: seven places by day and night, rain, snow, High graphics on a PC, old building style. Same picture, apart from people and clouds.
+- Rules: a new own model goes through `weld()`. A new vertex attribute must be copied in `slimGeo`. Never switch lamps on in `warmScene`. A new street material joins the list behind 'street'. Anything that must be seen above the houses needs its true height in its part (`c.y1`). Flat areas through `polyGeo` / `addPolys`, not one mesh each.
+- Ideas left: simpler street lamps and trees beyond 250 m (15 to 20 % of the rest), cars behind houses left out, `routeGps` / `rebuildTunnels` / `offerJob` in small steps, minimap turned by CSS.
+- Seen, not changed: people walk on the water above the Holland Tunnel.
+- Tests: tools/perf (`city.js` = his route, `pair.sh`, `pp.sh` = pictures old next to new at any place, `hzcmp.js` = horizon on and off, `holes.js`, `mem.js`).
+
+## Bridge walls that really hold (Matej 2026-12-29)
+Report (video): railings do not work, and after falling off one bridge the car went through the wall of another.
+- Cause: grouping a square for speed (about a second after it appears) calls `geometry.dispose()` to free the GPU copy. The same event told the walls that the square was gone (`forgetBridgeGeo`), so the wall was drawn and held nothing. `freeGpuCopy()` marks such a dispose, always use it. The first tests rammed right after loading, before grouping, and missed it. Test walls only once the squares are grouped.
+- `bridgeWalls` runs from the bridge rows, so its second check (nobody leaves a deck for a drop over 1 m) works without any wall mesh.
+- `DECK_UNDER` = 1 m: who is lower than that below a deck is under it (was 2.5 m, which lifted cars from the street below). It replaces the one-way walls at low bridges.
+- Flying: `airStep` asks for the ground with the height before the step, so a car from above lands on the deck.
+- Width per stretch (`ws` in a chain): a bridge that gets more lanes on the way had walls in the lane.
+- `bridgesSettle()`: deck heights still change while the last pieces load; decks and walls are then drawn again. `redrapeBridge()` also gives a grouped square back, else the picture keeps the old place.
+- Measured with grouped squares, before and after: cars that got off the bridge 24 of 28, now 0 of 28. Rams in six cities: about 1,600, no fall. Landing from above in three cities: 72 of 1,143 before, 1,142 or more now. Drawn wall = holding wall in 210 of 210 groups. Steering bench unchanged.
+- Open: a narrow ramp in Tokyo still touches a wall lightly (up to 0.3 m); where only 1.1 to 1.5 m is left below a deck the car is still lifted or stopped (4 places in New York and Tokyo); phone FPS not measured.
+- Tests: world-drive-tests/bridges/ (`run2.sh`, `shot2.js`).
+
 ## Hide and report a player (Matej 2026-12-29)
 - Flag button `flagBtn(id, name)` opens `#rep` (`repOpen`). Hidden ids: `HID` (`wd-hidden-v1`, synced with Google sign-in, newest change per player); live.js leaves them out (`WDLive.hide`, `unseen`). Accepted friends are never hidden: remove the friend instead.
 - `met` = players seen within 600 m or in the same race since the page opened. The live id (anonymous login) and the leaderboard id (Google) of one person differ, so a player has to be hidden in both places.
@@ -45,7 +88,7 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 Reported with a picture: on a motorway bridge the car falls off easily, no wall. Cause: the railing was one flat dark quad without any collision, and where carriageways are mapped too close it stood in the lanes of the other one.
 - Worker: `bridgeWall()` draws wall (`b_wall`) and steel rail (`b_rail`) per stretch and sends the line as `rails`. Main: `setRails()` runs with every drape: opens stretches at level streets (`levelStreet`) and merging decks (`deckBeside`), moves both walls to the middle between carriageways that overlap by up to 2.2 m. The drawn line is the line that holds (`railPush`), for the player (`bridgeWalls`) and for shoved traffic (`npcBump`).
 - Second check in `bridgeWalls`: nobody leaves a deck for a drop of more than 1 m, also where two bridges leave a gap in the wall.
-- A street 1 to 2.5 m below a deck is still lifted onto it (`surfaceY`); who comes in that way may leave again for 6 s (`drive.railIn`).
+- (Changed 2026-12-29, see above: 1 m instead of 2.5 m, no `drive.railIn`.)
 - Measured: 1,072 rams (15 to 90 degrees, 72 to 180 km/h) in Vienna, San Francisco, New York, Tokyo: 0 fell; without collision about 9 of 10 fell. Second check alone: 999 of 1,004 held. Lane check: 10 of 118,000 points touch a wall, all at narrow splits. Scrape at 100 km/h: 5 degrees -> 90 to 93 km/h, 15 degrees -> 84 to 87.
 - Cost: about 4,400 more triangles at a big river bridge, collision 0.01 to 0.02 ms per frame. Phone FPS not measured.
 

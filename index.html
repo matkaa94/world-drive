@@ -1604,7 +1604,7 @@
   <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildStreetProps, LAMP_HEAD, SIGNAL_LAMPS } from './props.js';
+import { buildStreetProps, LAMP_HEAD, SIGNAL_LAMPS, weld } from './props.js';
 import * as CL from './carlook.js';
 import { BUILDING_LAYERS, STYLE_GRID, bldMesher, buildingTexture, buildingMaterial } from './buildings.js';
 import { drivesLeft, regionAt } from './sides.js';
@@ -1751,7 +1751,9 @@ function warmScene() {
   if (!renderer.compileAsync) return null;
   fxPools(); if (!skid) skid = skidInit();
   const hidden = [], tiles = new Set(chunks.values());
-  const show = (o) => { for (const c of o.children) { if (tiles.has(c)) continue; if (!c.visible) { hidden.push(c); c.visible = true; } show(c); } };
+  // never a light: the number of lights is part of every shader, and with two spare lamps switched on here all of them were built for a
+  // scene that never comes, and once more, one by one with a hitch each, during the drive
+  const show = (o) => { for (const c of o.children) { if (tiles.has(c) || c.isLight) continue; if (!c.visible) { hidden.push(c); c.visible = true; } show(c); } };
   show(scene);
   let p = null;
   try { p = compileAhead(scene).catch(() => {}); } catch (err) { console.warn('warm-up', err); }
@@ -1768,6 +1770,7 @@ function warmScene() {
   const cg = g.clone(), bare = new THREE.BufferGeometry(); // coloured corners like the lights of the traffic cars; no normals like the nitro flame
   cg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(1), 3));
   bare.setAttribute('position', g.attributes.position); bare.setIndex(g.index);
+  set.add(new THREE.Mesh(cg, TUN_MAT)); // the first tunnel or underpass of a drive
   for (const m of warmMats) {
     if (m.isSpriteMaterial) { const sp = new THREE.Sprite(m); sp.scale.set(0.001, 0.001, 1); set.add(sp); continue; }
     if (m.isMeshBasicMaterial) { const i = new THREE.InstancedMesh(cg, m, 1); i.setMatrixAt(0, one); i.setColorAt(0, new THREE.Color(1, 1, 1)); set.add(i, new THREE.Mesh(bare, m)); continue; }
@@ -2264,6 +2267,10 @@ window.__WD_DRIVE = null;
   C.lights_pars_begin = C.lights_pars_begin
     .replace(/void getPointLightInfo\([^{]*\{/, (m) => m + off('pointLight')).replace(/void getSpotLightInfo\([^{]*\{/, (m) => m + off('spotLight'));
 }
+// The grouped map squares (LAYERS) lie in world space already. three.js still read a matrix for them from a texture, five
+// lookups for every single corner point, just to multiply by one. WD_PAGE (matVariant 'page') leaves that out.
+for (const k of ['batching_pars_vertex', 'batching_vertex', 'defaultnormal_vertex', 'project_vertex', 'worldpos_vertex'])
+  THREE.ShaderChunk[k] = THREE.ShaderChunk[k].replace(/#ifdef USE_BATCHING\n/g, '#if defined( USE_BATCHING ) && ! defined( WD_PAGE )\n');
 const canvas = $('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
@@ -2735,18 +2742,20 @@ for (const m of [mats.mark, mats.zebra, mats.kerbRed]) addSurfaceDetail(m, 'asph
 // A street seen at a low angle throws headlight light back to where it came from; plain shading leaves it black.
 // The surface is tilted a little towards the camera (which sits near the headlights): uRetro, only at night.
 const retroU = { value: 0 };
+const retroCode = (sh) => { sh.fragmentShader = 'uniform float uRetro;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'normal = normalize(normal + normalize(vViewPosition) * uRetro);\n#include <lights_fragment_begin>'); };
 for (const m of [mats.road, mats.mark, mats.zebra, mats.pave, mats.sidewalk, mats.foot]) {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     sh.uniforms.uRetro = retroU;
-    sh.fragmentShader = 'uniform float uRetro;\n' + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'normal = normalize(normal + normalize(vViewPosition) * uRetro);\n#include <lights_fragment_begin>');
+    retroCode(sh);
   };
   m.customProgramCacheKey = () => (key ? key() : '') + '|retro';
 }
 addSurfaceDetail(mats.parking, 'asphalt-park', 4, 0.6);
 addSurfaceDetail(mats.pave, 'paving', 2, 0.85);
 addSurfaceDetail(mats.foot, 'asphalt-park', 4, 0.5);
+addSurfaceDetail(mats.cycle, 'asphalt-park', 4, 0); // no grain, but the shader of its neighbours (see 'street')
 addSurfaceDetail(mats.kerb, 'concrete', 2.5, 0.5);
 addSurfaceDetail(mats.sidewalk, 'concrete', 3, 0.35);
 for (const k of ['grass', 'park', 'yard', 'flower']) addSurfaceDetail(mats[k], 'grass', 2.5, 0.7);
@@ -2918,6 +2927,7 @@ function colorTerrainChunk(ix, iz) {
     col.setXYZ(j * verts + i, c.r, c.g, c.b);
   }
   col.needsUpdate = true;
+  groundAlone(mesh);
 }
 const SAT_Z = 18;
 const SAT_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile';
@@ -3017,36 +3027,55 @@ function groundBase(x, z) {
 // the asphalt. Grid points = cleaned height data + level road beds (levelRoads) + bridge approach fills
 // (abutFill). One grid per 200 m square, worked out on first use, dropped when anything under it changes.
 const groundGrids = new Map();
+let gridVer = 0; // counts up when grids are thrown away: one that is still being worked out then starts again
 const GRID_V = TERRAIN_SEGS + 1, GRID_PAD = 4, GRID_C = CHUNK / TERRAIN_SEGS;
 function groundGrid(ix, iz) {
-  const key = (ix + 32768) * 65536 + (iz + 32768);
-  let g = groundGrids.get(key);
-  if (g && (!g.miss || performance.now() - g.miss < 300)) return g;
+  const g = gridReady(ix, iz);
+  if (g) return g;
+  const run = groundGridRun(ix, iz, true);
+  for (;;) { const r = run.next(); if (r.done) return r.value; }
+}
+const gridKey = (ix, iz) => (ix + 32768) * 65536 + (iz + 32768);
+function gridReady(ix, iz) { const g = groundGrids.get(gridKey(ix, iz)); return g && (!g.miss || performance.now() - g.miss < 300) ? g : null; }
+// One grid takes up to 10 ms on a phone in a city with hills, and a square needs those of three neighbours for its edges: a job
+// for a far square works them out in pieces (groundAhead), anyone who needs a height now gets the grid at once.
+function* groundAhead(ix, iz) {
+  for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) for (let n = 0; n < 3 && !gridReady(ix + a, iz + b); n++) yield* groundGridRun(ix + a, iz + b);
+}
+function* groundGridRun(ix, iz, now) {
   if (bridgeDirty) rebuildBridges();
+  const ver = gridVer;
   const N = GRID_V + 2 * GRID_PAD, x0 = ix * CHUNK, z0 = iz * CHUNK, raw = new Float32Array(N * N), m0 = hMissAt;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) raw[j * N + i] = groundBase(x0 + (i - GRID_PAD) * GRID_C, z0 + (j - GRID_PAD) * GRID_C);
+  for (let j = 0; j < N; j++) { for (let i = 0; i < N; i++) raw[j * N + i] = groundBase(x0 + (i - GRID_PAD) * GRID_C, z0 + (j - GRID_PAD) * GRID_C); if (j & 1) yield; }
   let steep = false; // the padding makes neighbour squares agree along their common edge
   for (let j = 1; j < N && !steep; j++) for (let i = 1; i < N; i++) {
     const a = raw[j * N + i];
     if (Math.abs(a - raw[j * N + i - 1]) > LEVEL_S0 * GRID_C || Math.abs(a - raw[(j - 1) * N + i]) > LEVEL_S0 * GRID_C) { steep = true; break; }
   }
   // a road bed reaches further than the padding (BED_H): look around once more, coarsely
-  for (let j = -6; j <= 22 && !steep; j++) for (let i = -6; i <= 22; i++) {
-    const x = x0 + i * 12.5, z = z0 + j * 12.5, a = groundBase(x, z);
-    if (Math.abs(a - groundBase(x + 12.5, z)) > LEVEL_S0 * 12.5 || Math.abs(a - groundBase(x, z + 12.5)) > LEVEL_S0 * 12.5) { steep = true; break; }
+  for (let j = -6; j <= 22 && !steep; j++) {
+    for (let i = -6; i <= 22; i++) {
+      const x = x0 + i * 12.5, z = z0 + j * 12.5, a = groundBase(x, z);
+      if (Math.abs(a - groundBase(x + 12.5, z)) > LEVEL_S0 * 12.5 || Math.abs(a - groundBase(x, z + 12.5)) > LEVEL_S0 * 12.5) { steep = true; break; }
+    }
+    if (j & 1) yield;
   }
   const h = new Float32Array(GRID_V * GRID_V), segs = steep ? levelSegs(x0, z0) : null, ab = abutGrid.size > 0;
-  for (let j = 0; j < GRID_V; j++) for (let i = 0; i < GRID_V; i++) {
-    const x = x0 + i * GRID_C, z = z0 + j * GRID_C;
-    let y = raw[(j + GRID_PAD) * N + i + GRID_PAD];
-    if (segs && segs.length) y = levelRoads(segs, x, z, y);
-    if (ab) y = abutFill(x, z, y);
-    h[j * GRID_V + i] = dips.length ? dipCut(x, z, y) : y;
+  for (let j = 0; j < GRID_V; j++) {
+    for (let i = 0; i < GRID_V; i++) {
+      const x = x0 + i * GRID_C, z = z0 + j * GRID_C;
+      let y = raw[(j + GRID_PAD) * N + i + GRID_PAD];
+      if (segs && segs.length) y = levelRoads(segs, x, z, y);
+      if (ab) y = abutFill(x, z, y);
+      h[j * GRID_V + i] = dips.length ? dipCut(x, z, y) : y;
+    }
+    yield;
   }
   const fine = segs && segs.some((g) => g.kind.fast && g.near) ? fineGrid(h, x0, z0, segs, ab) : null;
+  if (!now && ver !== gridVer) return null; // the ground changed meanwhile
   if (groundGrids.size > 900) groundGrids.clear();
-  g = { h: fine ? fine.H : h, cells: fine && fine.cells, n: fine ? 2 * TERRAIN_SEGS : TERRAIN_SEGS, ix, iz, miss: hMissAt !== m0 ? performance.now() : 0 };
-  groundGrids.set(key, g);
+  const g = { h: fine ? fine.H : h, cells: fine && fine.cells, n: fine ? 2 * TERRAIN_SEGS : TERRAIN_SEGS, ix, iz, miss: hMissAt !== m0 ? performance.now() : 0 };
+  groundGrids.set(gridKey(ix, iz), g);
   return g;
 }
 // Squares with a motorway get cells of half the size: carriageways and slip roads lie a few metres apart at different
@@ -3083,6 +3112,7 @@ function groundY(x, z) {
   return d + (h[o + V] - d) * (1 - u) + (h[o + 1] - d) * (1 - v);
 }
 function dropGroundGrids(box) {
+  gridVer++;
   if (!box) { groundGrids.clear(); return; }
   for (const [k, g] of groundGrids) {
     const x0 = g.ix * CHUNK, z0 = g.iz * CHUNK;
@@ -3626,6 +3656,7 @@ function rebuildTerrainHeights(ix, iz) {
   if (diff) {
     pos.needsUpdate = true;
     mesh.geometry.computeVertexNormals();
+    groundAlone(mesh);
   }
   if (!mesh.geometry.attributes.color) colorTerrainChunk(ix, iz);
 }
@@ -3724,13 +3755,11 @@ function ensureTerrainAround(x, z, radius) {
     for (let iz = j0; iz <= j1; iz++) {
       const key = ix + ',' + iz;
       if (terrainChunks.has(key) || terrainQueued.has(key)) continue;
-      if (made >= 1) {
+      if (made >= 1 || (mode === 'play' && Math.hypot((ix + 0.5) * CHUNK - x, (iz + 0.5) * CHUNK - z) > 450)) { // a far one never holds up a frame
         if (terrainQueued.size >= 3) continue;
         terrainQueued.add(key);
-        enqueueMeshJob(() => {
-          terrainQueued.delete(key);
-          ensureTerrainChunk(ix, iz);
-        });
+        const run = groundAhead(ix, iz);
+        enqueueMeshJob(() => sliceRun((function* () { try { yield* run; } finally { terrainQueued.delete(key); } ensureTerrainChunk(ix, iz); })()));
         continue;
       }
       ensureTerrainChunk(ix, iz);
@@ -3747,7 +3776,7 @@ function dropFarTerrain(x, z) {
     const [ix, iz] = key.split(',').map(Number);
     const cx = (ix + 0.5) * CHUNK, cz = (iz + 0.5) * CHUNK;
     if (Math.hypot(cx - x, cz - z) > DROP_R + 500 && !evKeep(key)) {
-      terrainRoot.remove(mesh);
+      groundAlone(mesh); terrainRoot.remove(mesh);
       mesh.geometry.dispose();
       terrainChunks.delete(key);
     }
@@ -3919,7 +3948,7 @@ function trimFarBridges() {
   if (n) bridgeDirty = true;
   return n;
 }
-function forgetBridgeGeo(ev) { bridgeGeos.delete(ev.target); railGeos.delete(ev.target); }
+function forgetBridgeGeo(ev) { if (ev.target.userData.gpuOnly) return; bridgeGeos.delete(ev.target); railGeos.delete(ev.target); }
 // Ways of one kind (bridges, tunnels) that follow each other form one chain. A chain ends where the road reaches
 // the ground (a street of another kind has a point there) or where more than two ways meet (a joint, see solveJoints).
 function linkChains(rows, kind) {
@@ -3950,7 +3979,7 @@ function linkChains(rows, kind) {
   });
   for (const start of order) {
     if (used[start]) continue;
-    const pts = [];
+    const pts = [], ws = []; // ws = width of the stretch that ends at each point: a bridge can get more lanes on the way
     let cur = start, row = rows[cur];
     let fwd = deg(ek(row[5], row[6])) === 1 || deg(ek(row[row.length - 2], row[row.length - 1])) !== 1;
     let guard = 0;
@@ -3959,7 +3988,7 @@ function linkChains(rows, kind) {
       const p = [];
       for (let i = 5; i + 1 < row.length; i += 2) p.push([row[i], row[i + 1]]);
       if (!fwd) p.reverse();
-      for (const q of p) { const last = pts[pts.length - 1]; if (!last || Math.hypot(last[0] - q[0], last[1] - q[1]) > 0.3) pts.push(q); }
+      for (const q of p) { const last = pts[pts.length - 1]; if (!last || Math.hypot(last[0] - q[0], last[1] - q[1]) > 0.3) { pts.push(q); ws.push(Math.max(4, +row[0] || 7)); } }
       const tail = p[p.length - 1], tk = ek(tail[0], tail[1]), nb = (ends.get(tk) || []).filter((j) => !used[j]);
       if (nb.length !== 1 || deg(tk) !== 2) break;
       cur = nb[0]; const r2 = rows[cur];
@@ -3968,7 +3997,7 @@ function linkChains(rows, kind) {
     if (pts.length < 2) continue;
     const cum = [0];
     for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-    chains.push({ pts, cum, L: cum[cum.length - 1], w: Math.max(4, +rows[start][0] || 7), row: rows[start] });
+    chains.push({ pts, ws, cum, L: cum[cum.length - 1], w: Math.max(4, +rows[start][0] || 7), row: rows[start] });
   }
   // the two end points of every chain: k = joint name, free = nothing else there, gnd = a street carries on
   for (const c of chains) c.ends = [c.pts[0], c.pts[c.pts.length - 1]].map((p) => { const k = ek(p[0], p[1]); return { k, n: deg(k), gnd: ground.has(k), x: p[0], z: p[1] }; });
@@ -4081,7 +4110,8 @@ function rebuildBridges() {
   }
   bridgeSig = sig;
   // decks drawn before the rest of their bridge had loaded: redo them with the complete chain
-  for (const g of [...bridgeGeos]) { if (!g.attributes || !g.attributes.position) { bridgeGeos.delete(g); continue; } enqueueMeshJob(() => drapeGeometry(g)); }
+  for (const g of [...bridgeGeos]) { if (!g.attributes || !g.attributes.position) { bridgeGeos.delete(g); continue; } redrapeBridge(g); }
+  bridgeSetSig = deckSig();
 }
 // Race tracks that pass under a bridge (the figure eight at Suzuka). The height tiles are too coarse for the cutting such a
 // track runs through, so track and deck lay at one level and the bridge parapet stood across the track. The ground
@@ -4166,17 +4196,20 @@ function bridgeDeckAt(x, z, margin, y) {
   for (const { c, i } of list) {
     const [ax, az] = c.pts[i - 1], [bx, bz] = c.pts[i];
     const d = distToSeg(x, z, ax, az, bx, bz);
-    if (d.d > c.w / 2 + 0.9 + (margin || 0)) continue;
+    const hw = c.ws[i] / 2 + 0.9;
+    if (d.d > hw + (margin || 0)) continue;
     if (y == null && best && d.d >= best.lat) continue;
-    const dy = chainDeckY(c, c.cum[i - 1] + Math.hypot(d.x - ax, d.z - az)), ok = y == null || y >= dy - 2.5;
-    if (!best || (y == null ? true : ok !== best.ok ? ok : ok ? Math.abs(dy - y) < Math.abs(best.y - y) : dy < best.y)) best = { y: dy, lat: d.d, ok, x: d.x, z: d.z, hw: c.w / 2 + 0.9 };
+    const dy = chainDeckY(c, c.cum[i - 1] + Math.hypot(d.x - ax, d.z - az)), ok = y == null || y >= dy - DECK_UNDER;
+    if (!best || (y == null ? true : ok !== best.ok ? ok : ok ? Math.abs(dy - y) < Math.abs(best.y - y) : dy < best.y)) best = { y: dy, lat: d.d, ok, x: d.x, z: d.z, hw };
   }
   return best;
 }
 // ---- Barriers on bridges (Matej 2026-12-27: "you easily can fall off"). The wall at the edge used to be a flat dark strip that
 // held nobody. Now the line that is drawn is the line that holds: the worker sends every stretch with its mesh (`rails`), the
-// heights come with the deck. A stretch where a street crosses at the same height stays open; a street that passes
-// just below (surfaceY lifts who drives there onto the deck) may come in, but nobody gets out.
+// heights come with the deck. A stretch where a street crosses at the same height stays open. Many bridges are only 1 to 2.5 m
+// above the street below, the height data is too coarse: who is more than DECK_UNDER below a deck is under it and passes
+// (they used to be lifted onto the deck, and the wall had to let them out again).
+const DECK_UNDER = 1;
 const BRIDGE_WALL_V = 12, RAIL_REACH = 8; // points per stretch; also who jumps on the bridge stays on it, up to this height
 const railGeos = new Set();
 function levelStreet(x, z, y) { // 2 = a street at deck height, 1 = one just below, 0 = none
@@ -4185,7 +4218,7 @@ function levelStreet(x, z, y) { // 2 = a street at deck height, 1 = one just bel
     if (list[k]._br || list[k]._tun) continue;
     if (distToSeg(x, z, list[k + 1], list[k + 2], list[k + 3], list[k + 4]).d > list[k + 5] / 2 + 0.3) continue;
     const drop = y - groundY(x, z);
-    return drop < 1 ? 2 : drop < 2.5 ? 1 : 0;
+    return drop < 1 ? 2 : drop < 3 ? 1 : 0;
   }
   return 0;
 }
@@ -4195,10 +4228,10 @@ function deckBeside(x, z, ux, uz, y) {
   const list = bridgeSegGrid.get(Math.floor(x / BR_CELL) + ',' + Math.floor(z / BR_CELL));
   let best = null;
   for (const { c, i } of list || []) {
-    const [ax, az] = c.pts[i - 1], [bx, bz] = c.pts[i], d = distToSeg(x, z, ax, az, bx, bz), ov = c.w / 2 - d.d;
+    const [ax, az] = c.pts[i - 1], [bx, bz] = c.pts[i], d = distToSeg(x, z, ax, az, bx, bz), ov = c.ws[i] / 2 - d.d;
     if (ov < 0 || (best && ov <= best.ov)) continue;
     const dy = chainDeckY(c, c.cum[i - 1] + Math.hypot(d.x - ax, d.z - az)) - y, L = Math.hypot(bx - ax, bz - az) || 1;
-    if (Math.abs(dy) < 2.5) best = { ov, dy, w: c.w, par: Math.abs((bx - ax) * ux + (bz - az) * uz) / L > 0.9 };
+    if (Math.abs(dy) < 3) best = { ov, dy, w: c.ws[i], par: Math.abs((bx - ax) * ux + (bz - az) * uz) / L > 0.9 };
   }
   return best;
 }
@@ -4228,7 +4261,7 @@ function setRails(geo, arr, by) {
     if (st === 2 || !u.holds) continue;
     ax += ix * mv[0]; az += iz * mv[0]; bx += ix * mv[1]; bz += iz * mv[1];
     const L2 = Math.hypot(bx - ax, bz - az) || 1, sn = (bz - az) * ix - (bx - ax) * iz > 0 ? 1 : -1;
-    out.push({ ax, az, bx, bz, ix: (bz - az) / L2 * sn, iz: -(bx - ax) / L2 * sn, y0, y1, L: L2, oneWay: st === 1 });
+    out.push({ ax, az, bx, bz, ix: (bz - az) / L2 * sn, iz: -(bx - ax) / L2 * sn, y0, y1, L: L2, under: st === 1 });
     box[0] = Math.min(box[0], ax, bx); box[1] = Math.max(box[1], ax, bx); box[2] = Math.min(box[2], az, bz); box[3] = Math.max(box[3], az, bz);
   }
   if (!u.holds) return;
@@ -4236,8 +4269,8 @@ function setRails(geo, arr, by) {
 }
 // Pushes a car out of the barriers. (x, z) = its new middle, (ox, oz) = the last one: that side of the wall it stays on.
 // y = height of its wheels, l = middle to the outer circle, r = half width. Null or { x, z, nx, nz, off }.
-function railPush(x, z, ox, oz, hx, hz, l, r, y, max, through, fly) { // through: may leave by a one-way stretch again
-  let hit = null, came = false;
+function railPush(x, z, ox, oz, hx, hz, l, r, y, max, fly) {
+  let hit = null;
   for (const g of railGeos) {
     const b = g.userData.railBox, m = l + r + 3;
     if (x < b[0] - m || x > b[1] + m || z < b[2] - m || z > b[3] + m) continue;
@@ -4245,12 +4278,13 @@ function railPush(x, z, ox, oz, hx, hz, l, r, y, max, through, fly) { // through
       const ux = (w.bx - w.ax) / w.L, uz = (w.bz - w.az) / w.L;
       if (Math.abs((x - w.ax) * w.ix + (z - w.az) * w.iz) > m) continue;
       const side = (ox - w.ax) * w.ix + (oz - w.az) * w.iz >= 0 ? 1 : -1;
-      if (w.oneWay && (side < 0 || through)) { if (!came && y > w.y0 - 2.5 && y < w.y0 + 1.1 && distToSeg(x, z, w.ax, w.az, w.bx, w.bz).d < l + r) came = true; continue; }
       for (const o of l ? [l, 0, -l] : [0]) {
         const cx = x + hx * o, cz = z + hz * o, s = (cx - w.ax) * ux + (cz - w.az) * uz;
         if (s < 0 || s > w.L) continue;
         const dy = y - (w.y0 + (w.y1 - w.y0) * s / w.L);
-        if (dy < (side > 0 ? -0.8 : -2.5) || dy > (side > 0 && fly ? RAIL_REACH : 1.1)) continue; // below the bridge, on a higher one, or flying in from outside
+        // below the bridge, on a higher one, or flying in from outside. From the grass beside it the side of a low bridge is a wall
+        // too; `under` = another street or deck lies there about 1 m lower or higher (cars stand 0.2 m above the deck height)
+        if (dy < (w.under ? -0.6 : side > 0 ? -0.8 : -2.7) || dy > (side > 0 && fly ? RAIL_REACH : w.under ? 0.85 : 1.1)) continue;
         const d = ((cx - w.ax) * w.ix + (cz - w.az) * w.iz) * side - (side > 0 ? 0 : 0.27), push = Math.min(max, r - d);
         if (push <= 0) continue;
         x += w.ix * side * push; z += w.iz * side * push;
@@ -4259,16 +4293,47 @@ function railPush(x, z, ox, oz, hx, hz, l, r, y, max, through, fly) { // through
     }
   }
   if (hit) { hit.x = x; hit.z = z; }
-  railPush.came = came;
   return hit;
+}
+// The heights of a bridge settle while its last pieces and the ground at its ends still load. Decks and walls that were drawn before
+// that are done again, also those of the bridge beside it (it decides where a wall stays open).
+let bridgeSetAt = 0, bridgeSetSig = NaN;
+function deckSig() {
+  let sig = bridgeChains.length;
+  for (const c of bridgeChains) sig = (sig * 31 + Math.round(chainDeckY(c, 0) * 5) * 7 + Math.round(chainDeckY(c, c.L) * 5)) % 1e9;
+  return sig;
+}
+function bridgesSettle() {
+  const now = performance.now();
+  if (now - bridgeSetAt < 1000) return;
+  bridgeSetAt = now;
+  if (bridgeDirty) rebuildBridges();
+  const sig = deckSig();
+  if (sig === bridgeSetSig) return;
+  bridgeSetSig = sig;
+  for (const g of bridgeGeos) redrapeBridge(g);
+}
+// A square that is already grouped draws a copy: without giving the group back, the wall on screen would stay where it was.
+function redrapeBridge(geo) {
+  if (geo.userData.settle) return;
+  geo.userData.settle = true;
+  enqueueMeshJob(() => {
+    geo.userData.settle = false;
+    if (!bridgeGeos.has(geo) || !geo.attributes.position) return;
+    const arr = geo.attributes.position.array, was = arr.slice();
+    drapeGeometry(geo);
+    if (!was.some((v, i) => Math.abs(v - arr[i]) > 0.02)) return;
+    for (const g of chunks.values()) if (g.userData.batches && g.userData.batches.some((b) => b.src.some((o) => o.geometry === geo))) { unbatchTile(g); wakeTile(g); break; }
+  });
 }
 // The player's car at the edge of a bridge: slides along the barrier like along a house wall
 function bridgeWalls(x, z, dt) {
-  if (!railGeos.size || drive.under > 0.8 || window.__WD_NO_COLLIDE) return null;
-  const y = drive.y - 1.05, D = carDims(), r = D.hw + 0.04, v = Math.hypot(drive.vx, drive.vz), now = performance.now(), through = now < finite(drive.railIn);
-  const h = railPush(x, z, drive.x, drive.z, Math.sin(drive.heading), -Math.cos(drive.heading), D.hl - r, r, y, 0.35 + v * dt, through, drive.air);
+  if (!bridgeSegGrid.size) return null;
+  bridgesSettle();
+  if (drive.under > 0.8 || window.__WD_NO_COLLIDE) return null;
+  const y = drive.y - 1.05, D = carDims(), r = D.hw + 0.04, v = Math.hypot(drive.vx, drive.vz);
+  const h = railPush(x, z, drive.x, drive.z, Math.sin(drive.heading), -Math.cos(drive.heading), D.hl - r, r, y, 0.35 + v * dt, drive.air);
   const was = bridgeDeckAt(drive.x, drive.z, 0, y);
-  if (railPush.came && !was) drive.railIn = now + 6000; // came up from the street that passes just below: may go on down the other side
   let into = 0, held = false;
   if (h) {
     x = h.x; z = h.z; into = slideAlong(h.nx, h.nz, 0.06, 0.08); // smooth: it leads the car along
@@ -4280,7 +4345,7 @@ function bridgeWalls(x, z, dt) {
     if (into > 1) crashSparks(x - h.nx * r, z - h.nz * r, h.nx, h.nz, Math.min(10, 2 + Math.round(into)));
   }
   // where two bridges meet at an angle the barrier can have a gap: nobody leaves a deck for a drop
-  if (!through && was && y > was.y - 1 && y < was.y + RAIL_REACH && surfaceY(x, z, was.y + 0.2) < was.y - 1) {
+  if (was && y > was.y - 1 && y < was.y + RAIL_REACH && surfaceY(x, z, was.y + 0.2) < was.y - 1) {
     const d = Math.hypot(was.x - x, was.z - z) || 1, nx = (was.x - x) / d, nz = (was.z - z) / d, k = Math.max(0, d - Math.max(0, was.hw - 0.3));
     x += nx * k; z += nz * k; into = Math.max(into, slideAlong(nx, nz, 0.06, 0.08)); held = true;
     if (surfaceY(x, z, was.y + 0.2) < was.y - 1) { x = drive.x; z = drive.z; }
@@ -4294,7 +4359,7 @@ function surfaceY(x, z, refY) {
   if (!bridgeSegGrid.size && !bridgeDirty) return g;
   const d = bridgeDeckAt(x, z, 0, refY == null ? null : refY < TUN_REF / 2 ? refY - TUN_REF : refY);
   if (!d) return g;
-  if (refY != null && refY < d.y - 2.5) return g; // driving under the bridge
+  if (refY != null && refY < d.y - DECK_UNDER) return g; // driving under the bridge
   return Math.max(g, d.y + 0.2);
 }
 // ---- Road tunnels (OSM tunnel=yes, row._tun === 2). They used to be painted on the surface: over the mountain, through
@@ -4428,7 +4493,7 @@ function tunnelDeck(x, z, refY, g) {
   return sure || y < t.y + (depth < TUN_COVER ? 2.4 : 4.4) ? t.y : null;
 }
 // something at road height y is on another level than the player: on the bridge above, in the tunnel below
-const otherLevel = (y) => y != null && Math.abs(y - (drive.y - 1.05)) > 2.5;
+const otherLevel = (y) => y != null && Math.abs(y - (drive.y - 1.05)) > 1.6;
 // Is the car below ground? Set once per step, keeps it there while the tunnel's far end is still loading.
 function tunnelStep() {
   drive.under = 0;
@@ -4610,21 +4675,36 @@ function meshTunnels() {
 // (TUN_CUTS) around the car go to the shader; with none near the test costs nothing.
 const TUN_CUTS = 32, tunCuts = { all: [], at: null };
 const cutU = { uCutN: { value: 0 }, uCut: { value: Array.from({ length: TUN_CUTS }, () => new THREE.Vector4()) }, uCutW: { value: new Float32Array(TUN_CUTS) } };
+const cutCode = (sh) => {
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform int uCutN; uniform vec4 uCut[' + TUN_CUTS + ']; uniform float uCutW[' + TUN_CUTS + '];')
+    .replace('#include <map_fragment>', '#include <map_fragment>\nif (uCutN > 0) { vec2 cP = (cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz).xz;\n'
+      + '  for (int i = 0; i < ' + TUN_CUTS + '; i++) { if (i >= uCutN) break; vec2 cD = uCut[i].zw - uCut[i].xy, cQ = cP - uCut[i].xy; float cL = max(length(cD), 0.01); cD /= cL;\n'
+      + '    float cA = dot(cQ, cD); if (cA > -0.05 && cA < cL + 0.05 && abs(cQ.x * cD.y - cQ.y * cD.x) < uCutW[i]) discard; } }');
+};
 function patchCut(m) {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : null;
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     Object.assign(sh.uniforms, cutU);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform int uCutN; uniform vec4 uCut[' + TUN_CUTS + ']; uniform float uCutW[' + TUN_CUTS + '];')
-      .replace('#include <map_fragment>', '#include <map_fragment>\nif (uCutN > 0) { vec2 cP = (cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz).xz;\n'
-        + '  for (int i = 0; i < ' + TUN_CUTS + '; i++) { if (i >= uCutN) break; vec2 cD = uCut[i].zw - uCut[i].xy, cQ = cP - uCut[i].xy; float cL = max(length(cD), 0.01); cD /= cL;\n'
-        + '    float cA = dot(cQ, cD); if (cA > -0.05 && cA < cL + 0.05 && abs(cQ.x * cD.y - cQ.y * cD.x) < uCutW[i]) discard; } }');
+    cutCode(sh);
   };
   m.customProgramCacheKey = () => (key ? key() : '') + '|cut';
   m.needsUpdate = true;
 }
 for (const m of [terrainMat, mats.park, mats.grass, mats.pave, mats.foot, mats.parking, mats.yard]) if (m) patchCut(m);
+// Street surfaces in one shader: asphalt, paving, paths, parking, lawns and kerbs differ only in colour, grain picture and in
+// whether they shine back at night or leave tunnel ramps open. Each had a shader of its own, and the graphics card is told all
+// lights again with every change of shader: that was the dearest part of drawing a street. What a surface does not do is
+// switched off with a zero here, so nothing looks different.
+for (const m of [mats.road, mats.pave, mats.foot, mats.parking, mats.cycle, mats.park, mats.grass, mats.yard, mats.flower, mats.sidewalk, mats.kerb, mats.mark, mats.zebra, mats.kerbRed]) {
+  if (!m || !m.userData.detail) continue;
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  if (!/\|retro/.test(key)) m.onBeforeCompile = ((was) => (sh, r) => { was(sh, r); sh.uniforms.uRetro = { value: 0 }; retroCode(sh); })(prev);
+  if (!/\|cut/.test(key)) m.onBeforeCompile = ((was) => (sh, r) => { was(sh, r); Object.assign(sh.uniforms, cutU, { uCutN: { value: 0 } }); cutCode(sh); })(m.onBeforeCompile);
+  m.customProgramCacheKey = () => 'street'; // wet and snow come on top of it (patchWxMaterial)
+  m.needsUpdate = true;
+}
 function updateTunnels() {
   if (performance.now() - tunAt < 400) return;
   tunAt = performance.now();
@@ -4675,17 +4755,36 @@ function drapeGeometry(geo) {
   } else if (geo.userData.bridge) {
     if (!bridgeGeos.has(geo)) { bridgeGeos.add(geo); geo.addEventListener('dispose', forgetBridgeGeo); }
     const an = geo.userData.anc; // the point on the own middle line: level across, and never the height of the slip road next to it
-    for (let i = 0; i < pos.count; i++) { const x = arr[i * 3], z = arr[i * 3 + 2]; const d = an ? bridgeDeckAt(an[i * 2], an[i * 2 + 1], 4) : bridgeDeckAt(x, z, 4); arr[i * 3 + 1] = by[i] + (d ? d.y : groundY(x, z)); }
+    for (let i = 0; i < pos.count; i++) { const x = arr[i * 3], z = arr[i * 3 + 2]; const d = an ? bridgeDeckAt(an[i * 2], an[i * 2 + 1], 4) : bridgeDeckAt(x, z, 4); arr[i * 3 + 1] = by[i] + (d ? by[i] < -1.2 && by[i] > -1.4 ? Math.max(0, Math.min(0.95, groundY(x, z) + 1.9 - d.y - by[i])) + d.y : d.y : groundY(x, z)); } // the slab is thinner where there is little room below
     if (geo.userData.rails) setRails(geo, arr, by);
   } else if (geo.userData.anc) {
     const an = geo.userData.anc; // water shore strip: every vertex at the height of its bank vertex
     for (let i = 0; i < pos.count; i++) arr[i * 3 + 1] = by[i] + groundY(an[i * 2], an[i * 2 + 1]);
   } else for (let i = 0; i < pos.count; i++) arr[i * 3 + 1] = by[i] + groundY(arr[i * 3], arr[i * 3 + 2]);
+  if (geo.userData.deck) overToDeck(geo, arr, by);
   pos.needsUpdate = true;
   if (!geo.getAttribute('normal')) geo.computeVertexNormals();
   sphereOf(geo);
 }
 
+// Railway decks, canopies and pieces of houses (old building style) that cross a raised road: under its deck when there is room
+// for them, else over the cars
+function overToDeck(geo, arr, by) {
+  if (!bridgeGeos.has(geo)) { bridgeGeos.add(geo); geo.addEventListener('dispose', forgetBridgeGeo); }
+  for (const [v0, v1, row] of geo.userData.deck) {
+    const p = row.slice(3), y0 = +row[0], y1 = +row[1]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, lo = 1e9, hi = -1e9, g = 1e9, gh = -1e9;
+    for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); const y = groundY(p[i], p[i + 1]); g = Math.min(g, y); gh = Math.max(gh, y); }
+    const nx = Math.min(24, Math.max(2, Math.ceil((x1 - x0) / 2))), nz = Math.min(24, Math.max(2, Math.ceil((z1 - z0) / 2)));
+    for (let a = 0; a <= nx; a++) for (let b = 0; b <= nz; b++) {
+      const x = x0 + (x1 - x0) * a / nx, z = z0 + (z1 - z0) * b / nz, d = inPts(p, x, z) && bridgeDeckAt(x, z, 0);
+      if (d) { lo = Math.min(lo, d.y); hi = Math.max(hi, d.y); }
+    }
+    if (hi < -1e8 || gh + y1 < lo - 1.4 || g + y0 > hi + 4.6) continue; // not in the way
+    const under = g + (y0 + y1) / 2 < hi && lo - 1.4 - (y0 > 0.1 ? Math.min(1.2, y1 - y0) : 0) > g + 2.4, dy = under ? lo - 1.4 - gh - y1 : hi + DECK_ROOM - g - y0;
+    if (!under && y0 < 0.1) continue; // a pier
+    for (let i = v0; i < v1; i++) if (by[i] > 0.1) arr[i * 3 + 1] += dy;
+  }
+}
 function drapeInstanced(mesh) {
   const dummy = new THREE.Object3D();
   for (let i = 0; i < mesh.count; i++) {
@@ -4802,19 +4901,33 @@ function refreshAllTerrain(boxes) {
   if (terrainRebuildBusy || !terrainRebuildQ.size) return;
   terrainRebuildBusy = true;
   const step = () => {
-    const t0 = performance.now(), wait = mode === 'play';
+    const t0 = performance.now();
     for (const key of [...terrainRebuildQ].sort((a, b) => chunkKeyDist(a) - chunkKeyDist(b))) {
       terrainRebuildQ.delete(key);
       if (!terrainChunks.has(key)) continue;
       const c = key.indexOf(',');
       rebuildTerrainHeights(+key.slice(0, c), +key.slice(c + 1));
-      if (wait || performance.now() - t0 >= 5) break; // while driving one square, then whatever is nearest
+      if (performance.now() - t0 >= 5) break;
     }
     // In line with the squares, by distance: far ground is asked for again and again while the streets around it come in,
     // and used to be worked out each time before anything else.
-    if (terrainRebuildQ.size) enqueueMeshJob(step, null, 'terrain'); else terrainRebuildBusy = false;
+    next();
   };
-  if (mode === 'play') enqueueMeshJob(step, null, 'terrain'); else step();
+  const next = () => { if (terrainRebuildQ.size) enqueueMeshJob(mode === 'play' ? slow : step, null, 'terrain'); else terrainRebuildBusy = false; };
+  // while driving: the nearest square only, and its heights in pieces (it stays in the list until then, that is its place in the line)
+  const slow = () => {
+    let key = null, d = 1e18;
+    for (const k of terrainRebuildQ) { const q = chunkKeyDist(k); if (q < d) { d = q; key = k; } }
+    return sliceRun((function* () {
+      try {
+        if (key == null || !terrainChunks.has(key)) return;
+        const c = key.indexOf(','), ix = +key.slice(0, c), iz = +key.slice(c + 1);
+        yield* groundAhead(ix, iz);
+        terrainRebuildQ.delete(key); rebuildTerrainHeights(ix, iz);
+      } finally { terrainRebuildQ.delete(key); next(); }
+    })());
+  };
+  if (mode === 'play') enqueueMeshJob(slow, null, 'terrain'); else step();
 }
 
 let physWorld = null;
@@ -5160,7 +5273,7 @@ function fogCullTiles(cx, cz) {
     if (!ud.kxz) ud.kxz = key.split(',').map(Number);
     const d = edgeD(ud.kxz[0], ud.kxz[1]);
     const cull = ud.fogCulled ? d > D - 40 : d > D;
-    if (cull !== !!ud.fogCulled) { ud.fogCulled = cull; m.visible = !cull; }
+    if (cull !== !!ud.fogCulled) { ud.fogCulled = cull; if (ud.slot) ud.slot.visible = !cull; else m.visible = !cull; }
     if (cull) nter++;
   }
   fogCullStats.tiles = nt; fogCullStats.terrain = nter;
@@ -5233,7 +5346,8 @@ function matVariant(m, kind) {
   if (by[kind]) return by[kind];
   const v = Object.create(m);
   // sorts right behind the original, so layers lying on each other keep their draw order
-  Object.defineProperty(v, 'id', { value: m.id + (kind === 'batch' ? 0.25 : 0.5) });
+  Object.defineProperty(v, 'id', { value: m.id + (kind === 'batch' ? 0.25 : kind === 'page' ? 0.3 : 0.5) });
+  if (kind === 'page') { let of = null, d = null; Object.defineProperty(v, 'defines', { get() { if (!d || of !== m.defines) { of = m.defines; d = { ...of, WD_PAGE: '' }; } return d; } }); }
   Object.defineProperty(v, '_listeners', { value: undefined, writable: true });
   Object.defineProperty(v, '_wdBase', { value: m });
   return (by[kind] = v);
@@ -5251,11 +5365,11 @@ function matLookKey(m) {
 // the shared one back and forth (a shader lookup per switch).
 {
   const depthFor = (cls) => {
-    const dm = new THREE.MeshDepthMaterial();
+    const dm = new THREE.MeshDepthMaterial(), dc = new THREE.MeshDepthMaterial(); // dc: instances with a colour of their own are another shader
     Object.defineProperty(cls.prototype, 'customDepthMaterial', {
       configurable: true,
-      get() { const m = this.material; return !m || m.alphaTest > 0 || m.alphaToCoverage || m.displacementMap ? undefined : dm; },
-      set(v) { Object.defineProperty(this, 'customDepthMaterial', { value: v, writable: true, configurable: true }); }
+      get() { const m = this.material; return !m || m.alphaTest > 0 || m.alphaToCoverage || m.displacementMap ? undefined : this.instanceColor || this._colorsTexture ? dc : dm; },
+      set(v) { if (v !== undefined) Object.defineProperty(this, 'customDepthMaterial', { value: v, writable: true, configurable: true }); }
     });
   };
   depthFor(THREE.InstancedMesh); depthFor(THREE.BatchedMesh);
@@ -5264,16 +5378,17 @@ function matLookKey(m) {
 // each, one draw call per kind) are baked into one mesh. The instanced originals stay in the tile, hidden, as
 // the source of truth: knocking a pole, pruning a tree or a new ground height edits them, the tile falls
 // back to drawing them at once (or at the next check) and is baked again when it has been quiet for a while.
-const TILE_BATCH = { on: !window.__WD_NO_BATCH, maxTris: 4000, quietMs: 700, built: 0, undone: 0, trimmed: 0, tiles: 0, saved: 0, use: new Map() };
+const TILE_BATCH = { on: !window.__WD_NO_BATCH, maxVerts: 14000, quietMs: 700, built: 0, undone: 0, trimmed: 0, tiles: 0, saved: 0, use: new Map() };
 const _tbV = new THREE.Vector3(), _tbM = new THREE.Matrix4(), _tbN = new THREE.Matrix3();
 // Surface layers (2026-12-23, second pass): road, paving, markings, kerbs, walls, roofs, lamps ... use the same
 // material in every tile, but were one draw call per tile each. A settled tile hands these meshes over to one
 // shared BatchedMesh per material ("page"), which draws all tiles at once and still skips tiles out of view.
 // A slot stands in for the hidden original in the tile's LOD lists. Freed slots are reused.
 const _noTex = { dispose() {} };
+const pageDepth = new THREE.MeshDepthMaterial(); pageDepth.defines = { WD_PAGE: '' };
 const LAYERS = { on: null, pages: new Map(), n: 0, slots: 0, bytes: 0, passes: 0, empty: 0, packed: 0, grown: 0, cut: 0 };
 class LayerSlot {
-  constructor(page, g, rv, ri) { this.page = page; this.g = g; this.d = 0; this.rv = rv; this.ri = ri; this.userData = {}; this._v = false; }
+  constructor(page, g, rv, ri) { this.page = page; this.g = g; this.d = 0; this.rv = rv; this.ri = ri; this.userData = {}; this._v = false; this.tc = null; this.parts = null; this.small = false; this.bits = 0; this.own = false; }
   get visible() { return this._v; }
   set visible(v) {
     v = !!v; if (v === this._v) return;
@@ -5283,17 +5398,20 @@ class LayerSlot {
     this.page.bm.visible = L.length > 0;
   }
   fill(geo) {
-    this.sph = geo.boundingSphere.clone();
+    this.sph = geo.boundingSphere.clone(); this.parts = geo.userData.parts; this.tc = geo.userData.tc;
+    this.tc.n++; this.bits = 0; this.own = false; // which 50 m cells it has something in, and whether any part is judged by its own box
+    for (const q of this.parts) { if (q.own) this.own = true; else this.bits |= q.bits; if (q.y0 < this.tc.y0) this.tc.y0 = q.y0; if (q.y1 > this.tc.y1) this.tc.y1 = q.y1; }
     return this.place();
   }
   place() { // where the page keeps it now (moves when the page grows or is packed)
     const bm = this.page.bm, r = bm.getGeometryRangeAt(this.g), ix = bm.geometry.index;
-    this.start = r.start * (ix ? ix.array.BYTES_PER_ELEMENT : 1); this.count = r.count;
+    this.unit = ix ? ix.array.BYTES_PER_ELEMENT : 1;
+    for (const q of this.parts) q.at = r.start + q.s;
     return this;
   }
   release() {
     const p = this.page;
-    this.visible = false; p.free.push(this); p.used--; LAYERS.slots--;
+    this.visible = false; p.free.push(this); p.used--; LAYERS.slots--; this.tc.n--;
     if (!p.used) { // empty page: give the memory back
       p.list.splice(p.list.indexOf(p), 1); p.dead = true;
       scene.remove(p.bm); p.bm._matricesTexture = p.bm._indirectTexture = _noTex; p.bm.dispose(); // the textures are shared, keep them
@@ -5307,7 +5425,7 @@ function layersOn() {
 }
 // What the page keeps of a mesh: positions, compact normals if lit, uv only with a texture (the ground detail
 // textures use world positions). About half the size of the original buffers.
-function slimGeo(geo, m) {
+function slimGeo(geo, m, key) {
   const A = geo.attributes, out = new THREE.BufferGeometry(), n = A.position.count;
   out.setAttribute('position', A.position);
   if (A.normal && !m.isMeshBasicMaterial) {
@@ -5329,9 +5447,11 @@ function slimGeo(geo, m) {
     } else out.setAttribute('color', A.color);
   }
   if (A.buv) { out.setAttribute('buv', A.buv); out.setAttribute('inf', A.inf); } // new buildings
+  if (A.flow) { out.setAttribute('flow', A.flow); if (A.shore) out.setAttribute('shore', A.shore); } // water
   if (geo.index) out.setIndex(geo.index);
   if (!geo.boundingSphere) geo.computeBoundingSphere();
   out.boundingSphere = geo.boundingSphere;
+  cutParts(out, geo.userData.bld, cellsOf(key));
   return out;
 }
 // Fills a page's draw list. Replaces BatchedMesh's own loop (three r187, pinned): that one reads a matrix back
@@ -5355,19 +5475,260 @@ function layerFrustum(camera) {
   if (!f.set || !f.m.equals(_lpM)) { f.set = true; f.m.copy(_lpM); f.fr.setFromProjectionMatrix(_lpM, camera.coordinateSystem, camera.reversedDepth); }
   return f.fr;
 }
+// ---- What the houses hide (2026-12-29, Matej: Manhattan at 16-33 FPS on his phone) ----
+// The speed followed the number of triangles, not the pixels or the draw calls: about 20 ms per million. Two things cut it:
+// 1. Every grouped mesh is cut into parts of 50 m (houses: one by one), so only what is in view is drawn, not the whole
+//    200 m square. The parts are ranges of the same page, so it stays one draw call per material.
+// 2. A horizon of house walls (after Downs, Akenine-Moeller, Sequin 2001, "Occlusion horizons for driving through urban
+//    scenery"): for every direction and distance, how high the walls in front of it reach. What stays below is not drawn.
+// Only walls that are really on screen count, from the ground up without a gap, with their own height. So nothing goes
+// missing at a passage, a raised piece or a low house. Shadows do not use the horizon (a hidden house can still throw one).
+const CELL_N = 4, CELL = CHUNK / CELL_N, CELL_PAD = 4, PART_MIN = 96; // PART_MIN: triangles, smaller parts are joined with the next one
+const SMALL_SHADE = 55; // metres: benches, bins, lamps and signs throw a shadow up to here
+const CELL_ORDER = [0, 1, 4, 5, 2, 3, 6, 7, 8, 9, 12, 13, 10, 11, 14, 15]; // neighbours stay close together
+const tileCells = new Map();
+function cellsOf(key) {
+  let c = tileCells.get(key);
+  if (!c) {
+    const [ix, iz] = key.split(',').map(Number);
+    tileCells.set(key, c = { key, x: ix * CHUNK, z: iz * CHUNK, y0: 1e9, y1: -1e9, hide: new Float32Array(CELL_N * CELL_N).fill(-1e9), mask: 0, near: 0, n: 0, g: null, occ: null, occVer: -1 });
+  }
+  return c;
+}
+// Sorts the triangles of a mesh by part and notes the box around each. `bld` = houses of the square, else by 50 m cell.
+function cutParts(out, bld, tc) {
+  const P = out.attributes.position.array, ix = out.index, I = ix ? ix.array : null, nt = Math.floor((I ? I.length : P.length / 3) / 3), parts = [];
+  out.userData = { parts, tc };
+  const cellAt = (x, z) => Math.max(0, Math.min(CELL_N - 1, Math.floor((x - tc.x) / CELL))) + CELL_N * Math.max(0, Math.min(CELL_N - 1, Math.floor((z - tc.z) / CELL)));
+  const K = bld ? bld.foot.length : CELL_N * CELL_N, of = new Uint16Array(nt), cnt = new Uint32Array(K);
+  const B = new Float32Array(K * 6); for (let k = 0; k < K; k++) { B[k * 6] = B[k * 6 + 1] = B[k * 6 + 2] = 1e9; B[k * 6 + 3] = B[k * 6 + 4] = B[k * 6 + 5] = -1e9; }
+  const X0 = tc.x, Z0 = tc.z, M = CELL_N - 1, bid = bld && bld.bid;
+  for (let t = 0; t < nt; t++) { // runs over every triangle of a new square: plain sums only
+    const o = t * 3, a = (I ? I[o] : o) * 3, b = (I ? I[o + 1] : o + 1) * 3, c = (I ? I[o + 2] : o + 2) * 3;
+    const xa = P[a], xb = P[b], xc = P[c], ya = P[a + 1], yb = P[b + 1], yc = P[c + 1], za = P[a + 2], zb = P[b + 2], zc = P[c + 2];
+    let k;
+    if (bid) k = bid[a / 3];
+    else { let i = Math.floor(((xa + xb + xc) / 3 - X0) / CELL), j = Math.floor(((za + zb + zc) / 3 - Z0) / CELL); i = i < 0 ? 0 : i > M ? M : i; j = j < 0 ? 0 : j > M ? M : j; k = i + CELL_N * j; }
+    of[t] = k; cnt[k]++;
+    const q = k * 6;
+    let lo = xa < xb ? xa : xb, hi = xa < xb ? xb : xa; if (xc < lo) lo = xc; if (xc > hi) hi = xc; if (lo < B[q]) B[q] = lo; if (hi > B[q + 3]) B[q + 3] = hi;
+    lo = ya < yb ? ya : yb; hi = ya < yb ? yb : ya; if (yc < lo) lo = yc; if (yc > hi) hi = yc; if (lo < B[q + 1]) B[q + 1] = lo; if (hi > B[q + 4]) B[q + 4] = hi;
+    lo = za < zb ? za : zb; hi = za < zb ? zb : za; if (zc < lo) lo = zc; if (zc > hi) hi = zc; if (lo < B[q + 2]) B[q + 2] = lo; if (hi > B[q + 5]) B[q + 5] = hi;
+  }
+  let order = CELL_ORDER;
+  if (bld) {
+    const at = new Uint8Array(K), rank = []; CELL_ORDER.forEach((c, i) => { rank[c] = i; });
+    order = []; for (let k = 0; k < K; k++) if (cnt[k]) { at[k] = rank[cellAt((B[k * 6] + B[k * 6 + 3]) / 2, (B[k * 6 + 2] + B[k * 6 + 5]) / 2)]; order.push(k); }
+    order.sort((a, b) => at[a] - at[b]);
+  }
+  const start = new Uint32Array(K); let s = 0, q = null;
+  for (const k of order) {
+    if (!cnt[k]) continue;
+    start[k] = s; const b = k * 6;
+    if (!q || (I && q.n >= PART_MIN * 3) || (I && bld && cnt[k] >= PART_MIN)) parts.push(q = { s, n: 0, at: 0, bits: 0, c: k, more: null, own: !!bld, x0: 1e9, y0: 1e9, z0: 1e9, x1: -1e9, y1: -1e9, z1: -1e9 });
+    else if (!bld) (q.more || (q.more = [])).push(k);
+    q.n += cnt[k] * 3; s += cnt[k] * 3;
+    q.x0 = Math.min(q.x0, B[b]); q.y0 = Math.min(q.y0, B[b + 1]); q.z0 = Math.min(q.z0, B[b + 2]); q.x1 = Math.max(q.x1, B[b + 3]); q.y1 = Math.max(q.y1, B[b + 4]); q.z1 = Math.max(q.z1, B[b + 5]);
+    if (!bld) {
+      q.bits |= 1 << k;
+      const cx = tc.x + (k % CELL_N) * CELL, cz = tc.z + Math.floor(k / CELL_N) * CELL; // sticks out of its cell: judged by its own box
+      if (B[b] < cx - CELL_PAD || B[b + 3] > cx + CELL + CELL_PAD || B[b + 2] < cz - CELL_PAD || B[b + 5] > cz + CELL + CELL_PAD) q.own = true;
+    }
+  }
+  if (parts.length > 1) {
+    const J = new I.constructor(nt * 3);
+    for (let t = 0; t < nt; t++) { const w = start[of[t]]; J[w] = I[t * 3]; J[w + 1] = I[t * 3 + 1]; J[w + 2] = I[t * 3 + 2]; start[of[t]] = w + 3; }
+    out.setIndex(new THREE.BufferAttribute(J, 1));
+  } else if (parts.length) { parts[0].s = 0; parts[0].n = I ? I.length : P.length / 3; }
+}
+// Which cells of which square does this camera see? Once per camera and frame, for all pages.
+const cellNow = { cam: null, m: new THREE.Matrix4(), frame: -1, pl: new Float64Array(24), hz: false };
+const planesHit = (x0, y0, z0, x1, y1, z1) => { // 0 = outside, 1 = partly, 2 = inside
+  const p = cellNow.pl; let all = 2;
+  for (let i = 0; i < 24; i += 4) {
+    const a = p[i], b = p[i + 1], c = p[i + 2], d = p[i + 3];
+    if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? y1 : y0) + c * (c > 0 ? z1 : z0) + d < 0) return 0;
+    if (all === 2 && a * (a > 0 ? x0 : x1) + b * (b > 0 ? y0 : y1) + c * (c > 0 ? z0 : z1) + d < 0) all = 1;
+  }
+  return all;
+};
+function cellPass(cam) {
+  const fr = layerFrustum(cam), W = cellNow;
+  if (W.cam === cam && W.frame === stillFrame && W.m.equals(_lpM)) return W.hz;
+  W.cam = cam; W.frame = stillFrame; W.m.copy(_lpM); W.hz = cam === camera && HZ.at === stillFrame;
+  for (let i = 0; i < 6; i++) { const q = fr.planes[i]; W.pl[i * 4] = q.normal.x; W.pl[i * 4 + 1] = q.normal.y; W.pl[i * 4 + 2] = q.normal.z; W.pl[i * 4 + 3] = q.constant; }
+  const hz = W.hz;
+  for (const c of tileCells.values()) {
+    if (!c.n) continue;
+    const x0 = c.x - CELL_PAD, z0 = c.z - CELL_PAD, k = planesHit(x0, c.y0, z0, c.x + CHUNK + CELL_PAD, c.y1, c.z + CHUNK + CELL_PAD);
+    if (k && HZ.shadow) {
+      c.near = 0;
+      for (let i = 0; i < CELL_N * CELL_N; i++) if (Math.hypot(c.x + (i % CELL_N + 0.5) * CELL - camera.position.x, c.z + ((i >> 2) + 0.5) * CELL - camera.position.z) < SMALL_SHADE + CELL * 0.6) c.near |= 1 << i;
+    }
+    if (!k) { c.mask = 0; continue; }
+    if (k === 2 && !hz) { c.mask = 0xffff; continue; }
+    let m = 0;
+    for (let i = 0; i < CELL_N * CELL_N; i++) {
+      const x = x0 + (i % CELL_N) * CELL, z = z0 + (i >> 2) * CELL, u = x + CELL + 2 * CELL_PAD, w = z + CELL + 2 * CELL_PAD;
+      if (k !== 2 && !planesHit(x, c.y0, z, u, c.y1, w)) continue;
+      if (hz && (c.hide[i] = hzHide(x, z, u, w)) > c.y1) continue; // nothing in this cell is high enough to be seen
+      m |= 1 << i;
+    }
+    c.mask = m;
+  }
+  return W.hz;
+}
+const boxSeen = (q, hz) => planesHit(q.x0, q.y0, q.z0, q.x1, q.y1, q.z1) !== 0 && !(hz && q.y1 < hzHide(q.x0, q.z0, q.x1, q.z1));
+
+// The horizon: 2048 directions, rings of 20 m. h[ring][direction] = steepest wall nearer than that ring (height over the
+// camera per metre). Only the directions in view are worked out.
+const HZ = { on: !window.__WD_NO_HORIZON, N: 2048, R: 28, ring: 20, h: null, sin: null, cos: null, at: -1, cull: false, shadow: false, x: 0, y: 0, z: 0, c0: 0, nc: 0, walls: 0, ms: 0 };
+const hzCol = (x, z) => { // direction as column, clockwise from north (-z); fast arc tangent, off by 0.01 degrees at most
+  const y = -z, ax = Math.abs(x), ay = Math.abs(y), t = Math.min(ax, ay) / (Math.max(ax, ay) || 1e-9), s = t * t;
+  let r = (((((-0.01191911 * s + 0.05265332) * s - 0.11643287) * s + 0.19354346) * s - 0.33262347) * s + 0.99997726) * t;
+  if (ax > ay) r = 1.5707963 - r; if (y < 0) r = 3.1415927 - r; if (x < 0) r = -r;
+  return (r * 0.15915494 + 0.5) * HZ.N;
+};
+// The walls of one square that can hide something: [left x, z, right x, z, top] seen from outside, read from the drawn mesh.
+function findWalls(g, key) {
+  const tc = cellsOf(key), body = g.userData.body, geo = body && body.geometry;
+  tc.g = g; tc.occ = null; tc.occVer = body ? geo.attributes.position.version : 0;
+  const by = geo && geo.userData.baseY; if (!by) return;
+  const P = geo.attributes.position.array, N = geo.attributes.normal.array, I = geo.index.array, bid = geo.userData.bld.bid, out = [];
+  let w = null;
+  const close = () => {
+    if (!w) return;
+    const cut = []; for (const q of w.q) cut.push(q[0], q[1]);
+    cut.sort((a, b) => a - b);
+    let from = 0, to = 0, top = -1e9;
+    const put = () => { if (top > -1e8 && to - from > 0.3) out.push(w.x + w.ex * from, w.z + w.ez * from, w.x + w.ex * to, w.z + w.ez * to, top - 0.3); };
+    for (let i = 1; i < cut.length; i++) {
+      if (cut[i] - cut[i - 1] < 0.02) continue;
+      const m = (cut[i] + cut[i - 1]) / 2; let y = -1e9, base = 0;
+      for (const q of w.q) if (q[4] && q[0] <= m && q[1] >= m && q[3] > y) { y = q[3]; base = q[2]; }
+      for (let more = y > -1e8; more;) { more = false; for (const q of w.q) if (q[0] <= m && q[1] >= m && q[2] <= y + 0.06 && q[3] > y + 1e-3) { y = q[3]; more = true; } }
+      if (y - base < 6.5) y = -1e9; // the base starts 2.5 m below ground: walls under 4 m hide nothing worth the work
+      if (Math.abs(y - top) < 0.05 && Math.abs(cut[i - 1] - to) < 0.02) { to = cut[i]; continue; }
+      put(); from = cut[i - 1]; to = cut[i]; top = y;
+    }
+    put(); w = null;
+  };
+  for (let i = 0; i + 2 < I.length;) {
+    const a = I[i], b = I[i + 1], c = I[i + 2], quad = I[i + 3] === a && I[i + 4] === c, d = quad ? I[i + 5] : a;
+    i += quad ? 6 : 3;
+    if (!quad || Math.abs(N[a * 4 + 1]) > 3) continue;
+    const xa = P[a * 3], za = P[a * 3 + 2], xb = P[b * 3], zb = P[b * 3 + 2], y0 = Math.max(P[a * 3 + 1], P[b * 3 + 1]), y1 = Math.min(P[c * 3 + 1], P[d * 3 + 1]);
+    if (y1 - y0 < 1e-3 || Math.abs(xa - P[d * 3]) + Math.abs(za - P[d * 3 + 2]) + Math.abs(xb - P[c * 3]) + Math.abs(zb - P[c * 3 + 2]) > 0.05) continue;
+    let ex = xb - xa, ez = zb - za; const l = Math.hypot(ex, ez); if (l < 0.02) continue; ex /= l; ez /= l;
+    if (w && (w.b !== bid[a] || ex * w.ex + ez * w.ez < 0.9995 || Math.abs((xa - w.x) * w.ez - (za - w.z) * w.ex) > 0.04)) close();
+    if (!w) w = { b: bid[a], x: xa, z: za, ex, ez, q: [] };
+    const s = (xa - w.x) * w.ex + (za - w.z) * w.ez;
+    w.q.push([s, s + l, y0, y1, by[a] <= 0.001]);
+  }
+  close();
+  if (out.length) tc.occ = new Float32Array(out);
+}
+function updateHorizon() {
+  const t0 = performance.now(), { N, R, ring } = HZ;
+  if (!HZ.on || !settings.newBuildings || (mode !== 'play' && mode !== 'stream-ready') || (mapOpen && map3d.on) || drive.under > 0.8) return;
+  if (!HZ.h) {
+    HZ.h = new Float32Array(N * (R + 1)); HZ.sin = new Float64Array(N); HZ.cos = new Float64Array(N);
+    for (let j = 0; j < N; j++) { const a = ((j + 0.5) / N - 0.5) * 2 * Math.PI; HZ.sin[j] = Math.sin(a); HZ.cos[j] = Math.cos(a); }
+  }
+  const X = HZ.x = camera.position.x, Y = HZ.y = camera.position.y, Z = HZ.z = camera.position.z, H = HZ.h, S = HZ.sin, C = HZ.cos;
+  _hzV.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  const half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + 0.12 + Math.abs(_hzV.y) * 0.9; // looking up or down widens the view
+  const nc = HZ.nc = Math.min(N, Math.ceil(half * 2 / (2 * Math.PI) * N)), c0 = HZ.c0 = (Math.floor(hzCol(_hzV.x, _hzV.z) - nc / 2) + N) % N;
+  for (let r = 0; r <= R; r++) H.fill(-1e9, r * N, r * N + nc);
+  const far = Math.min(R * ring, scene.fog ? scene.fog.far : 1e9); let walls = 0;
+  for (const c of tileCells.values()) {
+    const O = c.occ, g = c.g; if (!O || !g.visible || chunks.get(c.key) !== g || g.userData.body.geometry.attributes.position.version !== c.occVer) continue;
+    const dx = X < c.x ? c.x - X : X > c.x + CHUNK ? X - c.x - CHUNK : 0, dz = Z < c.z ? c.z - Z : Z > c.z + CHUNK ? Z - c.z - CHUNK : 0;
+    if (dx * dx + dz * dz > far * far) continue;
+    if (dx || dz) { // the whole square lies beside the view
+      const mx = c.x + CHUNK / 2 - X, mz = c.z + CHUNK / 2 - Z, d = Math.sqrt(mx * mx + mz * mz), k = 150 / d; // 150 m: its corners, and houses that stick out
+      if (k < 1) { let u = hzCol(mx, mz) - c0 - nc / 2; if (u < -N / 2) u += N; else if (u > N / 2) u -= N; if (Math.abs(u) > nc / 2 + Math.asin(k) * N / 6.2831853) continue; }
+    }
+    for (let i = 0; i < O.length; i += 5) {
+      const ax = O[i] - X, az = O[i + 1] - Z, bx = O[i + 2] - X, bz = O[i + 3] - Z, cr = ax * bz - az * bx;
+      if (cr <= 0.01) continue; // seen from behind
+      let ua = hzCol(ax, az) - c0, ub = hzCol(bx, bz) - c0; if (ua < 0) ua += N; if (ub < 0) ub += N; if (ub < ua) ub += N;
+      if (ua > nc && ub < N) continue;
+      const kx = (bx - ax) / cr, kz = (bz - az) / cr, h = O[i + 4] - Y; walls++;
+      for (let turn = 0; turn < 2; turn++) {
+        const j1 = Math.min(nc, Math.ceil(ub - turn * N - 0.5));
+        for (let j = Math.max(0, Math.ceil(ua - turn * N - 0.5)); j < j1; j++) {
+          let w = j + c0; if (w >= N) w -= N;
+          const inv = S[w] * kz + C[w] * kx; // 1 / distance along this direction
+          if (inv <= 0 || inv > 1) continue;
+          const r = (1 / (inv * ring) | 0) + 1; if (r > R) continue;
+          const e = h * inv, q = r * N + j; if (H[q] < e) H[q] = e;
+        }
+      }
+    }
+  }
+  for (let r = 1; r <= R; r++) for (let q = r * N, e = q + nc; q < e; q++) if (H[q] < H[q - N]) H[q] = H[q - N];
+  HZ.at = stillFrame; HZ.walls = walls; HZ.ms += (performance.now() - t0 - HZ.ms) * 0.05;
+}
+const _hzV = new THREE.Vector3(), _hzS = new THREE.Sphere();
+// Everything in this box that stays below the answer is hidden behind houses (-1e9: nothing hides it, 1e9: not in view).
+function hzHide(x0, z0, x1, z1) {
+  x0 -= HZ.x; x1 -= HZ.x; z0 -= HZ.z; z1 -= HZ.z;
+  const sx = x0 > 0 ? 1 : x1 < 0 ? -1 : 0, sz = z0 > 0 ? 1 : z1 < 0 ? -1 : 0;
+  if (!sx && !sz) return -1e9;
+  const nx = sx > 0 ? x0 : sx < 0 ? x1 : 0, nz = sz > 0 ? z0 : sz < 0 ? z1 : 0, near = Math.sqrt(nx * nx + nz * nz), r = Math.min(HZ.R, near / HZ.ring | 0);
+  if (!r) return -1e9;
+  // the two corners that bound it on the left and on the right
+  const N = HZ.N, ua0 = hzCol(sz < 0 ? x0 : sz > 0 ? x1 : sx > 0 ? x0 : x1, sx > 0 ? z0 : sx < 0 ? z1 : sz < 0 ? z1 : z0) - HZ.c0, ub0 = hzCol(sz < 0 ? x1 : sz > 0 ? x0 : sx > 0 ? x0 : x1, sx > 0 ? z1 : sx < 0 ? z0 : sz < 0 ? z1 : z0) - HZ.c0;
+  let ua = Math.floor(ua0), ub = Math.floor(ub0); if (ua < 0) ua += N; if (ub < 0) ub += N; if (ub < ua) ub += N;
+  const H = HZ.h, nc = HZ.nc; let m = 1e9;
+  for (let j = ua, q = r * N + ua; j <= ub && j < nc; j++, q++) if (H[q] < m) { m = H[q]; if (m < -1e8) return -1e9; }
+  for (let j = 0, q = r * N; j <= ub - N && j < nc; j++, q++) if (H[q] < m) { m = H[q]; if (m < -1e8) return -1e9; }
+  if (m > 1e8) return 1e9;
+  if (m >= 0) return HZ.y + m * near;
+  const fx = Math.max(Math.abs(x0), Math.abs(x1)), fz = Math.max(Math.abs(z0), Math.abs(z1));
+  return HZ.y + m * Math.sqrt(fx * fx + fz * fz);
+}
+// Loose things (cars, people, trees of a new square, ground): three.js asks this for everything before drawing it.
+{
+  const inView = THREE.Frustum.prototype.intersectsObject, shadows = renderer.shadowMap.render;
+  renderer.shadowMap.render = function () { HZ.shadow = true; try { return shadows.apply(this, arguments); } finally { HZ.shadow = false; } };
+  THREE.Frustum.prototype.intersectsObject = function (o) {
+    if (!inView.call(this, o)) return false;
+    if (!HZ.cull || HZ.shadow || HZ.at !== stillFrame) return true;
+    const s = o.boundingSphere || o.geometry.boundingSphere; if (!s) return true;
+    const { center: c, radius: r } = _hzS.copy(s).applyMatrix4(o.matrixWorld);
+    return c.y + r >= hzHide(c.x - r, c.z - r, c.x + r, c.z + r);
+  };
+}
+window.__WD_HORIZON = (on) => { if (on !== undefined) HZ.on = !!on; let n = 0, t = 0; for (const c of tileCells.values()) { if (c.occ) { t++; n += c.occ.length / 5; } } return { on: HZ.on, ms: +HZ.ms.toFixed(2), facing: HZ.walls, walls: n, tiles: t, cells: tileCells.size }; };
 function layerDrawList(cam) {
-  const p = this.userData.page, live = p.live, fr = layerFrustum(cam), st = this._multiDrawStarts, ct = this._multiDrawCounts;
+  const p = this.userData.page, live = p.live, hz = cellPass(cam), shade = HZ.shadow;
+  let st = this._multiDrawStarts, ct = this._multiDrawCounts;
   if (cam === camera && stillFrame - p.sortAt > 20) {
     p.sortAt = stillFrame;
     const x = cam.position.x, z = cam.position.z;
     for (const s of live) { const c = s.sph.center; s.d = Math.hypot(c.x - x, c.z - z) - s.sph.radius; }
     live.sort((a, b) => a.d - b.d);
   }
-  let n = 0; LAYERS.passes++;
+  let n = 0, end = -1; LAYERS.passes++;
   for (let i = 0; i < live.length; i++) {
-    const s = live[i];
-    if (!fr.intersectsSphere(s.sph)) continue;
-    st[n] = s.start; ct[n++] = s.count;
+    const s = live[i], tc = s.tc, mask = shade && s.small ? tc.mask & tc.near : tc.mask, hide = tc.hide, Q = s.parts;
+    if (!(mask & s.bits) && !s.own) continue;
+    for (let k = 0; k < Q.length; k++) {
+      const q = Q[k];
+      if (q.own) { if ((shade && s.small && Math.hypot((q.x0 + q.x1) / 2 - camera.position.x, (q.z0 + q.z1) / 2 - camera.position.z) > SMALL_SHADE) || !boxSeen(q, hz)) continue; }
+      else {
+        if (!(mask & q.bits)) continue;
+        if (hz) { let h = hide[q.c]; if (q.more) for (const c of q.more) if (hide[c] < h) h = hide[c]; if (q.y1 < h) continue; }
+      }
+      if (q.at === end) ct[n - 1] += q.n; // lies right behind the last one: one draw for both
+      else {
+        if (n === st.length) { const a = new Int32Array(n * 2), b = new Int32Array(n * 2); a.set(st); b.set(ct); st = this._multiDrawStarts = a; ct = this._multiDrawCounts = b; }
+        st[n] = q.at * s.unit; ct[n++] = q.n;
+      }
+      end = q.at + q.n;
+    }
   }
   this._multiDrawCount = n; if (!n) LAYERS.empty++;
 }
@@ -5438,7 +5799,9 @@ function takeLayerSlot(mat, geo, src) {
   if (!p) {
     // room for most of the tiles that use this material; grows in place later
     const cap = Math.min(PAGE_MAX, Math.max(rv, 1024, rv * Math.min(16, TILE_BATCH.use.get(mat) || 4))), icap = ri ? Math.max(ri, Math.ceil(cap * ri / rv * 1.1)) : 0;
-    const bm = new THREE.BatchedMesh(512, cap, icap, matVariant(mat, 'batch'));
+    const bm = new THREE.BatchedMesh(512, cap, icap, matVariant(mat, 'page'));
+    if (!(mat.alphaTest > 0)) bm.customDepthMaterial = pageDepth;
+    bm._multiDrawStarts = new Int32Array(2048); bm._multiDrawCounts = new Int32Array(2048);
     bm.castShadow = src.castShadow; bm.receiveShadow = src.receiveShadow; bm.renderOrder = src.renderOrder;
     bm.frustumCulled = false; bm.matrixAutoUpdate = false; bm.userData.skipDrape = true; bm.userData.layerPage = true;
     bm.raycast = () => {}; // the hidden originals still answer
@@ -5469,7 +5832,7 @@ function layerSources(g) {
   for (const o of g.children) {
     if (!o.isMesh || o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh || !o.visible || o.userData.inc || o.children.length) continue;
     const m = o.material, geo = o.geometry;
-    if (!m || Array.isArray(m) || m.transparent || m._wdBase || m.userData.chunkOwned || m.isShaderMaterial || (TILE_BATCH.use.get(m) || 0) < 3) continue;
+    if (!m || Array.isArray(m) || m.transparent || m._wdBase || m.userData.chunkOwned || (m.isShaderMaterial && m !== mats.water && m !== mats.waterShore) || (TILE_BATCH.use.get(m) || 0) < 3) continue;
     if (det && det.has(o) || o.onBeforeRender !== _noHook) continue;
     const p = o.position, r = o.rotation, c = o.scale, A = geo.attributes;
     if (p.x || p.y || p.z || r.x || r.y || r.z || c.x !== 1 || c.y !== 1 || c.z !== 1) continue;
@@ -5494,6 +5857,9 @@ function tileBatchSig(g) {
   return s;
 }
 const batchVer = (src) => { let v = 0; for (const o of src) v += (o.isInstancedMesh ? o.instanceMatrix : o.geometry.attributes.position).version; return v; };
+// Uploaded again if the tile falls back to it. The geometry itself lives on: who listens to 'dispose' must not take it for gone
+// (the walls of bridges stopped holding the car a second after their square was shown, 2.43 to 2.65).
+function freeGpuCopy(geo) { geo.userData.gpuOnly = true; geo.dispose(); geo.userData.gpuOnly = false; }
 function unbatchEntry(g, b) {
   for (const o of b.src) o.visible = b.mesh.visible;
   if (b.list) { const i = b.list.indexOf(b.mesh); if (i >= 0) b.list.splice(i, 1); b.list.push(...b.src); }
@@ -5528,14 +5894,16 @@ function batchTileGroups(g) {
     const m = o.material, geo = o.geometry;
     if (Array.isArray(m) || m.transparent || m._wdBase || m.userData.chunkOwned || o.children.length) continue;
     if (ud.detail && ud.detail.some((e) => e.obj === o)) continue;
-    if ((geo.index ? geo.index.count : geo.attributes.position.count) / 3 * o.count > TILE_BATCH.maxTris) continue;
+    const nv = geo.attributes.position.count * o.count; if (nv > TILE_BATCH.maxVerts) continue;
     const list = ud.lod && ud.lod.near.includes(o) ? ud.lod.near : ud.lod && ud.lod.far.includes(o) ? ud.lod.far : ud.farHide && ud.farHide.includes(o) ? ud.farHide : null;
     const cls = !list ? 'x' : list === ud.farHide ? 'h' : list === ud.lod.near ? 'n' : 'f';
     if (!o.visible) continue;
     const attrs = ['normal', 'uv', 'color'].filter((k) => geo.attributes[k] && (k !== 'color' || m.vertexColors)).join();
-    const key = [cls, matLookKey(m), o.castShadow, o.receiveShadow, attrs].join('|');
-    if (!bins.has(key)) bins.set(key, { list, attrs: attrs.split(',').filter(Boolean), src: [] });
-    bins.get(key).src.push(o);
+    const small = o.userData.kitKind === 'kit'; // street objects: their shadows only count close by
+    let key = [cls, matLookKey(m), o.castShadow, o.receiveShadow, attrs, small].join('|');
+    while (bins.has(key) && bins.get(key).nv + nv > TILE_BATCH.maxVerts) key += '+'; // no piece of work gets too long
+    if (!bins.has(key)) bins.set(key, { list, attrs: attrs.split(',').filter(Boolean), src: [], nv: 0, small });
+    bins.get(key).src.push(o); bins.get(key).nv += nv;
   }
   const props = [...bins.values()].filter((b) => layersOn() || b.src.length > 1);
   return props.concat(layerSources(g));
@@ -5602,7 +5970,8 @@ function batchTile(g, key, then) {
       const b = bins[i], s0 = b.src[0];
       if (layersOn()) {
         const geo = b.plain ? s0.geometry : bakeTileBin(b);
-        done.push({ mesh: takeLayerSlot(b.plain ? s0.material : canonMat(s0.material), slimGeo(geo, s0.material), s0), src: b.src, list: b.list, plain: b.plain });
+        done.push({ mesh: takeLayerSlot(b.plain ? s0.material : canonMat(s0.material), slimGeo(geo, s0.material, key), s0), src: b.src, list: b.list, plain: b.plain });
+        done[done.length - 1].mesh.small = !!b.small;
         enqueueMeshJob(() => step(i + 1), key, 'batch');
         return;
       }
@@ -5621,7 +5990,7 @@ function batchTile(g, key, then) {
         for (const o of d.src) o.visible = false;
         if (d.list) { for (const o of d.src) { const j = d.list.indexOf(o); if (j >= 0) d.list.splice(j, 1); } d.list.push(d.mesh); }
         if (!d.mesh.release) g.add(d.mesh);
-        else if (d.plain) d.src[0].geometry.dispose(); // GPU copy only; uploaded again if the tile falls back to it
+        else if (d.plain) freeGpuCopy(d.src[0].geometry);
         TILE_BATCH.saved += d.src.length - 1;
       }
       for (const d of done) d.ver = batchVer(d.src);
@@ -5675,13 +6044,17 @@ function tileUpkeep() {
   if (!tileUpkeep.keys || tileUpkeep.i >= tileUpkeep.keys.length) { tileUpkeep.keys = [...chunks.keys()]; tileUpkeep.i = 0; }
   const now = performance.now();
   if (now - (tileUpkeep.useAt || 0) > 1000) { tileUpkeep.useAt = now; countTileMats(); }
-  if (now - (tileUpkeep.trimAt || 0) > 3000) { tileUpkeep.trimAt = now; trimPages(); }
+  if (now - (tileUpkeep.trimAt || 0) > 3000) { tileUpkeep.trimAt = now; trimPages(); for (const [k, c] of tileCells) if (!c.n && !chunks.has(k)) tileCells.delete(k); }
   for (let n = 0; n < 3 && tileUpkeep.i < tileUpkeep.keys.length; n++) {
     const key = tileUpkeep.keys[tileUpkeep.i++], g = chunks.get(key);
     if (!g || !g.userData.shown) continue;
     makeStill(g);
-    if (!TILE_BATCH.on) continue;
     const ud = g.userData;
+    if (ud.body && !ud.wallsBusy && !ud.redrapeQueued && layersOn()) { // new or moved houses: read their walls again
+      const c = tileCells.get(key);
+      if (!c || c.g !== g || c.occVer !== ud.body.geometry.attributes.position.version) { ud.wallsBusy = true; enqueueMeshJob(() => { ud.wallsBusy = false; if (chunks.get(key) === g) findWalls(g, key); }, key, 'walls'); }
+    }
+    if (!TILE_BATCH.on) continue;
     if (ud.batchBusy) continue;
     const sig = tileBatchSig(g);
     if (sig !== ud.batchSig) { trimBatches(g); ud.batchSig = tileBatchSig(g); continue; }
@@ -5689,6 +6062,33 @@ function tileUpkeep() {
       if (batchTileGroups(g).length) { ud.batchBusy = true; enqueueMeshJob(() => { if (chunks.get(key) === g) batchTile(g, key); }, key, 'batch'); return; }
       ud.batchAt = now + 5000; ud.batchMore = false;
     }
+  }
+}
+// The ground squares go into a page as well: one draw call instead of ~20, and only the 50 m cells in view. A square whose
+// heights or colours change is drawn on its own at once and goes back when it has been quiet for a second.
+function groundAlone(m) {
+  const ud = m.userData; ud.looseAt = performance.now();
+  if (ud.slot) { ud.slot.release(); ud.slot = null; m.visible = !ud.fogCulled; }
+}
+function groundUpkeep() {
+  const G = groundUpkeep;
+  if (!TILE_BATCH.on || !layersOn() || meshJobQ.length > 240) return;
+  if (!G.keys || G.i >= G.keys.length) { G.keys = [...terrainChunks.keys()]; G.i = 0; }
+  for (let n = 0; n < 3 && G.i < G.keys.length; n++) {
+    const key = G.keys[G.i++], m = terrainChunks.get(key), ud = m && m.userData;
+    if (!m || ud.slot || ud.slotBusy || ud.fogCulled || !m.geometry.attributes.color || !m.geometry.attributes.normal || performance.now() - (ud.looseAt || 0) < 1000) continue;
+    ud.slotBusy = true;
+    enqueueMeshJob(() => {
+      ud.slotBusy = false;
+      if (terrainChunks.get(key) !== m || ud.slot || performance.now() - (ud.looseAt || 0) < 900) return;
+      const at = ud.looseAt, slot = takeLayerSlot(m.material, slimGeo(m.geometry, m.material, key), m);
+      const swap = () => {
+        if (terrainChunks.get(key) !== m || ud.looseAt !== at || ud.slot) { slot.release(); return; }
+        ud.slot = slot; slot.visible = !ud.fogCulled; m.visible = false; freeGpuCopy(m.geometry);
+      };
+      slot.page.warm.then(swap, swap);
+    }, key, 'batch');
+    return;
   }
 }
 window.__WD_LAYERS = () => { const out = []; for (const [m, by] of LAYERS.pages) for (const [k, l] of by) out.push({ id: m.id, c: m.color && m.color.getHexString(), map: !!m.map, t: m.type.slice(4, 9), k: k.slice(0, 14), pages: l.map((p) => [p.live.length, p.used, p.free.length, p.bm._multiDrawCount, +(p.bytes / 1048576).toFixed(2)]) }); return out; };
@@ -5833,7 +6233,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p19:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p20:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -8269,6 +8669,7 @@ function workerSrc() {
 var MAX_BLD = ${MAX_BLD};
 ${fitRoads.toString()}
 ${bldTags.toString()}
+${isBuried.toString()}
 ${mpRings.toString()}
 ${streetObjRow.toString()}
 ${limitKmh.toString()}
@@ -8396,6 +8797,7 @@ function fromOverpass(json, o){
   var els = (json && json.elements) || [];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=raceTags(el.tags||{});
+    if ((tags.building || tags['building:part']) && isBuried(tags)) continue;
     if (el.type==='relation' && (tags.type==='restriction' || tags.restriction)){
       packRestriction(el, o, rs); continue;
     }
@@ -9020,6 +9422,7 @@ ${bldInside.toString()}
 ${bldBridgeHoles.toString()}
 ${bldArrays.toString()}
 ${bldTags.toString()}
+${isBuried.toString()}
 ${bldKin.toString()}
 var OPEN_BLD = /^(roof|carport|bridge|canopy|no|balcony|steps|stairs)$/;
 var BLD2 = (${bldMesher.toString()})(${JSON.stringify(BUILDING_LAYERS)}, ${JSON.stringify(STYLE_GRID)}, { earClip: bldEarClip, bridge: bldBridgeHoles, inside: bldInside, obb: bldObb });
@@ -10171,10 +10574,44 @@ function cutHalf(pts, nx, nz, c){
   }
   return out;
 }
-function carvePassages(b, passW, ov){
+// Roads on a bridge that run through, over or along a house (decks). OSM draws many houses with the bridge inside their
+// outline, or low houses below it, and the house stood as a solid block across the lanes or its roof lay on them. The
+// house is cut open along the deck. What stands below it stays as a low piece (_bt.dk 1: the main thread knows how high
+// the deck is and presses it down under the deck); a passage that is mapped as one keeps the storeys above the road
+// (_bt.dk 2, lifted to DECK_ROOM over the deck). Floors that are mapped as raised (ov) are taken as passing over the road.
+var DECK_LOW = 6;
+function deckPiece(row, k){ var t={}; for (var f in row._bt||{}) t[f]=row._bt[f]; if (t.s==null) t.s=Math.abs(Math.round(row[3]*7.3)*31+Math.round(row[4]*7.3))%99991; t.rs='flat'; delete t.rh; delete t.h; delete t.l; t.dk=k; return t; }
+function carveDecks(b, bparts, ov, r){
+  var decks=[]; r.forEach(function(row){ if (row._br && row._tun!==2) decks.push({ pts:simp(row.slice(5),0.4,500), w:row[0], deck:1, over:row._tun===1 }); });
+  if (!decks.length) return;
+  var low=[];
+  carvePassages(b, decks, ov, low); carvePassages(bparts, decks, ov, low);
+  // raised pieces that start near the height of a deck: cut the same way, the piece over the road is lifted
+  var up=[], rest=[];
+  for (var i=ov.length-1;i>=0;i--){ var row=ov[i]; if (row._bt && !row._bt.dk && row[0]>=2 && row[0]<=12 && decks.some(function(q){ return deckIn(row, q)>0.9; })){ var u=[row[1],row[2],0].concat(row.slice(3)); u._bt=row._bt; u._base=row[0]; up.push(u); ov.splice(i,1); } }
+  if (up.length){
+    carvePassages(up, decks, ov, rest);
+    up.concat(rest).forEach(function(u2){ if (u2._drop) return; var o=[u2._base, u2[0], u2[1]].concat(u2.slice(3)); o._bt=u2._bt; ov.push(o); });
+  }
+  // body and parts of one house lie on top of each other: one low piece per place
+  low.sort(function(p,q){ return area(q)-area(p); });
+  var kept=[];
+  low.forEach(function(row){
+    var p=row.slice(3), n=p.length/2, x=0, z=0; for (var i=0;i<p.length;i+=2){ x+=p[i]/n; z+=p[i+1]/n; }
+    if (kept.some(function(q){ return ptInPoly(q, x, z); })) return;
+    kept.push(p); b.push(row);
+  });
+}
+// metres of a road inside an outline: its middle line or one of its edges
+function deckIn(row, q){
+  var m=0, p=q.pts, pts=row.slice(3);
+  for (var i=2;i<p.length;i+=2){ var L=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]), n=Math.max(1,Math.ceil(L/1.5)); for (var k=0;k<n;k++){ var t=(k+0.5)/n, x=p[i-2]+(p[i]-p[i-2])*t, z=p[i-1]+(p[i+1]-p[i-1])*t, nx=-(p[i+1]-p[i-1])/(L||1)*q.w/2, nz=(p[i]-p[i-2])/(L||1)*q.w/2; if (ptInPoly(pts, x, z) || ptInPoly(pts, x+nx, z+nz) || ptInPoly(pts, x-nx, z-nz)) m+=L/n; } }
+  return m;
+}
+function carvePassages(b, passW, ov, low){
   var segs=[];
   passW.forEach(function(pw){
-    var p=pw.pts, hw=Math.max(1.6, pw.w/2+0.8);
+    var p=pw.pts, hw=Math.max(1.6, pw.w/2+(pw.deck?1.2:0.8));
     for (var i=2;i<p.length;i+=2){
       var ax=p[i-2], az=p[i-1], bx=p[i], bz=p[i+1], L=Math.hypot(bx-ax,bz-az); if (L<0.5) continue;
       var ux=(bx-ax)/L, uz=(bz-az)/L, e=2;
@@ -10184,7 +10621,7 @@ function carvePassages(b, passW, ov){
       var sa=(q[0]*q[3]-q[2]*q[1])+(q[2]*q[5]-q[4]*q[3])+(q[4]*q[7]-q[6]*q[5])+(q[6]*q[1]-q[0]*q[7]);
       if (sa<0){ q=[q[6],q[7],q[4],q[5],q[2],q[3],q[0],q[1]]; }   // counter-clockwise (area() is unsigned)
       var mh=pw.mh>2 && pw.mh<8 ? pw.mh+0.4 : 4.2;
-      segs.push({auto:pw.auto, a:[p[i-2],p[i-1],p[i],p[i+1]], hw:hw, q:q, x0:Math.min(q[0],q[2],q[4],q[6]), x1:Math.max(q[0],q[2],q[4],q[6]), z0:Math.min(q[1],q[3],q[5],q[7]), z1:Math.max(q[1],q[3],q[5],q[7]), clear:mh});
+      segs.push({auto:pw.auto, deck:pw.deck, over:pw.over, a:[p[i-2],p[i-1],p[i],p[i+1]], hw:hw, q:q, x0:Math.min(q[0],q[2],q[4],q[6]), x1:Math.max(q[0],q[2],q[4],q[6]), z0:Math.min(q[1],q[3],q[5],q[7]), z1:Math.max(q[1],q[3],q[5],q[7]), clear:mh});
     }
   });
   if (!segs.length) return;
@@ -10226,6 +10663,14 @@ function carvePassages(b, passW, ov){
         cut=true;
         outs.forEach(function(o2){ if (Math.abs(area(o2))>=4) next.push(o2); });
         var top=+row[0], base=Math.min(sg.clear, top*0.75);
+        if (sg.deck){
+          rest.forEach(function(r4){
+            if (area(r4)<6) return;
+            var lo=[row._base ? top : Math.min(top, DECK_LOW), row[1], 0].concat(r4); lo._bt=deckPiece(row, row._base ? 2 : 1); lo._base=row._base; low.push(lo);
+            if (sg.over && top>8 && !row._base){ ov.push([4.8, top, row[1]].concat(r4)); ov[ov.length-1]._bt=deckPiece(row, 2); }
+          });
+          continue;
+        }
         if (span && top-base>=0.8) rest.forEach(function(r3){ ov.push([+base.toFixed(1), top, row[1]].concat(r3)); if (row._bt) ov[ov.length-1]._bt=row._bt; });
       }
       if (ok) polys=next;
@@ -10233,7 +10678,16 @@ function carvePassages(b, passW, ov){
     if (!cut) continue;
     if (!polys.length){ row._drop=1; continue; }
     polys.sort(function(a,c2){ return Math.abs(area(c2))-Math.abs(area(a)); });
-    var keepProps={_lay:row._lay, _civ:row._civ, _hasParts:row._hasParts, _bt:row._bt};
+    if (low && !row._base){ // what is left of the outline beside a deck is the edge of a terrace, not a wall as high as the house
+      var a0=area(row.slice(3)); polys=polys.filter(function(q2){
+        var per=0; for (var w2=0,w3=q2.length-2;w2<q2.length;w3=w2,w2+=2) per+=Math.hypot(q2[w2]-q2[w3],q2[w2+1]-q2[w3+1]);
+        if (area(q2)>a0*0.2 || 2*area(q2)>5*per) return true;
+        if (area(q2)>=6){ var lo2=[Math.min(+row[0], DECK_LOW), row[1], 0].concat(q2); lo2._bt=deckPiece(row, 1); low.push(lo2); }
+        return false;
+      });
+      if (!polys.length){ row._drop=1; continue; }
+    }
+    var keepProps={_lay:row._lay, _civ:row._civ, _hasParts:row._hasParts, _bt:row._bt, _base:row._base};
     var nr0=head.concat(polys[0]); nr0[2]=0;
     for (var kp in keepProps) if (keepProps[kp]) nr0[kp]=keepProps[kp];
     b[bi]=nr0;
@@ -10288,11 +10742,45 @@ function segRoadDist(x, z, roads){
 // Railway bridges (U6 Gürtel/Erlaa viaduct, S-Bahn bridges): concrete deck in <=16 m pieces (each
 // follows the ground below), piers every ~24 m kept clear of the streets, abutments at free ends.
 // Viaducts and bridges over a street get the deck at 6.6 m; short ones over a path or stream 3.6 m.
+function crossDeck(p, row){ // does a line cross the middle line of a road?
+  for (var i=2;i<p.length;i+=2) for (var k=7;k<row.length;k+=2){
+    var ax=p[i-2], az=p[i-1], bx=p[i], bz=p[i+1], cx=row[k-2], cz=row[k-1], dx=row[k], dz=row[k+1];
+    if (Math.max(ax,bx)<Math.min(cx,dx) || Math.min(ax,bx)>Math.max(cx,dx) || Math.max(az,bz)<Math.min(cz,dz) || Math.min(az,bz)>Math.max(cz,dz)) continue;
+    var s1=(bx-ax)*(cz-az)-(bz-az)*(cx-ax), s2=(bx-ax)*(dz-az)-(bz-az)*(dx-ax), s3=(dx-cx)*(az-cz)-(dz-cz)*(ax-cx), s4=(dx-cx)*(bz-cz)-(dz-cz)*(bx-cx);
+    if (s1*s2<0 && s3*s4<0) return true;
+  }
+  return false;
+}
+// Raised slabs that are no houses (railway decks, canopies) in the way of a raised road: marked here, moved under or over
+// the deck by the main thread (overToDeck).
+function markDecks(ov, r){
+  var S=[]; r.forEach(function(row){ if (row._br && row._tun!==2) for (var i=7;i<row.length;i+=2) S.push([row[i-2],row[i-1],row[i],row[i+1],row[0]/2+0.6]); });
+  if (S.length) ov.forEach(function(row){
+    if (row._bt || row[1]<2.4) return;
+    var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9, p=row.slice(3); for (var i=0;i<p.length;i+=2){ x0=Math.min(x0,p[i]); x1=Math.max(x1,p[i]); z0=Math.min(z0,p[i+1]); z1=Math.max(z1,p[i+1]); }
+    for (var k=0;k<S.length;k++){
+      var q=S[k], w=q[4]; if (Math.min(q[0],q[2])-w>x1 || Math.max(q[0],q[2])+w<x0 || Math.min(q[1],q[3])-w>z1 || Math.max(q[1],q[3])+w<z0) continue;
+      var L=Math.hypot(q[2]-q[0],q[3]-q[1])||1, n=Math.max(1,Math.ceil(L)), nx=-(q[3]-q[1])/L*w, nz=(q[2]-q[0])/L*w;
+      for (var t=0;t<=n;t++) for (var d=-1;d<=1;d++) if (ptInPoly(p, q[0]+(q[2]-q[0])*t/n+nx*d, q[1]+(q[3]-q[1])*t/n+nz*d)){ row._dk=1; return; }
+    }
+  });
+}
 function railViaducts(list, roads, ov){
   if (!list.length) return;
   var ek=function(x,z){ return Math.round(x)+','+Math.round(z); }, ends={};
   list.forEach(function(br){ var p=br.pts, a=ek(p[0],p[1]), c=ek(p[p.length-2],p[p.length-1]); ends[a]=(ends[a]||0)+1; ends[c]=(ends[c]||0)+1; });
   var COL=0xa9a59c, HW=2.4;
+  // a railway above a raised road (its layer says so) needs a second level, and so do the bridges it goes on over
+  var rb=roads.filter(function(q){ return q._br && (q._lay||1)<8; });
+  if (rb.length){
+    var hi={}, more=true;
+    list.forEach(function(br){ br.high=rb.some(function(q){ return br.lay>(q._lay||1) && crossDeck(br.pts, q); }); });
+    while (more){
+      more=false;
+      list.forEach(function(br){ var p=br.pts; if (br.high){ hi[ek(p[0],p[1])]=1; hi[ek(p[p.length-2],p[p.length-1])]=1; } });
+      list.forEach(function(br){ var p=br.pts; if (!br.high && br.lay>1 && (hi[ek(p[0],p[1])] || hi[ek(p[p.length-2],p[p.length-1])])) br.high=more=true; });
+    }
+  }
   list.forEach(function(br){
     var p=br.pts, L=0;
     for (var i=2;i<p.length;i+=2) L+=Math.hypot(p[i]-p[i-2], p[i+1]-p[i-1]);
@@ -10301,7 +10789,7 @@ function railViaducts(list, roads, ov){
       var ax=p[j-2], az=p[j-1], bx=p[j], bz=p[j+1], sl=Math.hypot(bx-ax,bz-az), n=Math.max(1,Math.ceil(sl/4));
       for (var s=0;s<=n;s++) if (segRoadDist(ax+(bx-ax)*s/n, az+(bz-az)*s/n, roads)<0.5){ overRoad=true; break; }
     }
-    var top = (overRoad || L>=80) ? 6.6 : 3.6, bot = top-1.2;
+    var top = br.high ? 13.2 : (overRoad || L>=80) ? 6.6 : 3.6, bot = top-1.2;
     var acc=0;
     for (var q=2;q<p.length;q+=2){
       var x0=p[q-2], z0=p[q-1], x1=p[q], z1=p[q+1], sl2=Math.hypot(x1-x0,z1-z0); if (sl2<0.3) continue;
@@ -10345,9 +10833,13 @@ function roadExtra(row, tags){
 }
 function fromOverpass(json){
   var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], mp=[], bparts=[], xo=[], ov=[], railBr=[], passW=[], elevParts=[], wood=[], wHole=[], rivers=[], lakes=[], flows=[];
-  var els=((json&&json.elements)||[]).slice();
+  var els=((json&&json.elements)||[]).slice(), ownBld={};
+  els.forEach(function(e){ if (e.type==='way' && e.tags && e.tags.building) ownBld[e.id]=1; });
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=raceTags(el.tags||{});
+    // a building relation whose outline is mapped as a house as well: once is enough
+    if (el.type==='relation' && tags.type==='building' && (el.members||[]).some(function(m){ return m.role==='outline' && ownBld[m.ref]; })) continue;
+    if ((tags.building || tags['building:part']) && isBuried(tags)) continue;
     metricHeights(tags);
     var mr0=placeRow(el, tags, project); if (mr0) mp.push(mr0);
     if (el.type==='relation' && isWaterArea(tags)){
@@ -10465,7 +10957,7 @@ function fromOverpass(json){
       pf.push({k:'repair', n:tags.name||tags.brand||'', cx:rx/rn, cz:rz/rn});
     }
     var isBr = tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned';
-    if (isBr && RAIL_BR[tags.railway] && pts.length>=4) railBr.push({pts:pts, sub:tags.railway});
+    if (isBr && RAIL_BR[tags.railway] && pts.length>=4) railBr.push({pts:pts, sub:tags.railway, lay:layerOf(tags)});
     if (!tags.building && tags['building:part'] && tags['building:part']!=='no'){
       // OSM Simple 3D Buildings: parts carry the real shape of landmarks (Stephansdom: Südturm 138 m,
       // nave roof 60 m, chapels …). Drawn instead of the plain outline (see below).
@@ -10515,7 +11007,7 @@ function fromOverpass(json){
         var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
         row._id=el.id; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb; if (m.wt) row._wt=1;
         roadExtra(row, tags);
-        if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') row._br=1;
+        if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') { row._br=1; row._lay=layerOf(tags); }
         if (tags.tunnel && tags.tunnel!=='no') row._tun=isPassage(tags)||tags.tunnel==='avalanche_protector'||tags.highway==='raceway' ? 1 : 2; // 2 = a real road tunnel (race tracks have their own underpasses, see buildDips)
         if (isPassage(tags)) passW.push({ pts: sp, w: m.w, mh: parseFloat(tags.maxheight), row: row });
         var sv=String(tags.service||'');
@@ -10585,6 +11077,8 @@ function fromOverpass(json){
     if (row._tun!==1 || row._wt || row._hw==='raceway') return;
     [[5,6],[row.length-2,row.length-1]].forEach(function(e){ whole.forEach(function(o){ if (o===row || o._tun || o._br) return; if (o[5]===row[e[0]]&&o[6]===row[e[1]] || o[o.length-2]===row[e[0]]&&o[o.length-1]===row[e[1]]) row[0]=Math.max(2.6, Math.min(row[0], fitW[o._id])); }); });
   });
+  carveDecks(b, bparts, ov, r);
+  passW=passW.filter(function(q){ return !(q.row && q.row._br); });
   passW.forEach(function(q){ if (q.row) q.w=q.row[0]; });
   whole.forEach(function(row){ if (!row._br && !row._tun) passW.push({ pts: row.slice(5), w: row[0], auto: 1 }); });
   if (passW.length){
@@ -10600,6 +11094,7 @@ function fromOverpass(json){
   }
   railViaducts(railBr, r, ov);
   holdUp(b, bparts, ov, [], r, true);
+  markDecks(ov, r);
   if (bparts.length){
     bparts.forEach(function(pr){ b.push(pr); });
   }
@@ -12923,9 +13418,10 @@ function disposeChunk(key) {
 // Member ways can be split anywhere; join them end to end.
 function mpRings(el, proj) {
   var outer = [], inner = [];
-  var mems = el.members || [];
+  var mems = el.members || [], bld = (el.tags || {}).type === 'building'; // its parts are houses of their own, only the outline is the ring
   for (var i = 0; i < mems.length; i++) {
     var m = mems[i];
+    if (bld && m.role !== 'outline') continue;
     if (m.type !== 'way' || !m.geometry || m.geometry.length < 2) continue;
     var pts = [];
     for (var k = 0; k < m.geometry.length; k++) { var q = proj(m.geometry[k].lat, m.geometry[k].lon); pts.push(q[0], q[1]); }
@@ -13037,6 +13533,16 @@ function bldInside(pts, x, z) {
     if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi)) c = !c;
   }
   return c;
+}
+// A building that lies under the ground (metro halls, crypts, underground car parks: location=underground, or
+// a negative layer on something that is only described as underground) is not there for a driver. They were
+// drawn as 10.5 m high houses on the street. A plain layer=-1 stays: mappers also put it on ordinary houses
+// below a viaduct or beside a slope.
+function isBuried(tags) {
+  if (tags.location==='underground') return true;
+  if (tags.location==='surface' || parseFloat(tags.height)>0 || parseFloat(tags['building:levels'])>0) return false;
+  var under=parseFloat(tags.layer)<0;
+  return tags.underground==='yes' || parseFloat(tags.layer)<=-2 || under && (tags.parking==='underground' || /^-[\d.]+(;-[\d.]+)*$/.test(String(tags.level||'').replace(/\s/g,'')));
 }
 // The few OSM tags the building scheme reads (buildings.js), in short form on the building's row: s number that
 // picks its look (from the OSM id, so a house looks the same in every session and for every player), ty type,
@@ -13241,7 +13747,7 @@ function bldArrays(rows, wantRoofs, holes) {
   });
   const W = { pos: [], nor: [], uv: [], col: [], bid: [] };
   const R = { pos: [], nor: [], col: [], bid: [] };
-  const foot = [];
+  const foot = [], deck = [];
   const FLOOR = 3.2, BAY = 3.2, TEX = 8; // texture = 8×8 window bays
   const tri = (A, ax, ay, az, bx, by, bz, cx, cy, cz, c0, c1, c2, uvs) => {
     A.pos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
@@ -13296,6 +13802,7 @@ function bldArrays(rows, wantRoofs, holes) {
     }
     nB++;
     foot.push(pts.slice());
+    if (row._bt && row._bt.dk) deck.push([foot.length - 1, row._bt.dk, 0, h]);
     const facade = bldLin(bldFacade(row[1] | 0, cx, cz));
     const base = shade(facade, 0.62);
     const mid = shade(facade, 0.9);
@@ -13403,6 +13910,7 @@ function bldArrays(rows, wantRoofs, holes) {
   return {
     n: nB,
     foot,
+    deck,
     wall: { pos: new Float32Array(W.pos), nor: new Float32Array(W.nor), uv: new Float32Array(W.uv), col: new Float32Array(W.col), bid: new Uint32Array(W.bid) },
     roof: { pos: new Float32Array(R.pos), nor: new Float32Array(R.nor), col: new Float32Array(R.col), bid: new Uint32Array(R.bid) }
   };
@@ -13422,7 +13930,7 @@ function addBuildingMeshes(group, arr) {
     geo.setAttribute('normal', new THREE.BufferAttribute(a.nor, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(a.col, 3));
     if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(a.uv, 2));
-    geo.userData.bld = { bid: a.bid, foot: arr.foot };
+    geo.userData.bld = { bid: a.bid, foot: arr.foot, deck: arr.deck };
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = true;
@@ -13460,8 +13968,28 @@ function drapeBuildingGeometry(geo) {
     const b = info.bid[i];
     arr[i * 3 + 1] = by[i] <= 0.001 ? low[b] - 2.5 : by[i] + gys[b];
   }
+  if (info.deck && info.deck.length) drapeToDeck(geo, info, by, low);
   pos.needsUpdate = true;
   sphereOf(geo);
+}
+// Pieces of a house where a raised road runs through it (carveDecks): the part below stays under the deck, the storeys above keep
+// DECK_ROOM free over it. The heights follow the bridge when its other pieces load (redrapeBridge).
+const DECK_ROOM = 5, DECK_SLAB = 1.45;
+function drapeToDeck(geo, info, by, low) {
+  if (!bridgeGeos.has(geo)) { bridgeGeos.add(geo); geo.addEventListener('dispose', forgetBridgeGeo); }
+  const arr = geo.attributes.position.array, D = new Map();
+  for (const [b, kind, y0, y1] of info.deck) {
+    const f = info.foot[b]; let hi = -1e9;
+    for (let i = 0; i < f.length; i += 2) { const d = bridgeDeckAt(f[i], f[i + 1], 8); if (d) hi = Math.max(hi, d.y); }
+    D.set(b, { kind, hi, off: hi > -1e8 && kind === 2 && low[b] + y1 < hi + DECK_ROOM + 1 }); // too low to stand above the road
+  }
+  for (let i = 0; i < by.length; i++) {
+    const b = info.bid[i], q = D.get(b); if (!q || q.hi < -1e8) continue;
+    let y = arr[i * 3 + 1];
+    if (q.kind === 2) y = q.off ? low[b] - 2.5 : Math.max(y, q.hi + DECK_ROOM);
+    else { const d = bridgeDeckAt(arr[i * 3], arr[i * 3 + 2], 8), top = (d ? d.y : q.hi) - DECK_SLAB; if (y > top) y = top < low[b] + 0.5 ? low[b] - 2.5 : top; }
+    arr[i * 3 + 1] = y;
+  }
 }
 
 // New buildings (buildings.js): one body per tile, small details (cornices, balconies, dormers) in a second mesh that far tiles
@@ -13493,9 +14021,10 @@ function addNewBuildings(group, out) {
     geo.setAttribute('buv', new THREE.BufferAttribute(a.uv, 2));
     geo.setAttribute('inf', new THREE.BufferAttribute(a.inf, 4));
     geo.setIndex(new THREE.BufferAttribute(a.idx, 1));
-    geo.userData.bld = { bid: a.bid, foot: out.foot, tops: out.tops };
+    geo.userData.bld = { bid: a.bid, foot: out.foot, tops: out.tops, deck: out.deck };
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, newBldMat());
+    if (!detail) group.userData.body = mesh; // findWalls
     mesh.castShadow = !detail || !phoneUi;
     mesh.receiveShadow = true;
     mesh.userData.osmBuildings = true;
@@ -13865,8 +14394,7 @@ function speedSignMat(n) {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const x = c.getContext('2d');
-  x.fillStyle = '#c4122e';
-  x.beginPath(); x.arc(64, 64, 63, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#c4122e'; x.fillRect(0, 0, 128, 128); // the disc itself is round
   x.fillStyle = '#f4f4f4';
   x.beginPath(); x.arc(64, 64, 49, 0, Math.PI * 2); x.fill();
   x.fillStyle = '#14120e';
@@ -13875,9 +14403,20 @@ function speedSignMat(n) {
   x.fillText(String(n), 64, 68);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true });
+  const mat = new THREE.MeshBasicMaterial({ map: t });
   speedSignMats.set(n, mat);
   return mat;
+}
+// Post and disc as one kit, placed like all other street objects: each sign used to be two objects and two draws of its own.
+const speedSignKits = new Map();
+function speedSignKit(n) {
+  let k = speedSignKits.get(n);
+  if (!k) {
+    const disc = speedSignKit.disc || (speedSignKit.disc = new THREE.CircleGeometry(0.32, 20).translate(0, 2.45, 0.04));
+    disc.userData.keep = true;
+    speedSignKits.set(n, k = { meshes: [{ geometry: ownProps().signRound.meshes[0].geometry, material: signVcMat() }, { geometry: disc, material: speedSignMat(n) }] });
+  }
+  return k;
 }
 
 // Zebra crossing over a carriageway w m wide, h = the way the traffic goes: stripes along it, side by side from kerb to kerb.
@@ -14107,7 +14646,7 @@ const OV_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.D
 function meshOverhead(group, rows) {
   if (rows && group.userData.newBld) rows = rows.filter((r) => !r._bt); // drawn with the buildings
   if (!rows || !rows.length) return;
-  const P = [], C = [], I = [], col = new THREE.Color();
+  const P = [], C = [], I = [], col = new THREE.Color(), deck = [];
   for (const row of rows) {
     const y0 = +row[0], y1 = +row[1], n = (row.length - 3) >> 1;
     if (n < 3 || !(y1 > y0)) continue;
@@ -14132,10 +14671,12 @@ function meshOverhead(group, rows) {
       for (const q of pts) put(q.x, y0, q.y, 0.7);
       for (const t of tri) I.push(bot + t[0], bot + t[1], bot + t[2]);
     }
+    if (row._dk || (row._bt && row._bt.dk)) deck.push([v0, P.length / 3, row]);
     if (P.length / 3 - v0 > 60000) break;
   }
   if (!I.length) return;
   const geo = new THREE.BufferGeometry();
+  if (deck.length) geo.userData.deck = deck;
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   geo.setIndex(I);
@@ -14217,9 +14758,10 @@ function* meshOsmExtras(group, data, opts) {
   keepPavement(group, swTop.pos);
   const swTopG = flatGeom(swTop), swSideG = flatGeom(swSide);
   if (swTopG) swG.push(swTopG);
+  const sqG = []; // small squares and wide paths drawn as areas: one mesh for all of them (a square in New York has 20, each was one of its own)
   for (const row of data.fw || []) {
     const kind = row[0] | 0, pts = row.slice(1);
-    if (kind === 5) { meshPolys(group, [pts], mats.foot, 0.1); yield; continue; }
+    if (kind === 5) { const g = polyGeo(pts, 0.1); if (g) sqG.push(g); yield; continue; }
     for (const q of dwG ? offCarriageway(dwG, pts, 0.05) : [pts]) groundRibbons(kind === 1 ? cyG : (kind === 2 ? stG : fwG), q, kind === 1 ? 1.6 : (kind === 2 ? 1.25 : (kind === 4 ? 1.8 : 1.75)), kind === 1 ? 0.27 : 0.26);
     yield;
   }
@@ -14242,29 +14784,27 @@ function* meshOsmExtras(group, data, opts) {
   addMerged(group, swG, mats.sidewalk, false, true, 1);
   if (swSideG) addMerged(group, [swSideG], mats.kerb, false, true, 1);
   addMerged(group, fwG, mats.foot, false, true, 1);
+  addPolys(group, sqG, mats.foot, 1);
   addMerged(group, cyG, mats.cycle, false, true, 1);
   addMerged(group, stG, mats.foot, false, true, 1);
   addMerged(group, drvG, mats.parking, false, true, 2);
   addMerged(group, zbG, mats.zebra, false, true, 4);
   yield;
   let signs = 0;
+  const signSets = new Map(); // limit -> places
   for (const s of data.sg || []) {
     if (signs >= 10 || !(s[2] > 0)) continue;
     const off = vergeXZ(s[0], s[1], data.r);
     if (off.bad) continue;
-    const g = new THREE.Group();
-    const pole = new THREE.Mesh(ownProps().signRound.meshes[0].geometry, signVcMat());
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.32, 20), speedSignMat(s[2] | 0));
-    disc.position.set(0, 2.45, 0.04);
-    g.add(pole, disc);
-    g.userData.skipDrape = true; // moves as a whole: the post is one model shared by all signs
-    g.userData.gOff = paveLift(group, off.x, off.z); // height above the ground, for when better height data arrives
-    g.position.set(off.x, groundY(off.x, off.z) + g.userData.gOff, off.z);
-    if (Number.isFinite(off.heading)) g.rotation.y = -off.heading;
-    group.add(g);
-    addDetail(group, g, 170);
-    addPole(group, { x: off.x, z: off.z, r: 0.08, kind: 'sign', obj: g });
+    const at = { x: off.x, z: off.z, m: new THREE.Matrix4().makeRotationY(Number.isFinite(off.heading) ? -off.heading : 0).setPosition(off.x, groundY(off.x, off.z) + paveLift(group, off.x, off.z), off.z) };
+    if (!signSets.has(s[2] | 0)) signSets.set(s[2] | 0, []);
+    signSets.get(s[2] | 0).push(at);
     signs++;
+  }
+  for (const [n, list] of signSets) {
+    const made = instanceKit(group, speedSignKit(n), list.map((e) => e.m)) || [];
+    for (const im of made) { im.castShadow = false; (group.userData.farHide || (group.userData.farHide = [])).push(im); }
+    list.forEach((e, i) => addPole(group, { x: e.x, z: e.z, r: 0.08, kind: 'sign', inst: made, idx: i }));
   }
   if (opts && opts.split) return; // streaming: the rest runs as its own mesh job (meshOsmExtrasB), see below
   yield* meshOsmExtrasB(group, data);
@@ -14835,15 +15375,25 @@ function nearChunkSignal(x, z) {
   return false;
 }
 
-const SIG_LAMPS = {
-  ns: { r: new THREE.MeshBasicMaterial({ color: 0x551111 }), a: new THREE.MeshBasicMaterial({ color: 0x553308 }), g: new THREE.MeshBasicMaterial({ color: 0x114411 }) },
-  ew: { r: new THREE.MeshBasicMaterial({ color: 0x551111 }), a: new THREE.MeshBasicMaterial({ color: 0x553308 }), g: new THREE.MeshBasicMaterial({ color: 0x114411 }) }
+// The six kinds of lamp (three colours, two directions) share one material and one draw: a corner's colour says which kind it is,
+// the light it shows now comes from this list. They were six materials, and six draws for a few dots of light.
+const SIG_COL = Array.from({ length: 6 }, () => new THREE.Color());
+const SIG_LAMPS = { ns: { r: SIG_COL[0], a: SIG_COL[1], g: SIG_COL[2] }, ew: { r: SIG_COL[3], a: SIG_COL[4], g: SIG_COL[5] } };
+const SIG_MAT = new THREE.MeshBasicMaterial({ vertexColors: true });
+SIG_MAT.onBeforeCompile = (sh) => {
+  sh.uniforms.uSig = { value: SIG_COL };
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSig[6];').replace('#include <color_fragment>', 'diffuseColor.rgb = uSig[int(vColor.r * 8.0 + 0.5)];');
+};
+SIG_MAT.customProgramCacheKey = () => 'siglamp';
+const sigLampGeo = (k) => {
+  const L = sigLampGeo.l || (sigLampGeo.l = []);
+  if (!L[k]) { const g = L[k] = new THREE.CircleGeometry(SIGNAL_LAMPS.r, 12), a = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < a.length; i += 3) a[i] = k / 8; g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
+  return L[k];
 };
 // hidden: the new meshes stay invisible until the caller has put them on the ground
 function* meshTrafficLights(group, rows, hidden) {
   if (!rows || !rows.length) return;
   const O = ownProps(), SIGN = [null, 'signStop', 'signYield', 'signCrossing'];
-  const lampG = meshTrafficLights.g || (meshTrafficLights.g = new THREE.CircleGeometry(SIGNAL_LAMPS.r, 12));
   const signals = [], masts = [];
   const placedXZ = [];
   const bakeRoot = new THREE.Group();
@@ -14865,9 +15415,9 @@ function* meshTrafficLights(group, rows, hidden) {
       placedXZ.push([x, z]);
       const ns = SIG_LAMPS.ns, ew = SIG_LAMPS.ew;
       for (let f = 0; f < 4; f++) {
-        const m = f & 1 ? ew : ns, a = f * Math.PI / 2;
-        [m.g, m.a, m.r].forEach((mat, i) => {
-          const d = new THREE.Mesh(lampG, mat);
+        const a = f * Math.PI / 2;
+        [2, 1, 0].forEach((c, i) => { // green at the bottom
+          const d = new THREE.Mesh(sigLampGeo((f & 1 ? 3 : 0) + c), SIG_MAT);
           d.position.set(Math.sin(a) * SIGNAL_LAMPS.z, SIGNAL_LAMPS.y[i], Math.cos(a) * SIGNAL_LAMPS.z); d.rotation.y = a;
           g.add(d);
         });
@@ -14900,17 +15450,21 @@ function* meshTrafficLights(group, rows, hidden) {
   // Bake every pole/sign/lamp into one merged mesh per material (was ~14 draw calls per signal).
   bakeRoot.updateMatrixWorld(true);
   const bins = new Map();
-  const flat = meshTrafficLights.flat || (meshTrafficLights.flat = new Map()); // the few shared models without index
+  const flat = meshTrafficLights.flat || (meshTrafficLights.flat = new Map()); // the few shared models, equal corner points stored once
   const meshesOf = [];
   bakeRoot.traverse((o) => { if (o.isMesh) meshesOf.push(o); });
   for (const o of meshesOf) {
     yield;
-    let base = flat.get(o.geometry);
-    if (!base) flat.set(o.geometry, base = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry);
-    const geo = base.clone();
-    for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal' && !(k === 'color' && o.material.vertexColors)) geo.deleteAttribute(k);
+    let of = flat.get(o.geometry); if (!of) flat.set(o.geometry, of = []);
+    const vc = o.material.vertexColors ? 1 : 0;
+    if (!of[vc]) {
+      const bare = o.geometry.clone();
+      for (const k of Object.keys(bare.attributes)) if (k !== 'position' && k !== 'normal' && !(k === 'color' && vc)) bare.deleteAttribute(k);
+      of[vc] = weld(bare);
+    }
+    const geo = of[vc].clone();
     geo.applyMatrix4(o.matrixWorld);
-    geo.userData.signPole = o.parent && o.parent.userData.signPole;
+    geo.userData = { signPole: o.parent && o.parent.userData.signPole }; // a clone shares userData with its original: write a new one
     // Plain lit parts (poles, boxes, sign faces) share ONE vertex-coloured mesh; only the lamps keep
     // their own materials (their colour switches with the light phase). Was one mesh per material:
     // ~5 extra draw calls per tile with signals, twice with shadows (Matej's phone, 2026-12-19).
@@ -14956,7 +15510,7 @@ function signalMastFar() {
     put(new THREE.PlaneGeometry(0.7, 1.98).translate(0, 4.45, 0.26).rotateY(a), 0xeceae4);
     put(new THREE.BoxGeometry(0.5, 1.78, 0.2).translate(0, 4.45, 0.33).rotateY(a), 0x1b1d20);
   }
-  const g = mergeGeometries(parts, false); g.userData.keep = true; g.computeBoundingSphere();
+  const g = weld(mergeGeometries(parts, false), ['normal']); g.userData.keep = true;
   return g;
 }
 
@@ -14988,10 +15542,8 @@ function dashedCenter(pts, y) {
   return g;
 }
 
-function meshPolys(group, rows, mat, y) {
-  const geos = [];
-  for (const row of rows) {
-    if (row.length < 6) continue;
+function polyGeo(row, y) {
+    if (row.length < 6) return null;
     const shape = new THREE.Shape();
     shape.moveTo(row[0], -row[1]);
     for (let i = 2; i < row.length; i += 2) shape.lineTo(row[i], -row[i + 1]);
@@ -15003,19 +15555,24 @@ function meshPolys(group, rows, mat, y) {
       // follow the ground grid, otherwise big lawns/lots are flat plates through the slope
       const c = conformTris(Array.from(g0.attributes.position.array), g0.index ? Array.from(g0.index.array) : [...Array(g0.attributes.position.count).keys()]);
       g0.dispose();
-      if (!c.idx.length) continue;
+      if (!c.idx.length) return null;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(c.pos, 3));
       g.setIndex(c.idx);
       g.computeVertexNormals();
-      geos.push(g);
-    } catch { /* skip bad poly */ }
-  }
+      return g;
+    } catch { return null; } // skip bad poly
+}
+function addPolys(group, geos, mat, order) {
   if (!geos.length) return;
   const m = mergeGeometries(geos, false);
   geos.forEach((g) => g.dispose());
-  if (m) group.add(new THREE.Mesh(m, mat));
+  if (!m) return;
+  const mesh = new THREE.Mesh(m, mat);
+  mesh.receiveShadow = true; mesh.renderOrder = order || 0; // like the streets and paths beside them: one shader and, with the same order, one draw for both
+  group.add(mesh);
 }
+function meshPolys(group, rows, mat, y) { addPolys(group, rows.map((r) => polyGeo(r, y)).filter(Boolean), mat); }
 
 // ---- Own low-poly trees and bushes (procedural, CC0) ----
 // One consistent flat-shaded style for every tree (was a mix of a dark Quaternius blob tree, bright
@@ -15174,13 +15731,12 @@ function treeMat() {
   return treeMat.m || (treeMat.m = new THREE.MeshLambertMaterial({ vertexColors: true }));
 }
 function treeProtoFrom(parts, lodParts, name) {
-  const geo = mergeGeometries(parts, false);
+  const geo = weld(mergeGeometries(parts, false));
   parts.forEach((g) => g.dispose());
-  geo.computeBoundingBox();
   const bb = geo.boundingBox, size = new THREE.Vector3();
   bb.getSize(size);
   let lodGeo = null;
-  if (lodParts) { lodGeo = mergeGeometries(lodParts, false); lodParts.forEach((g) => g.dispose()); }
+  if (lodParts) { lodGeo = weld(mergeGeometries(lodParts, false), ['normal']); lodParts.forEach((g) => g.dispose()); }
   return { meshes: [{ geometry: geo, material: treeMat(), name }], size, lodGeo, own: true, kind: 'tree' };
 }
 // far LOD (~30 tris): trunk + one crown blob, or trunk + 3 limbs when bare
@@ -15221,7 +15777,7 @@ function treeProtoFor(x, z, type, park) {
   if (type === 2) return K.con[(r * 31 | 0) % K.con.length]; // evergreen broadleaf: keeps its dark crown all year
   return K.broad[(r * 53 | 0) % K.broad.length];
 }
-window.__WD_TREEKIT = () => { const K = treeKit(); const tris = (p) => p.meshes[0].geometry.attributes.position.count / 3; return { season: K.season, broad: K.broad.map(tris), con: K.con.map(tris), bushE: K.bushE.map(tris), bushD: K.bushD.map(tris) }; };
+window.__WD_TREEKIT = () => { const K = treeKit(); const tris = (p) => p.meshes[0].geometry.index.count / 3; return { season: K.season, broad: K.broad.map(tris), con: K.con.map(tris), bushE: K.bushE.map(tris), bushD: K.bushD.map(tris) }; };
 
 // Trees and bushes of one tile. Real OSM trees (natural=tree / tree_row) first: Vienna maps almost every
 // street tree, so streets only get guessed trees where the area has no mapped trees at all. Parks and
@@ -15386,16 +15942,18 @@ function repoleForRoads(rows) {
       if (carriageGap(p.x, p.z, drv) >= 0.3) continue;
       n++;
       if (p.kind === 'signal') { rebuildSignals = true; continue; }
-      if (p.kind === 'sign' && p.obj) {
+      if (p.kind === 'sign' && p.inst) {
         const off = vergeXZ(p.x, p.z, drv);
-        if (!off.bad) {
-          p.obj.userData.gOff = paveLift(g, off.x, off.z);
-          p.obj.position.set(off.x, groundY(off.x, off.z) + p.obj.userData.gOff, off.z);
-          if (Number.isFinite(off.heading)) p.obj.rotation.y = -off.heading;
+        if (!off.bad && p.inst.length) {
+          const up = paveLift(g, off.x, off.z), m = new THREE.Matrix4();
+          p.inst[0].getMatrixAt(p.idx, m);
+          if (Number.isFinite(off.heading)) m.makeRotationY(-off.heading);
+          m.setPosition(off.x, groundY(off.x, off.z) + up, off.z);
+          unbatchTile(g);
+          for (const im of p.inst) { im.setMatrixAt(p.idx, m); im.instanceMatrix.needsUpdate = true; if (im.userData.gOff) im.userData.gOff[p.idx] = up; im.computeBoundingSphere(); }
           p.x = off.x; p.z = off.z; repoleStats.moved++;
           continue;
         }
-        p.obj.visible = false;
       }
       if (p.inst) { unbatchTile(g); for (const im of p.inst) { im.setMatrixAt(p.idx, zero); im.instanceMatrix.needsUpdate = true; } }
       p.down = true; repoleStats.hidden++;
@@ -16010,7 +16568,7 @@ function collideKinematic(nx, nz, dt) {
     }
   }
   const tr = 1.55;
-  const ghost = GHOST.on || drive.under > 1.5 || drive.y - 1.05 - groundY(drive.x, drive.z) > 3; // trees and posts stand above the tunnel and below the bridge. Ghost run: trees and street props are passed through, walls above stay solid
+  const ghost = GHOST.on || drive.under > 1.5 || drive.y - 1.05 - groundY(drive.x, drive.z) > (bridgeDeckAt(drive.x, drive.z, 0, drive.y - 1.05) ? 1 : 3); // trees and posts stand above the tunnel and below the bridge. Ghost run: trees and street props are passed through, walls above stay solid
   if (!ghost) for (const key of chunkKeysAround(nx, nz, 50)) {
     const g = chunks.get(key);
     for (const t of (g && g.userData && g.userData.treeHits) || []) {
@@ -17012,7 +17570,7 @@ function jumpTick() {
 const airUp = () => (drive.air ? drive.y - 1.05 - drive.sy : 0); // m between the wheels and the ground
 function airStep(dt) {
   const fly = drive.air, y0 = drive.y - 1.05, tun = drive.under > 2 ? TUN_REF : 0, v = Math.hypot(drive.vx, drive.vz);
-  const sy = surfaceY(drive.x, drive.z, (fly ? drive.sy : y0) + tun), climb = -Math.sin(finite(drive.slope)) * drive.speed;
+  const sy = surfaceY(drive.x, drive.z, (fly ? Math.max(drive.sy, y0 - DECK_UNDER + 0.1) : y0) + tun), climb = -Math.sin(finite(drive.slope)) * drive.speed;
   const moved = Math.hypot(drive.x - finite(drive.ax, 1e9), drive.z - finite(drive.az, 1e9)) > 15; // put somewhere else
   drive.ax = drive.x; drive.az = drive.z; drive.sy = sy;
   if (moved || !Number.isFinite(sy) || drive.under > 0.02 || GHOST.on) { drive.air = false; drive.vy = 0; drive.y = finite(sy) + 1.05; return; }
@@ -19703,6 +20261,7 @@ async function distLocate(lat, lon) {
   } finally { DS.busy = false; }
 }
 function distAt(lat, lon) {
+  if (DS.cur && DIST.d[DS.cur] && geoHas(distGeo(DS.cur), lat, lon)) return DS.cur; // most of the time still the same one
   for (const id in DIST.d) if (geoHas(distGeo(id), lat, lon)) return id;
   // simplified outlines can miss a border street by a few metres: stay with the last located one nearby
   if (DS.near && Math.hypot((lat - DS.near.lat) * 111320, (lon - DS.near.lon) * 74000) < 250) return DS.near.id;
@@ -19718,10 +20277,11 @@ function distCount() {
   let changed = false;
   for (const [id, r] of DS.roads) {
     const d = DIST.d[id]; if (!d) continue;
-    let n = r.nUn;
+    let n = r.nUn, bc = NaN, br = NaN, b = null; // cells of one block follow each other: look the block up once (this list has tens of thousands of cells)
     for (let i = 0; i < n;) {
-      const k = r.un[i] * 2;
-      if (fogGet(r.cells[k], r.cells[k + 1])) { r.un[i] = r.un[n - 1]; n--; } else i++;
+      const k = r.un[i] * 2, c = r.cells[k], w = r.cells[k + 1], x = Math.floor(c / 64), y = Math.floor(w / 64);
+      if (x !== bc || y !== br) { bc = x; br = y; b = FOG.blocks.get(bc + ',' + br); }
+      if (b && b[(w - br * 64) * 64 + (c - bc * 64)]) { r.un[i] = r.un[n - 1]; n--; } else i++;
     }
     if (n !== r.nUn || d.seen !== r.tot - n) { r.nUn = n; d.seen = r.tot - n; d.tot = r.tot; changed = true; }
     if (!d.done && d.tot > 20 && d.seen / d.tot >= DIST_DONE && $('idle-report').hidden) distFinish(id); // not on top of the explorers' report
@@ -26009,9 +26569,9 @@ function lightStateForAxis(axis, tSec) {
 
 function paintSigLamps(lamps, st) {
   if (!lamps) return;
-  lamps.r.color.setHex(st === 'r' ? 0xff2211 : 0x3a1010);
-  lamps.a.color.setHex(st === 'a' ? 0xffaa22 : 0x3a2a08);
-  lamps.g.color.setHex(st === 'g' ? 0x33ff55 : 0x0c2a10);
+  lamps.r.setHex(st === 'r' ? 0xff2211 : 0x3a1010);
+  lamps.a.setHex(st === 'a' ? 0xffaa22 : 0x3a2a08);
+  lamps.g.setHex(st === 'g' ? 0x33ff55 : 0x0c2a10);
 }
 
 function nearestControl(x, z, r) {
@@ -28766,7 +29326,7 @@ function clearWorldMeshes() {
     colliders.length = 0;
   }
   for (const mesh of terrainChunks.values()) {
-    terrainRoot.remove(mesh);
+    groundAlone(mesh); terrainRoot.remove(mesh);
     mesh.geometry.dispose();
   }
   terrainChunks.clear(); dropGroundGrids(null);
@@ -29072,7 +29632,8 @@ function loop() {
   skyDome.position.copy(camera.position);
   skyMat.uniforms.uTime.value = gameClock;
   updateLod();
-  if (mode === 'play' || mode === 'stream-ready') { updateCarLooks(); tileUpkeep(); } else stillFrame++;
+  if (mode === 'play' || mode === 'stream-ready') { updateCarLooks(); tileUpkeep(); groundUpkeep(); } else stillFrame++;
+  updateHorizon(); HZ.cull = true;
   renderer.shadowMap.autoUpdate = false;
   shadowFrame++;
   if ((shadowFrame & 31) === 0) sortEpoch++;
@@ -29086,6 +29647,7 @@ function loop() {
   else if (mapOpen && map3d.on) { renderer.shadowMap.needsUpdate = false; renderer.render(mapScene, camera); }
   else if (composer && settings.graphics === 'High') composer.render();
   else renderer.render(scene, camera);
+  HZ.cull = false;
   if (chip) perfChip(false);
   const loopT1 = performance.now();
   perfAcc.render += loopT1 - rT0;
