@@ -183,6 +183,14 @@
     /* Speeding ticket: hangs under the street name (HUD_STACK), gone after 5 s */
     #cam-ticket { position: absolute; left: 50%; top: 130px; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 3px 12px 3px 6px; border-radius: 12px; background: rgba(8,13,28,.62); border: 1px solid rgba(255,110,90,.55); text-shadow: 0 1px 3px #000; pointer-events: none; animation: wdDrop .3s ease-out; }
     #cam-ticket[hidden], #cam-flash[hidden], body.career-open #cam-ticket { display: none !important; }
+    /* Lanes for the next junction of the route (lanes.js): hangs right under the top bar (HUD_STACK) */
+    #lane-hud { position: absolute; left: 50%; top: 60px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 9px; width: max-content; box-sizing: border-box; padding: 3px 11px 3px 6px; border-radius: 12px; background: rgba(8,13,28,.72); border: 1px solid rgba(130,185,255,.2); color: #fff; animation: laneIn .25s ease-out; }
+    #lane-hud[hidden], body.career-open #lane-hud, body.racing #lane-hud { display: none !important; }
+    #lane-arr { display: flex; } #lane-arr .ln { position: relative; padding: 3px 5px 5px; } #lane-arr .ln + .ln { border-left: 2px dashed rgba(238,244,255,.28); } #lane-arr svg { display: block; width: 28px; height: 31px; }
+    #lane-arr .on::after { content: ''; position: absolute; left: 6px; right: 6px; bottom: 0; height: 3px; border-radius: 2px; background: var(--blue); } /* not by brightness alone */
+    #lane-m { min-width: 3.1em; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    body.phone #lane-arr svg { width: 24px; height: 26px; } body.phone #lane-arr .ln { padding: 2px 4px 4px; } body.phone #lane-m { font-size: 14px; } #lane-hud.many { gap: 6px; } #lane-hud.many .ln { padding-left: 2px !important; padding-right: 2px !important; } #lane-hud.many svg { width: 20px !important; height: 22px !important; }
+    @keyframes laneIn { from { opacity: 0; } } @media (prefers-reduced-motion: reduce) { #lane-hud { animation: none; } }
     #cam-ticket .ct-ico { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #c4372c; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; }
     #ct-name { margin-right: 8px; font-size: 15px; line-height: 1.2; color: #fff; }
     #ct-sub { font-size: 13px; color: #dbe6f8; }
@@ -1213,6 +1221,7 @@
   <link rel="modulepreload" href="./carparts.js" />
   <link rel="modulepreload" href="./buildings.js" />
   <link rel="modulepreload" href="./sides.js" />
+  <link rel="modulepreload" href="./lanes.js" />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.min.js" crossorigin />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/GLTFLoader.js" crossorigin />
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin />
@@ -1446,6 +1455,7 @@
       <div id="lvl-banner" class="rw" hidden><span class="rw-ico"><i class="lvl" id="lb-num">2</i></span><div class="rw-t"><b id="lb-name"></b><div><span id="lb-sub"></span></div></div></div>
       <div id="svc-panel" hidden><div id="svc-title">Fuel station</div><div id="svc-btns"></div><div id="svc-note"></div></div>
       <div id="cam-flash" aria-hidden="true" hidden></div>
+      <div id="lane-hud" role="img" hidden><div id="lane-arr"></div><div id="lane-m"></div></div>
       <div id="cam-ticket" role="status" hidden><span class="ct-ico"><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg></span><span><b id="ct-name"></b><span id="ct-sub"></span></span><span id="ct-fee"></span></div>
       <div id="job-offer" hidden>
         <div class="jo-row">
@@ -1608,6 +1618,7 @@ import { buildStreetProps, LAMP_HEAD, SIGNAL_LAMPS, weld } from './props.js';
 import * as CL from './carlook.js';
 import { BUILDING_LAYERS, STYLE_GRID, bldMesher, buildingTexture, buildingMaterial } from './buildings.js';
 import { drivesLeft, regionAt } from './sides.js';
+import { laneFields, lanePlan, laneSvg, laneSay } from './lanes.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -6233,7 +6244,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p20:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p21:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -6693,6 +6704,35 @@ function renderGpsHud() {
     if (e._k !== pic || !e._t) { e._k = pic; e.innerHTML = ico(pic); e.append(e._t = document.createTextNode('')); }
     e._t.data = end; e.title = 'Distance to ' + gps.dest.label;
   }
+}
+
+// ---- Which lane for the next junction (lanes.js) ----
+const LANE = { list: [], at: 0, path: null, grid: -1, from: 0, lead: 0, on: '', k: '' };
+const laneEnv = {
+  version: 0, near: (x, z, fn) => eachDriveSeg(null, fn, x, z), through: isThroughRoad, name: roadName,
+  lanes: (row, dir) => { const L = laneLayout(row); return dir > 0 ? L.lf : L.lb; }, left: (row) => roadSide(row) < 0
+};
+// Shown 20 seconds ahead at the present speed, never less than 250 m: time to change lanes.
+const laneLead = () => Math.max(250, Math.min(1200, Math.abs(drive.speed) * 20));
+function laneTick() {
+  const el = $('lane-hud'), path = gps.path;
+  if (!gps.dest || TT.run || gps.arrived || path.length < 3 || path[0].rm === undefined) { LANE.on = ''; LANE.path = null; setHid(el, true); return; }
+  const now = performance.now();
+  const end = path[path.length - 1], lead = laneLead();
+  // The plan is made again for a new route, when more streets have loaded, and before its end comes near: once a second at most.
+  if (end !== LANE.path ? now - LANE.at > 200 : now - LANE.at > 1000 && (LANE.grid !== roadIndex.length || LANE.from - gps.remain > 300 || lead > LANE.lead * 1.3)) {
+    if (LANE.grid !== roadIndex.length) { LANE.grid = roadIndex.length; laneEnv.version++; }
+    LANE.at = now; LANE.path = end; LANE.from = gps.remain; LANE.lead = lead;
+    LANE.list = lanePlan(path, lead * 1.3 + 400, laneEnv);
+  }
+  const q = LANE.list.find((e) => gps.remain - e.p.rm > 3), d = q ? gps.remain - q.p.rm : 0, id = q ? Math.round(q.p.x) + ',' + Math.round(q.p.z) : '';
+  // once on screen it stays until the junction, also when the car brakes
+  if (!q || d > lead * (LANE.on === id ? 1.6 : 1)) { LANE.on = ''; setHid(el, true); return; }
+  LANE.on = id;
+  const k = q.lanes.map((l) => l.s + ':' + l.on).join('|') + q.left;
+  if (LANE.k !== k) { LANE.k = k; $('lane-arr').innerHTML = laneSvg(q.lanes, q.left); el.setAttribute('aria-label', laneSay(q.lanes)); el.classList.toggle('many', q.lanes.length > 6); }
+  setTxt($('lane-m'), fmtGpsM(d));
+  setHid(el, false);
 }
 
 function nearestRoadIn(x, z, rows) {
@@ -8668,6 +8708,7 @@ function workerSrc() {
   return `
 var MAX_BLD = ${MAX_BLD};
 ${fitRoads.toString()}
+${laneFields.toString()}
 ${bldTags.toString()}
 ${isBuried.toString()}
 ${mpRings.toString()}
@@ -8901,6 +8942,7 @@ function roadExtra(row, tags){
   else if ((tags['sidewalk:left']==='no'||tags['sidewalk:left']==='separate') && (tags['sidewalk:right']==='no'||tags['sidewalk:right']==='separate')) row._sw=0;
   var lt=String(tags.lit||'').toLowerCase();
   if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
+  laneFields(row, tags); // turn arrows per lane (lanes.js)
 }
 function classifyExtra(tags, pts, fw,sw,pk,drv,plat,sg){
   if (!pts || pts.length<4) return;
@@ -9396,6 +9438,7 @@ function roadShape(row) {
 function streamWorkerSrc() {
   return `
 ${fitRoads.toString()}
+${laneFields.toString()}
 ${roadWAt.toString()}
 ${roadShape.toString()}
 ${conformTris.toString()}
@@ -10830,6 +10873,7 @@ function roadExtra(row, tags){
   else if ((tags['sidewalk:left']==='no'||tags['sidewalk:left']==='separate') && (tags['sidewalk:right']==='no'||tags['sidewalk:right']==='separate')) row._sw=0;
   var lt=String(tags.lit||'').toLowerCase();
   if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
+  laneFields(row, tags); // turn arrows per lane (lanes.js)
 }
 function fromOverpass(json){
   var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], mp=[], bparts=[], xo=[], ov=[], railBr=[], passW=[], elevParts=[], wood=[], wHole=[], rivers=[], lakes=[], flows=[];
@@ -18962,7 +19006,7 @@ function bannerDrop(el) {
 function bannerNext() { if (!BAN.el && !cs.offer && BAN.q.length) bannerShow(...BAN.q.shift()); }
 // The top bar holds what is always shown. Whatever pops up in the middle hangs under it in one column, in this order, so nothing
 // covers the bar or anything else. New pop-up there = add its id here. Scores belong in #hud-l, small texts in #hud-r (careerPop).
-const HUD_STACK = ['top-bar', 'ev-card', 'cam-ticket', 'job-offer', 'coach', 'lvl-banner', 'dist-banner', 'lm-banner', 'day-banner', 'grp-banner', 'idle-report'];
+const HUD_STACK = ['top-bar', 'lane-hud', 'ev-card', 'cam-ticket', 'job-offer', 'coach', 'lvl-banner', 'dist-banner', 'lm-banner', 'day-banner', 'grp-banner', 'idle-report'];
 function hudStack() {
   if (ui.hud.hidden) return;
   const els = HUD_STACK.map($), H = els.map((e) => e.offsetHeight), bar = H[0] + 6;
@@ -28953,6 +28997,7 @@ function updateHUD(dt) {
   }
   updateGpsNav(false);
   gpsArrive();
+  laneTick();
   if (jobFrame.ema < 30 ? (trafficTick & 1) === 0 : trafficTick % 3 === 0) drawMinimap();
 }
 
@@ -32485,7 +32530,8 @@ window.__WD_GPS = function () {
     through: collectNavRoads().length
   };
 };
-window.__WD_GPS_TICK = () => { updateGpsNav(false); gpsArrive(); drawMinimap(); return window.__WD_GPS(); };
+window.__WD_LANES = () => ({ shown: !$('lane-hud').hidden, m: $('lane-m').textContent, say: $('lane-hud').getAttribute('aria-label'), list: LANE.list.map((e) => ({ d: Math.round(gps.remain - e.p.rm), deg: Math.round(e.deg), x: Math.round(e.p.x), z: Math.round(e.p.z), lanes: e.lanes.map((l) => l.s + (l.on ? '*' + l.on : '')).join(' | ') })) });
+window.__WD_GPS_TICK = () => { updateGpsNav(false); gpsArrive(); laneTick(); drawMinimap(); return window.__WD_GPS(); };
 window.__WD_BOOT = true;
 window.__WD_SET_HEADING = function (h) {
   drive.heading = finite(h);
