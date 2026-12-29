@@ -778,7 +778,7 @@ class Car:
             elif it[0] == 'pillar': out.append(self.pillar_lamp(sg, *it[1:], mat))
             elif it[0] == 'line': out.append(self.ribbon(end, [(sg * x, z) for x, z in it[1]], it[2], mat, out=it[3] if len(it) > 3 else .012))
             elif it[0] == 'ring': out.append(self.ribbon(end, [(sg * it[1] + it[3] * math.cos(math.pi / 6 * k) / self.hw, it[2] + it[3] * math.sin(math.pi / 6 * k) / self.H) for k in range(12)], it[4], mat, out=it[5], closed=True))
-            elif it[0] == 'poly': out.append(self.patch(end, [(sg * x, z) for x, z in it[1]], mat, out=it[2] if len(it) > 2 else .010))
+            elif it[0] == 'poly': out.append(self.patch(end, [(sg * x, z) for x, z in it[1]], mat, out=it[2] if len(it) > 2 else .010, step=it[3] if len(it) > 3 else .09))
             else:
                 x0, x1, z0, z1 = it[:4]; o = max(.004, it[4] if len(it) > 4 else .004); sl = it[5] if len(it) > 5 else 0
                 out.append(self.strip(end, sg * x0, sg * x1, z0, z1, mat, out=o, depth=.02 if o < 0 else .035, slant=sl))

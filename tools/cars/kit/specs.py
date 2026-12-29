@@ -1,5 +1,6 @@
 """One spec per Orvan car. Units and fields: see orvan_kit.py (u = 0 nose .. 1 tail, z = part of the height, x = part of the half width)."""
 
+import math, os
 from orvan_kit import prism
 
 BOX = [(0, .93), (.1, .975), (.2, .99), (.5, .97), (.8, 1), (.93, .985), (1, .95)]
@@ -137,7 +138,7 @@ def roof_rails(a, b, x, h, w):   # sturdy rails on two feet, bent down at both e
 
 # Body measured from a template (scan.py); u, z, x as everywhere, H = roof without the rails.
 CARS['trail44t'] = dict(name='Trailhead 44T', colour=srgb('d9611e'), size=(4.40, 1.92, 1.80, 2.67), wheel_d=.76, wheel_w=.245, axle_u=.204, wheel='five', rim_ratio=.67, clear=.285,
-    scan='trail44t', zk=4.054, masks=dict(side=[(.065, .155, .272, .35)], glass=[[(.16, .295), (.05, .425), (-.375, .425), (-.41, .36), (-.395, .30)]], top=[(.109, .131, -.41, .07), (-1, .19, .232, .278)],
+    scan='trail44t', zk=4.054, auto=False, soft_end=1.6, masks=dict(side=[(.065, .155, .272, .35)], glass=[[(.16, .295), (.05, .425), (-.375, .425), (-.41, .36), (-.395, .30)]], top=[(.109, .131, -.41, .07), (-1, .19, .232, .278)],
         front=[(-1, .125, .165, .24), (.14, .19, .165, .205)], rear=[(-1, .085, .21, .29), (-1, .07, .30, .345), (.15, .2, .19, .29)]),
     belt=[(0, .60), (.24, .665), (.4, .685), (1, .70)], top=[(0, .6), (1, .6)], roof=[(.26, .67), (.45, 1), (.9, 1), (.95, .75)], waist=1.0,
     ws=(.272, .405, .72, .60), dark_pillars=.10, rw=(.925, .735, .60, .70), mirror_u=.385, flare=.085, arch_gap=.055,
@@ -270,6 +271,66 @@ CARS['q48v8'] = dict(name='Quartermile 48V8', lite_only=True, colour=srgb('f0701
     glass=[(.39, .67), (.49, .92), (.63, .92), (.72, .79), (.68, .72)], pillars=[(.61, .625, .05)], sill=.19, stripe=[(-.42, -.13)], mirror='paint_2',
     front=[mid(.475, .385, .84, .80, .03), mid(.31, .20, .58, .69, .04)], head=[(.45, .79, .42, .44, -.02)], rear=[mid(.57, .455, .82, .79, .02)],
     tail=[(.31, .79, .53, .55, -.002)], brake=[(.56, .78, .48, .51, -.002)], extras=dict(splitter=.03, lip=(.97, .66, .03, 'trim')))
+
+
+# ---- bodies measured from a template (scan.py): what differs from the specs above. Width None = as wide as the template ----
+SCAN = {
+    'outpost47t': dict(size=(4.70, None, 1.92, 2.585), wheel_d=.86, wheel_w=.26, axle_u=.218, clear=.30, flare=.10, arch_gap=.06, mirror_u=.385, ws=(.312, .40, .75, .70), handles=[(.505, .60), (.665, .60)],
+        front=[mid(.56, .49, .88, .88, .018), mid(.395, .355, .52, .52, .025), rect(.66, .82, .26, .30, .02)], rear=[mid(.60, .52, .88, .88, .014)], head=[(.53, .82, .528, .548, -.002), (.53, .76, .502, .516, -.002)],
+        tail=[(.68, .82, .578, .593, -.002), (.68, .82, .527, .542, -.002)], brake=[(.68, .77, .545, .575, -.002)],
+        glass=[(.385, .685), (.43, .90), (.88, .90), (.895, .71), (.87, .685)], pillars=[(.545, .545, .05), (.705, .705, .07)], doors=[(.335, 0), (.545, 0), (.70, 0)]),
+    'base51t': dict(size=(5.10, None, 1.90, 2.99), wheel_d=.82, wheel_w=.26, axle_u=.193, clear=.29, flare=.06, arch_gap=.05, ws=(.278, .395, .76, .67), mirror_u=.36,
+        glass=[(.35, .70), (.425, .915), (.90, .915), (.915, .74), (.905, .71)], pillars=[(.525, .525, .07), (.715, .715, .12)], doors=[(.30, 0), (.525, 0), (.715, 0)], handles=[(.48, .585), (.685, .59)],
+        front=[mid(.555, .505, .84, .84, .016), mid(.255, .19, .56, .56, .03), rect(.62, .80, .20, .25, .02)], head=[(.0, .56, .527, .537, -.002), (.58, .82, .516, .546, -.002)],
+        tail=[(.74, .82, .52, .60, .004)], brake=[(.74, .82, .41, .505, .004)], clad=dict(arch=.06, front=.32, rear=.33),
+        extras=dict(rails=(.48, .88, .62), skid='fr', handle='paint', bars=[('f', 0, .54, .195, .25, 3)], roofspoiler=(.92, .09, 'paint'), strips=[('r', .56, .74, .235, .258, 'light_red', .004)])),
+    'surge44s': dict(size=(4.35, None, 1.20, 2.52), wheel_d=.68, wheel_w=.26, axle_u=.227, clear=.17, arch_gap=.03,
+        glass=[(.365, .72), (.455, .94), (.60, .945), (.70, .80), (.63, .745)], ws=(.268, .425, .68, .51), head=[(.46, .80, .425, .443, .012, .045)],
+        extras=dict(splitter=.03, fins=(-.36, -.12, .12, .36), lip=(.97, .66, .02, 'paint'), louvres=(.66, .81, .40, 5), exhaust=[(.0, .25, .30, .06)], custom=[housing(.43, .83, .413, .455, .045)])),
+    'hop36': dict(size=(3.60, None, 1.72, 2.24), sx=.90, wheel_d=.67, wheel_w=.20, axle_u=.206, clear=.21, flare=.07, ws=(.258, .39, .73, .60), mirror_u=.36,
+        glass=[(.37, .665), (.435, .915), (.80, .915), (.835, .72), (.82, .665)], pillars=[(.61, .61, .08)], doors=[(.335, 0), (.61, 0), (.845, 0)], handles=[(.56, .545), (.785, .55)],
+        rear=[rect(.68, .83, .37, .61)], tail=[(.715, .795, .545, .59, -.002), (.715, .795, .395, .44, -.002)], brake=[(.715, .795, .47, .515, -.002)]),
+    'wander39': dict(size=(3.90, None, 1.86, 2.48), sx=.92, wheel_d=.67, wheel_w=.19, axle_u=.182, clear=.20, flare=.07, ws=(.198, .30, .81, .76), mirror_u=.335,
+        glass=[(.315, .635), (.37, .915), (.865, .92), (.885, .72), (.85, .635)], pillars=[(.55, .55, .08), (.765, .765, .08)], doors=[(.30, 0), (.55, 0), (.78, 0)], handles=[(.505, .53), (.72, .53)],
+        front=[('pair', 'trim', .02, [(.06, .47), (.46, .47), (.46, .43), (.09, .43)]), mid(.35, .315, .48, .46, .02), mid(.24, .16, .5, .6, .02), rect(.53, .86, .425, .50, .012)], head=[(.57, .82, .443, .468, .004)],
+        tail=[('poly', [(.665, .90), (.735, .90), (.80, .735), (.725, .735)], .016, .045)], brake=[('poly', [(.729, .725), (.804, .725), (.83, .66), (.755, .66)], .016, .045)]),
+    'route43': dict(size=(4.30, None, 1.58, 2.59), wheel_d=.68, wheel_w=.21, axle_u=.204, clear=.19, ws=(.27, .42, .70, .57), mirror_u=.365, masks=dict(top=[(-1, 1, -.435, -.365)], side=[(-.44, -.365, .28, .5)]), rw=(.885, .705, .56, .66), extras=dict(roofspoiler=(.86, .15, 'paint'), bars=[('f', 0, .50, .19, .32, 4)], exhaust=[(.62, .19, .16, .06)]),
+        glass=[(.355, .685), (.475, .905), (.755, .92), (.80, .785), (.775, .71)], pillars=[(.56, .57, .07), (.745, .73, .045)], doors=[(.305, 0), (.56, 0), (.775, 0)], handles=[(.515, .605), (.735, .63)]),
+    'way47': dict(size=(4.75, None, 1.50, 2.77), wheel_d=.67, wheel_w=.21, axle_u=.197, clear=.17, rim=.55, ws=(.265, .41, .70, .57), rw=(.75, .87, .54, .62), mirror_u=.355,
+        glass=[(.35, .705), (.445, .92), (.655, .94), (.775, .80), (.76, .73)], pillars=[(.535, .545, .07), (.715, .70, .045)], doors=[(.295, 0), (.535, 0), (.745, 0)], handles=[(.495, .59), (.695, .615)]),
+    'getaway48': dict(size=(4.80, None, 1.43, 2.78), wheel_d=.72, wheel_w=.24, axle_u=.202, clear=.15, ws=(.285, .43, .66, .53), rw=(.755, .905, .49, .50), mirror_u=.36,
+        glass=[(.36, .705), (.465, .935), (.655, .945), (.805, .785), (.785, .725)], pillars=[(.545, .56, .08), (.735, .705, .045)], doors=[(.305, 0), (.545, 0), (.755, 0)], handles=[(.505, .60), (.70, .615)]),
+    'mile49': dict(rim=.55, size=(4.95, None, 1.46, 3.02), wheel_d=.72, wheel_w=.23, axle_u=.155, clear=.16),
+    'land51': dict(rim=.55, size=(5.10, None, 1.45, 3.05), wheel_d=.73, wheel_w=.24, axle_u=.17, clear=.16),
+    'inter50v8': dict(size=(5.00, None, 1.48, 2.95), wheel_d=.75, wheel_w=.27, axle_u=.175, clear=.18),
+    'turn52v8': dict(size=(5.20, None, 1.46, 3.05), wheel_d=.75, wheel_w=.27, axle_u=.16, clear=.17),
+    'q48v8': dict(size=(4.80, None, 1.42, 3.00), wheel_d=.74, wheel_w=.27, axle_u=.17, clear=.20, lite_only=False, rim=.55, rim_ratio=.70, arch_gap=.05, ws=(.345, .455, .70, .58), rw=(.74, .86, .55, .55), rw_mat='glass',
+        glass=[(.41, .675), (.485, .915), (.655, .92), (.72, .75), (.645, .68)], pillars=[(.64, .64, .04)], doors=[(.36, 0), (.655, 0)], handles=[(.62, .59)], mirror_u=.43, sill=.20,
+        side=[('trim', .02, [(.678, .48), (.712, .48), (.70, .36), (.672, .36)])],
+        front=[mid(.475, .385, .80, .77, .03), mid(.31, .20, .55, .64, .04)], head=[(.45, .76, .42, .44, .004)], rear=[mid(.57, .455, .80, .77, .02), mid(.28, .17, .62, .74, .02)],
+        tail=[(.31, .76, .53, .55, .004)], brake=[(.54, .75, .48, .51, .004)],
+        extras=dict(bars=[('f', 0, .60, .215, .295, 4)], splitter=.03, lip=(.965, .70, .03, 'trim'), scoop=(.17, .30, .24, .045), exhaust=[(.55, .17, .15, .06)])),
+    'velo46s': dict(size=(4.70, None, 1.24, 2.75), wheel_d=.72, wheel_w=.27, axle_u=.20, clear=.14),
+    'over48s': dict(size=(4.80, None, 1.18, 2.75), wheel_d=.70, wheel_w=.30, axle_u=.215, clear=.12),
+}
+def tuck(v, q=.83, x0=.45):
+    """Lamps, grilles and dark panels of the old bodies pulled in from the corners: the new bodies turn round there."""
+    t = lambda x: x if abs(x) <= x0 else math.copysign(x0 + (abs(x) - x0) * (q - x0) / (.92 - x0), x)
+    def one(i):
+        if isinstance(i[0], (int, float)): return (t(i[0]), t(i[1])) + tuple(i[2:])
+        if i[0] == 'disc': return ('disc', t(i[1])) + tuple(i[2:])
+        if i[0] in ('poly', 'line'): return (i[0], [(t(x), z) for x, z in i[1]]) + tuple(i[2:])
+        if i[0] in ('f', 'r'): return (i[0], t(i[1]), t(i[2])) + tuple(i[3:])
+        return tuple([(t(x), z) for x, z in p] if isinstance(p, list) else p for p in i)
+    return [one(i) for i in v]
+
+
+for _k, _v in SCAN.items():
+    if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'scans', _k + '.npz')): continue
+    _o = CARS[_k]; _t = {f: tuck(_o[f]) for f in ('front', 'rear', 'head', 'tail', 'brake') if f in _o and f not in _v}
+    if 'extras' not in _v and _o.get('extras', {}).get('strips'): _t['extras'] = dict(_o['extras'], strips=tuck(_o['extras']['strips']))
+    _o.update(scan=_k, **_t); _o.update(_v)
+
 
 
 # ---- working vehicles, traffic only ----
