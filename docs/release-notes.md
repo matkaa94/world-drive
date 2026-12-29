@@ -15,6 +15,10 @@ Never write anything here that is not true of the live game.
 - The place where you are is on top and already open. Everything else is closed, so the page stays short.
 - Each continent, country and city shows how much of its map you uncovered, the length of the streets and how many districts are finished. Places you have not been to are no longer listed.
 
+## 2.63 · 2026-12-29 · Tidier pause screen
+- The traffic button is gone from the pause screen. You still choose the traffic in Settings.
+- On the phone all pause buttons sit in even pairs and fit without scrolling.
+
 ## 2.62 · 2026-12-29 · Your car on the main screen
 - The main screen shows your own cars one at a time, with the paint, wheels and body parts you fitted. Go through them with the arrows left and right, by swiping, or with the arrow keys on PC.
 - Career, Garage, Cars also shows your cars the way you built them.

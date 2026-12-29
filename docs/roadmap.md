@@ -240,6 +240,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [ ] Last check before a commercial launch — car designs, names and card packs, with a lawyer
 
 ### Cars
+- [ ] Crashes always damage the car — the switch that turns crash damage off goes away, so driving gets a little harder and more realistic
 - [ ] Reverse lights, indicators and parts that come off in a crash
 - [ ] Headlight colours and start numbers for your car
 - [ ] Car cards — rare new cars (and legendary builds of our cars) in the daily pack

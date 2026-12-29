@@ -1068,7 +1068,7 @@
     .pause-go { display: grid; align-content: start; gap: 10px; } .pause-go button { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 8px 16px; font-size: 15px; text-align: left; }
     .help { font-size: 13px; line-height: 1.5; color: var(--muted); } .help p { margin-top: 10px; } .help h3 { margin-bottom: 6px; font-size: 14px; color: var(--ink); } .help section { break-inside: avoid; } .help { columns: 2; column-gap: 24px; } .help dl div { display: flex; align-items: center; gap: 10px; min-height: 28px; } .help dt { flex: 0 0 104px; white-space: nowrap; } .help kbd { margin: 0; }
     kbd { padding: 1px 6px; border-color: rgba(130,185,255,.4); border-radius: 5px; background: rgba(120,175,255,.1); font-size: 11px; color: inherit; }
-    body.phone .pause-b { grid-template-columns: 1fr; gap: 12px; } body.phone .pause-go { grid-template-columns: 1fr 1fr; } body.phone .pause-go .primary, body.phone #btn-reset, body.phone .pause-go :last-child:is(button) { grid-column: 1 / -1; } body.phone .help { columns: 1; } body.phone .help p { margin-top: 6px; }
+    body.phone .pause-b { grid-template-columns: 1fr; gap: 12px; } body.phone .pause-go { grid-template-columns: 1fr 1fr; } body.phone .pause-go .primary, body.phone .pause-go :last-child:is(button) { grid-column: 1 / -1; } body.phone #btn-pause-bug:not([hidden]) + #btn-menu { grid-column: auto; } /* pairs without a gap, with or without "Report a bug" */ body.phone .help { columns: 1; } body.phone .help p { margin-top: 6px; }
 
     /* start location + map: the map gets all the room */
     .map-win { width: min(1100px, 96vw); height: min(760px, 94dvh); max-height: none; } .map-win .win-b { padding: 0; overflow: hidden; isolation: isolate; } #place-map, #drive-map-el { width: 100%; height: 100%; }
@@ -1414,7 +1414,6 @@
             <button type="button" id="touch-pause" aria-label="Pause"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg></button>
             <button type="button" id="touch-map" aria-label="Map"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg></button>
             <button type="button" class="fs-btn" aria-label="Full screen" title="Full screen"><svg class="ic" aria-hidden="true"><use href="#i-maximize"/></svg></button>
-            <button type="button" id="touch-traffic" hidden>Traffic</button><!-- removed from phone HUD (Matej 2026-12-15): traffic lives in Settings -->
           </div>
           <div id="gps-hud" hidden>
             <div id="gps-sign" aria-hidden="true"></div>
@@ -1484,7 +1483,6 @@
         <button type="button" id="btn-pause-career"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg><span>Career, skills and garage</span></button>
         <button type="button" id="btn-pause-settings"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
         <button type="button" id="btn-pause-friends"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg><span id="pause-grp-txt">Friends</span></button>
-        <button type="button" id="btn-pause-traffic"><svg class="ic" aria-hidden="true"><use href="#i-car"/></svg><span id="pause-traffic-txt">Traffic: On</span></button>
         <button type="button" id="btn-reset"><svg class="ic" aria-hidden="true"><use href="#i-rotate-ccw"/></svg><span>Put car back on the road</span></button>
         <button type="button" id="btn-pause-bug" hidden><svg class="ic" aria-hidden="true"><use href="#i-bug"/></svg><span>Report a bug</span></button>
         <button type="button" id="btn-menu"><svg class="ic" aria-hidden="true"><use href="#i-log-out"/></svg><span>Main menu</span></button>
@@ -2171,7 +2169,6 @@ const settings = {
 // Residential kit swap (AABB-placed Kenney/procedural houses instead of OSM footprints) is off by default:
 // it dropped OSM height/rotation and forced the road-clip hacks. Set true from the console to compare.
 window.__WD_KITS_EVERY = false;
-let trafficOnMode = settings.traffic === 'Off' ? 'Live' : settings.traffic;
 
 const keys = Object.create(null);
 const touchCtl = { steer: 0, fwd: false, back: false, hb: false };
@@ -2219,8 +2216,6 @@ function syncPhoneUi() {
   if (help) {
     help.innerHTML = (pad.on ? PAUSE_HELP_PAD : '') + (phoneUi ? PAUSE_HELP_PHONE : PAUSE_HELP_DESKTOP);
   }
-  const tbtn = $('touch-traffic');
-  if (tbtn) tbtn.textContent = settings.traffic === 'Off' ? 'Traffic off' : 'Traffic';
   const mapHint = document.querySelector('#drive-map .muted');
   if (mapHint) mapHint.textContent = phoneUi
     ? 'Tap a street for its address, double-tap to set a destination.'
@@ -26046,13 +26041,8 @@ function syncTrafficHud() {
 function setTrafficMode(v) {
   if (!TRAFFIC_OK[v]) v = 'Live';
   settings.traffic = v;
-  if (v !== 'Off') trafficOnMode = v;
   const sel = $('set-traffic');
   if (sel && sel.value !== v) sel.value = v;
-  const btn = $('btn-pause-traffic');
-  if (btn) $('pause-traffic-txt').textContent = v === 'Off' ? 'Traffic: Off' : 'Traffic: On';
-  const tbtn = $('touch-traffic');
-  if (tbtn) tbtn.textContent = v === 'Off' ? 'Traffic off' : 'Traffic';
   try { localStorage.setItem(TRAFFIC_STORE, v); } catch { /* private mode */ }
   syncTrafficHud();
   if (mode === 'play') spawnTraffic();
@@ -30770,7 +30760,6 @@ $('set-perf').onchange = (e) => setPerfHud(e.target.checked);
 $('set-shadows').value = settings.shadows ? 'on' : 'off';
 $('set-shadows').onchange = (e) => { settings.shadows = e.target.value === 'on'; keepSet('wd-shadows', e.target.value); applyGraphics(); };
 $('set-traffic').onchange = (e) => setTrafficMode(e.target.value);
-$('btn-pause-traffic').onclick = () => setTrafficMode(settings.traffic === 'Off' ? trafficOnMode : 'Off');
 setTrafficMode(settings.traffic);
 $('set-cycle').oninput = (e) => { settings.cycle = parseFloat(e.target.value); };
 $('set-vol').value = String(settings.volume);
@@ -31046,7 +31035,6 @@ $('touch-map').onclick = () => {
 // Long-press on any HUD/touch control must not open the phone's selection/callout menu.
 for (const id of ['touch-ui', 'hud']) { const el = $(id); if (el) el.addEventListener('contextmenu', (e) => e.preventDefault()); }
 document.addEventListener('selectstart', (e) => { if (mode === 'play' && !(e.target && e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });
-$('touch-traffic').onclick = () => setTrafficMode(settings.traffic === 'Off' ? trafficOnMode : 'Off');
 $('minimap-wrap').addEventListener('click', () => {
   if (phoneUi && mode === 'play' && !mapOpen) setBigMap(!bigMap);
 });
