@@ -885,8 +885,10 @@ def build_full(spec, over={}, parts=(), lift=0, track=0, corner=False):
     """Every node of a driven car under car_root. parts: functions from parts.py; those with a garage choice of their own
     become separate nodes (own_e spoiler, own_b front, own_d rear, own_k sides, own_o arches, own_q roof, own_h bonnet),
     so the game can take them off when the player fits something else. corner: small colours into the corners (SHARE)."""
-    c = Car(spec); mats = materials(spec['colour'], over)
-    base = [c.shell(mats), c.cabin(mats), *c.details(mats)]; own = {}
+    if 'scan' in spec: from scan import ScanCar as Kind   # body measured from a template
+    else: Kind = Car
+    c = Kind(spec); mats = materials(spec['colour'], over)
+    base = [o for o in (c.shell(mats), c.cabin(mats), *c.details(mats)) if o]; own = {}
     for f in parts: own.setdefault(getattr(f, 'field', ''), []).extend(f(c))
     fin = lambda n, bms: finish(obj(n, merge(bms), mats, bevel=.005 if n in ('parts', 'own_e') else 0, seg=1, angle=40))
     if own.get(''): base.append(fin('parts', own['']))
