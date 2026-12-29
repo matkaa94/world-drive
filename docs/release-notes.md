@@ -10,7 +10,11 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Reports arrive
+## Next · Your car on the main screen
+- The main screen shows your own cars one at a time, with the paint, wheels and body parts you fitted. Go through them with the arrows left and right, by swiping, or with the arrow keys on PC.
+- Career, Garage, Cars also shows your cars the way you built them.
+
+## 2.61 · 2026-12-29 · Reports arrive
 - Bug reports and player reports now reach us right away. Reports that were waiting on your device go out by themselves.
 
 ## 2.60 · 2026-12-29 · Report a bug

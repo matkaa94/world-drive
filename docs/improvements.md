@@ -1073,6 +1073,7 @@ Played as a new player on desktop and phone with the skills gamedev-craft-audit,
 - [x] Distance to the destination on the driving screen (Matej 2026-12-25; replaces "only on the map" for the distance, the driving time stays on the map): `#gps-end` under `#gps-dist`, text from `gpsEndTxt()` (`routeLeft()`, "~" = straight line while the route is looked up). The job line shows a distance (`.jd`) only while the arrow leads somewhere else.
 - [x] Exploring XP in one line (Matej 2026-12-27): `xpPop()` adds up "Exploring" and "Block uncovered" in `popSum`, class `.wd-pop.sum`, ends `POP_QUIET` (4 s) after the last new ground. Another reward that repeats often: add it to `POP_STACK`.
 - [x] General goals removed (Matej 2026-12-29): no more `GOAL_START` / `GOAL_LOOP`, goal card or goal rewards. `#goal-line` shows only an open daily challenge (`dayLine()`), nothing once all three are done. The car list on the main screen holds only owned cars, dealers keep the full list.
+- [x] Main screen car choice with pictures (Matej 2026-12-29): one big picture of the own, changed car, arrows / swipe / arrow keys instead of the name list. `carStep`, `carPics` (pictures drawn once, Cache storage `wd-car-pics`, a week or until the look changes; a car's model is only loaded for its picture and freed again). The car is taken over 0.5 s after the last step.
 - [ ] Rain and city sounds.
 
 ## To-do list check (2026-12-24, Matej: "to do list seems not to be up to date")

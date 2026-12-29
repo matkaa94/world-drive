@@ -100,6 +100,7 @@ One look for everything the player reads or taps (CSS tokens in `:root` of `inde
 - **Colours:** background `#05070e`, window `#0a1122`, raised box `#111b34`, line `rgba(130,185,255,.2)`, text `#eef4ff`, quiet text `#a9b6cc`.
 - **Meaning:** gold `#f2c14e` = go or spend, one gold button per screen. Blue `#3fb4ff` / `#1c5f9c` = where you are, what is selected or switched on. Green = good, red = bad.
 - **Type:** Inter for everything, Orbitron only for window titles, place names on the trip screens and the car name (its 0 and 7 are hard to read as numbers). Normal sentence case, no wide spacing.
+- **Choosing a car:** always show the picture of the player's own car as built, never a list of names. One big picture, round arrows left and right of the name (44 px or more, never over the car), the position as "3 of 12", no arrows with one car.
 - **Windows:** `.card.win` with `.win-h` (icon, title, way out `.win-x` top right), `.win-b` (scrolls) and `.win-f` (what you chose + main action).
 - **Trip screens** (loading, ready): `.trip`, the car on the planet, progress painted on a road.
 - **Symbols:** level = `.lvl`, a blue highway shield with the number. Skill point = `spIco(n)` / `#i-sp`, a gold road-sign diamond with a star. All other icons are Lucide symbols in the page, never the phone's own emoji: `uiEmo(html)` and `putUi(el, text)` swap an emoji in a text for its icon (table `UI_EMO`).

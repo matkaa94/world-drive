@@ -786,7 +786,12 @@
     .car-pick { grid-area: car; contain: size; /* the picture takes the room that is left, it never pushes */ display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; min-height: 0; padding-bottom: clamp(6px, 3vh, 34px); }
     #car-img { flex: 0 1 auto; min-height: 0; width: 100%; max-width: 760px; height: auto; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 14px 12px rgba(0,0,0,.65)); }
     .car-bar { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 20px; max-width: 100%; margin-top: clamp(4px, 2vh, 20px); }
-    .car-bar label { flex: 0 1 270px; min-width: 200px; } #menu #car-sel { width: 100%; font: 700 15px Orbitron, sans-serif; }
+    /* arrows left and right of the name: they never cover the car, and both thumbs reach them */
+    #car-sel { flex: 0 1 330px; min-width: 0; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 8px; text-align: center; text-shadow: 0 1px 6px #05070e, 0 0 2px #05070e; } #car-sel.one { grid-template-columns: minmax(0, 1fr); }
+    #menu #car-sel button { display: grid; place-items: center; width: 48px; height: 48px; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--deep); font-size: 22px; color: #fff; } #menu #car-sel button:active { background: var(--blue); }
+    #menu #car-sel.one button, #car-sel.one small { display: none; }
+    #menu #car-info { justify-content: center; text-align: center; } #car-name { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 700 17px Orbitron, sans-serif; line-height: 1.25; color: #fff; } #car-no { font-size: 12px; color: #b9c6dc; font-variant-numeric: tabular-nums; }
+    #car-img { touch-action: pan-y; transition: opacity .2s; } #car-img.wait { opacity: .3; } #car-img.in-r { animation: carIn .22s ease-out; } #car-img.in-l { --x: -46px; animation: carIn .22s ease-out; } @keyframes carIn { from { opacity: 0; transform: translateX(var(--x, 46px)); } }
     #car-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; font-size: 13px; color: #c9d6ec; text-shadow: 0 1px 6px #05070e, 0 0 2px #05070e; } #car-info b { font-size: 19px; font-weight: 800; color: #fff; } #car-info p { flex-basis: 100%; }
     .menu-go { grid-area: go; align-self: center; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: clamp(10px, 2.4vh, 22px); border: 1px solid var(--line); border-radius: 18px; background: var(--deep); }
     #menu .stack { gap: 10px; } #menu .stack button { min-height: 48px; padding: 8px 14px; font-size: 15px; overflow-wrap: anywhere; }
@@ -832,7 +837,7 @@
       #menu .card { grid-template-columns: minmax(0, 1fr) min(410px, 50vw); }
       h1.logo img { height: 50px; } .car-pick { margin-top: -26px; } .mm-live { margin-top: 26px; } .menu-go { gap: 8px; } #menu .stack { gap: 8px; } #menu .stack button { min-height: 44px; font-size: 14px; } #menu .stack button.primary { min-height: 48px; font-size: 16px; }
       #menu .mm-nav button { min-height: 54px; padding-top: 9px; gap: 4px; font-size: 12px; } .mm-ico { font-size: 16px; } #menu #gm-note, #car-info p { display: none; }
-      #menu select { min-height: 44px; } .car-bar label { flex-basis: 250px; min-width: 180px; } #menu #car-sel { font-size: 13px; } #car-info b { font-size: 15px; } .mm-foot { flex-wrap: nowrap; } .mm-foot .mm-osm { display: none; } /* no room on a phone held sideways: About and every map carry it */ .mm-foot p { white-space: nowrap; } #live-online { margin-top: 30px; padding: 4px 12px; font-size: 13px; } #live-online small { display: none; }
+      #menu select { min-height: 44px; } #menu #car-sel button { width: 44px; height: 44px; } #car-sel { flex-basis: 290px; } #car-name { font-size: 14px; } #car-no { font-size: 11px; } #car-info b { font-size: 15px; } .mm-foot { flex-wrap: nowrap; } .mm-foot .mm-osm { display: none; } /* no room on a phone held sideways: About and every map carry it */ .mm-foot p { white-space: nowrap; } #live-online { margin-top: 30px; padding: 4px 12px; font-size: 13px; } #live-online small { display: none; }
     }
     @media (max-height: 345px) and (orientation: landscape) {
       #menu .card { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 4px; } h1.logo img { height: 40px; } #menu .acc-chip { min-height: 40px; padding-block: 0; } .acc-chip small { display: none; }
@@ -1255,7 +1260,7 @@
         <div class="mm-live"><p id="live-online" hidden></p><div id="mm-friends" hidden></div></div>
         <img id="car-img" alt="" width="1200" height="600" fetchpriority="high" />
         <div class="car-bar">
-          <label for="car-sel"><span class="vh">Choose your car</span><select id="car-sel"></select></label>
+          <div id="car-sel" role="group" aria-label="Choose your car"><button type="button" id="car-prev" aria-label="Previous car"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><div aria-live="polite"><b id="car-name"></b><small id="car-no"></small></div><button type="button" id="car-next" aria-label="Next car"><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
           <div id="car-info"></div>
         </div>
       </section>
@@ -16272,26 +16277,32 @@ function applyCarChoice() {
 }
 // 0–100 km/h in seconds from the car's own figures (same curve as updateDrive)
 function carSprint(sp) { let v = 0, t = 0; while (v < 100 / 3.6 && t < 60) { v += sp.a0 * (1 - Math.pow(v / sp.vmax, sp.aExp)) * 0.01; t += 0.01; } return t; }
+// Main screen: one big picture of your car as you built it, arrows or a swipe go to the next one (Matej 2026-12-29). carPeek = the car
+// on show while somebody still steps through; it is taken over a moment later, so passing a car does not load its model.
+let carPeek = '', carPeekT = 0;
+const ownCars = () => Object.keys(CAR_SPECS).filter(ownsCar);
+function carStep(d) {
+  const ids = ownCars(), at = ids.indexOf(carPeek || carChoice); if (ids.length < 2) return;
+  carPeek = ids[(at + d + ids.length) % ids.length];
+  carMenuSync();
+  const im = $('car-img'); im.classList.remove('in-l', 'in-r');
+  if (!calmView.matches) { void im.offsetWidth; im.classList.add(d > 0 ? 'in-r' : 'in-l'); }
+  clearTimeout(carPeekT); carPeekT = setTimeout(carTake, 500);
+}
+function carTake() { clearTimeout(carPeekT); const id = carPeek; carPeek = ''; if (id && id !== carChoice) setCarChoice(id); }
+function carHero(id) { return CAR_SPECS[id].img.replace('.webp', '-hero.webp'); }
 function carMenuSync() {
-  const sel = $('car-sel'), sp = CAR_SPECS[carChoice];
+  const sel = $('car-sel'), id = carPeek || carChoice, sp = CAR_SPECS[id], ids = ownCars(), at = ids.indexOf(id);
   if (!sel) return;
-  const key = career.cars.join();
-  if (sel._k !== key) { // only your own cars (Matej 2026-12-29), the dealers show the rest
-    sel._k = key; sel.innerHTML = '';
-    for (const id in CAR_SPECS) if (ownsCar(id)) sel.append(new Option(CAR_SPECS[id].label, id));
-  }
-  sel.value = carChoice;
-  const im = $('car-img');
-  const lk = lookOf(carChoice), ck = carChoice + '|' + CL.encode(lk) + lk.n;
-  if (im._car !== ck) { // big picture beside the small one of the car dealer (tools/menu/)
-    im._car = ck; im.alt = sp.label;
-    im.onerror = () => { im.onerror = null; im.src = sp.img; };
-    im.src = sp.img.replace('.webp', '-hero.webp');
-    if (!CL.isStock(lk)) carPortrait(carChoice, lk).then((u) => { if (u && im._car === ck) im.src = u; });
-  }
-  $('car-info').innerHTML = '<span><b>' + uV(sp.vmax * 3.6) + '</b>' + uVU() + '</span><span><b>' + carSprint(sp).toFixed(1) + '</b> s to ' + uV(100) + '</span><span><b>' + fmtKm(carKm(carChoice)).replace(uKU(), '</b>' + uKU() + ' driven') + '</span><p>' + sp.note + '</p>';
+  sel.classList.toggle('one', ids.length < 2);
+  $('car-name').textContent = sp.label.replace(/^Orvan /, ''); $('car-no').textContent = (at + 1) + ' of ' + ids.length;
+  carPicShow();
+  for (const d of ids.length > 1 ? [1, ids.length - 1] : []) { const q = ids[(at + d) % ids.length]; if (!lookKey(q)) new Image().src = carHero(q); } // the neighbours are ready when asked for
+  carPics();
+  $('car-info').innerHTML = '<span><b>' + uV(sp.vmax * 3.6) + '</b>' + uVU() + '</span><span><b>' + carSprint(sp).toFixed(1) + '</b> s to ' + uV(100) + '</span><span><b>' + fmtKm(carKm(id)).replace(uKU(), '</b>' + uKU() + ' driven') + '</span><p>' + sp.note + '</p>';
 }
 function setCarChoice(c, force) {
+  carPeek = '';
   c = carId(c);
   carChoice = force || ownsCar(c) ? c : ownsCar(carChoice) ? carChoice : FIRST_CAR;
   if (cs.job && !isClass(JOB_KIND[cs.job.kind].car)) cancelJob(); // only from the main menu: at a dealer or garage the job has to end first
@@ -23106,7 +23117,7 @@ function renderCars() {
   if (carFor) h = h.replace('<div class="cars">', '<div class="up-msg" id="car-for"><span>Only cars for ' + escHtml(classJobs(carFor)) + '.</span><button type="button" data-carall="1">Show all cars</button></div><div class="cars">');
   for (const id of list) {
     const c = CAR_SPECS[id], jobs = Object.keys(CAR_CLASS).filter((k) => isClass(k, id)), own = ownsCar(id), cur = id === carChoice, price = carPrice(id), can = at && career.money >= price;
-    h += '<div class="car-it' + (cur ? ' cur' : own ? ' own' : '') + '"><img src="' + c.img + '" alt="" loading="lazy" width="480" height="240"><b>' + c.label + '</b><p>' + c.note + '</p>' + (jobs.length ? '<div class="cj">' + jobs.map((k) => jobsFor(k).map((q) => '<span>' + JOB_KIND[q].ico + ' ' + JOB_KIND[q].label + '</span>').join('')).join('') + '</div>' : '') +
+    h += '<div class="car-it' + (cur ? ' cur' : own ? ' own' : '') + '"><img src="' + (own && carPic(id) || c.img) + '" alt="" loading="lazy" width="480" height="240"><b>' + c.label + '</b><p>' + c.note + '</p>' + (jobs.length ? '<div class="cj">' + jobs.map((k) => jobsFor(k).map((q) => '<span>' + JOB_KIND[q].ico + ' ' + JOB_KIND[q].label + '</span>').join('')).join('') + '</div>' : '') +
       '<div class="cst"><span>Speed</span>' + bar(c.vmax * 3.6, 105, 342) + '<em>' + uV(c.vmax * 3.6) + uVU() + '</em><span>0–' + uV(100) + '</span>' + bar(1 / carSprint(c), 0.05, 0.42) + '<em>' + carSprint(c).toFixed(1) + ' s</em><span>Grip</span>' + bar(c.aLat, 8.6, 14.6) + '<em>' + (c.aLat / 9.81).toFixed(2) + ' g</em><span>Body</span>' + bar(1.25 - c.fragile, 0.05, 0.7) + '<em>' + (c.fragile < 0.75 ? 'tough' : c.fragile < 0.95 ? 'solid' : 'normal') + '</em></div>' + (own ? '<div class="odo"><span>Mileage</span><b>' + fmtKm(carKm(id)) + '</b></div>' : '') +
       (cur ? '<button type="button" disabled>You drive this one</button>' : own ? '<button type="button" data-cardrive="' + id + '"' + (swap ? ' class="primary"' : ' class="off"') + '>Drive it</button>' : '<button type="button" data-carbuy="' + id + '"' + (can ? ' class="primary"' : ' class="off"') + '>Buy · €' + price.toLocaleString('en') + (price > career.money ? '<small>€' + (price - career.money).toLocaleString('en') + ' to go</small>' : '') + '</button>') + '</div>';
   }
@@ -23139,7 +23150,7 @@ const LOOK_PAGES = [ // id, title, camera [turn, height, closeness, aim y, aim z
   ['w', 'Wheels', [1.15, 0.08, 0.62, 0.3, -0.35]], ['g', 'Windows', [0.95, 0.24, 0.9, 0.5, 0]], ['p', 'Plate', [0.3, 0.14, 0.62, 0.35, -0.5]],
   ['xf', 'Front', [0.5, 0.24, 0.9, 0.45, -0.3], 1], ['xr', 'Rear', [2.55, 0.26, 1, 0.55, 0.1], 1], ['xs', 'Sides', [1.12, 0.12, 0.95, 0.36, 0], 1], ['xt', 'Roof', [0.8, 0.36, 1.02, 0.55, 0], 1]]; // 1 = body parts
 const lookPart = () => !!LOOK_PAGES.find((q) => q[0] === LK.page)[3];
-const LK = { page: 'c', last: ['c', 'xr'], draft: null, kind: '', msg: null, stage: null, cam: null, to: null, raf: 0, built: false, urls: new Map() };
+const LK = { page: 'c', last: ['c', 'xr'], draft: null, kind: '', msg: null, stage: null, cam: null, to: null, raf: 0, built: false };
 const lookSame = (a, b) => CL.encode(a) === CL.encode(b) && a.n === b.n;
 // what changes between the fitted look and the draft: [name, price]
 function lookBill(now, d) {
@@ -23222,12 +23233,56 @@ function lookMove(to) { // glide to the view of a page
   const step = () => { const k = Math.min(1, (performance.now() - t0) / 320), e = 1 - Math.pow(1 - k, 3); LK.cam = from.map((v, i) => v + (to[i] - v) * e); lookPaint(); if (k < 1) LK.raf = requestAnimationFrame(step); };
   step();
 }
-// Picture of a customized car for the main screen, with a clear background: drawn on black and on white, the
-// difference gives the transparency. Kept while the page is open.
-async function carPortrait(kind, look) {
-  const key = kind + CL.encode(look) + look.n; if (LK.urls.has(key)) return LK.urls.get(key);
+// Pictures of your changed cars for the main screen and the Cars page. Drawn once, one after the other, and kept on the device
+// (Cache storage, a week, so a new model shows up too). Factory cars use their ready-made picture.
+const PICS = { m: new Map(), box: 'wd-car-pics', busy: false, again: false, bad: new Set(), days: 7 };
+function lookKey(id) { const l = lookOf(id); return CL.isStock(l) ? '' : CL.encode(l) + '|' + l.n; }
+function carPic(id) { const k = lookKey(id), t = k && PICS.m.get(id); return t && t.k === k ? t.url : ''; }
+function carPicSet(id, k, blob) { const old = PICS.m.get(id); PICS.m.set(id, { k, url: URL.createObjectURL(blob) }); carPicShow(); if (old) setTimeout(() => URL.revokeObjectURL(old.url), 5000); }
+// the big picture of the main screen; a changed car stays faint until its own picture is there
+function carPicShow() {
+  const im = $('car-img'), id = carPeek || carChoice, k = lookKey(id), own = carPic(id), u = own || carHero(id);
+  im.classList.toggle('wait', !!k && !own && !PICS.bad.has(id + k));
+  if (im._u === u) return;
+  im._u = u; im.alt = CAR_SPECS[id].label;
+  im.onerror = () => { im.onerror = null; im.src = CAR_SPECS[id].img; };
+  im.src = u;
+}
+async function carPicDraw(id, k) {
+  const had = (carModels.get(id) || {}).scene, blob = await carShot(id, lookOf(id), 1200, 600);
+  if (!had && id !== carChoice && LK.stage && LK.stage.kind === id && !modelCars.has(id)) { // only loaded for its picture: give the memory back
+    LK.stage.s.remove(LK.stage.car); CL.disposeLook(LK.stage.car); LK.stage.car = null; LK.stage.kind = '';
+    const m = carModels.get(id); carModels.delete(id);
+    m.scene.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const q of [].concat(o.material)) { for (const t of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) if (q[t]) q[t].dispose(); q.dispose(); } } });
+  }
+  if (!blob) return false;
+  if (lookKey(id) === k) carPicSet(id, k, blob);
+  try { const c = await caches.open(PICS.box); await c.put('car-pic/' + id, new Response(blob, { headers: { 'content-type': blob.type, 'x-look': encodeURIComponent(k), 'x-at': String(Date.now()) } })); } catch { /* private mode: drawn again next time */ }
+  return true;
+}
+async function carPics() {
+  if (PICS.busy) { PICS.again = true; return; }
+  PICS.busy = true; PICS.again = false;
+  try {
+    const box = await caches.open(PICS.box).catch(() => null), todo = [];
+    for (const id of ownCars()) {
+      const k = lookKey(id); if (!k || carPic(id)) continue;
+      const hit = box && await box.match('car-pic/' + id).catch(() => null);
+      if (hit && hit.headers.get('x-look') === encodeURIComponent(k)) { carPicSet(id, k, await hit.blob()); if (Date.now() - hit.headers.get('x-at') < PICS.days * 864e5) continue; }
+      if (!PICS.bad.has(id + k)) todo.push([id, k]);
+    }
+    while (todo.length) {
+      const on = todo.findIndex((q) => q[0] === (carPeek || carChoice)), [id, k] = todo.splice(Math.max(0, on), 1)[0]; // the car on show first
+      await sleepMs(60);
+      if (mode !== 'menu' || document.body.classList.contains('menu-wait') || (careerTab === 'look' && !$('career').hidden)) break; // never while driving or while the paint page uses the stage: the rest comes with the next visit
+      if (!await carPicDraw(id, k).catch(() => false)) { PICS.bad.add(id + k); carPicShow(); }
+    }
+  } catch { /* the ready-made pictures stay */ } finally { PICS.busy = false; if (PICS.again && mode === 'menu') setTimeout(carPics, 200); }
+}
+// Picture with a clear background: drawn on black and on white, the difference gives the transparency.
+async function carShot(kind, look, w, h) {
   const m = await loadCarModel(kind); if (!m.scene) return null;
-  const st = lookStageCar(kind, look), w = 1200, h = 600, out = document.createElement('canvas'); if (!st) return null;
+  const st = lookStageCar(kind, look), out = document.createElement('canvas'); if (!st) return null;
   out.width = w; out.height = h; const c = out.getContext('2d', { willReadFrequently: true }), px = [], v = new THREE.Vector3(), b = new THREE.Box3().setFromObject(st.car), sp = CAR_SPECS[kind];
   // same view as the ready-made pictures (tools/menu/car.html): fill the width, stand on the bottom edge
   const mid = b.getCenter(new THREE.Vector3()), dir = new THREE.Vector3(-Math.sin(0.72) * Math.cos(0.2), Math.sin(0.2), -Math.cos(0.72) * Math.cos(0.2)); let D = 14, e;
@@ -23241,10 +23296,7 @@ async function carPortrait(kind, look) {
   const A = px[0].data, B = px[1].data;
   for (let i = 0; i < A.length; i += 4) { const a = 255 - Math.max(0, (B[i] + B[i + 1] + B[i + 2] - A[i] - A[i + 1] - A[i + 2]) / 3), k = a > 0 ? 255 / a : 0; A[i] *= k; A[i + 1] *= k; A[i + 2] *= k; A[i + 3] = a; }
   c.globalCompositeOperation = 'source-over'; c.putImageData(px[0], 0, 0);
-  const blob = await new Promise((r) => out.toBlob(r, 'image/webp', 0.9)); if (!blob) return null;
-  for (const u of LK.urls.values()) URL.revokeObjectURL(u); LK.urls.clear();
-  const url = URL.createObjectURL(blob); LK.urls.set(key, url);
-  return url;
+  return new Promise((r) => out.toBlob(r, 'image/webp', 0.9));
 }
 const lkCss = (hex) => '#' + hex.toString(16).padStart(6, '0');
 function lkSwatches(f, list, first) {
@@ -23308,6 +23360,7 @@ function lookFit() {
   else {
     career.money -= sum; career.stats.spent += sum;
     career.look = Object.assign({}, career.look, { [LK.kind]: { c: CL.encode(LK.draft), n: LK.draft.n, t: Date.now() } });
+    if (lookKey(LK.kind)) carPicDraw(LK.kind, lookKey(LK.kind)).then(lookPaint, () => {});
     if (GHOST.on) ghostReset();
     const c = modelCars.get(LK.kind); if (c && !c.standIn) { CL.applyLook(c.group, LK.kind, LK.draft); }
     cs.dirty = true; careerSave(true); careerHud(true); coinBurst(12, 0x9ad0ff);
@@ -24248,7 +24301,7 @@ function gmMenuSync() {
   menuNavSync();
   const trav = $('btn-travel'), cont = $('btn-continue'), play = $('btn-play'), choose = $('btn-choose-place'), box = $('gm-garages'), note = $('gm-note');
   if (!cont || !play || !choose || !box) return;
-  document.body.classList.remove('menu-wait');
+  document.body.classList.remove('menu-wait'); setTimeout(carPics, 1200);
   const near = $('btn-near');
   for (const b of [cont, play, choose, near, $('btn-friend')]) b.classList.remove('primary');
   const last = readLastSpot(), car = invSpot();
@@ -30608,7 +30661,16 @@ $('set-units').onchange = (e) => {
 };
 $('set-graphics').value = settings.graphics;
 $('set-graphics').onchange = (e) => { settings.graphics = e.target.value; keepSet('wd-graphics', settings.graphics); applyGraphics(); };
-$('car-sel').onchange = (e) => { setCarChoice(e.target.value); audioUi(); };
+$('car-prev').onclick = () => { carStep(-1); audioUi(); }; $('car-next').onclick = () => { carStep(1); audioUi(); };
+document.addEventListener('click', (e) => { if (carPeek && !e.target.closest('#car-sel')) carTake(); }, true); // Start or Career pressed at once: with the car on show
+window.addEventListener('pagehide', carTake);
+window.addEventListener('keydown', (e) => { // arrow keys on PC, only while nothing lies over the picture and nobody types
+  const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (!d || mode !== 'menu' || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  const q = $('car-img').getBoundingClientRect(); if (document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) === $('car-img')) { e.preventDefault(); carStep(d); }
+});
+{ let x0 = null, y0 = 0; const im = $('car-img'); im.draggable = false; // swipe
+  im.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; }); im.addEventListener('pointercancel', () => { x0 = null; });
+  im.addEventListener('pointerup', (e) => { const dx = x0 == null ? 0 : e.clientX - x0; x0 = null; if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(e.clientY - y0) * 1.5) carStep(dx < 0 ? 1 : -1); }); }
 setCarChoice(carChoice);
 $('set-damage').value = settings.damage;
 $('set-damage').onchange = (e) => {
