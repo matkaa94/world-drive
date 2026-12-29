@@ -29043,9 +29043,16 @@ function updateGpsNav(forceReroute) {
     let d = nh - curH;
     while (d > Math.PI) d -= Math.PI * 2;
     while (d < -Math.PI) d += Math.PI * 2;
-    const deg = d * 180 / Math.PI;
+    let deg = d * 180 / Math.PI;
     const step = Math.hypot(path[i + 1].x - path[i].x, path[i + 1].z - path[i].z);
-    if (Math.abs(deg) > 32 && step > 6) {
+    // a rounded corner is several small bends within a few metres: they count as one turn
+    let run = step, last = step;
+    if (Math.abs(deg) > 5) for (let k = i + 1; k < path.length - 1 && run < 18 && !(Math.abs(deg) > 32 && last > 6); k++) {
+      const more = shortestAngle(gpsHeading(path[k - 1].x, path[k - 1].z, path[k].x, path[k].z), gpsHeading(path[k].x, path[k].z, path[k + 1].x, path[k + 1].z)) * 180 / Math.PI;
+      if (more * deg < 0 && Math.abs(more) > 5) break;
+      deg += more; last = Math.hypot(path[k + 1].x - path[k].x, path[k + 1].z - path[k].z); run += last;
+    }
+    if (Math.abs(deg) > 32 && last > 6) {
       turn = { dist, deg, name: path[i + 1].name || path[i].name };
       break;
     }
