@@ -16,6 +16,12 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Limits: clearing the browser gives a player a new live id. A hidden player still sees you.
 - Tests: world-drive-tests/name/hide.cjs, hidedrive.cjs.
 
+## Report a bug (Matej 2026-12-29)
+- Matej: "how about a bug reporting button? So players can write and upload images of the bugs and errors they experienced and we can fix them". How it works, how to read reports, switching on: docs/reports.md. Player reports (`#rep`) use the same store.
+- Claude's choices, Matej has not confirmed them: five a day per player and kind, three pictures of at most 600 KB, picture of the game added from the pause menu, place of the car and browser sent along (shown to the player).
+- Pictures sit in Firestore, not in Firebase Storage: Storage needs the paid plan.
+- Test: world-drive-tests/reports (`rules.mjs`, `game.cjs`).
+
 ## Player name at the first start (Matej 2026-12-29)
 - Matej: "at beginning user has to define name but no unique names, multiple players can have same name".
 - Before: two names (leaderboards, friends), neither asked at the start, guests were "Guest XXXX". Now one name, see docs/cloud-saves.md "Player name". A friend's link asks for the name first, then for the request.

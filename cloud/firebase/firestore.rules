@@ -3,6 +3,7 @@ rules_version = '2';
 //   players/{uid}                 name, last seen
 //   players/{uid}/saves/{key}     {rev, at, data}  one localStorage save (JSON text)
 //   players/{uid}/fog/{shard}     {b, at}          fog-of-war blocks of a 16x16 block area
+//   reports/{id}                  bug and player reports (report.js): anyone signed in may add, only the reader reads
 //   leaderboard/{uid}             {name, km, districts, drift, earned, streets, at}  public leaderboard row
 // Paste into Firebase console → Firestore Database → Rules → Publish (or deploy with the Firebase CLI).
 service cloud.firestore {
@@ -21,6 +22,39 @@ service cloud.firestore {
         && request.resource.data.earned is int && request.resource.data.earned >= 0
         && request.resource.data.streets is int && request.resource.data.streets >= 0
         && request.resource.data.at is int;
+    }
+    // Reports from players (report.js, docs/reports.md). Guests too. The name of a report holds the player, the day and a
+    // number from 0 to 4, so nobody can add more than five a day of each kind. Nobody can change one afterwards.
+    // Reading, ticking off and deleting: only the reader account.
+    function reader() { return request.auth != null && request.auth.uid in ['yoBWbk3gQ5QoaM5XDjXSoKAzzfE3']; }
+    function short(s, n) { return s is string && s.size() <= n; }
+    match /reports/{id} {
+      allow read, delete: if reader();
+      allow update: if reader() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+        && request.resource.data.state in ['new', 'done'];
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ['bug', 'player']
+        && id.matches('[bp]_[A-Za-z0-9]+_[0-9]+_[0-4]')
+        && id.split('_')[0] == (request.resource.data.kind == 'bug' ? 'b' : 'p')
+        && id.split('_')[1] == request.auth.uid
+        && int(id.split('_')[2]) == int(request.time.toMillis() / 86400000)
+        && request.resource.data.keys().hasAll(['kind', 'uid', 'at', 'ver', 'name', 'text', 'info', 'pics', 'state'])
+        && request.resource.data.keys().hasOnly(['kind', 'uid', 'at', 'ver', 'name', 'text', 'info', 'pics', 'state', 'who', 'whoName', 'why'])
+        && request.resource.data.at == request.time && request.resource.data.state == 'new'
+        && request.resource.data.pics in [0, 1, 2, 3]
+        && short(request.resource.data.ver, 80) && short(request.resource.data.name, 24)
+        && short(request.resource.data.text, 2000) && short(request.resource.data.info, 4000)
+        && short(request.resource.data.get('who', ''), 128) && short(request.resource.data.get('whoName', ''), 24)
+        && short(request.resource.data.get('why', ''), 40);
+      // pictures only together with their report, never added later
+      match /pics/{n} {
+        allow read, delete: if reader();
+        allow create: if request.auth != null && n in ['0', '1', '2']
+          && !exists(/databases/$(database)/documents/reports/$(id))
+          && getAfter(/databases/$(database)/documents/reports/$(id)).data.uid == request.auth.uid
+          && int(n) < getAfter(/databases/$(database)/documents/reports/$(id)).data.pics
+          && request.resource.data.keys().hasOnly(['b']) && request.resource.data.b is bytes && request.resource.data.b.size() <= 700000;
+      }
     }
     match /players/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;

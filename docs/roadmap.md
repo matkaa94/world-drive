@@ -178,13 +178,14 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Ready for more players — your car sends far less when nobody is near, crowds show the nearest cars only, and the game asks the public map servers much less (December 2026)
 - [x] Player counts — the main screen shows how many players are online and how many are driving near you (December 2026)
 - [x] Hide a player — tap the flag beside a name in Friends or on the leaderboards, and that player's car, name and requests are gone for you; can be undone any time (December 2026)
+- [x] Report a player — send a report with a reason, right where you hide a player (December 2026)
+- [x] Report a bug — write what went wrong and add pictures, from the main screen or the pause menu; only the makers of the game can read it (December 2026)
 - [x] Your name — chosen at the first start and shown on the map, in races, on the leaderboards and to friends; several players can have the same name, rude names are refused, and you can change it in Settings (December 2026)
 - [x] Leaderboards — most km driven, most districts, longest drift, most earnings and most streets discovered; for players signed in with Google (December 2026)
 
 ## In progress
 
 ### Multiplayer
-- [ ] Report a player — send a report with a reason, right where you hide a player
 - [ ] Multiplayer — see other players who are online and driving near you, live on the street and, when switched on in the map filter, on all maps. It is switched on; we are still testing it with more players
 
 ### Looks and speed
