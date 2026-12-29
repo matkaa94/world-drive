@@ -146,7 +146,7 @@ class Shape {
     const last = (ok) => { for (let i = prof.length - 1; i > 8; i--) if (ok(i)) return i; return prof.length - 1; };
     const r = last((i) => prof[i][1] > ym - 0.16 && slope(i, 8) < 0.33); this.roofEnd = prof[r][0];
     const f = prof.findIndex((p) => p[1] > ym - 0.05); this.roofStart = prof[f][0];
-    const d = last((i) => prof[i][1] > belt && slope(i, 7) < 0.75), k = prof[d][1] < ym - 0.3;
+    const d = last((i) => prof[i][1] > belt && slope(i, 7) < 0.75), k = prof[d][1] < ym - Math.min(0.3, ym * 0.2);
     this.deck = k; // false: hatchback, estate, SUV — a wing goes on the end of the roof
     this.deckEnd = k ? prof[d][0] : this.roofEnd;
     let hw = 0; for (let x = 0.2; x < b.max.x; x += 0.03) if (this.top(x, (this.roofStart + this.roofEnd) / 2) > ym - 0.09) hw = x; this.roofW = hw;
