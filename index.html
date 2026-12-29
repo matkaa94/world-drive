@@ -428,13 +428,13 @@
     body.phone.steer-right #car-status { right: auto; left: max(12px, env(safe-area-inset-left)); }
     body.phone #fuel-hud { flex-wrap: wrap; row-gap: 2px; } body.phone #fuel-bar { flex-basis: 30px; } body.phone #fuel-l { flex-basis: 100%; min-width: 0; text-align: right; font-size: 10px; }
     body.phone #cc-lvl { min-width: 22px; height: 22px; font-size: 11px; }
-    body.phone .pf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; } body.phone .pf-card, body.phone #cr-stats .st { padding: 5px 7px; } body.phone .pf-card b, body.phone #cr-stats .st b { font-size: 12px; } body.phone .pf-card span, body.phone #cr-stats .st span { font-size: 8px; }
-    body.career-open #drift-hud, body.career-open #cruise-hud, body.career-open #clean-hud { display: none !important; }
+    body.phone .pf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; } body.phone .pf-card { padding: 5px 7px; } body.phone .pf-card b { font-size: 12px; } body.phone .pf-card span { font-size: 8px; }
+    body.career-open #drift-hud, body.career-open #cruise-hud, body.career-open #clean-hud, body.career-open #wrong-hud { display: none !important; }
     /* Streak badges (Matej 2026-12-24: symbols instead of text, the border shows the hits left). One road-sign shape per streak: wheel nut =
        drift, shield = crash-free, round sign = steady. Border: left half = car hits, right half = lights and signs; a used one turns red.
        The filling is the clock: up to the next pay, or down to the end of a drift chain. */
     #bdgs { display: flex; gap: 9px; } body.perf-on #inc-hud[hidden] ~ #bdgs { min-height: 57px; } /* the performance panel stays where it is when badges come and go */ body.phone.steer-right #bdgs { flex-direction: row-reverse; } body.phone.steer-right #drift-hud { margin: 0 0 0 20px; } body.phone.steer-right .bdg .mu { left: auto; right: calc(100% - 9px); }
-    .bdg { --c: var(--gold); --s: 56px; position: relative; width: var(--s); padding-bottom: 11px; text-align: center; animation: bdgIn .45s cubic-bezier(.3,1.5,.5,1); } .bdg:nth-child(3) { --c: #7ee0a8; } .bdg:nth-child(1) { --c: #c9a4ff; margin-right: 20px; }
+    .bdg { --c: var(--gold); --s: 56px; position: relative; width: var(--s); padding-bottom: 11px; text-align: center; animation: bdgIn .45s cubic-bezier(.3,1.5,.5,1); } .bdg:nth-child(3) { --c: #7ee0a8; } .bdg:nth-child(4) { --c: #ff9d5c; } .bdg:nth-child(1) { --c: #c9a4ff; margin-right: 20px; }
     .bdg svg.sh { display: block; width: var(--s); height: var(--s); overflow: visible; filter: drop-shadow(0 2px 5px rgba(0,0,0,.45)); }
     .bdg .bg { fill: rgba(10,18,40,.62); } .bdg .lv { fill: var(--c); opacity: .42; transition: y .25s linear; }
     .bdg .sg { fill: none; stroke: var(--c); stroke-width: 3.6; } .bdg .sg.used { stroke: #ff4a3d; stroke-width: 2.2; } .bdg .sg.last { animation: bdgLast 1s ease-in-out infinite; }
@@ -637,6 +637,8 @@
     .up-msg button { min-height: 34px; padding: 4px 12px; font-size: 12px; }
     .cr-note { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
     #cr-stats { display: block; }
+    .st-groups { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); align-items: start; } .st-rows { margin: 0; padding: 2px 12px 8px; } .st-rows div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 7px 0; } .st-rows div + div { border-top: 1px solid var(--line); } .st-rows dt { font-size: 14px; color: var(--muted); } .st-rows dd { margin: 0; text-align: right; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .st-reset button { white-space: nowrap; } .st-reset { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 4px 12px 10px; } .st-reset span { font-size: 14px; color: var(--muted); }
     /* Explorers page: one card per explorer with his orders */
     .xp-tk { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 14px; } .xp-tk .ic { color: var(--gold); font-size: 20px; } .xp-tk span { color: var(--muted); font-size: 13px; }
     .xp-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -912,7 +914,7 @@
     .sk-info { position: sticky; top: 0; align-self: center; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 16px; background: #111b34; }
     .sk-info h3 { display: flex; align-items: center; gap: 12px; font-size: 18px; } .sk-info h3 .ic { color: var(--c); font-size: 24px; } .sk-info h3 small { display: block; margin-top: 2px; font-size: 12px; font-weight: 500; color: var(--muted); }
     .sk-txt { font-size: 14px; line-height: 1.5; color: #d3deef; } .sk-info dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin-top: 12px; } .sk-info dt { color: var(--muted); } .sk-info dd { font-weight: 600; color: #fff; } .sk-info dd.nx { color: var(--gold); }
-    .sk-crew { list-style: none; display: grid; gap: 8px; margin-top: 10px; } .sk-crew li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 8px 10px; border-radius: 12px; background: #0a1122; } .sk-crew b { display: block; font-size: 14px; color: #fff; } .sk-crew small { font-size: 12px; color: var(--muted); } .sk-crew em { grid-column: 1 / -1; font-style: normal; font-size: 12px; line-height: 1.35; color: #d3deef; } .sk-crew .off { opacity: .6; }
+    .sk-crew { list-style: none; display: grid; gap: 8px; margin-bottom: 10px; } .sk-crew li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 8px 10px; border-radius: 12px; background: #0a1122; } .sk-crew b { display: block; font-size: 14px; color: #fff; } .sk-crew small { font-size: 12px; color: var(--muted); } .sk-crew em { grid-column: 1 / -1; font-style: normal; font-size: 12px; line-height: 1.35; color: #d3deef; } .sk-crew .off { opacity: .6; } .sk-max { display: flex; align-items: center; gap: 5px; font-style: normal; font-size: 13px; color: var(--muted); }
     #career .sk-info .sk-crew button { min-height: 44px; padding: 4px 12px; font-size: 13px; }
     #career .sk-info > button { min-height: 50px; font-size: 16px; } .sk-hint { font-size: 12px; color: var(--muted); }
     @media (min-width: 1000px) and (min-height: 640px) {
@@ -1089,6 +1091,8 @@
     .map-win .win-h { position: relative; z-index: 2; } #drive-map-el .leaflet-bar a, .wd-dist-fit { color: var(--ink); border-color: var(--line); }
 
     #drive-pin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .win-f #drive-eta { color: #9ad8ff; font-size: 15px; font-variant-numeric: tabular-nums; }
+    .win-f .seg button { min-height: 42px; } #drive-map .win-f > div:first-child { flex: 1; }
+    @media (orientation: portrait) { #drive-map.map3d .win-f { gap: 8px; } #drive-map.map3d .win-f > div:first-child, #drive-map.map3d #gps-mode { flex: 1 1 100%; } #drive-map #gps-mode button { flex: 1; } }
     #drive-btns { flex: none; display: flex; gap: 8px; } #drive-map:not(.has-dest) #drive-btns, #drive-map.has-dest .win-f .muted { display: none; }
 
     .addr-list button.addr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; } .addr b, .addr span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .addr span { grid-row: 2; font-size: 12px; color: var(--muted); } .addr em { grid-area: 1 / 2 / 3 / 3; align-self: center; font-style: normal; font-size: 13px; color: #9ad8ff; }
@@ -1190,7 +1194,7 @@
     }
     @media (orientation: portrait), (max-width: 559px) {
       .set-b { columns: 1; } .pause-b { grid-template-columns: 1fr; } .help { columns: 1; } .trip { background-size: auto 130%; } .trip-go { grid-template-columns: minmax(0, 1fr); } #load-chunks { justify-self: start; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; text-align: left; } #load-grid { margin: 0; width: 72px; } #load-chunk-msg { margin: 0; } #btn-stream-drive { min-width: 0; width: 100%; }
-      #place-picker .win-h { flex-wrap: wrap; } #place-picker .win-h h2 { flex: 1; } #drive-map .win-h { flex-wrap: wrap; } #place-search, #map-search { order: 9; flex-basis: 100%; } .map-win .win-f { flex-wrap: wrap; } .map-win .win-f button { flex: 1 1 auto; } #drive-map .win-h h2, #drive-map .win-h > .ic { display: none; } #drive-map .map-modes { margin-right: auto; } #drive-map.map3d .card { width: calc(100vw - 16px); } #drive-map.map3d .win-h { flex: 1; min-width: 0; } #drive-btns { flex: 1 1 100%; } #drive-map #drive-btns button { padding: 8px 10px; font-size: 14px; white-space: nowrap; } #drive-map.map3d.has-dest #map3d-load { bottom: 190px; }
+      #place-picker .win-h { flex-wrap: wrap; } #place-picker .win-h h2 { flex: 1; } #drive-map .win-h { flex-wrap: wrap; } #place-search, #map-search { order: 9; flex-basis: 100%; } .map-win .win-f { flex-wrap: wrap; } .map-win .win-f button { flex: 1 1 auto; } #drive-map .win-h h2, #drive-map .win-h > .ic { display: none; } #drive-map .map-modes { margin-right: auto; } #drive-map.map3d .card { width: calc(100vw - 16px); } #drive-map.map3d .win-h { flex: 1; min-width: 0; } #drive-btns { flex: 1 1 100%; } #drive-map #drive-btns button { padding: 8px 10px; font-size: 14px; white-space: nowrap; } #drive-map.map3d.has-dest #map3d-load { bottom: 235px; }
       .trip-logo { height: auto; width: min(38vw, 260px); }
     }
     @media (max-width: 720px) and (orientation: landscape) { #cr-skills { grid-template-columns: minmax(0, 1fr) 178px; } .sk-road { grid-template-columns: 54px minmax(0, 1fr); } #career .sk { --d: 34px; } .sk b { max-width: 100%; font-size: 10px; hyphens: auto; overflow-wrap: anywhere; } }
@@ -1259,7 +1263,7 @@
   <div id="vignette"></div>
   <div id="no-webgl" hidden><div class="card win"><header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-triangle-alert"/></svg><h2>World Drive</h2></header><div class="win-b"><p>This browser cannot draw the 3D world. Please use Chrome or Firefox.</p></div></div></div>
   <!-- Icons: Lucide (ISC licence, see assets/CREDITS.txt), i-sp (skill point) and i-medal are our own -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-b-drift" viewBox="0 0 24 24"><path d="M6.6 8.1C3.3 10 1.9 14 2.1 21.8M11.6 14.7C9 15.9 7.7 18 7.8 21.8" stroke-width="2"/><g transform="translate(15.6 8) rotate(58) scale(1.15)"><path fill="currentColor" stroke="none" d="M-3.300-4.500C-3.300-6.600-2.200-7-0-7S3.300-6.600 3.300-4.500V5C3.300 6.500 2.400 7 0 7S-3.300 6.500-3.300 5ZM-2.100-3.300-1.700-.9H1.700L2.100-3.300C.8-3.900-.8-3.900-2.100-3.300ZM-1.700 3.200-2 4.900C-.8 5.400 .8 5.400 2 4.900L1.700 3.200Z" fill-rule="evenodd"/></g></symbol><symbol id="i-b-steady" viewBox="0 0 24 24"><path d="M3.9 18.5A9.5 9.5 0 1 1 20.1 18.5" stroke-width="2.2"/><path d="M5.8 13.5H7.3M7.8 8.3 8.9 9.4M12 6.3V7.8M16.7 13.5H18.2"/><path fill="#ffb02e" stroke="none" d="M10.3 14.5 16.5 8.3 13.7 16A2 2 0 1 1 10.3 14.5Z"/><path d="M8.5 21.3H15.5" stroke-width="2.2"/></symbol><symbol id="i-b-clean" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 12.3 4.6 7.6C5 6.5 5.8 6 7 6H13.3L11.9 7.7H7.3C6.8 7.7 6.5 7.9 6.3 8.4L5.3 11.5H12.3L14.5 13.7 17.9 9.9 19.3 12C20 12.5 20.3 13.2 20.3 14V18.2A.8.8 0 0 1 19.5 19H18.7V20.2A1 1 0 0 1 17.7 21.2H16.7A1 1 0 0 1 15.7 20.2V19H6.6V20.2A1 1 0 0 1 5.6 21.2H4.6A1 1 0 0 1 3.6 20.2V19H2.8A.8.8 0 0 1 2 18.2V14C2 13.3 2.3 12.7 3 12.3ZM5.6 14A1.3 1.3 0 1 0 5.6 16.6 1.3 1.3 0 0 0 5.6 14ZM16.7 14A1.3 1.3 0 1 0 16.7 16.6 1.3 1.3 0 0 0 16.7 14Z"/><path d="M12.2 8.3 14.7 10.8 21.3 3.5" stroke="#7ee0a8" stroke-width="2.8"/></symbol><symbol id="i-b-jump" viewBox="0 0 24 24"><path fill="#6fd58f" stroke="none" d="M1 22.500V17.500C4 17.300 6 15.700 7.600 13.400L10.400 15.200C9.600 18.300 9.800 20.600 10.600 22.500Z"/><path d="M13.500 19.600C14.800 18 16 17.200 17.600 16.700M17.400 21.500C18.400 20.300 19.500 19.600 21 19.200" stroke="#ffb02e" stroke-width="2"/><g transform="translate(13.200 8.400) rotate(-20)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M-9 2.600V-.4C-9-1.500-8.400-2-7.400-2.200L-5.300-2.500-3.200-5.200C-2.800-5.700-2.300-6-1.600-6H2C2.700-6 3.200-5.700 3.700-5.200L6-2.600 8-2.100C8.900-1.900 9.400-1.300 9.400-.4V2.600C9.400 3.200 9 3.500 8.500 3.500H-8.200C-8.700 3.500-9 3.200-9 2.600ZM-3.300-2.600H-.3V-4.600H-1.500C-1.800-4.600-2-4.500-2.200-4.200ZM1-2.600H4L2.600-4.200C2.400-4.500 2.200-4.600 1.900-4.600H1Z"/><g fill="currentColor" stroke="#101a33" stroke-width="1.200"><circle cx="-5" cy="3.500" r="2.300"/><circle cx="5.400" cy="3.500" r="2.300"/></g></g></symbol><symbol id="i-b-near" viewBox="0 0 24 24"><g transform="translate(7 14.5) rotate(0) scale(0.95)"><path fill="currentColor" stroke="none" d="M-3.3-4.5C-3.3-6.6-2.2-7-0-7S3.3-6.6 3.3-4.5V5C3.3 6.5 2.4 7 0 7S-3.3 6.5-3.3 5ZM-2.1-3.3-1.7-.9H1.7L2.1-3.3C.8-3.9-.8-3.9-2.1-3.3ZM-1.7 3.2-2 4.9C-.8 5.4 .8 5.4 2 4.9L1.7 3.2Z" fill-rule="evenodd"/></g><g transform="translate(17 9.5) rotate(0) scale(0.95)"><path fill="currentColor" stroke="none" d="M-3.3-4.5C-3.3-6.6-2.2-7-0-7S3.3-6.6 3.3-4.5V5C3.3 6.5 2.4 7 0 7S-3.3 6.5-3.3 5ZM-2.1-3.3-1.7-.9H1.7L2.1-3.3C.8-3.9-.8-3.9-2.1-3.3ZM-1.7 3.2-2 4.9C-.8 5.4 .8 5.4 2 4.9L1.7 3.2Z" fill-rule="evenodd"/></g><path d="M7 5.5V2.5M4 6.2V4.2M17 18.5V21.5M20 17.8V19.8M12 9.5V14.5"/></symbol><symbol id="i-b-stop" viewBox="0 0 24 24"><path d="M7 5H18.4V19H7Z" fill="#fff" stroke="none"/><path fill="#e5483a" stroke="none" fill-rule="evenodd" d="M7.9 2H16.1L22 7.9V16.1L16.1 22H7.9L2 16.1V7.9ZM8 11V14.5C8 17 9.7 18.6 12 18.6 14.2 18.6 15.2 17.5 16 15.8L17.7 12.2C18 11.4 16.9 10.8 16.3 11.5L15.2 13V7.3C15.2 6.2 13.7 6.2 13.7 7.3V6.2C13.7 5.1 12.2 5.1 12.2 6.2V6.9C12.2 5.8 10.7 5.8 10.7 6.9V8.5C10.7 7.4 8 7.4 8 8.5Z"/><path d="M7.9 2H16.1L22 7.9V16.1L16.1 22H7.9L2 16.1V7.9Z" stroke="#fff" stroke-width="1.4"/></symbol><symbol id="i-b-post" viewBox="0 0 24 24"><g transform="translate(1 .8) scale(.93)"><path d="M12.7 1.5L13.5 6.6L17.0 5.6L15.6 8.9L20.6 10.3L15.7 12.0L17.3 15.2L13.8 14.4L13.3 19.6L10.8 15.1L7.9 17.3L8.1 13.6L2.9 14.0L6.9 10.8L4.2 8.3L7.9 7.8L6.5 2.8L10.5 6.2Z" fill="#ffb02e" stroke="none"/><path d="M12.1 5.6L12.6 8.3L14.4 7.9L13.8 9.6L16.4 10.4L13.9 11.4L14.6 13.1L12.8 12.8L12.4 15.5L11.0 13.2L9.5 14.2L9.5 12.3L6.8 12.5L8.8 10.7L7.5 9.3L9.4 9.0L8.8 6.4L10.9 8.1Z" fill="#fff3c4" stroke="none"/><path d="M15.7 22C15.6 15 16.8 11 19.6 7.8" stroke="#101a33" stroke-width="3.3"/><path d="M15.7 22C15.6 15 16.8 11 19.6 7.8" stroke-width="2.1"/><path d="M18.2 1 23.4 5.4 19 10.4 14 6Z" fill="#ff5d4d" stroke="#fff" stroke-width="1.3"/><g transform="translate(-0.4 22.3) rotate(-7) scale(1.08)"><path fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" fill-rule="evenodd" d="M0-1.600V-4.300L1.400-4.900 3-7.600H7.600L9.900-4.800 12.300-4.200V-1.600ZM3.900-6.500 3-4.900H5.300V-6.500ZM6.300-6.500V-4.900H8.500L7.200-6.500Z"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="3" cy="-1.400" r="1.500"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="9.300" cy="-1.400" r="1.500"/></g></g></symbol><symbol id="i-b-hit" viewBox="0 0 24 24"><g transform="translate(1 .8) scale(.93)"><path d="M13.1 1.5L13.9 6.6L17.4 5.6L16.0 8.9L21.0 10.3L16.1 12.0L17.7 15.2L14.2 14.4L13.7 19.6L11.2 15.1L8.3 17.3L8.5 13.6L3.3 14.0L7.3 10.8L4.6 8.3L8.3 7.8L6.9 2.8L10.9 6.2Z" fill="#ffb02e" stroke="none"/><path d="M12.5 5.6L13.0 8.3L14.8 7.9L14.2 9.6L16.8 10.4L14.3 11.4L15.0 13.1L13.2 12.8L12.8 15.5L11.4 13.2L9.9 14.2L9.9 12.3L7.2 12.5L9.2 10.7L7.9 9.3L9.8 9.0L9.2 6.4L11.3 8.1Z" fill="#fff3c4" stroke="none"/><path d="M17.4 22.5V13H20V22.5Z" fill="#d9a066" stroke="#101a33" stroke-width="1.1" paint-order="stroke"/><path d="M18.7 1.4a3.7 3.7 0 0 1 3.4 3 3.5 3.5 0 0 1 .6 6A3.8 3.8 0 0 1 18.7 14 3.8 3.8 0 0 1 14.8 10.4 3.5 3.5 0 0 1 15.3 4.4 3.7 3.7 0 0 1 18.7 1.4Z" fill="#6fd58f" stroke="#101a33" stroke-width="1.1" paint-order="stroke"/><g transform="translate(-0.4 22.3) rotate(-7) scale(1.08)"><path fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" fill-rule="evenodd" d="M0-1.600V-4.300L1.400-4.900 3-7.600H7.600L9.900-4.800 12.300-4.200V-1.600ZM3.900-6.500 3-4.900H5.300V-6.500ZM6.300-6.500V-4.900H8.500L7.200-6.500Z"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="3" cy="-1.400" r="1.500"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="9.300" cy="-1.400" r="1.500"/></g></g></symbol><symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 14.6V21.5M9.5 11.4 2.7 10.2M14.5 11.4l6.8-1.2"/></symbol><symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <path d="M19 8v6M22 11h-6" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol><symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" /></symbol><symbol id="i-beer" viewBox="0 0 24 24"><path d="M17 11h1a3 3 0 0 1 0 6h-1" /> <path d="M9 12v6" /> <path d="M13 12v6" /> <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5" /> <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /></symbol><symbol id="i-bed-double" viewBox="0 0 24 24"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" /> <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" /> <path d="M12 4v6" /> <path d="M2 18h20" /></symbol><symbol id="i-hospital" viewBox="0 0 24 24"><path d="M12 7v4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M14 9h-4" /> <path d="M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2" /> <path d="M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16" /></symbol><symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /></symbol><symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol><symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol><symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol><symbol id="i-drama" viewBox="0 0 24 24"><path d="M10 11h.01" /> <path d="M14 6h.01" /> <path d="M18 6h.01" /> <path d="M6.5 13.1h.01" /> <path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3" /> <path d="M17.4 9.9c-.8.8-2 .8-2.8 0" /> <path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7" /> <path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4" /></symbol><symbol id="i-church" viewBox="0 0 24 24"><path d="M10 9h4" /> <path d="M12 7v5" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="m18 9 3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9" /> <path d="M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14" /></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol><symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6" /> <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" /> <path d="M21 12h1" /> <path d="M18.5 4.5 18 5" /> <path d="M2 12h1" /> <path d="M12 2v1" /> <path d="m4.929 4.929.707.707" /> <path d="M12 12v6" /></symbol><symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" /> <path d="m2.5 21.5 1.4-1.4" /> <path d="m20.1 3.9 1.4-1.4" /> <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" /> <path d="m9.6 14.4 4.8-4.8" /></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" /> <circle cx="12" cy="13" r="3" /></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" /></symbol><symbol id="i-locate" viewBox="0 0 24 24"><path d="M2 12h3"/><path d="M19 12h3"/><path d="M12 2v3"/><path d="M12 19v3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /> <path d="M12 22V12" /> <path d="M3.29 7 12 12l8.71-5" /> <path d="m7.5 4.27 9 5.15" /></symbol>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-b-drift" viewBox="0 0 24 24"><path d="M6.6 8.1C3.3 10 1.9 14 2.1 21.8M11.6 14.7C9 15.9 7.7 18 7.8 21.8" stroke-width="2"/><g transform="translate(15.6 8) rotate(58) scale(1.15)"><path fill="currentColor" stroke="none" d="M-3.300-4.500C-3.300-6.600-2.200-7-0-7S3.300-6.600 3.300-4.500V5C3.300 6.500 2.400 7 0 7S-3.300 6.500-3.300 5ZM-2.100-3.300-1.700-.9H1.700L2.100-3.300C.8-3.900-.8-3.900-2.100-3.300ZM-1.700 3.200-2 4.900C-.8 5.400 .8 5.400 2 4.900L1.700 3.200Z" fill-rule="evenodd"/></g></symbol><symbol id="i-b-steady" viewBox="0 0 24 24"><path d="M3.9 18.5A9.5 9.5 0 1 1 20.1 18.5" stroke-width="2.2"/><path d="M5.8 13.5H7.3M7.8 8.3 8.9 9.4M12 6.3V7.8M16.7 13.5H18.2"/><path fill="#ffb02e" stroke="none" d="M10.3 14.5 16.5 8.3 13.7 16A2 2 0 1 1 10.3 14.5Z"/><path d="M8.5 21.3H15.5" stroke-width="2.2"/></symbol><symbol id="i-b-clean" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M3 12.3 4.6 7.6C5 6.5 5.8 6 7 6H13.3L11.9 7.7H7.3C6.8 7.7 6.5 7.9 6.3 8.4L5.3 11.5H12.3L14.5 13.7 17.9 9.9 19.3 12C20 12.5 20.3 13.2 20.3 14V18.2A.8.8 0 0 1 19.5 19H18.7V20.2A1 1 0 0 1 17.7 21.2H16.7A1 1 0 0 1 15.7 20.2V19H6.6V20.2A1 1 0 0 1 5.6 21.2H4.6A1 1 0 0 1 3.6 20.2V19H2.8A.8.8 0 0 1 2 18.2V14C2 13.3 2.3 12.7 3 12.3ZM5.6 14A1.3 1.3 0 1 0 5.6 16.6 1.3 1.3 0 0 0 5.6 14ZM16.7 14A1.3 1.3 0 1 0 16.7 16.6 1.3 1.3 0 0 0 16.7 14Z"/><path d="M12.2 8.3 14.7 10.8 21.3 3.5" stroke="#7ee0a8" stroke-width="2.8"/></symbol><symbol id="i-b-jump" viewBox="0 0 24 24"><path fill="#6fd58f" stroke="none" d="M1 22.500V17.500C4 17.300 6 15.700 7.600 13.400L10.400 15.200C9.600 18.300 9.800 20.600 10.600 22.500Z"/><path d="M13.500 19.600C14.800 18 16 17.200 17.600 16.700M17.400 21.500C18.400 20.300 19.500 19.600 21 19.200" stroke="#ffb02e" stroke-width="2"/><g transform="translate(13.200 8.400) rotate(-20)"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M-9 2.600V-.4C-9-1.500-8.400-2-7.400-2.200L-5.300-2.500-3.200-5.200C-2.800-5.700-2.300-6-1.600-6H2C2.700-6 3.200-5.700 3.700-5.200L6-2.600 8-2.100C8.900-1.900 9.400-1.300 9.400-.4V2.600C9.400 3.200 9 3.500 8.500 3.500H-8.200C-8.700 3.500-9 3.200-9 2.600ZM-3.300-2.600H-.3V-4.600H-1.500C-1.800-4.600-2-4.500-2.200-4.200ZM1-2.600H4L2.600-4.200C2.400-4.500 2.200-4.600 1.900-4.600H1Z"/><g fill="currentColor" stroke="#101a33" stroke-width="1.200"><circle cx="-5" cy="3.500" r="2.300"/><circle cx="5.400" cy="3.500" r="2.300"/></g></g></symbol><symbol id="i-b-wrong" viewBox="0 0 24 24"><g transform="translate(12 5.8) rotate(180) scale(.74)"><path fill="#ff9d5c" stroke="none" d="M-3.3-4.5C-3.3-6.6-2.2-7-0-7S3.3-6.6 3.3-4.5V5C3.3 6.5 2.4 7 0 7S-3.3 6.5-3.3 5ZM-2.1-3.3-1.7-.9H1.7L2.1-3.3C.8-3.9-.8-3.9-2.1-3.3ZM-1.7 3.2-2 4.9C-.8 5.4 .8 5.4 2 4.9L1.7 3.2Z" fill-rule="evenodd"/></g><g transform="translate(12 18.2) scale(.74)"><path fill="currentColor" stroke="none" d="M-3.3-4.5C-3.3-6.6-2.2-7-0-7S3.3-6.6 3.3-4.5V5C3.3 6.5 2.4 7 0 7S-3.3 6.5-3.3 5ZM-2.1-3.3-1.7-.9H1.7L2.1-3.3C.8-3.9-.8-3.9-2.1-3.3ZM-1.7 3.2-2 4.9C-.8 5.4 .8 5.4 2 4.9L1.7 3.2Z" fill-rule="evenodd"/></g><path d="M4.500 2.500V8.500M2.300 6.300 4.500 8.700 6.700 6.300M19.500 21.500V15.500M17.300 17.700 19.500 15.300 21.700 17.700" stroke-width="1.8"/></symbol><symbol id="i-b-near" viewBox="0 0 24 24"><g transform="translate(7 14.5) rotate(0) scale(0.95)"><path fill="currentColor" stroke="none" d="M-3.3-4.5C-3.3-6.6-2.2-7-0-7S3.3-6.6 3.3-4.5V5C3.3 6.5 2.4 7 0 7S-3.3 6.5-3.3 5ZM-2.1-3.3-1.7-.9H1.7L2.1-3.3C.8-3.9-.8-3.9-2.1-3.3ZM-1.7 3.2-2 4.9C-.8 5.4 .8 5.4 2 4.9L1.7 3.2Z" fill-rule="evenodd"/></g><g transform="translate(17 9.5) rotate(0) scale(0.95)"><path fill="currentColor" stroke="none" d="M-3.3-4.5C-3.3-6.6-2.2-7-0-7S3.3-6.6 3.3-4.5V5C3.3 6.5 2.4 7 0 7S-3.3 6.5-3.3 5ZM-2.1-3.3-1.7-.9H1.7L2.1-3.3C.8-3.9-.8-3.9-2.1-3.3ZM-1.7 3.2-2 4.9C-.8 5.4 .8 5.4 2 4.9L1.7 3.2Z" fill-rule="evenodd"/></g><path d="M7 5.5V2.5M4 6.2V4.2M17 18.5V21.5M20 17.8V19.8M12 9.5V14.5"/></symbol><symbol id="i-b-stop" viewBox="0 0 24 24"><path d="M7 5H18.4V19H7Z" fill="#fff" stroke="none"/><path fill="#e5483a" stroke="none" fill-rule="evenodd" d="M7.9 2H16.1L22 7.9V16.1L16.1 22H7.9L2 16.1V7.9ZM8 11V14.5C8 17 9.7 18.6 12 18.6 14.2 18.6 15.2 17.5 16 15.8L17.7 12.2C18 11.4 16.9 10.8 16.3 11.5L15.2 13V7.3C15.2 6.2 13.7 6.2 13.7 7.3V6.2C13.7 5.1 12.2 5.1 12.2 6.2V6.9C12.2 5.8 10.7 5.8 10.7 6.9V8.5C10.7 7.4 8 7.4 8 8.5Z"/><path d="M7.9 2H16.1L22 7.9V16.1L16.1 22H7.9L2 16.1V7.9Z" stroke="#fff" stroke-width="1.4"/></symbol><symbol id="i-b-post" viewBox="0 0 24 24"><g transform="translate(1 .8) scale(.93)"><path d="M12.7 1.5L13.5 6.6L17.0 5.6L15.6 8.9L20.6 10.3L15.7 12.0L17.3 15.2L13.8 14.4L13.3 19.6L10.8 15.1L7.9 17.3L8.1 13.6L2.9 14.0L6.9 10.8L4.2 8.3L7.9 7.8L6.5 2.8L10.5 6.2Z" fill="#ffb02e" stroke="none"/><path d="M12.1 5.6L12.6 8.3L14.4 7.9L13.8 9.6L16.4 10.4L13.9 11.4L14.6 13.1L12.8 12.8L12.4 15.5L11.0 13.2L9.5 14.2L9.5 12.3L6.8 12.5L8.8 10.7L7.5 9.3L9.4 9.0L8.8 6.4L10.9 8.1Z" fill="#fff3c4" stroke="none"/><path d="M15.7 22C15.6 15 16.8 11 19.6 7.8" stroke="#101a33" stroke-width="3.3"/><path d="M15.7 22C15.6 15 16.8 11 19.6 7.8" stroke-width="2.1"/><path d="M18.2 1 23.4 5.4 19 10.4 14 6Z" fill="#ff5d4d" stroke="#fff" stroke-width="1.3"/><g transform="translate(-0.4 22.3) rotate(-7) scale(1.08)"><path fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" fill-rule="evenodd" d="M0-1.600V-4.300L1.400-4.900 3-7.600H7.600L9.900-4.800 12.300-4.200V-1.600ZM3.900-6.500 3-4.900H5.300V-6.500ZM6.300-6.500V-4.900H8.500L7.200-6.500Z"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="3" cy="-1.400" r="1.500"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="9.300" cy="-1.400" r="1.500"/></g></g></symbol><symbol id="i-b-hit" viewBox="0 0 24 24"><g transform="translate(1 .8) scale(.93)"><path d="M13.1 1.5L13.9 6.6L17.4 5.6L16.0 8.9L21.0 10.3L16.1 12.0L17.7 15.2L14.2 14.4L13.7 19.6L11.2 15.1L8.3 17.3L8.5 13.6L3.3 14.0L7.3 10.8L4.6 8.3L8.3 7.8L6.9 2.8L10.9 6.2Z" fill="#ffb02e" stroke="none"/><path d="M12.5 5.6L13.0 8.3L14.8 7.9L14.2 9.6L16.8 10.4L14.3 11.4L15.0 13.1L13.2 12.8L12.8 15.5L11.4 13.2L9.9 14.2L9.9 12.3L7.2 12.5L9.2 10.7L7.9 9.3L9.8 9.0L9.2 6.4L11.3 8.1Z" fill="#fff3c4" stroke="none"/><path d="M17.4 22.5V13H20V22.5Z" fill="#d9a066" stroke="#101a33" stroke-width="1.1" paint-order="stroke"/><path d="M18.7 1.4a3.7 3.7 0 0 1 3.4 3 3.5 3.5 0 0 1 .6 6A3.8 3.8 0 0 1 18.7 14 3.8 3.8 0 0 1 14.8 10.4 3.5 3.5 0 0 1 15.3 4.4 3.7 3.7 0 0 1 18.7 1.4Z" fill="#6fd58f" stroke="#101a33" stroke-width="1.1" paint-order="stroke"/><g transform="translate(-0.4 22.3) rotate(-7) scale(1.08)"><path fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" fill-rule="evenodd" d="M0-1.600V-4.300L1.400-4.900 3-7.600H7.600L9.900-4.800 12.300-4.200V-1.600ZM3.900-6.500 3-4.900H5.300V-6.500ZM6.300-6.500V-4.900H8.500L7.200-6.500Z"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="3" cy="-1.400" r="1.500"/><circle fill="currentColor" stroke="#101a33" stroke-width="1.1" paint-order="stroke" cx="9.300" cy="-1.400" r="1.500"/></g></g></symbol><symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 14.6V21.5M9.5 11.4 2.7 10.2M14.5 11.4l6.8-1.2"/></symbol><symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /> <path d="M19 8v6M22 11h-6" /></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol><symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" /></symbol><symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2" /> <path d="M14 2v2" /> <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" /> <path d="M6 2v2" /></symbol><symbol id="i-beer" viewBox="0 0 24 24"><path d="M17 11h1a3 3 0 0 1 0 6h-1" /> <path d="M9 12v6" /> <path d="M13 12v6" /> <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5" /> <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" /></symbol><symbol id="i-bed-double" viewBox="0 0 24 24"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" /> <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" /> <path d="M12 4v6" /> <path d="M2 18h20" /></symbol><symbol id="i-hospital" viewBox="0 0 24 24"><path d="M12 7v4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M14 9h-4" /> <path d="M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2" /> <path d="M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16" /></symbol><symbol id="i-stethoscope" viewBox="0 0 24 24"><path d="M11 2v2" /> <path d="M5 2v2" /> <path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" /> <path d="M8 15a6 6 0 0 0 12 0v-3" /> <circle cx="20" cy="10" r="2" /></symbol><symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol><symbol id="i-shopping-cart" viewBox="0 0 24 24"><path d="m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18" /> <path d="M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25" /> <circle cx="18" cy="20" r="2" /> <circle cx="8" cy="20" r="2" /></symbol><symbol id="i-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /> <path d="M3.103 6.034h17.794" /> <path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol><symbol id="i-drama" viewBox="0 0 24 24"><path d="M10 11h.01" /> <path d="M14 6h.01" /> <path d="M18 6h.01" /> <path d="M6.5 13.1h.01" /> <path d="M22 5c0 9-4 12-6 12s-6-3-6-12q0-3 6-3c6 0 6 1 6 3" /> <path d="M17.4 9.9c-.8.8-2 .8-2.8 0" /> <path d="M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7" /> <path d="M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4" /></symbol><symbol id="i-church" viewBox="0 0 24 24"><path d="M10 9h4" /> <path d="M12 7v5" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="m18 9 3.52 2.147a1 1 0 0 1 .48.854V19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6.999a1 1 0 0 1 .48-.854L6 9" /> <path d="M6 21V7a1 1 0 0 1 .376-.782l5-3.999a1 1 0 0 1 1.249.001l5 4A1 1 0 0 1 18 7v14" /></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M10 12h4" /> <path d="M10 8h4" /> <path d="M14 21v-3a2 2 0 0 0-4 0v3" /> <path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2" /> <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" /></symbol><symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6" /> <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" /> <path d="M21 12h1" /> <path d="M18.5 4.5 18 5" /> <path d="M2 12h1" /> <path d="M12 2v1" /> <path d="m4.929 4.929.707.707" /> <path d="M12 12v6" /></symbol><symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z" /> <path d="m2.5 21.5 1.4-1.4" /> <path d="m20.1 3.9 1.4-1.4" /> <path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z" /> <path d="m9.6 14.4 4.8-4.8" /></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol><symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /> <circle cx="12" cy="10" r="3" /></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" /> <circle cx="12" cy="13" r="3" /></symbol><symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /> <path d="M13 5v2" /> <path d="M13 17v2" /> <path d="M13 11v2" /></symbol><symbol id="i-locate" viewBox="0 0 24 24"><path d="M2 12h3"/><path d="M19 12h3"/><path d="M12 2v3"/><path d="M12 19v3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" /></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" /> <path d="M12 22V12" /> <path d="M3.29 7 12 12l8.71-5" /> <path d="m7.5 4.27 9 5.15" /></symbol>
   <symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" /> <path d="M5 21h14" /></symbol>
   <symbol id="i-weight" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3" /> <path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z" /></symbol>
   <symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /> <path d="M15 18H9" /> <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" /> <circle cx="17" cy="18" r="2" /> <circle cx="7" cy="18" r="2" /></symbol>
@@ -1409,7 +1413,7 @@
         <div id="map-search"><input id="map-q" type="text" placeholder="Search address or place" aria-label="Search address or place" autocomplete="off" enterkeyhint="search" /><button id="map-find" type="button" aria-label="Search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button><ul id="map-results" class="addr-list" aria-live="polite" hidden></ul></div>
         <div class="map-modes"><button type="button" data-mm="2d" class="on">2D</button><button type="button" data-mm="3d">3D</button></div><button type="button" class="mf-btn" id="map-filter-btn" aria-expanded="false" aria-controls="map-filter">Filter</button><button type="button" class="win-x" id="drive-map-close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>Close</span></button></header>
       <div class="win-b"><div id="drive-map-el"></div></div>
-      <footer class="win-f"><div><p id="drive-pin">No destination set</p><p id="drive-eta" role="status" hidden></p><p class="muted">Tap the map to set a destination.</p></div><div id="drive-btns"><button id="drive-map-clear" type="button">Clear destination</button><button id="drive-map-go" class="primary" type="button">Drive there</button></div></footer>
+      <footer class="win-f"><div><p id="drive-pin">No destination set</p><p id="drive-eta" role="status" hidden></p><p class="muted">Tap the map to set a destination.</p></div><div id="gps-mode" class="seg" role="group" aria-label="Kind of route"><button type="button" data-gm="legal" title="Obeys one-way streets and turn bans">Legal</button><button type="button" data-gm="fast" title="The quickest way, also against one-way streets">Fastest</button></div><div id="drive-btns"><button id="drive-map-clear" type="button">Clear destination</button><button id="drive-map-go" class="primary" type="button">Drive there</button></div></footer>
     </div>
     <div id="map3d-layer" hidden><canvas id="map3d-dist"></canvas><canvas id="map3d-labels"></canvas><div id="map3d-load" role="status" hidden><i aria-hidden="true"></i><span></span></div></div>
     <div id="map3d-ctl"><button type="button" id="map3d-rot-l" title="Rotate" aria-label="Rotate left"><svg class="ic" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button><button type="button" id="map3d-rot-r" title="Rotate" aria-label="Rotate right"><svg class="ic" aria-hidden="true"><use href="#i-rotate-cw"/></svg></button><button type="button" id="map3d-in">+</button><button type="button" id="map3d-out">−</button><button type="button" id="map3d-center">Car</button></div>
@@ -1446,7 +1450,7 @@
       <button type="button" id="ghost-btn" class="g-off" hidden aria-label="Ghost run"><span id="ghost-ico"><svg class="ic" aria-hidden="true"><use href="#i-ghost"/></svg></span><span id="ghost-sec">Q</span></button>
       <div id="speedo"><div id="limit-num" hidden></div><div id="speed-num">0</div><small id="speed-unit">km/h</small><span id="n2o-key"><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg>2× W</span></div>
       <div id="car-status"><div id="dmg-hud" hidden><div id="dmg-lbl">Damage 0%</div><div id="dmg-bar"><i id="dmg-fill"></i></div></div><div id="fuel-hud" role="button" tabindex="-1" aria-pressed="false"><span id="fuel-ico"><svg class="ic" aria-hidden="true"><use href="#i-fuel"/></svg></span><span id="fuel-bar"><i id="fuel-fill"></i></span><span id="fuel-l">20 / 20 L</span></div></div>
-      <div id="hud-l"><div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div><div id="ev-rank" hidden></div><div id="bdgs"><div id="drift-hud" class="bdg" hidden></div><div id="clean-hud" class="bdg" hidden></div><div id="cruise-hud" class="bdg" hidden></div></div><div id="perf-hud" hidden></div></div>
+      <div id="hud-l"><div id="inc-hud" hidden><b id="inc-ico">!</b><span id="inc-txt"></span></div><div id="ev-rank" hidden></div><div id="bdgs"><div id="drift-hud" class="bdg" hidden></div><div id="clean-hud" class="bdg" hidden></div><div id="cruise-hud" class="bdg" hidden></div><div id="wrong-hud" class="bdg" hidden></div></div><div id="perf-hud" hidden></div></div>
       <div id="hud-r"><div id="boost-chip" hidden></div><div id="pop-layer" aria-live="polite"></div></div>
       <div id="day-banner" class="rw" hidden><span class="rw-ico"><svg class="ic" aria-hidden="true"><use href="#i-calendar-check"/></svg></span><div class="rw-t"><b id="dyb-name"></b><div><em id="dyb-top"></em><span id="dyb-sub"></span></div></div></div>
       <div id="grp-banner" class="rw" hidden><span class="rw-ico"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span><div class="rw-t"><b id="gb-name"></b><div id="gb-sub"></div></div></div>
@@ -2178,6 +2182,7 @@ const settings = {
   steerSide: (() => { try { return localStorage.getItem('wd-steer-side') === 'right' ? 'right' : 'left'; } catch { return 'left'; } })(),
   autoFs: (() => { try { return localStorage.getItem('wd-autofs') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })(),
   newBuildings: (() => { try { return localStorage.getItem('wd-buildings') !== 'old'; } catch { return true; } })(),
+  gpsRoute: (() => { try { return localStorage.getItem('wd-gps-route') === 'fast' ? 'fast' : 'legal'; } catch { return 'legal'; } })(),
   perfHud: (() => { try { return localStorage.getItem('wd-perf-hud') === 'on'; } catch { return false; } })()
 };
 // Residential kit swap (AABB-placed Kenney/procedural houses instead of OSM footprints) is off by default:
@@ -6244,7 +6249,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p21:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p22:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -6434,6 +6439,22 @@ function camRows(els, project) {
   }
   return Object.keys(cams).map(function (k) { return cams[k].slice(); });
 }
+// One-way streets always run in the direction of their points: a way tagged against its drawing direction (oneway=-1) is
+// turned round (_rev, see where its points are read), roundabouts and motorways are one-way without a tag (OSM rule).
+// Used by both map workers via toString.
+function oneWayTags(tags) {
+  var ow = tags.oneway, rev = ow === '-1' || ow === 'reverse', o, k;
+  if (!HW_OK[tags.highway] || !(rev || !ow && (tags.junction === 'roundabout' || tags.highway === 'motorway'))) return tags;
+  o = {}; for (k in tags) o[k] = tags[k];
+  o.oneway = 'yes';
+  if (rev) {
+    o._rev = 1;
+    [['lanes:forward', 'lanes:backward'], ['sidewalk:left', 'sidewalk:right']].forEach(function (q) { o[q[0]] = tags[q[1]]; o[q[1]] = tags[q[0]]; });
+    if (tags.sidewalk === 'left') o.sidewalk = 'right'; else if (tags.sidewalk === 'right') o.sidewalk = 'left';
+  }
+  return o;
+}
+function revPts(pts) { var out = [], i; for (i = pts.length - 2; i >= 0; i -= 2) out.push(pts[i], pts[i + 1]); return out; }
 // A shipped map square (assets/courses, format in tools/tracks/map.py) in the shape of osmXmlToJson. Runs in the worker.
 function courseJson(o) {
   var T = o.t, geo = {}, out = [];
@@ -8715,6 +8736,8 @@ ${mpRings.toString()}
 ${streetObjRow.toString()}
 ${limitKmh.toString()}
 ${camRows.toString()}
+${oneWayTags.toString()}
+${revPts.toString()}
 self.onmessage = function(ev){
   var msg = ev.data;
   try {
@@ -8837,7 +8860,7 @@ function fromOverpass(json, o){
   var fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], xo=[];
   var els = (json && json.elements) || [];
   for (var i=0;i<els.length;i++){
-    var el=els[i], tags=raceTags(el.tags||{});
+    var el=els[i], tags=oneWayTags(raceTags(el.tags||{}));
     if ((tags.building || tags['building:part']) && isBuried(tags)) continue;
     if (el.type==='relation' && (tags.type==='restriction' || tags.restriction)){
       packRestriction(el, o, rs); continue;
@@ -8867,6 +8890,7 @@ function fromOverpass(json, o){
     if(!el.geometry || el.geometry.length<2) continue;
     var pts=[];
     for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon, o); pts.push(q[0], q[1]); }
+    if (tags._rev) pts=revPts(pts);
     if (tags.amenity==='shelter'){ var sx=0, sz=0, sn=pts.length/2; for (var si=0;si<pts.length;si+=2){ sx+=pts[si]/sn; sz+=pts[si+1]/sn; } var sh=streetObjRow(tags, +sx.toFixed(1), +sz.toFixed(1), true); if (sh) xo.push(sh); }
     if (tags.highway==='construction' && pts.length>=4){
       var hwL=0, hwN=0, hwAcc=0;
@@ -9478,6 +9502,8 @@ ${osmXmlToJson.toString()}
 ${streetObjRow.toString()}
 ${limitKmh.toString()}
 ${camRows.toString()}
+${oneWayTags.toString()}
+${revPts.toString()}
 ${fetchTextT.toString()}
 var CHUNK = 200;
 var HW_OK = ${JSON.stringify(HW_OK)};
@@ -10880,7 +10906,7 @@ function fromOverpass(json){
   var els=((json&&json.elements)||[]).slice(), ownBld={};
   els.forEach(function(e){ if (e.type==='way' && e.tags && e.tags.building) ownBld[e.id]=1; });
   for (var i=0;i<els.length;i++){
-    var el=els[i], tags=raceTags(el.tags||{});
+    var el=els[i], tags=oneWayTags(raceTags(el.tags||{}));
     // a building relation whose outline is mapped as a house as well: once is enough
     if (el.type==='relation' && tags.type==='building' && (el.members||[]).some(function(m){ return m.role==='outline' && ownBld[m.ref]; })) continue;
     if ((tags.building || tags['building:part']) && isBuried(tags)) continue;
@@ -10961,6 +10987,7 @@ function fromOverpass(json){
       if(!el.geometry||el.geometry.length<2) continue;
       pts=[];
       for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon); pts.push(q[0], q[1]); }
+      if (tags._rev) pts=revPts(pts);
     }
     if (tags.amenity==='shelter'){ var sx=0, sz=0, sn=pts.length/2; for (var si=0;si<pts.length;si+=2){ sx+=pts[si]/sn; sz+=pts[si+1]/sn; } var sh=streetObjRow(tags, +sx.toFixed(1), +sz.toFixed(1), true); if (sh) xo.push(sh); }
     if (tags.highway==='construction' && pts.length>=4){
@@ -12937,6 +12964,7 @@ const LOAD_HINTS = [
   ['Stop at red lights and STOP signs. Each careful stop gives XP.'],
   ['Stay just below the speed limit for a while. A steady-driving streak earns XP.'],
   ['Drive fast or drift without crashing. Every 30 seconds of it pay XP, more each time, until you hit a car.', null, () => gameMode !== 'open'],
+  ['Drive against the traffic: the longer you stay on the wrong side, the more XP. Get back to your side to collect it, a crash loses it.', null, () => gameMode !== 'open'],
   ['Drive all the way around a block and the inside of it is uncovered too.', null, () => gameMode !== 'open'],
   ['You can skip a few dead ends: a district is finished once you have driven about nine tenths of its streets.', null, () => gameMode !== 'open'],
   ['Every new street gives XP and money. Turn into the side streets.', null, () => gameMode !== 'open'],
@@ -12951,10 +12979,10 @@ const LOAD_HINTS = [
   ['A free card pack waits for you every day under Cards.', null, () => packFreeReady()],
   ['Hire an idle explorer in the skill tree: he uncovers streets around your home garage while you are away.', null, () => gameMode !== 'open' && !skR('idle')],
   ['Your explorer works for up to 8 hours per break. Each level makes him faster and safer.', null, () => gameMode !== 'open' && skR('idle') > 0 && skR('idle') < 5],
-  ['One explorer is not enough? The Explorer crew skill adds a second and a third one, each with his own level.', null, () => gameMode !== 'open' && skR('idle') > 0 && skR('crew') < 2],
+  ['One explorer is not enough? The skill Idle explorers has room for a second and a third one, each with his own level.', null, () => gameMode !== 'open' && skR('idle') > 0 && skR('crew') < 2],
   ['A travel ticket puts you on any street in the world. You get a new one every 8 hours while you have fewer than 3.', null, () => gameMode !== 'open'],
   ['Tell your explorers what to do under Career, Drive, Explorers. A ticket sends one of them anywhere in the world.', null, () => gameMode !== 'open' && skR('idle') > 0],
-  ['Your explorers can earn money too: learn Explorer jobs in the Tycoon branch and send them on deliveries and taxi rides.', null, () => gameMode !== 'open' && skR('idle') > 0 && !skR('gigs')],
+  ['Your explorers can earn money too: unlock jobs in the skill Idle explorers and send them on deliveries and taxi rides.', null, () => gameMode !== 'open' && skR('idle') > 0 && !skR('gigs')],
   ['Press Q for a ghost run: for a few seconds you pass through traffic, but not through houses.', 'Tap the ghost button: for a few seconds you pass through traffic, but not through houses.', () => skR('ghost') > 0],
   ['Rain here is real rain. The road is slippery when it is wet, so brake earlier.'],
   ['Lakes and rivers are real too. Drive in and a tow truck pulls you out, for a fee.', null, () => gameMode !== 'open'],
@@ -18575,8 +18603,7 @@ const SKILLS = {
     { id: 'local', name: 'Local knowledge', d: '+12% time for delivery speed bonuses', max: 3 },
     { id: 'hunter', name: 'Street hunter', d: 'Each new street: +€3 and +10 XP extra', max: 3 },
     { id: 'range', name: 'Long range', d: '+5 L fuel tank per level (every car starts with 20 L)', max: 5, root: true },
-    { id: 'idle', name: 'Idle explorer', d: 'While you are away, a hired driver explores new streets around your home garage or wherever you send him (at most 8 h per break), then moves on to the next area. Each level makes him faster and safer, with a wider range and less fuel; you pay his fuel and repairs', max: 5, after: 'hunter' },
-    { id: 'crew', name: 'Explorer crew', d: 'Hire a second and a third idle explorer. All of them drive at the same time, and each has his own level', max: 2, after: 'idle' }] },
+    { id: 'idle', name: 'Idle explorers', d: 'They explore new streets while you are away, up to 8 h per break. You pay their fuel and repairs', max: 5, after: 'hunter' }] },
   racer: { label: 'Racer', col: '#e0704a', list: [
     { id: 'engine', name: 'Tuned engine', d: '+5% acceleration', max: 3 },
     { id: 'grip', name: 'Sticky tyres', d: '+4% cornering grip', max: 3 },
@@ -18590,7 +18617,6 @@ const SKILLS = {
     { id: 'tips', name: 'Big tips', d: '+10% pay for every job', max: 3 },
     { id: 'eco', name: 'Eco driver', d: '−8% fuel use', max: 3 },
     { id: 'rush', name: 'Rush hour', d: 'Job offers 25% more often and +5% pay', max: 3 },
-    { id: 'gigs', name: 'Explorer jobs', d: 'Lets you send each idle explorer on deliveries and taxi rides instead of exploring. Their normal levels bring more jobs and better pay, at no extra cost', max: 1, after: 'idle' },
     { id: 'garage', name: 'New garage', d: '+1 garage: build it where you stand (Garage, My garages), at least 300 m from your other garages. Start there or fast travel to it', max: 5, root: true }] }
 };
 // What a skill gives at rank r (shown on the skill card as "Now … · next …"); null = no line
@@ -18600,14 +18626,21 @@ const SKILL_NOW = {
   engine: (r) => '+' + 5 * r + '% acceleration', grip: (r) => '+' + 4 * r + '% grip', drift: (r) => '+' + 30 * r + '% drift XP', top: (r) => '+' + 4 * r + '% top speed', nerves: (r) => 'lost at car hit ' + (1 + r) + ' or post ' + (POST_LIMIT + r), nitro: (r) => nitroSec(r) + ' s of nitro',
   haggle: (r) => '−' + 7 * r + '% prices', tips: (r) => '+' + 10 * r + '% job pay', eco: (r) => '−' + 8 * r + '% fuel use', rush: (r) => '+' + 25 * r + '% offers, +' + 5 * r + '% pay',
   garage: (r) => r + ' extra garage' + (r === 1 ? '' : 's'),
-  idle: (r) => uTxt(idleKmh(r) + ' km/h, ' + Math.round(idleCrashKm(r) * 100) / 10 + ' crashes per 10 km, ' + (idleRadius(r) / 1000).toFixed(1) + ' km range, ' + Math.round(idleThrift(r) * 100) + '% fuel use' + (skR('gigs') ? ', up to ' + idleJobsMax(r) + ' jobs in 8 h at ' + Math.round(idleJobPay(r) * 100) + '% of your pay' : '')),
-  gigs: () => 'Up to ' + idleJobsMax(1) + ' jobs in 8 h at level 1, ' + idleJobsMax(5) + ' at level 5'
+  idle: (r) => uTxt(idleKmh(r) + ' km/h, ' + (idleRadius(r) / 1000).toFixed(1) + ' km range') + ', ' + Math.round(idleCrashKm(r) * 100) / 10 + uTxt(' crashes per 10 km, ') + Math.round(idleThrift(r) * 100) + '% fuel'
 };
-// Extra levels of the hired explorers 2 and 3 (they start at level 1). They count as points of the crew stop, not as
-// stops of their own. career.skills.idle2 / idle3 = points spent on top of level 1.
+// Everything about the idle explorers is one stop: explorer 1 (idle), hiring 2 and 3 (crew), their levels on top of
+// level 1 (idle2, idle3) and jobs (gigs). These used to be three skills; the ids in career.skills stay as they were,
+// so older saves keep every point.
 const CREW_UP = [{ id: 'idle2', max: 4 }, { id: 'idle3', max: 4 }];
-const skPts = (s) => s.id === 'crew' ? skR('crew') + CREW_UP.reduce((a, u) => a + skR(u.id), 0) : skR(s.id);
-const skPtsMax = (s) => s.id === 'crew' ? s.max + CREW_UP.reduce((a, u) => a + u.max, 0) : s.max;
+const IDLE_PARTS = [{ id: 'idle', max: 5 }, { id: 'crew', max: 2 }, ...CREW_UP, { id: 'gigs', max: 1 }];
+const skParts = (s) => s.id === 'idle' ? IDLE_PARTS : [s];
+const skPts = (s) => skParts(s).reduce((a, u) => a + skR(u.id), 0);
+const skPtsMax = (s) => skParts(s).reduce((a, u) => a + u.max, 0);
+// may a point go into this part now (points in hand not checked)
+function skOpen(u) {
+  const up = CREW_UP.indexOf(u);
+  return skR(u.id) < u.max && (up >= 0 ? skR('crew') > up : u.id === 'crew' || u.id === 'gigs' ? skR('idle') > 0 : true);
+}
 const UPGRADES = [
   { id: 'engine', name: 'Engine tune', d: '+7% power and +3% top speed per stage', price: [400, 900, 1800] },
   { id: 'tyres', name: 'Sport tyres', d: '+6% cornering grip per stage', price: [250, 600, 1200] },
@@ -18942,7 +18975,7 @@ function careerSave(force) {
 }
 // ---- pop-ups ----
 // A reward everyone knows needs no words: its symbol says it. The name stands beside it the first three times, so the symbol is learned.
-const POP_SYM = [[/^Near miss/, 'b-near', 'Near miss'], [/^Careful/, 'b-stop', 'Careful stop'], [/^Steady/, 'b-steady', 'Steady driving'], [/^Crash-free/, 'b-clean', 'Crash-free'], [/^Drift/, 'b-drift', 'Drift'], [/^Jump · /, 'b-jump', 'Jump', 1], [/^New street/, 'signpost', 'New street'],
+const POP_SYM = [[/^Near miss/, 'b-near', 'Near miss'], [/^Careful/, 'b-stop', 'Careful stop'], [/^Steady/, 'b-steady', 'Steady driving'], [/^Wrong way/, 'b-wrong', 'Wrong way'], [/^Crash-free/, 'b-clean', 'Crash-free'], [/^Drift/, 'b-drift', 'Drift'], [/^Jump · /, 'b-jump', 'Jump', 1], [/^New street/, 'signpost', 'New street'],
   [/^(Exploring|Block unc)/, 'compass', 'Exploring'], [/^District/, 'map', 'District'], [/^Goal/, 'target', 'Goal'], [/^(Time trial|Online race)/, 'flag', 'Race'], [/^Repair/, 'wrench', 'Repair'], [/^Roadside/, 'fuel', 'Roadside help']];
 let popSeen = {}; try { popSeen = JSON.parse(localStorage.getItem('wd-symbols') || '{}') || {}; } catch { /* private mode */ }
 // Exploring pays about 10 XP every few seconds: one line counts up and ends after POP_QUIET ms without anything new (Matej 2026-12-27).
@@ -19379,7 +19412,8 @@ function syncDriveMapFog() {
 // overhead, the street below a bridge or the tunnel underneath. Returns { row, x, z } or null. (x, z) is where to uncover the map:
 // at the car on the street, on the street's middle line beside it, so driving beside a street never uncovers more than driving on it.
 const STREET_NEAR = 20, STREET_ON = 0.8, STREET_LEVEL = 2.5;
-function streetByCar() {
+// Is a street on the level of the car (ground, bridge deck, tunnel floor)? Returns the test for this moment.
+function levelByCar() {
   const y = drive.y - 1.05, up = y - groundY(drive.x, drive.z);
   const onGround = Math.abs(up) <= STREET_LEVEL && !(drive.under > STREET_LEVEL);
   const sameLevel = (row, x, z) => {
@@ -19387,6 +19421,10 @@ function streetByCar() {
     if (!deck) return onGround;
     return Math.abs(deck.y - y) <= STREET_LEVEL || (onGround && Math.abs(deck.y - groundY(x, z)) <= STREET_LEVEL);
   };
+  return sameLevel;
+}
+function streetByCar() {
+  const sameLevel = levelByCar();
   let on = null, near = null;
   eachDriveSeg(null, (row, x0, z0, x1, z1, w) => {
     const p = distToSeg(drive.x, drive.z, x0, z0, x1, z1), gap = p.d - w / 2;
@@ -19439,14 +19477,14 @@ const idleCrashKm = idleLv([0.25, 0.15, 0.09, 0.05, 0.02]);    // crashes per km
 const idleSmart = (r) => 0.35 + 0.15 * (r - 1);                // how often he picks the unseen street at a junction
 const idleRadius = idleLv([1500, 1900, 2300, 2700, 3000]);     // m around his start; a wider area is too big to download on a phone
 const idleThrift = idleLv([1, 0.85, 0.7, 0.6, 0.5]);           // share of the normal fuel use
-// Jobs (Tycoon skill "Explorer jobs"): an explorer with job orders does deliveries and taxi rides instead of exploring,
+// Jobs (unlocked in the skill "Idle explorers"): an explorer with job orders does deliveries and taxi rides instead of exploring,
 // better with every normal explorer level. He really drives to the pick-up and the drop-off and uncovers streets there. Pay = share of what the player gets
 // for the same job, XP = a quarter of that share (IDLE_XP). A crash on a job halves both.
 const idleJobGap = (r) => ([0, 25, 20, 16, 13, 10][r] || 10) / (1 + 0.25 * skR('rush')); // minutes parked until the next customer calls
 const idleJobPay = (r) => 0.4 + 0.1 * r;                       // share of the player's pay
 const IDLE_JOB_STOP = 4;                                       // minutes at the pick-up and at the door
 const idleJobsMax = (r) => Math.floor(480 / (idleJobGap(r) + 2.4 / idleKmh(r) * 60 + 2 * IDLE_JOB_STOP)); // in 8 h without crashes, about 2.4 km each
-// The crew: explorer 1 is the "Idle explorer" skill itself; 2 and 3 are hired with "Explorer crew" at level 1 and
+// The crew: explorer 1 is skills.idle itself; 2 and 3 are hired (skills.crew) at level 1 and
 // upgraded on their own (CREW_UP). They drive at the same time, each with his own orders (idleOrder), and share one map and one
 // purse, so nobody drives the streets another one has just uncovered.
 const idleLevel = (n) => n < 2 ? skR('idle') : skR('idle') && skR('crew') >= n - 1 ? Math.min(5, 1 + skR(CREW_UP[n - 2].id)) : 0;
@@ -20576,6 +20614,7 @@ function distHere() {
 }
 // Explored places as continent > country > city > district (Matej 2026-12-29). Neighbours that are only known by their outline are
 // left out. The player's own continent, country and city come first and are open, the rest is closed until it is tapped.
+const statOpen = new Set(); // the groups of Career stats that are open
 const distFold = { here: '', open: new Map() }; // what was opened or closed by hand, until the player is somewhere else
 function distPlaces(here) {
   const lands = new Map();
@@ -20632,6 +20671,7 @@ function distPlacesHtml(here) {
 $('cr-stats').addEventListener('click', (e) => { // kept, as the page is written again when a part or a setting changes
   const q = e.target.closest('summary'), f = q && q.parentElement;
   if (f && f.dataset.fold) distFold.open.set(f.dataset.fold, !f.open);
+  if (f && f.dataset.stat) statOpen[f.open ? 'delete' : 'add'](f.dataset.stat);
 });
 function distRowHtml(id, d, here) {
   const p = distPct(d) * 100;
@@ -23214,7 +23254,7 @@ function updateCareer(dt) {
   gmTick(dt);
   noFuelHud();
   if (gameMode !== 'open') idleTick();
-  if (gameMode === 'open') { if (cs.cruise) { cs.cruise = null; cruiseHud(); } if (cs.clean) { cs.clean = null; cleanHud(); } boostHud(); updateService(dt); if (EV) { evTick(dt); ttTick(dt); } return; } // race visit: no career progress, fuel, jobs or services
+  if (gameMode === 'open') { if (cs.cruise) { cs.cruise = null; cruiseHud(); } if (cs.clean) { cs.clean = null; cleanHud(); } if (cs.wrong) { cs.wrong = null; wrongHud(); } boostHud(); updateService(dt); if (EV) { evTick(dt); ttTick(dt); } return; } // race visit: no career progress, fuel, jobs or services
   boostTick(dt);
   const sp = Math.hypot(drive.vx || 0, drive.vz || 0);
   const dist = sp * dt;
@@ -23258,6 +23298,7 @@ function updateCareer(dt) {
   jumpTick();
   camTick(sp);
   carefulTick(dt, sp);
+  wrongTick(dt, sp);
   cruiseTick(dt, sp);
   cleanTick(dt, sp);
   updateService(dt);
@@ -23274,7 +23315,8 @@ function updateCareer(dt) {
 const BDG_SHAPE = { // 48 x 48, drawn clockwise from the top middle, the same left and right: the first half of the border is the right side
   'drift-hud': ['M24 3 42.2 13.5v21L24 45 5.8 34.5v-21Z', 'b-drift'],
   'clean-hud': ['M24 3 41.5 8.4V24C41.5 34 34 41 24 45.4 14 41 6.5 34 6.5 24V8.4Z', 'b-clean'],
-  'cruise-hud': ['M24 3A21 21 0 0 1 24 45 21 21 0 0 1 24 3Z', 'b-steady'] };
+  'cruise-hud': ['M24 3A21 21 0 0 1 24 45 21 21 0 0 1 24 3Z', 'b-steady'],
+  'wrong-hud': ['M24 3H32.7L45 15.3V32.7L32.7 45H15.3L3 32.7V15.3L15.3 3Z', 'b-wrong'] };
 const bdgS = {}; // id: { key, hold, el parts }
 const hitsUsed = (list) => (list || []).filter((q) => (cs.clock || 0) - q < POST_WINDOW).length;
 function badgeMake(id) {
@@ -23355,14 +23397,14 @@ function postHit(p) {
   cs.posts = (cs.posts || []).filter((q) => t - q < POST_WINDOW);
   cs.posts.push(t);
   if (cs.posts.length >= postLimit()) { cs.posts = []; careerCrash('posts'); }
-  else if (cs.drift || cs.chain || (cs.cruise && cs.cruise.on) || (cs.clean && cs.clean.t > CLEAN.lose)) badgeHit('b-post') || careerPop('Post ' + cs.posts.length + ' / ' + postLimit(), 'the ' + evNth(postLimit()) + ' one counts as a crash', 'minus');
+  else if (cs.drift || cs.chain || (cs.cruise && cs.cruise.on) || (cs.clean && cs.clean.t > CLEAN.lose) || (cs.wrong && cs.wrong.on)) badgeHit('b-post') || careerPop('Post ' + cs.posts.length + ' / ' + postLimit(), 'the ' + evNth(postLimit()) + ' one counts as a crash', 'minus');
 }
 // A car hit that "Steel nerves" takes: nothing is lost. The frames of one contact are one hit, pushing on counts again every 2 s.
 function hitForgiven(t) {
   const n = skR('nerves'), h = cs.hit;
   if (!n || gameMode === 'open') return false;
   if (h && t >= h.last && t - h.last < 1 && t - h.at < 2) { h.last = t; return h.ok; }
-  if (!cs.drift && !cs.chain && !(cs.cruise && cs.cruise.on) && !(cs.clean && cs.clean.t > 0)) return false; // nothing to lose, nothing used up
+  if (!cs.drift && !cs.chain && !(cs.cruise && cs.cruise.on) && !(cs.clean && cs.clean.t > 0) && !(cs.wrong && cs.wrong.on)) return false; // nothing to lose, nothing used up
   cs.hits = (cs.hits || []).filter((q) => t - q < POST_WINDOW);
   cs.hits.push(t);
   const ok = cs.hits.length <= n;
@@ -23379,6 +23421,7 @@ function careerCrash(kind) {
   driftContact(kind === 'posts' ? '3 posts hit' : 'crash');
   cruiseEnd('crash');
   cleanCrash();
+  wrongEnd(true);
 }
 window.__WD_POSTHIT = () => { postHit(null); return { posts: (cs.posts || []).length, chain: !!cs.chain, drift: !!cs.drift }; };
 function driftContact(why) {
@@ -23391,7 +23434,7 @@ function driftContact(why) {
   badgeLost('drift-hud', 'Lost') || careerPop(n > 1 ? 'Chain x' + n + ' lost' : 'Drift failed', why || 'crash', 'minus');
   driftHud();
 }
-function driftReset() { cs.drift = null; cs.chain = null; cs.driftHold = 0; cs.clean = null; driftHud(); cleanHud(); }
+function driftReset() { cs.drift = null; cs.chain = null; cs.driftHold = 0; cs.clean = null; cs.wrong = null; driftHud(); cleanHud(); wrongHud(); }
 function driftTick(dt, sp) {
   // drift XP: clean drifts chain (next one within DRIFT_CHAIN.gap s), a crash (car / 3rd post) voids drift + chain
   if (cs.driftHold > 0) cs.driftHold -= dt;
@@ -23454,10 +23497,10 @@ function nearMissEnd(ai, sp) {
   if (m.g < 0.02 || sp * 3.6 < NEAR.minKmh || m.v * 3.6 < NEAR.minRelKmh) return;
   ai._nmT = t;
   const base = m.g < 0.35 ? 30 : m.g < 0.6 ? 20 : 12;
-  const xp = base * Math.min(2, Math.max(1, m.v * 3.6 / 50));
+  const wrong = cs.wrong && cs.wrong.on, xp = base * Math.min(2, Math.max(1, m.v * 3.6 / 50)) * (wrong ? WRONG.near : 1);
   career.stats.nearMiss = (career.stats.nearMiss || 0) + 1; dayEv('near', m);
   sfxWhoosh();
-  addXp(xp, 'Near miss · ' + uTxt(Math.max(0.1, m.g).toFixed(1) + ' m'));
+  addXp(xp, 'Near miss · ' + uTxt(Math.max(0.1, m.g).toFixed(1) + ' m') + (wrong ? ' · wrong way 2×' : ''));
 }
 // ---- Speed cameras ----
 // Real ones from OpenStreetMap (camRows), each with an object at the roadside (placeStreetFurniture). Too fast past one: flash, a
@@ -23605,7 +23648,7 @@ function cruiseTick(dt, sp) {
   const c = cs.cruise || (cs.cruise = { on: false, arm: 0, run: 0, xp: 0, inBand: false });
   const kmh = sp * 3.6, lim = cruiseLimit();
   if (kmh < 3) { if (c.on) cruiseEnd('stop'); c.arm = 0; c.inBand = false; cruiseHud(); return; }
-  c.inBand = lim >= CRUISE.min && kmh >= lim - CRUISE.band && kmh <= lim + CRUISE.tol && !drive.drift;
+  c.inBand = lim >= CRUISE.min && kmh >= lim - CRUISE.band && kmh <= lim + CRUISE.tol && !drive.drift && !(cs.wrong && cs.wrong.is); // steady is for the right side of the street
   if (!c.on) {
     c.arm = c.inBand ? c.arm + dt : Math.max(0, c.arm - dt * 2);
     if (c.arm >= CRUISE.arm) { c.on = true; c.run = 0; c.xp = 0; }
@@ -23629,14 +23672,14 @@ function cruiseEnd(why) {
 }
 function cruiseHud() {
   const c = cs.cruise;
-  // only one of steady and crash-free is counting at a time: that one is shown
-  if (!c || !(c.on || c.arm > 0.6) || mode !== 'play' || gameMode === 'open' || cs.cleanSeen) return badge('cruise-hud', null);
+  // only one of steady and crash-free (or wrong way) is counting at a time: that one is shown
+  if (!c || !(c.on || c.arm > 0.6) || mode !== 'play' || gameMode === 'open' || cs.cleanSeen || (cs.wrong && cs.wrong.on)) return badge('cruise-hud', null);
   badge('cruise-hud', { fill: c.on ? 1 : c.arm / CRUISE.arm, val: c.on ? '+' + Math.round(c.xp) : uV(c.lim - CRUISE.band) + '–' + uLim(c.lim), paused: c.on && !c.inBand, name: 'Steady driving' });
 }
 // Crash-free run (Matej 2026-12-24): seconds of fast driving and of drifting add up. Every CLEAN.step of them pay at once,
 // more each time (CLEAN.xp, the last one repeats). Slowing down only pauses the run, a crash (car / 3rd post) starts it over.
 // Fast = CLEAN.over km/h above the limit and never below CLEAN.min, so it never pays together with steady driving.
-const CLEAN = { step: 30, xp: [30, 45, 60, 75], over: 10, min: 60, lose: 10, linger: 4 };
+const CLEAN = { step: 30, xp: [30, 45, 60, 75], over: 10, min: 60, lose: 10, linger: 4, still: 5, stillKmh: 5 };
 const cleanXp = (n) => CLEAN.xp[Math.min(n, CLEAN.xp.length - 1)];
 function cleanTick(dt, sp) {
   const c = cs.clean || (cs.clean = { t: 0, n: 0, idle: 1e9, on: false, drift: false, need: CLEAN.min });
@@ -23652,6 +23695,15 @@ function cleanTick(dt, sp) {
       addXp(xp, 'Crash-free run · ' + s + ' s');
     }
   } else c.idle += dt;
+  // standing (almost) still for CLEAN.still s ends it (Matej 2026-12-29); paid XP stays
+  c.still = sp * 3.6 < CLEAN.stillKmh ? (c.still || 0) + dt : 0;
+  if (c.still >= CLEAN.still) {
+    cs.clean = null;
+    if (c.t > CLEAN.lose) {
+      career.stats.bestClean = Math.max(career.stats.bestClean || 0, Math.floor(c.t)); cs.dirty = true;
+      careerPop('Crash-free run ended', Math.floor(c.t) + ' s · the car stood still');
+    }
+  }
   cleanHud();
 }
 function cleanCrash() {
@@ -23665,10 +23717,59 @@ function cleanCrash() {
 }
 function cleanHud() {
   const c = cs.clean, steady = cs.cruise && (cs.cruise.on || cs.cruise.arm > 0.6);
-  const show = !!c && c.t > 1 && mode === 'play' && gameMode !== 'open' && (c.on || (c.idle < CLEAN.linger && !steady));
+  const show = !!c && c.t > 1 && mode === 'play' && gameMode !== 'open' && (c.on || (c.idle < CLEAN.linger && !steady) || (c.still > 0 && c.t > CLEAN.lose));
   if (show !== !!cs.cleanSeen) { cs.cleanSeen = show; cruiseHud(); }
-  badge('clean-hud', show ? { fill: c.t / CLEAN.step - c.n, val: c.on ? '+' + cleanXp(c.n) : uV(c.need) + uVU(), paused: !c.on, name: 'Crash-free' + (c.drift ? ' drift' : '') } : null);
+  badge('clean-hud', show ? { fill: c.t / CLEAN.step - c.n, val: c.on ? '+' + cleanXp(c.n) : c.still > 0 ? Math.max(1, Math.ceil(CLEAN.still - c.still)) + ' s' : uV(c.need) + uVU(), paused: !c.on, name: 'Crash-free' + (c.drift ? ' drift' : '') } : null);
 }
+// Wrong way (Matej 2026-12-29: "xp boost when driving wrong direction"): against the traffic, on the oncoming side of a street or
+// against a one-way street, for the side the country drives on. It collects XP, 1.5 per second growing to 3, paid once the car is
+// back on its side for WRONG.grace s, lost in a crash. Near misses pay WRONG.near times as much meanwhile.
+const WRONG = { min: 40, arm: 1.5, grace: 2, xp: 1.5, xpMax: 3, full: 30, over: 0.8, near: 2 };
+// Every street along the car's way that it is on has to be driven the wrong way: where two overlap, the right one counts.
+function wrongWay(sp) {
+  const vx = drive.vx / sp, vz = drive.vz / sp;
+  let sameLevel = null, wrong = false, right = false;
+  eachDriveSeg(null, (row, x0, z0, x1, z1, w) => {
+    if (right || !isDriveRow(row) || row._hw === 'raceway') return;
+    const L = Math.hypot(x1 - x0, z1 - z0); if (L < 0.5) return;
+    const ux = (x1 - x0) / L, uz = (z1 - z0) / L, along = vx * ux + vz * uz;
+    if (Math.abs(along) < 0.8) return; // a side street that is crossed
+    const p = distToSeg(drive.x, drive.z, x0, z0, x1, z1);
+    if (p.d > w / 2) return;
+    if (!(sameLevel || (sameLevel = levelByCar()))(row, p.x, p.z)) return;
+    if (row[2]) { if (along < 0) wrong = true; else right = true; return; }
+    const lay = laneLayout(row);
+    if (lay.nL < 2 || lay.laneW < 2.4) { right = true; return; } // one shared lane: there is no wrong side
+    const off = ((drive.z - z0) * ux - (drive.x - x0) * uz) * Math.sign(along) * roadSide(row); // metres towards the car's own side
+    if (off < -WRONG.over) wrong = true; else right = true;
+  }, drive.x, drive.z);
+  return wrong && !right;
+}
+function wrongTick(dt, sp) {
+  const q = cs.wrong || (cs.wrong = { on: false, arm: 0, run: 0, xp: 0, off: 0, is: false, at: -1 });
+  const t = cs.clock || 0;
+  if (t < q.at || t - q.at > 0.12) { q.at = t; q.is = !GHOST.on && !drown.on && sp * 3.6 >= WRONG.min && wrongWay(sp); }
+  if (q.is) {
+    q.off = 0;
+    if (!q.on) { q.arm += dt; if (q.arm >= WRONG.arm) { q.on = true; q.run = q.xp = 0; } }
+    else { q.run += dt; q.xp += dt * (WRONG.xp + (WRONG.xpMax - WRONG.xp) * Math.min(1, q.run / WRONG.full)); }
+  } else { q.arm = 0; q.off += dt; if (q.on && q.off >= WRONG.grace) wrongEnd(); }
+  wrongHud();
+}
+function wrongEnd(crash) {
+  const q = cs.wrong; cs.wrong = null;
+  if (q && q.on && q.xp >= 1) {
+    if (crash) badgeLost('wrong-hud', '−' + Math.round(q.xp)) || careerPop('Wrong way lost', '−' + Math.round(q.xp) + ' XP · crash', 'minus');
+    else { career.stats.bestWrong = Math.max(career.stats.bestWrong || 0, Math.round(q.run)); sfx('coin'); addXp(q.xp, 'Wrong way · ' + Math.round(q.run) + ' s'); }
+  }
+  wrongHud();
+}
+function wrongHud() {
+  const q = cs.wrong, show = !!q && q.on && mode === 'play' && gameMode !== 'open';
+  badge('wrong-hud', show ? { fill: Math.min(1, q.run / WRONG.full), val: '+' + Math.round(q.xp), paused: !q.is, name: 'Wrong way' } : null);
+}
+// test hook: is the car driving against the traffic right now?
+window.__WD_WRONG = () => ({ now: wrongWay(Math.max(0.1, Math.hypot(drive.vx, drive.vz))), on: !!(cs.wrong && cs.wrong.on), run: cs.wrong && +cs.wrong.run.toFixed(1), xp: cs.wrong && +cs.wrong.xp.toFixed(1), best: career.stats.bestWrong || 0, hud: !$('wrong-hud').hidden && $('wrong-hud').textContent });
 // test hook: seq = [[kmh, seconds, drifting] | ['crash'] | ['post'] | ['ghost', on] | ['nerves', level]] through the drift, steady and crash-free ticks at 30 Hz
 window.__WD_CLEAN = (seq, lim) => {
   const xp0 = career.xp, l0 = career.lvl; cs.limFix = lim || 50; cs.lim = cs.limFix;
@@ -24103,36 +24204,41 @@ function closeCareer() {
   syncPhoneUi();
 }
 // ---- skill roads: each branch is a road, each skill a stop on it; the picked stop is explained beside the map ----
-const SKILL_ICO = { eyes: 'eye', carto: 'map', local: 'compass', hunter: 'signpost', range: 'fuel', idle: 'bot', crew: 'users', engine: 'gauge', grip: 'disc-3', drift: 'flame', top: 'rocket', nitro: 'zap', ghost: 'ghost', nerves: 'shield-check', haggle: 'percent', tips: 'hand-coins', eco: 'leaf', rush: 'timer', gigs: 'briefcase', garage: 'warehouse' };
+const SKILL_ICO = { eyes: 'eye', carto: 'map', local: 'compass', hunter: 'signpost', range: 'fuel', idle: 'bot', engine: 'gauge', grip: 'disc-3', drift: 'flame', top: 'rocket', nitro: 'zap', ghost: 'ghost', nerves: 'shield-check', haggle: 'percent', tips: 'hand-coins', eco: 'leaf', rush: 'timer', garage: 'warehouse' };
 let skillPick = '';
 // every skill with its branch, rank and the skill it needs first (null = none)
 function skillRows() {
   const out = [];
   for (const bk in SKILLS) SKILLS[bk].list.forEach((s, i, l) => {
-    const req = s.root || (!i && !s.after) ? null : s.after ? Object.values(SKILLS).flatMap((b) => b.list).find((q) => q.id === s.after) : l[i - 1];
+    const req = s.root || (!i && !s.after) ? null : s.after ? l.find((q) => q.id === s.after) : l[i - 1];
     out.push({ s, bk, br: SKILLS[bk], req, r: skR(s.id), locked: !!req && skR(req.id) < 1 });
   });
   return out;
 }
-// the crew stop: every explorer with his level, what he does now and his own upgrade button
+// the idle explorers' stop: hire and upgrade every explorer, unlock their jobs
 function crewHtml(q) {
   if (q.locked) return '';
+  const btn = (id, can, word, label) => '<button type="button" data-skill="' + id + '"' + (can && career.sp > 0 ? '' : ' disabled') + ' aria-label="' + label + ' for 1 point">' + word + ' <b class="sp">' + spIco(1) + '</b></button>';
+  const row = (name, sub, off, act, txt) => '<li' + (off ? ' class="off"' : '') + '><span><b>' + name + '</b><small>' + sub + '</small></span>' + act + (txt ? '<em>' + txt + '</em>' : '') + '</li>';
   let h = '<ul class="sk-crew">';
   for (let n = 1; n <= 3; n++) {
-    const r = idleLevel(n), id = n > 1 ? CREW_UP[n - 2].id : 'idle';
-    h += '<li' + (r ? '' : ' class="off"') + '><span><b>Explorer ' + n + '</b><small>' + (r ? 'Level ' + r + ' of 5' : 'Not hired') + '</small></span>' +
-      (r ? '<button type="button" data-skill="' + id + '"' + (r >= 5 || career.sp < 1 ? ' disabled' : '') + ' aria-label="Upgrade explorer ' + n + ' for 1 point">' + (r >= 5 ? 'Max' : 'Upgrade <b class="sp">' + spIco(1) + '</b>') + '</button><em>' + SKILL_NOW.idle(r) + '</em>' : '') + '</li>';
+    const r = idleLevel(n), id = n > 1 ? CREW_UP[n - 2].id : 'idle', name = 'Explorer ' + n, first = n > 1 && !idleLevel(n - 1);
+    if (r) h += row(name, 'Level ' + r + ' of 5', false, r < 5 ? btn(id, true, 'Upgrade', 'Upgrade explorer ' + n) : '<i class="sk-max">' + ico('check') + 'Max</i>', SKILL_NOW.idle(r));
+    else h += row(name, first ? 'Hire explorer ' + (n - 1) + ' first' : 'Not hired', first, first || n < 2 ? '' : btn('crew', true, 'Hire', 'Hire explorer ' + n), n < 2 ? SKILL_NOW.idle(1) : ''); // explorer 1: the big button below
   }
+  const jobs = skR('gigs') > 0, any = skR('idle') > 0;
+  h += row('Jobs', jobs ? 'Learned' : any ? 'Not learned' : 'Hire explorer 1 first', !any, jobs ? '<i class="sk-max">' + ico('check') + 'Max</i>' : any ? btn('gigs', true, 'Learn', 'Learn jobs') : '',
+    'Deliveries and taxi rides: up to ' + idleJobsMax(1) + ' in 8 h at level 1, ' + idleJobsMax(5) + ' at level 5');
   return h + '</ul>';
 }
 // ---- Explorers page: what each explorer does while you are away, and where ----
 function renderExplorers() {
   const crew = idleCrewList(), gl = garagesGet().list, tk = orTokens(), jobs = skR('gigs') > 0, can = tk.pass || tk.n > 0;
   let h = '<p class="cr-note">They work while you are away, up to 8 hours per break. The report waits for you at the next start.</p>';
-  if (!crew.length) h += '<div class="xp-card off"><header>' + ico('bot') + '<b>No explorer yet</b></header><p>Learn "Idle explorer" and he uncovers streets while you are away.</p><button type="button" class="primary" data-goto="skills" data-pick="idle">Open the skill tree</button></div>';
+  if (!crew.length) h += '<div class="xp-card off"><header>' + ico('bot') + '<b>No explorer yet</b></header><p>Hire one with the skill "Idle explorers" and he uncovers streets while you are away.</p><button type="button" class="primary" data-goto="skills" data-pick="idle">Open the skill tree</button></div>';
   for (let n = 1; crew.length && n <= 3; n++) {
     const r = idleLevel(n);
-    if (!r) { h += '<div class="xp-card off"><header>' + ico('bot') + '<b>Explorer ' + n + '</b><small>Not hired</small></header><button type="button" data-goto="skills" data-pick="crew">Hire him in the skill tree</button></div>'; continue; }
+    if (!r) { h += '<div class="xp-card off"><header>' + ico('bot') + '<b>Explorer ' + n + '</b><small>Not hired</small></header><button type="button" data-goto="skills" data-pick="idle">Hire him in the skill tree</button></div>'; continue; }
     const o = idleOrder(n), task = (job, icon, label) => '<button type="button" data-xt="' + n + ':' + job + '"' + (o.job === !!job ? ' class="on"' : '') + ' aria-pressed="' + (o.job === !!job) + '"' + (job && !jobs ? ' disabled' : '') + '>' + ico(icon) + label + '</button>';
     h += '<div class="xp-card"><header>' + ico('bot') + '<b>Explorer ' + n + '</b><small>Level ' + r + ' of 5</small></header>' +
       '<div class="seg" role="group" aria-label="Task of explorer ' + n + '">' + task(0, 'compass', 'Explore') + task(1, jobs ? 'briefcase' : 'lock', 'Jobs') + '</div>' +
@@ -24143,7 +24249,7 @@ function renderExplorers() {
       '<button type="button" data-xs="' + n + '"' + (can ? '' : ' disabled') + '>' + ico('map-pin') + 'Send him anywhere<small>' + (tk.pass ? 'free' : '1 ticket') + '</small></button></div>';
   }
   if (crew.length) h = '<div class="xp-tk">' + ico('ticket') + '<b>' + (tk.pass ? 'Golden ticket' : orCount(tk.n)) + '</b><span>' + (tk.pass ? 'free until ' + passUntilText() : tk.next ? 'next in ' + fmtWait(tk.next - Date.now()) : 'New ones come only below 3') + '</span></div>' + h.replace('</p>', '</p><div class="xp-list">') + '</div>' +
-    (jobs ? '' : '<p class="cr-note">Jobs need the skill "Explorer jobs" (Tycoon). <button type="button" class="xp-link" data-goto="skills" data-pick="gigs">Show it</button></p>');
+    (jobs ? '' : '<p class="cr-note">Unlock jobs in the skill "Idle explorers". <button type="button" class="xp-link" data-goto="skills" data-pick="idle">Show it</button></p>');
   const old = (career.stats.idleKm || 0) - odoSum(idleState().odo);
   if (crew.length && old >= 0.1) h += '<p class="cr-note">Your explorers also drove ' + fmtKm(old) + ' together before the game kept mileage per explorer.</p>';
   $('cr-explorers').innerHTML = h;
@@ -24199,7 +24305,7 @@ $('cr-days').addEventListener('pointerover', (e) => { // a mouse shows the day w
   if (b && b.dataset.kmd !== kmView.pick) { kmView.pick = b.dataset.kmd; renderDays(); }
 });
 function renderSkills() {
-  const rows = skillRows();
+  const rows = skillRows(), old = document.querySelector('.sk-txt'), top = old && old.dataset.of === skillPick ? old.scrollTop : 0;
   if (!rows.some((q) => q.s.id === skillPick)) skillPick = (rows.find((q) => !q.locked && q.r < q.s.max) || rows[0]).s.id;
   let h = '<div class="sk-map">';
   for (const bk in SKILLS) {
@@ -24207,20 +24313,20 @@ function renderSkills() {
     const got = mine.reduce((a, q) => a + skPts(q.s), 0), max = mine.reduce((a, q) => a + skPtsMax(q.s), 0);
     h += '<section class="sk-road" style="--c:' + br.col + '"><h3>' + br.label + '<small>' + got + ' of ' + max + '</small></h3><div class="sk-stops">';
     line.forEach((q, i) => {
-      const s = q.s, at = line.findIndex((w) => w.s === q.req), span = at < 0 ? 0 : i - at, /* no road to a skill of another branch */ pts = skPts(s), ptsMax = skPtsMax(s), can = !q.locked && career.sp > 0 && (s.id === 'crew' ? q.r < s.max || CREW_UP.some((u, k) => k < q.r && skR(u.id) < u.max) : q.r < s.max);
+      const s = q.s, at = line.findIndex((w) => w.s === q.req), span = at < 0 ? 0 : i - at, pts = skPts(s), ptsMax = skPtsMax(s), can = !q.locked && career.sp > 0 && skParts(s).some(skOpen);
       h += '<button type="button" class="sk' + (q.locked ? ' locked' : '') + (q.r ? ' got' : '') + (can ? ' can' : '') + (span > 1 ? ' loop' : span ? ' next' : '') + '" data-sk="' + s.id + '" aria-pressed="' + (s.id === skillPick) + '" style="--span:' + span + ';--p:' + pts / ptsMax + (s.root ? ';grid-column:-2' : '') + '"' +
         ' aria-label="' + s.name + ', level ' + pts + ' of ' + ptsMax + (q.locked ? ', locked' : '') + '"><span class="sk-sign">' + ico(SKILL_ICO[s.id] || 'route') + (q.locked ? '<i>' + ico('lock') + '</i>' : pts >= ptsMax ? '<i>' + ico('check') + '</i>' : '') + '</span><b>' + s.name + '</b><small>' + pts + '/' + ptsMax + '</small></button>';
     });
     h += '</div></section>';
   }
   const q = rows.find((w) => w.s.id === skillPick), s = q.s, now = SKILL_NOW[s.id], pts0 = skPts(s) < skPtsMax(s);
-  const crew = s.id === 'crew', why = q.r >= s.max ? (crew ? 'All explorers hired' : 'Fully learned') : q.locked ? 'Needs ' + q.req.name : career.sp < 1 ? 'No skill points' : '';
-  h += '</div><aside class="sk-info" style="--c:' + q.br.col + '" aria-live="polite"><h3>' + ico(SKILL_ICO[s.id] || 'route') + '<span>' + s.name + '<small>' + q.br.label + (crew ? ', ' + (q.locked ? 0 : q.r + 1) + ' of 3 explorers' : ', level ' + q.r + ' of ' + s.max) + '</small></span></h3><div class="sk-txt"><p>' + (s.id === 'ghost' ? ghostSkillText(q.r, s.max) : s.id === 'range' ? s.d + '. Your tank now: ' + Math.round(tankL()) + ' L' : uTxt(s.d)) + '</p>';
-  if (['idle', 'crew', 'gigs'].includes(s.id) && skR('idle')) h += '<button type="button" class="sk-goto" data-goto="explorers">' + ico('bot') + 'Give them orders</button>';
-  if (crew) h += crewHtml(q);
-  else if (now) h += '<dl><dt>Now</dt><dd>' + (q.r ? now(q.r) : 'Not learned') + '</dd>' + (q.r < s.max ? '<dt>Next</dt><dd class="nx">' + now(q.r + 1) + '</dd>' : '') + '</dl>';
-  h += '</div><button type="button" data-skill="' + s.id + '"' + (why ? ' disabled' : ' class="primary"') + '>' + (why || (crew ? 'Hire explorer ' + (q.r + 2) + ' ' : 'Learn for ') + '<b class="sp">' + spIco(1) + '</b>') + '</button>' + (career.sp < 1 && pts0 && !q.locked ? '<p class="sk-hint">Each new level gives you a skill point.</p>' : '') + '</aside>';
+  const crew = s.id === 'idle', why = q.r >= s.max ? 'Fully learned' : q.locked ? 'Needs ' + q.req.name : career.sp < 1 ? 'No skill points' : '';
+  h += '</div><aside class="sk-info" style="--c:' + q.br.col + '" aria-live="polite"><h3>' + ico(SKILL_ICO[s.id] || 'route') + '<span>' + s.name + '<small>' + q.br.label + (crew ? ', ' + idleCrewList().length + ' of 3 explorers' : ', level ' + q.r + ' of ' + s.max) + '</small></span></h3><div class="sk-txt" data-of="' + s.id + '">' + (crew ? crewHtml(q) : '') + '<p>' + (s.id === 'ghost' ? ghostSkillText(q.r, s.max) : s.id === 'range' ? s.d + '. Your tank now: ' + Math.round(tankL()) + ' L' : uTxt(s.d)) + '</p>';
+  if (!crew && now) h += '<dl><dt>Now</dt><dd>' + (q.r ? now(q.r) : 'Not learned') + '</dd>' + (q.r < s.max ? '<dt>Next</dt><dd class="nx">' + now(q.r + 1) + '</dd>' : '') + '</dl>';
+  h += '</div>' + (crew && q.r ? '<button type="button" class="sk-goto" data-goto="explorers">' + ico('bot') + 'Give them orders</button>'
+    : '<button type="button" data-skill="' + s.id + '"' + (why ? ' disabled' : ' class="primary"') + '>' + (why || (crew ? 'Hire explorer 1 ' : 'Learn for ') + '<b class="sp">' + spIco(1) + '</b>') + '</button>') + (career.sp < 1 && pts0 && !q.locked ? '<p class="sk-hint">Each new level gives you a skill point.</p>' : '') + '</aside>';
   $('cr-skills').innerHTML = h;
+  if (top) document.querySelector('.sk-txt').scrollTop = top; // an upgrade must not jump the list back up
 }
 function renderCareer() {
   const need = xpNeed(career.lvl), group = crGroup(careerTab), wait = mode === 'menu' && CR_DRIVING.includes(careerTab);
@@ -24282,11 +24388,20 @@ function renderCareer() {
       '<div class="pf-card"><span>Car</span><b>' + spec.label + '</b></div>' +
       '<div class="pf-card"><span>Parts fitted</span><b>' + parts + ' / ' + partsMax + '</b></div>' +
       '<div class="pf-card"><span>Skill points</span><b><i class="sp">' + spIco(career.sp) + '</i> free, ' + spent + ' spent</b></div>' + pf + '</div>' + distProfileHtml() + '<div class="cr-h">Career stats</div>';
-    const rows = [['Distance driven', uKm(st.km)], ['Map uncovered', uArea(fogAreaKm2(null))], ['Districts discovered', (st.districts || 0)], ['Landmarks found', lmCount()], ['Streets discovered', st.streets], ['Streets by your idle explorer', (st.idleStreets || 0) + ' · ' + uKm(st.idleKm || 0)], ['Jobs by your explorers', st.idleJobs || 0], ['Blocks uncovered', st.blocks],
-      ...Object.keys(JOB_KIND).map((k) => [{ food: 'Food deliveries', post: 'Post rounds', taxi: 'Taxi rides', heavy: 'Heavy loads', vip: 'VIP rides', tow: 'Cars towed', express: 'Express runs' }[k], jobsDone(k)]), ['Packages delivered', st.packages || 0], ['Longest clean job run', st.bestRun || 0], ['Time trials finished', st.trials || 0], ['Daily challenges done', st.daily || 0], ['Days with all three', st.fullDays || 0], ['Money earned', '€' + st.earned.toLocaleString('en')], ['Money spent', '€' + st.spent.toLocaleString('en')],
-      ['Drifts', st.drifts], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', st.nearMiss || 0], ['Jumps', st.jumps || 0], ['Longest jump', (st.bestJump || 0).toFixed(1) + ' s · ' + uTxt((st.farJump || 0) + ' m')], ['Careful stops', st.carefulStops || 0], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Longest crash-free run', (st.bestClean || 0) + ' s'], ['Crashes', st.crashes || 0], ['Speed camera photos', st.camN || 0], ['Best speed title', st.camN ? CAM_RANK[camRank(st.camOver || 0)][1] : 'None yet'], ['Fastest camera photo', uV(st.camTop || 0) + uVU()], ['Speeding fines paid', '€' + (st.camPaid || 0).toLocaleString('en')], ['Fuel', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']];
-    $('cr-stats').innerHTML = head + '<div class="pf">' + rows.map((r) => '<div class="st"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>').join('') +
-      '<div class="st"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div></div>';
+    const eur = (v) => '€' + Math.round(v || 0).toLocaleString('en'), num = (v) => (v || 0).toLocaleString('en');
+    const jobRows = Object.keys(JOB_KIND).map((k) => [{ food: 'Food deliveries', post: 'Post rounds', taxi: 'Taxi rides', heavy: 'Heavy loads', vip: 'VIP rides', tow: 'Cars towed', express: 'Express runs' }[k], jobsDone(k)]);
+    // grouped (Matej 2026-12-29: "Thats too much stats and confusing"): name, icon, the line under the name, the rows
+    const groups = [
+      ['Exploring', 'compass', uKm(st.km) + ' driven · ' + num(st.streets) + ' streets', [['Distance driven', uKm(st.km)], ['Map uncovered', uArea(fogAreaKm2(null))], ['Streets discovered', num(st.streets)], ['Blocks uncovered', num(st.blocks)], ['Districts discovered', num(st.districts)], ['Landmarks found', num(lmCount())], ['Streets by your idle explorers', num(st.idleStreets)], ['Distance by your idle explorers', uKm(st.idleKm || 0)]]],
+      ['Jobs', 'briefcase', num(jobRows.reduce((a, q) => a + q[1], 0)) + ' done by you · ' + num(st.idleJobs) + ' by your explorers', [...jobRows, ['Packages delivered', num(st.packages)], ['Longest clean job run', num(st.bestRun)], ['Jobs by your explorers', num(st.idleJobs)]]],
+      ['Challenges', 'trophy', num(st.daily) + ' daily challenges · ' + num(st.trials) + ' time trial' + (st.trials === 1 ? '' : 's'), [['Daily challenges done', num(st.daily)], ['Days with all three', num(st.fullDays)], ['Time trials finished', num(st.trials)]]],
+      ['Stunts', 'flame', num(st.drifts) + ' drifts · ' + num(st.nearMiss) + ' near misses', [['Drifts', num(st.drifts)], ['Longest drift', st.bestDrift + ' s'], ['Best drift chain', 'x' + (st.bestChain || 0)], ['Near misses', num(st.nearMiss)], ['Jumps', num(st.jumps)], ['Longest jump', (st.bestJump || 0).toFixed(1) + ' s · ' + uTxt((st.farJump || 0) + ' m')], ['Longest wrong-way drive', (st.bestWrong || 0) + ' s']]],
+      ['Careful driving', 'shield-check', 'Crash-free for ' + (st.bestClean || 0) + ' s · ' + num(st.crashes) + ' crashes', [['Longest crash-free run', (st.bestClean || 0) + ' s'], ['Longest steady drive', (st.bestSteady || 0) + ' s'], ['Careful stops', num(st.carefulStops)], ['Crashes', num(st.crashes)]]],
+      ['Speed cameras', 'camera', st.camN ? num(st.camN) + ' photo' + (st.camN === 1 ? '' : 's') + ' · ' + uV(st.camTop || 0) + uVU() + ' at most' : 'No photos yet', [['Photos', num(st.camN)], ['Fastest photo', uV(st.camTop || 0) + uVU()], ['Best speed title', st.camN ? CAM_RANK[camRank(st.camOver || 0)][1] : 'None yet'], ['Fines paid', eur(st.camPaid)]]],
+      ['Money and fuel', 'banknote', eur(st.earned) + ' earned · ' + eur(st.spent) + ' spent', [['Money earned', eur(st.earned)], ['Money spent', eur(st.spent)], ['Fuel in the tank', fuelNow().toFixed(1) + ' / ' + Math.round(tankL()) + ' L']]]
+    ];
+    $('cr-stats').innerHTML = head + '<div class="dist-places st-groups">' + groups.map(([n, ic, sub, rows]) => '<details class="dp-part" data-stat="' + n + '"' + (statOpen.has(n) ? ' open' : '') + '><summary>' + ico(ic) + '<span class="dp-n"><b>' + n + '</b><small>' + sub + '</small></span>' + ico('chevron-right', 'dp-v') + '</summary><dl class="st-rows">' + rows.map((r) => '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>').join('') + '</dl></details>').join('') +
+      '</div><div class="st-reset"><span>Start over</span><button type="button" id="btn-career-reset">Reset career</button></div>';
     const rb = $('btn-career-reset');
     rb.onclick = () => {
       if (!rb._armed) { rb._armed = true; rb.textContent = 'Tap again to wipe all'; return; }
@@ -24353,16 +24468,17 @@ $('career').addEventListener('click', (e) => {
   const sb = e.target.closest('button[data-skill]');
   if (sb) {
     const id = sb.dataset.skill;
-    let def = null; for (const bk in SKILLS) for (const s of SKILLS[bk].list) if (s.id === id) def = s;
-    const up = CREW_UP.findIndex((u) => u.id === id);
-    if (up >= 0 && up < skR('crew')) def = CREW_UP[up];
-    if (!def || career.sp < 1 || skR(id) >= def.max) return;
+    const def = Object.values(SKILLS).flatMap((b) => b.list).flatMap(skParts).find((u) => u.id === id);
+    if (!def || career.sp < 1 || !skOpen(def)) return;
     if (id === 'crew') idleHired(skR('crew') + 2);
     if (id === 'gigs') idleHired('jobs');
     career.skills[id] = skR(id) + 1; career.sp--; cs.dirty = true; sfx('goal');
     applyCarSpec(); careerSave(true); renderCareer();
     if (id === 'garage') gmGarageUnlocked();
-    if (skillPick === 'crew' && id !== 'crew') { const b = document.querySelector('.sk-crew button[data-skill="' + id + '"]'); if (b) (b.disabled ? document.querySelector('.sk[data-sk="crew"]') : b).focus({ preventScroll: true }); return; }
+    if (skillPick === 'idle') { // stay in the list: the same button, or the next one that still takes a point
+      const b = document.querySelector('.sk-crew button[data-skill="' + id + '"]:not(:disabled)') || document.querySelector('.sk-crew button:not(:disabled)') || document.querySelector('.sk[data-sk="idle"]');
+      b.focus({ preventScroll: true }); return;
+    }
     const card = document.querySelector('.sk[data-sk="' + id + '"]'); if (card) { card.classList.add('flash'); const go = document.querySelector('.sk-info > button'); (go && !go.disabled ? go : card).focus({ preventScroll: true }); }
     return;
   }
@@ -28288,6 +28404,54 @@ function drawBigMapNorth(ctx, W, hdg) {
   ctx.fillText('N', 0, -r * 0.82 - 0 * u + 0.5);
   ctx.restore();
 }
+// Arrows of one-way streets for the small map and the M map: [x, z, ux, uz], about every 80 m (M map: 130 m)
+// and not on top of each other at a crossing, worked out once per map square. The pieces a street is cut into (fitRoads) are put together again first.
+const onewayMarks = new WeakMap();
+function onewayMarksOf(data, big) {
+  const gap = big ? 130 : 80, sets = onewayMarks.get(data.r) || {}, old = sets[gap]; if (old) return old;
+  const out = [], open = new Map(), key = (row, i) => row._id + ':' + row[i].toFixed(1) + ',' + row[i + 1].toFixed(1);
+  const lines = [];
+  for (const row of data.r) {
+    if (!row[2] || row.length < ROAD_PTS + 4) continue;
+    const a = key(row, ROAD_PTS);
+    let l = open.get(a);
+    if (l) { open.delete(a); for (let i = ROAD_PTS + 2; i < row.length; i++) l.push(row[i]); }
+    else lines.push(l = row.slice(ROAD_PTS));
+    open.set(key(row, row.length - 2), l);
+  }
+  for (const l of lines) {
+    let len = 0; for (let i = 2; i < l.length; i += 2) len += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
+    if (!(len >= 18)) continue;
+    const step = len / Math.max(1, Math.round(len / gap));
+    let next = step / 2, at = 0;
+    for (let i = 2; i < l.length; i += 2) {
+      const dx = l[i] - l[i - 2], dz = l[i + 1] - l[i - 1], d = Math.hypot(dx, dz);
+      for (; d > 0 && next <= at + d && next < len; next += step) {
+        const k = (next - at) / d, x = l[i - 2] + dx * k, z = l[i - 1] + dz * k, ux = dx / d, uz = dz / d;
+        // same way: not close behind the last one or beside it (two carriageways); across: not on one crossing
+        const near = out.some((q) => {
+          const ax = q[0] - x, az = q[1] - z, same = q[2] * ux + q[3] * uz;
+          return same > 0.7 ? Math.abs(ax * ux + az * uz) < gap * 0.6 && Math.abs(ax * uz - az * ux) < 20 : same > -0.7 && Math.hypot(ax, az) < gap * 0.25;
+        });
+        if (!near) out.push([x, z, ux, uz]);
+      }
+      at += d;
+    }
+  }
+  sets[gap] = out; onewayMarks.set(data.r, sets);
+  return out;
+}
+function drawOnewayMarks(ctx, list, sc, big) {
+  const a = (big ? 3.8 : 4) * miniPin.k, b = a * 0.78;
+  ctx.beginPath();
+  for (const [x, z, ux, uz] of list) {
+    const cx = x * sc, cz = z * sc;
+    ctx.moveTo(cx + ux * a, cz + uz * a); ctx.lineTo(cx - ux * a - uz * b, cz - uz * a + ux * b);
+    ctx.lineTo(cx - ux * a * 0.45, cz - uz * a * 0.45); ctx.lineTo(cx - ux * a + uz * b, cz - uz * a - ux * b); ctx.closePath();
+  }
+  ctx.lineJoin = 'round'; ctx.lineWidth = 1.8 * miniPin.k; ctx.strokeStyle = '#0c1210'; ctx.stroke();
+  ctx.fillStyle = '#e6edf5'; ctx.fill();
+}
 // Streets, buildings, explored area and district lines of the minimap, drawn north-up on their own canvas and
 // repainted only twice a second (or when the car nears its edge). They used to be re-drawn building by building
 // 30x a second just to turn them; now the finished picture is turned. Route, pins and car stay live on top.
@@ -28345,6 +28509,10 @@ function minimapLayer(viewR, sc) {
   }
   drawFog(ctx, sc, half * 1.45);
   drawDistrictLines(ctx, sc, reach, bigMap);
+  for (const key of chunks.keys()) { // above the fog: the arrows matter most in streets you do not know yet
+    const data = chunkIndex.get(key), [kx, kz] = key.split(',').map(Number);
+    if (data && data.r && Math.hypot((kx + 0.5) * CHUNK - L.x, (kz + 0.5) * CHUNK - L.z) < reach) drawOnewayMarks(ctx, onewayMarksOf(data, bigMap), sc, bigMap);
+  }
   for (const key of chunks.keys()) {
     const data = chunkIndex.get(key);
     if (!data || !data.xo) continue;
@@ -28442,6 +28610,8 @@ function drawMinimap() {
   }
 }
 
+window.__WD_ONEWAY = (id) => { const rows = [], seen = new Set(); let marks = 0; for (const d of chunkIndex.values()) { if (!d.r) continue; marks += onewayMarksOf(d).length; for (const q of d.r) if (!seen.has(q)) { seen.add(q); if (q._id === id) rows.push(q.slice(0, 5).concat(worldToLatLon(q[5], q[6]), worldToLatLon(q[q.length - 2], q[q.length - 1]))); } } return { marks, rows }; };
+
 function nearestStreetName(x, z) {
   let best = '', bestD = 28;
   eachDriveSeg(null, (row, x0, z0, x1, z1) => {
@@ -28490,7 +28660,11 @@ function navKey(x, z, snap) {
   return Math.round(x / snap) + ',' + Math.round(z / snap);
 }
 
-function buildNavGraph() {
+// fast = the "Fastest" route: one-way streets count both ways (a step against the traffic is marked wrong), no turn bans,
+// and the quickest way wins instead of the shortest. Motorways stay one-way.
+const gpsFast = () => settings.gpsRoute === 'fast';
+const NAV_KEEP_OW = /^motorway/;
+function buildNavGraph(fast) {
   const SNAP = 8;
   const nodes = new Map();
   function node(x, z) {
@@ -28503,11 +28677,11 @@ function buildNavGraph() {
   function link(a, b, c, name, ow, v) {
     if (a.k === b.k || !(c > 0.4)) return;
     a.e.push({ to: b.k, c, name, v });
-    if (!ow) b.e.push({ to: a.k, c, name, v });
+    if (!ow || fast && ow !== 2) b.e.push({ to: a.k, c, name, v, wrong: !!ow });
   }
   const roads = collectNavRoads();
   for (const row of roads) {
-    const ow = !!row[2];
+    const ow = row[2] ? NAV_KEEP_OW.test(row._hw) ? 2 : 1 : 0;
     const name = roadName(row), v = postedMs(row);
     for (let i = 7; i < row.length; i += 2) {
       const a = node(row[i - 2], row[i - 1]);
@@ -28515,7 +28689,7 @@ function buildNavGraph() {
       link(a, b, Math.hypot(row[i] - row[i - 2], row[i + 1] - row[i - 1]), name, ow, v);
     }
   }
-  return { nodes, SNAP, roads };
+  return { nodes, SNAP, roads, fast: !!fast };
 }
 
 function nearestNav(x, z, g) {
@@ -28576,6 +28750,8 @@ function astarNav(g, sk, ek) {
     return [{ x: n.x, z: n.z, name: '' }];
   }
   const goal = nodes.get(ek);
+  let top = 1; // metres per unit of cost at best: 1 = the cost is the length, in fast mode it is seconds
+  if (g.fast) for (const n of nodes.values()) for (const e of n.e) top = Math.max(top, etaMs(e.v));
   const open = [[0, sk]];
   const came = new Map();
   const gsc = new Map([[sk, 0]]);
@@ -28594,12 +28770,12 @@ function astarNav(g, sk, ek) {
     for (const e of n.e) {
       const t = nodes.get(e.to);
       if (!t) continue;
-      if (restrictedTurn(prev, n, t)) continue;
-      const ng = gs + e.c;
+      if (!g.fast && restrictedTurn(prev, n, t)) continue;
+      const ng = gs + (g.fast ? e.c / etaMs(e.v) + (prev && etaCorner(prev, n, t) ? ETA_TURN_S : 0) : e.c);
       if (ng >= (gsc.has(e.to) ? gsc.get(e.to) : 1e15)) continue;
       gsc.set(e.to, ng);
-      came.set(e.to, { prev: k, name: e.name, v: e.v });
-      open.push([ng + Math.hypot(t.x - goal.x, t.z - goal.z), e.to]);
+      came.set(e.to, { prev: k, name: e.name, v: e.v, wrong: e.wrong });
+      open.push([ng + Math.hypot(t.x - goal.x, t.z - goal.z) / top, e.to]);
     }
   }
   if (!came.has(ek)) return null;
@@ -28610,6 +28786,7 @@ function astarNav(g, sk, ek) {
     const c = came.get(cur);
     if (!c) break;
     path[path.length - 1].v = c.v; // speed limit on the way to this point
+    if (c.wrong) path[path.length - 1].wrong = true; // against the one-way direction
     cur = c.prev;
     const n = nodes.get(cur);
     path.push({ x: n.x, z: n.z, name: c.name || '' });
@@ -28622,20 +28799,21 @@ function attachNavHit(g, hit) {
   const k = navKey(hit.x, hit.z, g.SNAP);
   if (!g.nodes.has(k)) g.nodes.set(k, { k, x: hit.x, z: hit.z, e: [] });
   const row = hit.row;
-  const ow = !!row[2];
+  const ow = !!row[2], back = g.fast && !NAV_KEEP_OW.test(row._hw);
   const i = hit.i;
   const aN = navKey(row[i - 2], row[i - 1], g.SNAP);
   const bN = navKey(row[i], row[i + 1], g.SNAP);
   const name = roadName(row), v = postedMs(row);
-  function conn(fromK, toK, c) {
+  function conn(fromK, toK, c, wrong) {
     if (!g.nodes.has(fromK) || !g.nodes.has(toK) || fromK === toK || !(c > 0.2)) return;
-    g.nodes.get(fromK).e.push({ to: toK, c, name, v });
+    g.nodes.get(fromK).e.push({ to: toK, c, name, v, wrong: !!wrong });
   }
   const ca = Math.hypot(hit.x - row[i - 2], hit.z - row[i - 1]);
   const cb = Math.hypot(hit.x - row[i], hit.z - row[i + 1]);
   if (ow) {
     conn(aN, k, ca);
     conn(k, bN, cb);
+    if (back) { conn(k, aN, ca, true); conn(bN, k, cb, true); }
   } else {
     conn(aN, k, ca); conn(k, aN, ca);
     conn(bN, k, cb); conn(k, bN, cb);
@@ -28643,8 +28821,8 @@ function attachNavHit(g, hit) {
   return k;
 }
 
-function routeGps(x, z, dx, dz) {
-  const g = buildNavGraph();
+function routeGps(x, z, dx, dz, fast) {
+  const g = buildNavGraph(fast);
   if (!g.roads.length) return null;
   const a = nearestNav(x, z, g);
   const b = nearestNav(dx, dz, g);
@@ -28668,6 +28846,8 @@ function fmtGpsM(m) {
 // there to the end (rm, rt). Our own routes have the speed limit (v) of each piece instead of a time.
 const ETA_PACE = 0.8;   // nobody averages the limit itself: bends, lights, other cars
 const ETA_TURN_S = 4;   // slowing down for a corner
+const etaMs = (v) => (v || 50) / 3.6 * ETA_PACE;
+const etaCorner = (a, p, b) => Math.cos(gpsHeading(p.x, p.z, b.x, b.z) - gpsHeading(a.x, a.z, p.x, p.z)) < 0.7;
 function routeSums(path) {
   let rm = 0, rt = 0;
   for (let i = path.length - 1; i >= 0; i--) {
@@ -28676,8 +28856,8 @@ function routeSums(path) {
     if (!a) break;
     if (p.m === undefined) p.m = Math.hypot(p.x - a.x, p.z - a.z);
     if (p.t === undefined) {
-      p.t = p.m / ((p.v || 50) / 3.6 * ETA_PACE);
-      if (b && p.m > 0 && Math.cos(gpsHeading(p.x, p.z, b.x, b.z) - gpsHeading(a.x, a.z, p.x, p.z)) < 0.7) p.t += ETA_TURN_S;
+      p.t = p.m / etaMs(p.v);
+      if (b && p.m > 0 && etaCorner(a, p, b)) p.t += ETA_TURN_S;
     }
     rm += p.m; rt += p.t;
   }
@@ -28758,6 +28938,7 @@ function requestOsrmRoute() {
     if (gps.edge || !hit || hit.d > GPS_OFF_M) {
       gps.edge = false;
       setGpsPath(line);
+      gpsQuicker();
       updateGpsNav(false);
       syncDriveMapGps(true);
     } else if (mapOpen) syncDriveMapGps(true);
@@ -28769,6 +28950,28 @@ function requestOsrmRoute() {
     if (mapOpen) syncDriveMapGps(false);
     console.warn('route', err);
   });
+}
+
+// Fastest route to a far target: OSRM only knows the legal way, so the part through the loaded streets is planned again
+// here, up to where the line leaves them. Again every GPS_QUICK_M, because new streets have come in by then.
+const GPS_QUICK_M = 400;
+let gpsQuickAt = 0; // metres that were left at the last try
+function gpsQuicker() {
+  gpsQuickAt = gps.remain = (routeLeft() || { m: 0 }).m;
+  if (!gpsFast() || TT.run || gps.edge || gps.none) return;
+  const way = gpsAhead();
+  let i = 0;
+  while (i + 1 < way.length && gpsQuickAt - way[i + 1].rm < 3000 && chunkIndex.has(Math.floor(way[i + 1].x / CHUNK) + ',' + Math.floor(way[i + 1].z / CHUNK))) i++;
+  if (i < 2 || gpsQuickAt - way[i].rm < 60) return;
+  const f = routeGps(drive.x, drive.z, way[i].x, way[i].z, true), end = f && f[f.length - 1];
+  if (!end || Math.hypot(end.x - way[i].x, end.z - way[i].z) > 12) return;
+  routeSums(f);
+  if (f[0].rt < routeLeft().s - way[i].rt - 3) setGpsPath(f.concat(way.slice(i + 1)));
+}
+function setGpsRoute(kind) {
+  settings.gpsRoute = kind === 'fast' ? 'fast' : 'legal';
+  try { localStorage.setItem('wd-gps-route', settings.gpsRoute); } catch { /* storage off */ }
+  if (gps.dest && !TT.run) planGps(); else gpsMapLine();
 }
 
 function updateGpsNav(forceReroute) {
@@ -28783,7 +28986,7 @@ function updateGpsNav(forceReroute) {
   if (gps.none && !gpsFar()) { gps.none = false; gps.fail = ''; } // the player found a way there after all
   if (!TT.run && !gps.none && (forceReroute || ((!hit || hit.d > GPS_OFF_M) && now - gpsRerouteAt > 900))) {
     gpsRerouteAt = now;
-    const fresh = routeGps(drive.x, drive.z, gps.dest.x, gps.dest.z);
+    const fresh = routeGps(drive.x, drive.z, gps.dest.x, gps.dest.z, gpsFast());
     if (fresh) { setGpsPath(fresh); gps.edge = gpsFar(); }
     else {
       if (!gps.path.length) setGpsPath(gps.osrm);
@@ -28794,6 +28997,7 @@ function updateGpsNav(forceReroute) {
     syncDriveMapGps();
   }
   if (gps.edge && !gps.wait && !TT.run && now - gpsOsrmAt > 10000) { if (gpsFar()) requestOsrmRoute(); else gps.edge = false; }
+  if (gpsFast() && hit && hit.d <= GPS_OFF_M && gps.at && Math.abs(gpsQuickAt - gps.remain) > GPS_QUICK_M) { gpsQuicker(); hit = locateOnRoute(); }
   // Forget the part already driven, so it can never show up again when the car comes back to the route.
   if (hit && hit.d <= GPS_OFF_M) {
     if (hit.i > 1) { gps.path = gps.path.slice(hit.i - 1); hit.i = 1; }
@@ -28871,7 +29075,7 @@ function gpsRoadEnd() {
   if (!e || !(gps.remain < 15) || Math.hypot(drive.x - e.x, drive.z - e.z) > 12) return false;
   if (!chunkIndex.has(Math.floor(d.x / CHUNK) + ',' + Math.floor(d.z / CHUNK)) || now - gpsEndAt < 1000) return false;
   gpsEndAt = now;
-  const fresh = routeGps(drive.x, drive.z, d.x, d.z); // streets loaded since then may lead closer
+  const fresh = routeGps(drive.x, drive.z, d.x, d.z, gpsFast()); // streets loaded since then may lead closer
   let m = 0; // no way on from here (one-way streets): this is as close as it gets
   for (let i = 1; fresh && i < fresh.length; i++) m += Math.hypot(fresh[i].x - fresh[i - 1].x, fresh[i].z - fresh[i - 1].z);
   const f = fresh && fresh[fresh.length - 1], left = Math.hypot(e.x - d.x, e.z - d.z);
@@ -28899,8 +29103,12 @@ function setGpsDest(lat, lon, label, fuel) {
   const w = latLonToWorld(lat, lon);
   gps.dest = { lat, lon, x: w.x, z: w.z, label: label || placeLabel(lat, lon, 'Pin'), fuel: !!fuel };
   gps.arrived = false;
+  planGps();
+}
+// Plans the way to the destination from where the car is now: a new destination, or the other kind of route.
+function planGps() {
   gps.osrm = null; gps.none = gps.wait = false; gps.fail = '';
-  setGpsPath(routeGps(drive.x, drive.z, w.x, w.z));
+  setGpsPath(routeGps(drive.x, drive.z, gps.dest.x, gps.dest.z, gpsFast()));
   gps.edge = gps.path.length > 0 && gpsFar(); // only up to the edge of the loaded roads until OSRM answers
   gpsRerouteAt = performance.now();
   if (playMode === 'stream') requestOsrmRoute();
@@ -30242,11 +30450,12 @@ function gpsMapLine() {
   const el = $('drive-eta'); el.hidden = !on;
   if (on) {
     const air = airM(gps.dest.lat, gps.dest.lon);
-    el.textContent = left ? fmtDist(left.m) + ' · about ' + fmtDrive(left.s) + ' at the speed limits'
+    el.textContent = left ? fmtDist(left.m) + ' · about ' + fmtDrive(left.s) + (gpsAhead().some((p) => p.wrong) ? ', partly against one-way streets' : ' at the speed limits')
       : gps.none || (gps.fail && !gps.wait) ? gps.fail + '. ' + fmtDist(air) + ' in a straight line.'
       : gps.wait ? 'Finding the way…' : air < 60 ? 'You are there' : 'No street leads there. ' + fmtDist(air) + ' in a straight line.';
   }
   $('drive-map').classList.toggle('has-dest', on);
+  for (const b of $('gps-mode').children) { const me = b.dataset.gm === settings.gpsRoute; b.classList.toggle('on', me); b.setAttribute('aria-pressed', me); }
 }
 // straight line from the car in real metres (the game's flat map stretches far away)
 function airM(lat, lon) {
@@ -30853,7 +31062,7 @@ function map3dSyncIcons() {
 }
 function map3dRoute() {
   const o = map3d.objs, path = gpsAhead();
-  const W = Math.max(5, Math.round(map3d.dist / 60) / 4), key = W + ':' + M3.hVer + ':' + path.length + ':' + (path[0] ? path[0].x.toFixed(0) + ',' + path[0].z.toFixed(0) : '') + ':' + (path.length ? path[path.length - 1].x.toFixed(0) : '');
+  const W = Math.max(5, Math.round(map3d.dist / 60) / 4), key = W + ':' + M3.hVer + ':' + path.length + ':' + (path[0] ? path[0].x.toFixed(0) + ',' + path[0].z.toFixed(0) : '') + ':' + (path[1] ? Math.round(path[1].rm) : '') + ':' + (path.length ? path[path.length - 1].x.toFixed(0) : '');
   if (key === map3d.routeKey) return;
   map3d.routeKey = key;
   const pos = [], idx = [];
@@ -31198,6 +31407,7 @@ window.__WD_MAP3D_STREET = (cx, cy) => { const r = map3dStreet(cx, cy); return r
 
 $('drive-map-close').onclick = () => closeDriveMap();
 $('drive-map-clear').onclick = () => clearGps();
+for (const b of $('gps-mode').children) b.onclick = () => setGpsRoute(b.dataset.gm);
 $('drive-map-go').onclick = () => closeDriveMap();
 $('btn-golden').onclick = () => { if (invUse('orpass')) gmMenuSync(); };
 // The map picker serves three jobs: the first home garage, a trip with a ticket, and a new area for an explorer.
@@ -32525,12 +32735,30 @@ window.__WD_GPS = function () {
     turnM: gps.turnM != null ? +Number(gps.turnM).toFixed(1) : null,
     arrived: !!gps.arrived,
     pts: (gps.path || []).length,
-    left: routeLeft(), edge: gps.edge, none: gps.none, fail: gps.fail,
+    left: routeLeft(), wrong: gpsAhead().filter((p) => p.wrong).length, edge: gps.edge, none: gps.none, fail: gps.fail,
     ahead: gpsAhead().map((p) => [+p.x.toFixed(1), +p.z.toFixed(1)]),
     through: collectNavRoads().length
   };
 };
 window.__WD_LANES = () => ({ shown: !$('lane-hud').hidden, m: $('lane-m').textContent, say: $('lane-hud').getAttribute('aria-label'), list: LANE.list.map((e) => ({ d: Math.round(gps.remain - e.p.rm), deg: Math.round(e.deg), x: Math.round(e.p.x), z: Math.round(e.p.z), lanes: e.lanes.map((l) => l.s + (l.on ? '*' + l.on : '')).join(' | ') })) });
+window.__WD_GPS_ROUTE = (kind) => { setGpsRoute(kind); return window.__WD_GPS(); };
+// metres of the route that run along no loaded street (none) or only against one-way streets (wrong)
+window.__WD_GPS_AUDIT = () => {
+  const p = gpsAhead(), rows = collectNavRoads(), o = { m: 0, wrong: 0, none: 0, at: [] };
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i], L = Math.hypot(b.x - a.x, b.z - a.z), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+    if (L < 3) continue;
+    let ok = false, bad = null;
+    for (const r of rows) for (let q = 7; q < r.length && !ok; q += 2) {
+      if (distToSeg(mx, mz, r[q - 2], r[q - 1], r[q], r[q + 1]).d > 5) continue;
+      const dx = r[q] - r[q - 2], dz = r[q + 1] - r[q - 1], c = (dx * (b.x - a.x) + dz * (b.z - a.z)) / (L * Math.hypot(dx, dz) || 1);
+      if (Math.abs(c) < 0.85) continue;
+      if (!r[2] || c > 0) ok = true; else bad = r;
+    }
+    o.m += L; if (!ok) { o[bad ? 'wrong' : 'none'] += L; if (bad && o.at.length < 5) o.at.push([roadName(bad), Math.round(L), !!b.wrong]); }
+  }
+  return o;
+};
 window.__WD_GPS_TICK = () => { updateGpsNav(false); gpsArrive(); laneTick(); drawMinimap(); return window.__WD_GPS(); };
 window.__WD_BOOT = true;
 window.__WD_SET_HEADING = function (h) {

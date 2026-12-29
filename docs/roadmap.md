@@ -94,7 +94,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Street objects give way — planters, bins, benches, containers, barriers, charging posts, bus shelters and café tables are shoved, tipped over or thrown (December 2026)
 - [x] Drift chains — link drifts for a growing multiplier up to x4; hitting a car (or a 3rd light post) loses the drift and the chain, benches, bushes and other props don't; keep sliding after a crash and a new drift starts from zero (December 2026)
 - [x] Driving bonuses — XP for near misses with traffic, for stopping at red lights and STOP signs, and a steady-driving streak for keeping within 10 km/h below the limit (December 2026)
-- [x] Crash-free run — driving fast and drifting without a crash pay XP every 30 seconds, more each time; slowing down only pauses it, a crash starts it over (December 2026)
+- [x] Crash-free run — driving fast and drifting without a crash pay XP every 30 seconds, more each time; slowing down only pauses it, a crash or standing still for 5 seconds starts it over (December 2026)
+- [x] Wrong way — driving against the traffic collects XP and doubles near misses, on the correct side for each country; get back to your side to collect it, a crash loses it (December 2026)
 - [x] Steel nerves — a Racer skill: every level forgives one more car hit and one more light or sign post before a drift, a chain or a crash-free run is lost (December 2026)
 - [x] Real speed cameras — they stand where they really are, about 80,000 worldwide from OpenStreetMap. Pass one too fast and it flashes: you get a title from "Slightly Late" to "Time Traveller" and a fine that grows with your speed; no fines in races (December 2026)
 - [x] Nitro — buy a nitro kit for your car at a mechanic and tap Gas twice for a strong push, twice again to stop; a ring around Gas shows what is left, it refills slowly, and the Racer skill "Longer nitro" makes each boost last longer (December 2026)
@@ -123,6 +124,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Driving beside a street counts — pavement, grass or field up to 20 m from the street uncovers it too; streets on a bridge above or in a tunnel below do not count (December 2026)
 - [x] Districts — real city districts and villages from OSM, each with its own % uncovered and a bonus when you finish it; world, state and town % on your profile
 - [x] Coverage from district to world — the top bar takes turns between district, city, country and world, with the % uncovered, the length of discovered streets and the gain since yesterday (December 2026)
+- [x] Career stats in groups — seven groups to open and close instead of one long wall of numbers (December 2026)
 - [x] Explored places, sorted — your districts by continent, country and city, with the place where you are on top (December 2026)
 - [x] Km or miles — choose your units in Settings, for distances, speed and areas in the whole game (December 2026)
 - [x] Food delivery — pick up at real cafés and restaurants, deliver to real addresses
@@ -144,6 +146,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Map filter — choose what your maps show: sights by fame, found sights, fuel, repair, dealers, garages and road works; "Best sights" leaves only the famous ones (December 2026)
 - [x] Building types on the maps — restaurants, cafés, hotels, hospitals, schools, shops and ten more kinds, each with its own icon; tap one for its name and a route. Off at first, switch them on in the map filter (December 2026)
 - [x] Other players and speed cameras on the maps — on the small map, the M map and the big 2D and 3D map, with their own section in the map filter. Off at first (December 2026)
+- [x] One-way arrows — the small map and the M map show which way one-way streets go, also where you have not been yet (December 2026)
 - [x] Home garage — your first start becomes your home garage, marked on the minimap, maps and in the world; you can choose another garage as home at any time (December 2026)
 - [x] Garages and fast travel — the Tycoon skill "New garage" adds a garage where you stand; start at any garage (pick it from a dropdown on the main screen) or fast travel between them (December 2026)
 - [x] Manage your garages — move one garage a day to where your car stands, or remove it and build a new one elsewhere (December 2026)
@@ -152,8 +155,9 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Finished districts are fully uncovered on every map, also the ones you finished earlier, and uncovered areas far from the car are easy to read (December 2026)
 - [x] Idle explorer — an Explorer skill: while you are away, a hired driver explores new streets around your home garage for up to 8 hours. He is slow, crashes a lot at first and you pay his fuel and repairs; upgrades make him faster, more careful and better at finding streets you missed. When you come back, a report shows his km, new streets and costs (December 2026)
 - [x] Faster explorers — they average up to 40 km/h, search up to 3 km around their start, use less fuel with every level, and move on to the next area by themselves when all streets are found (December 2026)
-- [x] Explorer crew — a new Explorer skill: hire a second and a third idle explorer with skill points. All three drive at the same time without repeating each other's streets, each has his own five levels, and the report lists what every one of them found (December 2026)
-- [x] Explorer jobs — a new Tycoon skill: your idle explorers can also deliver food and drive taxi customers while you are away. Better explorers do more jobs for better pay, without extra skill points, and the report shows what they earned (December 2026)
+- [x] Explorer crew — hire a second and a third idle explorer with skill points. All three drive at the same time without repeating each other's streets, each has his own five levels, and the report lists what every one of them found (December 2026)
+- [x] One skill for all idle explorers — hire and upgrade all three and unlock their jobs in one place in the skill tree; everything you learned stays (December 2026)
+- [x] Explorer jobs — your idle explorers can also deliver food and drive taxi customers while you are away. Better explorers do more jobs for better pay, without extra skill points, and the report shows what they earned (December 2026)
 - [x] Explorer orders — a new Explorers page in Career: choose for each explorer whether he explores (the default) or does jobs, and whether he works around your home garage, around another of your garages (free) or anywhere on the world map (1 travel ticket) (December 2026)
 - [x] Daily challenges — three new ones every day from a pool of 30: work and careful driving, exploring, and thrills like drifts and races. One is golden and pays double, one can be swapped, and all three give a bonus and a stamp; five stamps are a skill point (December 2026)
 - [x] Daily card pack and inventory — one free pack of 5 cards every day, extra packs for in-game money. Every pack has a fuel refill (common 10 L up to legendary 40 L), plus money, free repairs (1×–5×), 2× XP or 2× money boosts, skill points, travel tickets and the legendary golden ticket (24 h free travel). Items wait in your inventory until you use them; a fuel card can also be used right from the "Out of fuel" box. Opening a pack is a little show: it tears open and deals road-sign cards, rarity told by colour, badge shape and diamonds (December 2026)
@@ -170,6 +174,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Streets under the fog — every known street shows through the fog on all maps, so you can see where there is still something to discover (December 2026)
 - [x] Addresses — tap or hover a street on the map for its name and house number
 - [x] Search on the map — type an address or place on the 2D or 3D map and the way is drawn, with the distance and about how long the drive takes at the speed limits; works for far-away cities too (December 2026)
+- [x] Legal or fastest route — a switch on the map: obey one-way streets and turn bans, or take the quickest way against them; distance and driving time follow your choice (December 2026)
 - [x] GPS — set a destination and follow the route; the line shows only what is still ahead and disappears when you arrive
 - [x] Phone — see-through touch controls, fullscreen, install as an app
 - [x] One look for every window — loading, map, pause, settings and the driving screen share one design and one set of icons (December 2026)

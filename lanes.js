@@ -31,7 +31,7 @@ export function laneFields(row, tags) {
     }
     return out.length > 1 && /[a-gu]/.test(out.join('')) ? out.join('|') : '';
   };
-  var rev = tags.oneway === '-1';
+  var rev = tags.oneway === '-1' || tags._rev; // _rev: the points were turned round already (oneWayTags)
   var f = read(row[2] ? (rev ? [':backward', ''] : ['', ':forward']) : [':forward']), b = row[2] ? '' : read([':backward']);
   if (f) row._tl = f;
   if (b) row._tb = b;
@@ -65,7 +65,7 @@ function inbound(path, i, m) {
 // The street a piece of the route runs on. env.near(x, z, fn) hands out the street pieces around a place.
 function rowOf(path, i, env) {
   const a = path[i - 1], b = path[i];
-  if (a.wrong || b.wrong) return null; // against a one-way street: its arrows are not for us
+  if (b.wrong) return null; // against a one-way street: its arrows are not for us
   if (b._lr && b._lr.v === env.version) return b._lr.r;
   const l = Math.hypot(b.x - a.x, b.z - a.z); let best = null, bs = 13;
   if (l > 0.5) {
