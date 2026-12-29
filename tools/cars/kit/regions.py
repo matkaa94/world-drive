@@ -29,7 +29,7 @@ def cues(region, q):
 
 def add(cid, name, kind, region, base=None, parts=(), fitted='', unique=False, over={}, lift=0, track=0, note='', cue={}, **kw):
     s = dict(B[base]) if base else {}
-    s.update(kw); s.setdefault('extras', {}); s['name'] = name
+    s.update(kw); s.setdefault('extras', {}); s['name'] = name; s['brand'] = region
     if kw.get('colour') and isinstance(kw['colour'], str): s['colour'] = srgb(kw['colour'])
     f = FACES.get(cid); draw = []
     if f:

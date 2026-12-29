@@ -93,9 +93,9 @@
       <div class="txt"><h3>Link your drifts, up to four times the points</h3><p>Start the next slide within moments of the last one and the multiplier climbs. Hit another car and the whole chain is gone.</p></div>
     </div>
     <div class="cars">
-      <div class="car"><img id="car-img" src="../assets/cars/orvan-quartermile-48v8-hero.webp" width="1200" height="600" alt="Orvan Quartermile 48V8" loading="lazy"></div>
+      <div class="car"><img id="car-img" src="../assets/cars/orvan-quartermile-48v8-hero.webp" width="1200" height="600" alt="Universal Quartermile 48V8" loading="lazy"></div>
       <div aria-live="polite"><h3>46 cars to earn</h3>
-        <p class="car-name" id="car-name">Orvan Quartermile 48V8</p><p class="car-note" id="car-note">V8 muscle car: strong, heavy, loves to drift</p>
+        <p class="car-name" id="car-name">Universal Quartermile 48V8</p><p class="car-note" id="car-note">V8 muscle car: strong, heavy, loves to drift</p>
         <dl class="spec"><div><dt>Top speed</dt><dd id="car-kmh">275 km/h</dd></div><div><dt>Price in the game</dt><dd id="car-price">€12,000</dd></div></dl></div>
       <div class="car-list car-line" role="group" aria-label="Choose a line of cars">
         <button type="button" aria-pressed="true" data-line="">World</button>
@@ -317,14 +317,15 @@ seasonB.forEach((b) => b.addEventListener('click', () => {
   $$('#seasons img').forEach((i) => i.classList.toggle('on', i.dataset.s === b.dataset.s));
 }));
 
-// Cars
+// Cars: one made-up brand per line, same names as CAR_BRANDS in the game
+const BRAND = { world: 'Universal', europe: 'Valdren', asia: 'Hoshira', america: 'Dakhorn' };
 const carB = $$('#car-list button'), lineB = $$('.car-line button');
 lineB.forEach((b) => b.addEventListener('click', () => {
   press(lineB, b); carB.forEach((c) => { c.hidden = (c.dataset.region || '') !== b.dataset.line; });
   carB.find((c) => !c.hidden).click();
 }));
 carB.forEach((b) => b.addEventListener('click', () => {
-  press(carB, b); const d = b.dataset, name = 'Orvan ' + b.textContent;
+  press(carB, b); const d = b.dataset, name = BRAND[d.region || 'world'] + ' ' + b.textContent;
   $('#car-img').src = `../assets/cars/orvan-${d.img}-hero.webp`; $('#car-img').alt = name;
   $('#car-name').textContent = name; $('#car-note').textContent = d.note;
   $('#car-kmh').textContent = d.kmh + ' km/h'; $('#car-price').textContent = +d.price ? '€' + (+d.price).toLocaleString('en-US') : 'Your first car';

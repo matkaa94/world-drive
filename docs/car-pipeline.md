@@ -321,3 +321,11 @@ studies. For low-poly traffic, a reduced version of the Blender cars will look b
 - `traffic.glb`: 37 vehicles, 1.15 MB, about 2,650 triangles near and 1,570 far. `traffic.py` takes every regional car that is no one-off, with its face and up close its spoiler, plus `taxieu/taxias/taxius` and `poleu/polas/polus`.
 - `regionAt(lat, lon)` in `sides.js` (source `tools/sides/sides.tpl.js`) gives europe, asia, america or ''. Test: 99 places in world-drive-tests/regional-cars/regions-test.mjs.
 - `NPC_TYPES`: `r` = home of a private car, `at` = only drives there, neither = everywhere. `npcTable(region)` turns the shares into the mix (`NPC_HOME` 0.8, `NPC_PRIVATE` = weight of private cars next to working vehicles). A car keeps its type until it is placed anew on another continent.
+
+### Brands (2026-12-29)
+
+- Valdren = Europe, Hoshira = Asia, Dakhorn = America, Universal = the first 16 cars ("World"). "Orvan" is history: it is still in file names (`orvan-<id>.glb`), the kit's name and older notes, never in the game or on the website.
+- `CAR_BRANDS` in index.html (label = brand + model, `short` = model), the same list as `BRAND` in site/index.html, `NAMES` in tools/cars/kit/faces.py for the letters on grilles and tailgates.
+- Signs: `signs()` in faces.py, same outlines as `BRAND_SIGN` in index.html. Valdren two uneven bars, Hoshira half a sun over a line, Dakhorn a keystone with a slot. Universal has a U in the menus, nothing on the cars.
+- Saves and online players use the car id, so a brand can be renamed: change the lists, rebuild the regional cars, traffic.glb and the menu pictures if the letters change.
+- Names web-searched only (no car maker found), no trademark register checked. "Universal" is a common word and some parts and tyre firms use it, so it can hardly be protected.

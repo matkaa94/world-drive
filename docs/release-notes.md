@@ -10,7 +10,12 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Your explored places, sorted
+## Next · A car brand for every continent
+- The cars now come from four made-up brands: Valdren from Europe, Hoshira from Asia, Dakhorn from America and Universal for the 16 World cars. Before, every car was called Orvan.
+- Valdren, Hoshira and Dakhorn cars wear their own sign on the front, in the traffic too. The brand is also shown in the garage and the main menu.
+- The model names stay the same, and so do your cars, your paint and your mileage.
+
+## 2.64 · 2026-12-29 · Your explored places, sorted
 - Career, Driver: the places you explored are sorted by continent, country, city and district. Tap one to open or close it.
 - The place where you are is on top and already open. Everything else is closed, so the page stays short.
 - Each continent, country and city shows how much of its map you uncovered, the length of the streets and how many districts are finished. Places you have not been to are no longer listed.

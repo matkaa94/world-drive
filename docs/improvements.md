@@ -49,6 +49,9 @@ Reported with a picture: on a motorway bridge the car falls off easily, no wall.
 - Measured: 1,072 rams (15 to 90 degrees, 72 to 180 km/h) in Vienna, San Francisco, New York, Tokyo: 0 fell; without collision about 9 of 10 fell. Second check alone: 999 of 1,004 held. Lane check: 10 of 118,000 points touch a wall, all at narrow splits. Scrape at 100 km/h: 5 degrees -> 90 to 93 km/h, 15 degrees -> 84 to 87.
 - Cost: about 4,400 more triangles at a big river bridge, collision 0.01 to 0.02 ms per frame. Phone FPS not measured.
 
+## A brand for every continent (2026-12-29)
+Request: every continent gets its own mark and name instead of Orvan everywhere, fitting names, the World cars maybe "Universal". Done: Valdren, Hoshira, Dakhorn, Universal, with signs on the cars and in the menus. Details: docs/car-pipeline.md "Brands". Open: a real trademark check before a commercial launch; Universal cars have no sign on the car.
+
 ## Recognisable regional cars and traffic by continent (2026-12-28)
 Request: make the 30 cars easier to recognise as a mix of the big makers of each continent, and let them drive in the traffic: 80 % from the continent you are on, 10 % from each of the other two, a third each on any other continent. Details: docs/car-pipeline.md "Regional faces" and "Traffic by continent".
 - All 30 fronts and tails redrawn (`tools/cars/kit/faces.py`). Every car blends details that several makers of its region use. No badge, no signature part of one maker.

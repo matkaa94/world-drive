@@ -72,24 +72,38 @@ def intake(pts, mat=None, edge=(), w=.014, depth=.03, end='f'):   # opening on b
 def mouth(half, depth=.04, end='f'): return {('front' if end == 'f' else 'rear'): [('mid', 'trim', depth, half)]}
 
 
+def signs():
+    """The sign of each brand as (outline, material), x and z in shares of the sign's width. The same shapes are BRAND_SIGN in index.html.
+    Valdren (Europe): a short and a tall upright bar. Hoshira (Asia): half a sun over a flat line. Dakhorn (America): a keystone with a slot."""
+    sun = [(.38 * math.cos(math.pi * k / 8), -.07 + .38 * math.sin(math.pi * k / 8)) for k in range(9)]
+    return dict(europe=[([(-.34, -.36), (-.34, .04), (-.06, .16), (-.06, -.36)], 0), ([(.06, -.36), (.06, .26), (.34, .38), (.34, -.36)], 0)],
+                asia=[(sun, 0), ([(-.5, -.26), (-.5, -.15), (.5, -.15), (.5, -.26)], 0)],
+                america=[([(-.36, -.27), (-.5, .27), (.5, .27), (.36, -.27)], 0), ([(-.24, -.05), (-.27, .09), (.27, .09), (.24, -.05)], 1)])
+
+
+SIGNS = signs(); NAMES = dict(europe='VALDREN', asia='HOSHIRA', america='DAKHORN')
+
+
 def emblem(end, z, w=.105, out=.016, mat='chrome', x=0):
-    """The Orvan sign: a flat bright capsule with a dark middle."""
+    """The sign of the car's brand, w = width in metres."""
     def f(c):
         if c.lite and not c.soft: return []
-        a, b = w / 2 / c.hw, w * .26 / c.H; k = .55; o = [(-a, z), (-a * k, z + b), (a * k, z + b), (a, z), (a * k, z - b), (-a * k, z - b)]
-        return [c.patch(end, [(x + p, q) for p, q in o], 'metal' if c.lite else mat, out, .03)] + ([] if c.lite else [c.patch(end, [(x + p * .55, z + (q - z) * .45) for p, q in o], 'trim', out + .003, .01)])
+        d = 1 if end == 'r' else -1   # read from outside the car
+        return [c.patch(end, [(x + d * p * w / c.hw, z + q * w / c.H) for p, q in o], 'trim' if dark else 'metal' if c.lite else mat, out + .003 * dark, .01 if dark else .03) for o, dark in SIGNS[c.s['brand']] if not (dark and c.lite)]
     return dict(draw=[f])
 
 
 GLYPHS = {'O': [[(0, .12), (0, .88), (.2, 1), (.8, 1), (1, .88), (1, .12), (.8, 0), (.2, 0), (0, .12)]], 'R': [[(0, 0), (0, 1), (.85, 1), (1, .85), (1, .6), (.85, .46), (0, .46)], [(.5, .46), (1, 0)]],
-          'V': [[(0, 1), (.5, 0), (1, 1)]], 'A': [[(0, 0), (.5, 1), (1, 0)], [(.24, .36), (.76, .36)]], 'N': [[(0, 0), (0, 1), (1, 0), (1, 1)]]}
+          'V': [[(0, 1), (.5, 0), (1, 1)]], 'A': [[(0, 0), (.5, 1), (1, 0)], [(.24, .36), (.76, .36)]], 'N': [[(0, 0), (0, 1), (1, 0), (1, 1)]], 'L': [[(0, 1), (0, 0), (.9, 0)]], 'I': [[(.5, 0), (.5, 1)]],
+          'D': [[(0, 0), (0, 1), (.7, 1), (1, .8), (1, .2), (.7, 0), (0, 0)]], 'E': [[(.95, 1), (0, 1), (0, 0), (.95, 0)], [(0, .5), (.8, .5)]], 'H': [[(0, 0), (0, 1)], [(1, 0), (1, 1)], [(0, .5), (1, .5)]],
+          'K': [[(0, 0), (0, 1)], [(1, 1), (0, .42)], [(.34, .62), (1, 0)]], 'S': [[(1, .88), (.8, 1), (.2, 1), (0, .86), (0, .62), (.2, .5), (.8, .5), (1, .38), (1, .14), (.8, 0), (.2, 0), (0, .12)]]}
 
 
-def letters(end, z, h, wide, mat='chrome', stroke=.018, out=.012, text='ORVAN'):
-    """The maker's name in block letters. h = height, wide = whole width, in metres."""
+def letters(end, z, h, wide, mat='chrome', stroke=.018, out=.012):
+    """The brand's name in block letters. h = height, wide = whole width, in metres."""
     def f(c):
         if c.lite: return []
-        P = []; n = len(text); pitch = wide / n; g = pitch * .62; d = 1 if end == 'r' else -1   # read from outside the car
+        P = []; text = NAMES[c.s['brand']]; n = len(text); pitch = wide / n; g = pitch * .62; d = 1 if end == 'r' else -1   # read from outside the car
         for i, ch in enumerate(text):
             for s in GLYPHS[ch]: P.append(c.ribbon(end, [(d * (-wide / 2 + pitch * (i + .5) - g / 2 + x * g) / c.hw, z + (y - .5) * h / c.H) for x, y in s], stroke, mat, out, .02, step=.2))
         return P

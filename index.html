@@ -61,7 +61,7 @@
     .car-it { display: flex; flex-direction: column; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.03); }
     .car-it.own { border-color: rgba(110,220,130,.4); } .car-it.cur { border-color: var(--blue); background: rgba(130,185,255,.08); }
     .car-it img { width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: contain; }
-    .car-it b { font-size: 14px; } .car-it p { margin: 2px 0 8px; font-size: 12px; color: var(--muted); flex: 1; }
+    .car-it b { font-size: 14px; } .ic.brand { margin-right: 6px; color: #cfe9f5; } .car-brand { display: flex; align-items: center; gap: 2px; margin: 0 0 10px; font-size: 13px; color: var(--muted); } .car-brand .ic { width: 26px; height: 24px; } .car-brand b { color: #fff; font-size: 15px; margin-right: 8px; } .car-it p { margin: 2px 0 8px; font-size: 12px; color: var(--muted); flex: 1; }
     .odo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; font-size: 13px; color: var(--muted); } .odo b { font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; } .xp-card .odo { margin: 0; }
     .cst { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; font-size: 11px; margin-bottom: 10px; }
     .cst span { color: var(--muted); } .cst em { font-style: normal; font-variant-numeric: tabular-nums; text-align: right; }
@@ -16074,14 +16074,19 @@ const ARC = {
   gripK: 16, driftYaw: 1.6, driftAlign: 1.7, driftK: 1.45, driftKLift: 2.4, betaMax: 1.2,
   driftIn: 9, driftOut: 0.08, kick: 0.95
 };
-// ---- Cars: the Orvan range (own models, built in Blender by tools/cars/, rig spec in docs/car-pipeline.md). Order =
+// ---- Cars: our own range (own models, built in Blender by tools/cars/, rig spec in docs/car-pipeline.md). Order =
 // slowest and cheapest first; the first one is the car every new player starts with, the rest is sold at car dealers.
 // kmh, a0 (start acceleration), brake, aLat (cornering), price (career money), lpkm (litres per game km), repair (full
 // repair), nose / tail (m from the middle of the wheelbase). Loaded when a car is first driven.
 const CAR_SPECS = {};
+// Brands, made up like the cars. The signs have the same shapes as on the cars (tools/cars/kit/faces.py, signs()); Universal cars carry none.
+const CAR_BRANDS = { world: 'Universal', europe: 'Valdren', asia: 'Hoshira', america: 'Dakhorn' };
+const BRAND_SIGN = { world: 'M-.36-.36H-.14V.02A.14.14 0 0 0 .14.02V-.36H.36V.02A.36.36 0 0 1-.36.02z', europe: 'M-.34.36V-.04L-.06-.16V.36zM.06.36V-.26L.34-.38V.36z',
+  asia: 'M-.38.07A.38.38 0 0 1 .38.07zM-.5.15H.5V.26H-.5z', america: 'M-.36.27L-.5-.27H.5L.36.27zM-.24.05L-.27-.09H.27L.24.05z' };
+const brandSign = (r) => '<svg class="ic brand" viewBox="-.55 -.5 1.1 1" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="' + BRAND_SIGN[r] + '"/></svg>';
 {
   const add = (id, label, note, kmh, a0, aExp, brake, aLat, driftYaw, kick, fragile, mass, size, wheelR, nose, price, lpkm, repair, upMul, file) => {
-    return CAR_SPECS[id] = { region, label: 'Orvan ' + label, note, img: 'assets/cars/' + (file || 'orvan-' + id) + '.webp', model: 'assets/cars/' + (file || 'orvan-' + id) + '.glb', vmax: kmh / 3.6, a0, aExp, brake, aLat, driftYaw, kick, steerHi: 0.47, fragile,
+    return CAR_SPECS[id] = { region, label: CAR_BRANDS[region] + ' ' + label, short: label, note, img: 'assets/cars/' + (file || 'orvan-' + id) + '.webp', model: 'assets/cars/' + (file || 'orvan-' + id) + '.glb', vmax: kmh / 3.6, a0, aExp, brake, aLat, driftYaw, kick, steerHi: 0.47, fragile,
       gearScale: +(190 / kmh * 1.06).toFixed(2), halfL: size[0] / 2, halfW: size[1] / 2, mass, wheelR, nose: -nose - 0.05, fill: -nose - 0.2, price, lpkm, repair, upMul };
   };
   //  id           label               note                                               km/h  a0   aExp brk   aLat  yaw   kick  frag  kg    L, W          wheel  nose  price  l/km  rep   parts
@@ -16149,6 +16154,7 @@ const CAR_CLASS = {
   fast: { name: 'Fast car', cars: ['getaway48', 'inter50v8', 'q48v8', 'surge44s', 'velo46s', 'over48s', 'turn52v8', 'quay40', 'hair45s', 'cause47s', 'pace41x', 'nmarket46', 'nline47s', 'side44x', 'salt46s', 'main48v8', 'upt52v8'] }
 };
 const isClass = (cls, id = carChoice) => !cls || CAR_CLASS[cls].cars.includes(id);
+const BRAND_NOTE = { world: 'Cars for every road in the world', europe: 'The brand from Europe', asia: 'The brand from Asia', america: 'The brand from America' };
 const CAR_REGIONS = { world: 'World', europe: 'Europe', asia: 'Asia', america: 'America' };
 const FIRST_CAR = 'hop36', TOP_CAR = 'over48s';
 // The two cars of versions up to 1.36: old saves still use these names.
@@ -16297,7 +16303,7 @@ function carMenuSync() {
   const sel = $('car-sel'), id = carPeek || carChoice, sp = CAR_SPECS[id], ids = ownCars(), at = ids.indexOf(id);
   if (!sel) return;
   sel.classList.toggle('one', ids.length < 2);
-  $('car-name').textContent = sp.label.replace(/^Orvan /, ''); $('car-no').textContent = (at + 1) + ' of ' + ids.length;
+  $('car-name').textContent = sp.short; $('car-no').innerHTML = brandSign(sp.region) + CAR_BRANDS[sp.region] + ' · ' + (at + 1) + ' of ' + ids.length;
   carPicShow();
   for (const d of ids.length > 1 ? [1, ids.length - 1] : []) { const q = ids[(at + d) % ids.length]; if (!lookKey(q)) new Image().src = carHero(q); } // the neighbours are ready when asked for
   carPics();
@@ -20814,7 +20820,7 @@ function jobKindRow(k, busy) {
   if (!jobOpen(k)) btn = '<em>🔒 Level ' + K.lvl + '</em>';
   else if (isClass(K.car)) btn = '<button type="button" data-jb="find" data-kind="' + k + '"' + (busy ? ' disabled' : '') + '>Find</button>';
   else {
-    need += own.length ? ': change to your ' + own.map((id) => CAR_SPECS[id].label.replace('Orvan ', '')).slice(0, 3).join(', ') : ', from €' + Math.min(...C.cars.map(carPrice)).toLocaleString('en');
+    need += own.length ? ': change to your ' + own.map((id) => CAR_SPECS[id].short).slice(0, 3).join(', ') : ', from €' + Math.min(...C.cars.map(carPrice)).toLocaleString('en');
     btn = '<button type="button" data-jb="cars" data-cls="' + K.car + '">See cars</button>';
   }
   return '<div class="jb-card jk' + (jobOpen(k) && isClass(K.car) ? '' : ' no') + '"><span class="jb-ico">' + K.ico + '</span><div class="ui"><b>' + K.label + (n ? ' <i>' + n + ' done</i>' : '') + '</b><p>' + K.about + '</p><p class="nd">' + need + '</p></div><div class="jb-act">' + btn + '</div></div>';
@@ -21045,7 +21051,7 @@ function towPlan() {
     const to = stopAt(near.map((q) => ({ x: q.s.x, z: q.s.z, label: q.s.name })), 6);
     if (!to) return null;
     const v = pickOne(types), off = Math.max(0, m.w / 2 - 1.6), street = roadName(n.row);
-    return { from: { x: m.x + sx * off, z: m.z + sz * off, label: CAR_SPECS[v.t.f].label.replace('Orvan ', '') + (street ? ' · ' + street : '') }, to, car: { f: v.t.f, m: v.t.m, x, z, h, paint: v.paint(Math.random()).getHex() } };
+    return { from: { x: m.x + sx * off, z: m.z + sz * off, label: CAR_SPECS[v.t.f].short + (street ? ' · ' + street : '') }, to, car: { f: v.t.f, m: v.t.m, x, z, h, paint: v.paint(Math.random()).getHex() } };
   }
   return null;
 }
@@ -23187,11 +23193,11 @@ function renderCars() {
   let h = '<div class="up-msg' + (carMsg ? ' ' + carMsg.cls : '') + '" id="car-msg"><span>' + (carMsg ? escHtml(carMsg.text) : at ? 'At ' + escHtml(cs.svc.name) + ': pick a car.' : nextCar() + 'Buy cars at a car dealer (🚗 on the map). Change cars at a dealer, in your garages or in the main menu.') + '</span>' +
     (dl && !cs.job ? '<button type="button" class="primary" data-carroute="1">Route to dealer · ' + far + '</button>' : '') + '</div>';
   const all = Object.keys(CAR_SPECS), list = all.filter((id) => (carTab === 'all' || CAR_SPECS[id].region === carTab) && isClass(carFor || null, id)).sort((a, b) => (b === carChoice) - (a === carChoice) || ownsCar(b) - ownsCar(a) || CAR_SPECS[a].price - CAR_SPECS[b].price);
-  h += '<div class="seg car-tabs" role="group" aria-label="Which cars to show">' + Object.entries({ all: 'All', ...CAR_REGIONS }).map(([k, n]) => '<button type="button" data-cartab="' + k + '" aria-pressed="' + (k === carTab) + '"' + (k === carTab ? ' class="on"' : '') + '>' + n + '<small>' + (k === 'all' ? all.length : all.filter((id) => CAR_SPECS[id].region === k).length) + '</small></button>').join('') + '</div><div class="cars">';
+  h += '<div class="seg car-tabs" role="group" aria-label="Which cars to show">' + Object.entries({ all: 'All', ...CAR_REGIONS }).map(([k, n]) => '<button type="button" data-cartab="' + k + '" aria-pressed="' + (k === carTab) + '"' + (k === carTab ? ' class="on"' : '') + '>' + n + '<small>' + (k === 'all' ? all.length : all.filter((id) => CAR_SPECS[id].region === k).length) + '</small></button>').join('') + '</div>' + (CAR_BRANDS[carTab] ? '<p class="car-brand">' + brandSign(carTab) + '<b>' + CAR_BRANDS[carTab] + '</b>' + BRAND_NOTE[carTab] + '</p>' : '') + '<div class="cars">';
   if (carFor) h = h.replace('<div class="cars">', '<div class="up-msg" id="car-for"><span>Only cars for ' + escHtml(classJobs(carFor)) + '.</span><button type="button" data-carall="1">Show all cars</button></div><div class="cars">');
   for (const id of list) {
     const c = CAR_SPECS[id], jobs = Object.keys(CAR_CLASS).filter((k) => isClass(k, id)), own = ownsCar(id), cur = id === carChoice, price = carPrice(id), can = at && career.money >= price;
-    h += '<div class="car-it' + (cur ? ' cur' : own ? ' own' : '') + '"><img src="' + (own && carPic(id) || c.img) + '" alt="" loading="lazy" width="480" height="240"><b>' + c.label + '</b><p>' + c.note + '</p>' + (jobs.length ? '<div class="cj">' + jobs.map((k) => jobsFor(k).map((q) => '<span>' + JOB_KIND[q].ico + ' ' + JOB_KIND[q].label + '</span>').join('')).join('') + '</div>' : '') +
+    h += '<div class="car-it' + (cur ? ' cur' : own ? ' own' : '') + '"><img src="' + (own && carPic(id) || c.img) + '" alt="" loading="lazy" width="480" height="240"><b>' + brandSign(c.region) + c.label + '</b><p>' + c.note + '</p>' + (jobs.length ? '<div class="cj">' + jobs.map((k) => jobsFor(k).map((q) => '<span>' + JOB_KIND[q].ico + ' ' + JOB_KIND[q].label + '</span>').join('')).join('') + '</div>' : '') +
       '<div class="cst"><span>Speed</span>' + bar(c.vmax * 3.6, 105, 342) + '<em>' + uV(c.vmax * 3.6) + uVU() + '</em><span>0–' + uV(100) + '</span>' + bar(1 / carSprint(c), 0.05, 0.42) + '<em>' + carSprint(c).toFixed(1) + ' s</em><span>Grip</span>' + bar(c.aLat, 8.6, 14.6) + '<em>' + (c.aLat / 9.81).toFixed(2) + ' g</em><span>Body</span>' + bar(1.25 - c.fragile, 0.05, 0.7) + '<em>' + (c.fragile < 0.75 ? 'tough' : c.fragile < 0.95 ? 'solid' : 'normal') + '</em></div>' + (own ? '<div class="odo"><span>Mileage</span><b>' + fmtKm(carKm(id)) + '</b></div>' : '') +
       (cur ? '<button type="button" disabled>You drive this one</button>' : own ? '<button type="button" data-cardrive="' + id + '"' + (swap ? ' class="primary"' : ' class="off"') + '>Drive it</button>' : '<button type="button" data-carbuy="' + id + '"' + (can ? ' class="primary"' : ' class="off"') + '>Buy · €' + price.toLocaleString('en') + (price > career.money ? '<small>€' + (price - career.money).toLocaleString('en') + ' to go</small>' : '') + '</button>') + '</div>';
   }
@@ -26329,7 +26335,7 @@ function tgSeeded(seed) {
   return () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 }
 
-// --- traffic: light versions of our own Orvan cars plus working vehicles (tools/cars/kit/traffic.py), one file with
+// --- traffic: light versions of our own cars plus working vehicles (tools/cars/kit/traffic.py), one file with
 // the colours in the vertices, real sizes, wheels spin with speed. Paint is its own part, so every car gets a colour.
 const NPC_MAX = 80;
 const PAINTS = { // hex colours with their share; roughly what stands on a European street
