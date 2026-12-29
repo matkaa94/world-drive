@@ -9,6 +9,24 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Mapillary was removed on 2026-12-15 (not used in gameplay).
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
+## Smooth in big cities (Matej 2026-12-29)
+Report (video, Manhattan at night on his phone): "In bigger cities with lots of objects it seems to struggle to keep fps stable." His idea: "Maybe fewer triangles only where the driver cant see? Behind buildings for example."
+- His speed display, 39 readings: 16 to 33 FPS, 850,000 triangles and 220 draws per frame on average. Frame 41 ms = game 20 ms, page 4 ms, waiting for the graphics chip 17 ms. A straight line through the readings: about 20 ms per million triangles. The number of draws hardly matters there, triangles do.
+- **Parts of 50 m** (`cutParts`, `cellsOf`, `cellPass`, `layerDrawList`): a square of 200 m used to be drawn whole when a corner of it was in view. Its copy in the page is now cut into parts, and only parts in view are drawn (`multiDraw`, no extra draws).
+- **Horizon of house walls** (`HZ`, `findWalls`, `updateHorizon`, `hzHide`; after Downs, Moeller, Sequin 2001, "Occlusion horizons for driving through urban scenery"): walls near the car are drawn into a small table (direction -> how high the houses hide). A part wholly below that line is left out. 0.2 ms per frame. Checked by drawing with and without it: 20 views, at most 26 pixels differ, all at the far edge of view. Hooks: `__WD_HORIZON(on)`, `__WD_NO_HORIZON`.
+- **Equal corner points once** (`weld()` in props.js): own models had every corner three times. Same shape, about 60 % less work per model.
+- **Ground squares and small paths** are drawn together (`groundUpkeep`, `addPolys`); footways were about 575 separate meshes around the car.
+- **One shader for all street surfaces** (`customProgramCacheKey` 'street'), lamps of all traffic lights in one material (`SIG_MAT`, colours in `SIG_COL`), speed limit signs as copies of one kit (`speedSignKit`).
+- **Shadows**: small street objects throw a shadow only up to 55 m (`SMALL_SHADE`).
+- **Stutters**: spare lamps were switched on during the loading screen, so every shader was built for the wrong number of lamps and again while driving (one stop of 0.6 s). New ground is worked out in small steps (`groundGridRun`, `groundAhead`); the district counter looks up each block once.
+- Measured on Matej's route (same place, old next to new): triangles 707,000 -> 336,000, draws 206 -> 104. Single views: Manhattan 989,000 -> 226,000, Vienna 680,000 -> 195,000, San Francisco 674,000 -> 97,000, Tokyo 931,000 -> 213,000, Amsterdam 768,000 -> 189,000, a village 287,000 -> 76,000.
+- Processor time per frame is only slightly lower (about 0 to 7 % at a four times slowed processor). The gain is on the graphics side. **FPS on a real phone is not measured yet**, a new video with the speed display on will tell.
+- Pictures old next to new: seven places by day and night, rain, snow, High graphics on a PC, old building style. Same picture, apart from people and clouds.
+- Rules: a new own model goes through `weld()`. A new vertex attribute must be copied in `slimGeo`. Never switch lamps on in `warmScene`. A new street material joins the list behind 'street'. Anything that must be seen above the houses needs its true height in its part (`c.y1`). Flat areas through `polyGeo` / `addPolys`, not one mesh each.
+- Ideas left: simpler street lamps and trees beyond 250 m (15 to 20 % of the rest), cars behind houses left out, `routeGps` / `rebuildTunnels` / `offerJob` in small steps, minimap turned by CSS.
+- Seen, not changed: people walk on the water above the Holland Tunnel.
+- Tests: tools/perf (`city.js` = his route, `pair.sh`, `pp.sh` = pictures old next to new at any place, `hzcmp.js` = horizon on and off, `holes.js`, `mem.js`).
+
 ## Bridge walls that really hold (Matej 2026-12-29)
 Report (video): railings do not work, and after falling off one bridge the car went through the wall of another.
 - Cause: grouping a square for speed (about a second after it appears) calls `geometry.dispose()` to free the GPU copy. The same event told the walls that the square was gone (`forgetBridgeGeo`), so the wall was drawn and held nothing. `freeGpuCopy()` marks such a dispose, always use it. The first tests rammed right after loading, before grouping, and missed it. Test walls only once the squares are grouped.

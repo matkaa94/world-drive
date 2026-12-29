@@ -6065,7 +6065,7 @@ function groundUpkeep() {
       const at = ud.looseAt, slot = takeLayerSlot(m.material, slimGeo(m.geometry, m.material, key), m);
       const swap = () => {
         if (terrainChunks.get(key) !== m || ud.looseAt !== at || ud.slot) { slot.release(); return; }
-        ud.slot = slot; slot.visible = !ud.fogCulled; m.visible = false; m.geometry.dispose(); // the copy on the graphics card only
+        ud.slot = slot; slot.visible = !ud.fogCulled; m.visible = false; freeGpuCopy(m.geometry);
       };
       slot.page.warm.then(swap, swap);
     }, key, 'batch');

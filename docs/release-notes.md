@@ -10,7 +10,12 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Bridge walls that really hold
+## Next · Smoother big cities
+- Big cities with many houses, trees and signs run smoother: the game now skips what is hidden behind buildings or outside your view. In our Manhattan test drive it draws less than half of what it drew before, and the picture looks the same.
+- Fewer stutters when new streets come in, and a short hang early in a drive is gone.
+- Small things like signs and bins far away no longer throw a shadow. Close to the car nothing changes.
+
+## 2.66 · 2026-12-29 · Bridge walls that really hold
 - The walls on bridges hold the car all the time. Before, they stopped working about a second after a part of the map appeared, so you could drive straight through them.
 - Falling or jumping onto a bridge from above, you land on it instead of going through.
 - Streets just below a low bridge: in almost all places you now drive under it instead of being lifted onto it.
