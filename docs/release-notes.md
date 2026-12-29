@@ -10,7 +10,46 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · All World cars rebuilt
+## Next · Which lane to take
+- With a route set, a strip under the top bar shows the lanes of the next junction, like a navigation device: the lanes to take are bright and underlined, the others are dim, with the distance next to them.
+- It appears early enough to change lanes: at least 250 m before the junction, and earlier the faster you drive. It also works at motorway exits and splits.
+- The arrows are the real ones from the map. Where the map has none, a street with several lanes shows the outer lane on the side you turn to. Bus lanes are marked.
+- The turn sign no longer misses some rounded corners.
+
+## 2.77 · 2026-12-29 · Job stops on the pavement
+- Passengers, packages and all other job stops now wait on the pavement in front of the place, no longer in the middle of the street. Stop on the road beside the ring, you don't have to drive onto the pavement.
+- The ring and its light are slimmer, so they fit on a pavement and hide less of the road.
+- Job stops are never in a tunnel, on a bridge or on a motorway.
+- The garage that the game adds where no repair shop is near no longer stands above a tunnel, where you could not reach it.
+
+## 2.76 · 2026-12-29 · Legal or fastest route
+- New switch on the map: "Legal" or "Fastest". Legal is the route you know, it obeys one-way streets and turn bans.
+- Fastest takes the quickest way and also goes against one-way streets. Only motorways stay one-way. The map tells you when a part goes against the direction.
+- The distance and the driving time change with your choice, and the game remembers it.
+- To places far away, the fastest route takes its shortcuts in the streets around you and plans new ones while you drive.
+
+## 2.74 · 2026-12-29 · Career stats in groups
+- Career, Driver: the career stats are sorted into seven groups: Exploring, Jobs, Challenges, Stunts, Careful driving, Speed cameras, and Money and fuel. Tap one to open or close it.
+- Each group shows its most important numbers while it is closed.
+
+## 2.73 · 2026-12-29 · Arrows for one-way streets
+- The small map and the big M map show arrows on one-way streets, so you see which way to go before you turn in. Streets you have not explored yet have them too.
+- Some one-way streets pointed the wrong way in the game: the arrows on the road, the traffic and the route. They follow the real direction now.
+- Roundabouts and motorways are always one-way now. Some counted as two-way before.
+- The game downloads its map data once more after this update.
+
+## 2.72 · 2026-12-29 · One skill for all idle explorers
+- "Idle explorer", "Explorer crew" and "Explorer jobs" are one skill now: "Idle explorers" in the Explorer branch. Hire and upgrade all three explorers there and unlock their jobs.
+- Everything you learned stays learned, and every step still costs 1 skill point.
+- From there, one button takes you to the page where you give them orders.
+
+## 2.70 · 2026-12-29 · The wrong way
+- New: XP for driving against the traffic, on the oncoming side or the wrong way down a one-way street. From 40 km/h a new badge collects 1.5 XP per second, rising to 3 after half a minute. Get back to your side to collect it; a crash loses it.
+- Near misses count double while you are on the wrong side.
+- It knows which side each country drives on, so in London or Tokyo the wrong side is the right.
+- The crash-free run now ends when the car stands still, or almost, for 5 seconds. The badge counts down first, and XP you already got stays yours.
+
+## 2.69 · 2026-12-29 · All World cars rebuilt
 
 - All 16 Universal cars have new bodies: rounder, with taller roofs, real wheel arches and better proportions. SUVs now stand tall, saloons and sports cars have cleaner lines. Your paint, parts and number plate stay as they are.
 - New pictures of these cars on the main screen and at the dealer.
