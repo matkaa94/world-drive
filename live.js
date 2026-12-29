@@ -47,7 +47,8 @@
 
   function myName() {
     const C = window.WDCloud;
-    if (C && C.user && C.board) { const n = C.board.name(); if (n) return String(n).slice(0, 20); }
+    const n = C && C.board && (C.board.picked || (C.user && C.board.name())); // typed at the first start, guests too
+    if (n) return String(n).slice(0, 20);
     return 'Guest ' + (st.uid ? st.uid.slice(0, 4).toUpperCase() : '');
   }
 
@@ -102,7 +103,7 @@
   // ---------------------------------------------------------------- presence (I am online)
   function presence(p, force) {
     if (!st.db || !st.uid) return;
-    const key = p.p + '|' + p.m + '|' + (p.c || '');
+    const key = myName() + '|' + p.p + '|' + p.m + '|' + (p.c || '');
     const t = Date.now();
     if (!force && st.pres && st.pres._k === key && t - st.lastPres < PRESENCE_MS) return;
     st.pres = Object.assign({}, p, { _k: key }); st.lastPres = t;
@@ -543,6 +544,7 @@
   function frStart(code, me) { const n = frNum(code); if (!FB || !n) return false; fr.num = n; Object.assign(fr.me, me); frOpen(); return true; }
 
   window.WDLive = {
+    renamed() { if (st.pres) presence(st.pres); }, // the online list shows a new name at once
     enabled: !!FB,
     start, update, idle, remotes, now,
     room: { join: roomJoin, set: roomSet, list: roomList, leave: roomLeave, peek: roomPeek, get on() { return !!room.me; }, get host() { return room.host; }, get me() { return room.me; } },

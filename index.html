@@ -798,6 +798,9 @@
     #menu #btn-friend small { display: block; font-size: 12px; font-weight: 500; }
     #invite .win-f:has(#inv-msg:empty):has(#inv-share[hidden]) { display: none; } .inv-link { display: flex; gap: 8px; margin-bottom: 10px; } .inv-link input { flex: 1; min-width: 0; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #0e1730; color: var(--ink); font: inherit; text-overflow: ellipsis; } .inv-link button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 46px; } #inv-box { margin-top: 14px; } #inv-box .cr-note { font-size: 13px; } #inv-box .cr-note:empty { display: none; } #inv-box .inv-link { margin-bottom: 0; }
     #grp-name-row { display: grid; gap: 6px; margin: 12px 0; font-size: 13px; color: var(--muted); } #grp-name-row[hidden] { display: none; } #grp-name { min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #0e1730; color: var(--ink); font: 16px InterVar, sans-serif; }
+    body #name-ask.screen { background: rgba(4,7,15,.78); } #name-ask .card { width: min(460px, 92vw) !important; } #nm-in { display: block; width: 100%; min-height: 52px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #0e1730; color: var(--ink); font: 600 18px InterVar, sans-serif; } #nm-in[aria-invalid=true] { border-color: #ff8a7a; }
+    #nm-msg { margin: 8px 0 0; font-weight: 600; color: #ff9d8f; } #nm-msg:empty { display: none; } #nm-note { margin: 10px 0 0; font-size: 13px; } #nm-ok { margin-left: auto; } #name-ask .win-f { flex-wrap: wrap; gap: 8px 16px; padding-left: 12px; } #nm-alt { font-size: 14px; }
+    @media (max-height: 500px) { #name-ask { align-items: flex-start; padding-top: 8px; } } /* room for the phone keyboard */
     #grp-list { display: grid; gap: 8px; } #grp-list:not(:empty) { margin-top: 12px; } .grp-m { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: #111b34; } .grp-m.me { border-color: var(--blue); }
     .grp-m > i { flex: none; width: 1.4em; font-style: normal; font-weight: 800; color: var(--muted); } .grp-m > div { flex: 1; min-width: 0; } .grp-m b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; } .grp-m small { font-size: 12.5px; color: var(--muted); } .grp-m > span { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; } .grp-m button { flex: none; min-height: 44px; padding: 6px 12px; font-size: 13px; }
     .grp-m.off { opacity: .72; } .grp-m .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #5b6984; } .grp-m .dot.on { background: #5fe08a; box-shadow: 0 0 8px #5fe08a; } .grp-m.ask { border-color: var(--gold); } .grp-m button.x { width: 44px; padding: 0; background: none; border-color: transparent; color: var(--muted); } .grp-m button.x.sure { width: auto; padding: 0 12px; color: #ff8d80; border-color: #ff8d80; }
@@ -1016,7 +1019,7 @@
     .cr-note .ic, .tt-best .ic, .jb-card p .ic, .pf-card b .ic, .inv-act .ic, .up-msg .ic, .wd-pop .ic, #boost-chip .ic, #job-line .ic, #goal-line .ic, #svc-title .ic, #ir-title .ic, #jo-meta .ic, #nofuel .ic, #btn-golden .ic, #btn-travel .ic, #tt-r-head .ic { display: inline-block; vertical-align: -.24em; margin-right: .3em; }
 
     /* ===== One window for everything: title bar with the way out at the top right, page below, main action at the bottom ===== */
-    .screen { background: rgba(4,7,15,.6); } #pause, #settings, #career, #invite { z-index: 11; } /* above every driving sign */
+    .screen { background: rgba(4,7,15,.6); } #pause, #settings, #career, #invite, #name-ask { z-index: 11; } /* above every driving sign */
     .win { display: flex; flex-direction: column; overflow: hidden; background: var(--panel); }
     .win-h { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--line); }
     .win-h > .ic { color: var(--blue); font-size: 19px; } .win-h h2 { flex: 1; font: 700 18px Orbitron, sans-serif; white-space: nowrap; }
@@ -1280,7 +1283,7 @@
           if (!m || !window.fetch) return;
           fetch('version.txt', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (v) {
             v = v.trim();
-            if (!/^[0-9a-f]{7}$/.test(v) || v === m[1] || document.getElementById('menu').hidden) return;
+            if (!/^[0-9a-f]{7}$/.test(v) || v === m[1] || document.getElementById('menu').hidden || document.getElementById('nm-in').value) return;
             if (sessionStorage.getItem('wd-reloaded') === v) return;
             sessionStorage.setItem('wd-reloaded', v);
             location.reload();
@@ -1500,6 +1503,7 @@
       <header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><h2>Settings</h2><button type="button" class="win-x" id="btn-settings-back"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>Back</span></button></header>
       <div class="win-b set-b">
         <section class="set-sec"><h3><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg>Game</h3>
+          <div class="setting"><span>Your name<small id="set-name-now"></small></span><button type="button" id="set-name">Change</button></div>
           <label class="setting"><span>Traffic</span><select id="set-traffic"><option value="Live" selected>Live</option><option value="Off">Off</option><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option></select></label>
           <label class="setting"><span>Units<small>Distances, speed and areas in the whole game</small></span><select id="set-units" data-seg><option value="km" selected>km</option><option value="mi">Miles</option></select></label>
           <label class="setting"><span>Crash damage<small>Repair at mechanics</small></span><select id="set-damage" data-seg><option value="on" selected>On</option><option value="off">Off</option></select></label>
@@ -1534,6 +1538,15 @@
         </section>
       </div>
     </div></div>
+    <div id="name-ask" class="screen" hidden><form class="card win" role="dialog" aria-modal="true" aria-labelledby="nm-title" novalidate>
+      <header class="win-h"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><h2 id="nm-title">What is your name?</h2></header>
+      <div class="win-b">
+        <label for="nm-in" class="vh">Your name</label><input id="nm-in" type="text" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="For example Alex" aria-describedby="nm-msg nm-note" />
+        <p id="nm-msg" role="alert"></p>
+        <p id="nm-note" class="muted">Other players see it on the map, in races and on the leaderboards. A nickname is fine, and it can be a name others use too. You can change it in Settings.</p>
+      </div>
+      <footer class="win-f"><button type="button" id="nm-alt"></button><button type="submit" class="primary" id="nm-ok">Continue</button></footer>
+    </form></div>
   </div>
   <script>
 
@@ -23523,7 +23536,7 @@ function renderBoard() {
   const mine = '<div class="lb-me">You: <b>' + B.fmt(+B.mine() || 0) + '</b></div>';
   if (!C || !C.enabled) { el.innerHTML = tabs + mine + '<p class="lb-note">Leaderboards need the online save (not set up in this build).</p>'; return; }
   if (!C.user) { el.innerHTML = tabs + mine + '<p class="lb-note">Sign in with Google (main menu) to join the leaderboards and see other drivers.</p>'; return; }
-  const name = '<div class="lb-name">Your name on the boards: <input id="lb-nick" maxlength="20" value="' + escHtml(C.board.name()) + '"><button type="button" id="lb-nick-save">Save</button></div>';
+  const name = '<div class="lb-name">Your name on the boards: <input id="lb-nick" maxlength="16" value="' + escHtml(C.board.name()) + '"><button type="button" id="lb-nick-save">Save</button></div>';
   const c = boardUi.cache.get(B.id);
   let list = '<p class="lb-note">Loading…</p>';
   if (c && c.err) list = '<p class="lb-note">' + escHtml(c.err) + '</p>';
@@ -23545,8 +23558,8 @@ $('cr-board').addEventListener('click', (e) => {
   const t = e.target.closest('button[data-lb]');
   if (t) { boardUi.tab = t.dataset.lb; renderBoard(); return; }
   if (e.target.id === 'lb-nick-save') {
-    const n = window.WDCloud && window.WDCloud.board.setName($('lb-nick').value);
-    if (!n) { careerPop('Name too short', '2–20 letters or numbers', 'minus'); return; }
+    const n = nameSet($('lb-nick').value);
+    if (!n) { careerPop('Name too short', '2–16 letters or numbers', 'minus'); return; }
     boardUi.cache.clear(); setTimeout(() => { if (careerTab === 'board') renderBoard(); }, 600);
   }
 });
@@ -23791,9 +23804,50 @@ function frSave() {
   const G = frNet(); if (G) G.to(frCodes(1));
 }
 function frSet(code, s, n) { FR.f[code] = { n: n || (FR.f[code] || {}).n || '', t: WDLive.now(), s }; frSave(); }
-// the first time a name is typed the player gets a code of their own
+// ---- player name (Matej 2026-12-29: everybody types one at the beginning, two players may have the same) ----
+// One name for the map, races, leaderboards and friends. Kept in cloud.js (`wd-board-name`); FR.name + FR.nt (when it was
+// typed) carry it to the player's other devices. Nobody is compared by name, only by id or friend code.
+const nm = { must: false, note: '' };
+const nameNow = () => (window.WDCloud && WDCloud.board.picked) || '';
+function nameSet(raw) {
+  const n = window.WDCloud && WDCloud.board.setName(raw); if (!n) return '';
+  FR.name = n; FR.nt = Date.now();
+  if (!(FR.code && frName(n))) frSave();
+  $('set-name-now').textContent = n;
+  if (window.WDLive && WDLive.renamed) WDLive.renamed();
+  return n;
+}
+function nameAsk(must) {
+  nm.must = must; $('nm-in').value = must ? '' : nameNow(); $('nm-msg').textContent = ''; $('nm-in').removeAttribute('aria-invalid');
+  $('nm-ok').textContent = must ? 'Continue' : 'Save name';
+  $('name-ask').hidden = false; ui.menu.inert = ui.settings.inert = true; nameSync();
+  if (!matchMedia('(pointer: coarse)').matches) $('nm-in').focus();
+}
+function nameDone() { $('name-ask').hidden = true; ui.menu.inert = ui.settings.inert = false; }
+// also called by cloud.js: a sign-in may bring the name from another device
+function nameSync() {
+  if ($('name-ask').hidden) return;
+  if (nm.must && nameNow()) { nameDone(); frLink(); return; }
+  const C = window.WDCloud, s = C.state, alt = $('nm-alt');
+  alt.hidden = nm.must && (!C.enabled || !!C.user); alt.textContent = nm.must ? 'I have an account: sign in' : 'Cancel';
+  const t = !nm.must || alt.hidden ? '' : s.note || (s.err ? 'Sign-in: ' + s.err : ''); // cleared again once the note is over
+  if (t !== nm.note) { nm.note = t; $('nm-msg').textContent = t; }
+}
+window.__WD_NAME_SYNC = nameSync;
+$('name-ask').querySelector('form').onsubmit = (e) => {
+  e.preventDefault();
+  if (!nameSet($('nm-in').value)) { $('nm-msg').textContent = 'Please type at least 2 letters or numbers.'; $('nm-in').setAttribute('aria-invalid', 'true'); $('nm-in').focus(); return; }
+  const first = nm.must; nameDone();
+  if (first) frLink(); else $('set-name').focus();
+};
+$('nm-in').oninput = () => { $('nm-msg').textContent = ''; $('nm-in').removeAttribute('aria-invalid'); };
+$('nm-alt').onclick = () => { if (nm.must) WDCloud.signIn(); else { nameDone(); $('set-name').focus(); } };
+$('name-ask').addEventListener('keydown', (e) => { if (e.key === 'Escape' && !nm.must) { e.stopPropagation(); $('nm-alt').click(); } });
+$('set-name').onclick = () => nameAsk(false);
+// the first time the Friends page opens the player gets a code of their own
 function frName(name) {
   const G = frNet(); if (!G || !name) return false;
+  if (FR.name !== name) FR.nt = Date.now();
   FR.name = name; if (!G.num(FR.code)) { FR.code = G.make(); FR.ct = Date.now(); }
   frSave(); frs.since = performance.now(); frs.at = 0;
   return G.start(FR.code, { name, town: FR.town });
@@ -23933,8 +23987,9 @@ function invSync() {
     if (k === 'name') {
       const name = frClean($('grp-name').value);
       if (!name) { say('Type your name first'); $('grp-name').focus(); return; }
+      const n = nameSet(name); if (!n) { say('At least 2 letters or numbers'); $('grp-name').focus(); return; }
       frs.rename = false; say('');
-      if (!frName(name)) { say('No connection. Try again in a minute.'); return; }
+      if (!frName(n)) { say('No connection. Try again in a minute.'); return; }
       if (frs.ask) { const c = frs.ask; frAskEnd(); frAsk(c); }
     } else if (k === 'ask') { const c = frs.ask; frAskEnd(); frAsk(c); }
     else if (k === 'no') { frAskEnd(); invClose(); return; }
@@ -23951,7 +24006,7 @@ function invSync() {
 function frAskEnd() { frs.ask = ''; if (/^#(add|friends)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
 function invOpen(from) {
   frs.from = from; frs.rename = false; $('inv-msg').textContent = '';
-  if (!$('grp-name').value) $('grp-name').value = frClean(FR.name || (window.WDCloud && WDCloud.board && WDCloud.user ? WDCloud.board.name() : ''));
+  if (nameNow() && !(FR.name && FR.code)) frName(frClean(FR.name || nameNow()));
   if (from === 'pause') { ui.pause.hidden = true; ui.invite.hidden = false; syncPhoneUi(); } else { mode = 'about'; show(ui.invite); }
   invSync();
 }
@@ -23960,7 +24015,7 @@ function invClose() { invHide(); if (frs.from === 'pause') { ui.pause.hidden = f
 // a friend's link: nothing is sent without a tap
 function frLink() {
   const old = /^#friends=/.test(location.hash), m = /^#add=([0-9a-z]{6})$/i.exec(location.hash), G = frNet(); if (!G || (!old && !(m && G.num(m[1])))) return;
-  if (mode !== 'menu' && mode !== 'about') return;
+  if ((mode !== 'menu' && mode !== 'about') || !$('name-ask').hidden) return; // comes back once the name is typed
   const c = m ? m[1].toUpperCase() : '';
   if (old || c === FR.code || (FR.f[c] || {}).s === 1) { frAskEnd(); invOpen('menu'); $('inv-msg').textContent = old ? 'This link is from an older version. Ask your friend for a new one.' : c === FR.code ? 'This is your own link. Send it to a friend.' : 'You are friends already'; return; }
   invOpen('menu'); frs.ask = c; invSync();
@@ -23987,9 +24042,12 @@ $('inv-share').onclick = async () => {
 };
 window.addEventListener('hashchange', frLink);
 // 2.49 had groups for a few hours: only the name is taken over
-try { const g = JSON.parse(localStorage.getItem('wd-group') || 'null'); if (g) { if (g.name && !FR.name) $('grp-name').value = frClean(g.name); localStorage.removeItem('wd-group'); } } catch { /* private mode */ }
+try { const g = JSON.parse(localStorage.getItem('wd-group') || 'null'); if (g) { if (g.name && !FR.name) FR.name = frClean(g.name); localStorage.removeItem('wd-group'); } } catch { /* private mode */ }
 if (FR.name && FR.code && frNet()) { frName(FR.name); }
-setTimeout(frLink, 0); // once the page is complete
+// a name from the friends list, or a newer one from another device, counts for everything
+if (FR.name && (FR.nt ? FR.name !== nameNow() : !nameNow())) WDCloud.board.setName(FR.name);
+$('set-name-now').textContent = nameNow();
+setTimeout(() => { if (!nameNow() && mode === 'menu') nameAsk(true); else frLink(); }, 0); // once the page is complete
 $('btn-friend').onclick = () => pickPlace(garagesGet().list.length ? 'travel' : 'home', inviteAt || frMeet());
 function gmMenuSync() {
   const tk = orTokens();
@@ -28752,6 +28810,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'Escape') {
+    if (!$('name-ask').hidden) { if (!nm.must) $('nm-alt').click(); return; }
     if (!$('map-filter').hidden) { mfOpen(null); return; }
     if (mapOpen) { closeDriveMap(); return; }
     if (!$('career').hidden) { closeCareer(); return; }
@@ -28793,6 +28852,7 @@ document.addEventListener('visibilitychange', () => {
 function bootPlay(fn) {
   const demo = scene.getObjectByName('demo');
   if (demo) scene.remove(demo);
+  nameDone();
   startAudio();
   fn();
 }

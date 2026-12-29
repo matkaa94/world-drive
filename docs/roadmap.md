@@ -177,7 +177,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Invite a player — share or copy a link to the game from the main screen; if you want, the link lets your friend start near your car (December 2026)
 - [x] Ready for more players — your car sends far less when nobody is near, crowds show the nearest cars only, and the game asks the public map servers much less (December 2026)
 - [x] Player counts — the main screen shows how many players are online and how many are driving near you (December 2026)
-- [x] Leaderboards — most km driven, most districts, longest drift, most earnings and most streets discovered; signed-in players under a nickname they choose (December 2026)
+- [x] Your name — chosen at the first start and shown on the map, in races, on the leaderboards and to friends; several players can have the same name, and you can change it in Settings (December 2026)
+- [x] Leaderboards — most km driven, most districts, longest drift, most earnings and most streets discovered; for players signed in with Google (December 2026)
 
 ## In progress
 

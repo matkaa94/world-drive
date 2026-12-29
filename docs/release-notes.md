@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Your cars, your daily challenges
+## Next · What is your name?
+- The game asks for your name at the first start. If you never chose one, it asks you once too.
+- Names do not have to be unique: several players can have the same one.
+- One name for everything: the map, races, the leaderboards and your friends. Players without a Google sign-in now show their name instead of "Guest" and four letters.
+- You can change it any time in Settings, under Game. Signed in with Google, it comes along to your other devices.
+
+## 2.56 · 2026-12-29 · Your cars, your daily challenges
 - The car list on the main screen shows only the cars you own. Car dealers still show every car.
 - The general goals, like "Finish 2 jobs", are gone, together with their rewards and their card on the Jobs page.
 - The line under the street name shows only a daily challenge that is still open. Once all three are done, it disappears.

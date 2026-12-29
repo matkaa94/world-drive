@@ -126,7 +126,8 @@
     'wd-friends-v1': { kind: 'merge', merge: (a, b) => {
       const old = !a || !a.code ? b : !b || !b.code ? a : (+b.ct || 0) <= (+a.ct || 0) ? b : a, f = Object.assign({}, b && b.f);
       for (const [c, x] of Object.entries((a && a.f) || {})) if (!f[c] || (+x.t || 0) >= (+f[c].t || 0)) f[c] = x;
-      return Object.assign({}, b, a, { v: 1, code: (old && old.code) || '', ct: (old && old.ct) || 0, f });
+      const nm = b && b.name && (!a || !a.name || (+b.nt || 0) > (+a.nt || 0)) ? b : a || {}; // the name typed last, on any device
+      return Object.assign({}, b, a, { v: 1, code: (old && old.code) || '', ct: (old && old.ct) || 0, f, name: nm.name || '', nt: +nm.nt || 0 });
     } }
   };
   // {v:1, list:[{id, lat, lon, h, label, t: last change, c?: built (when t moved on), home?, hs?: chosen as home at}], rm?: {id: removed at}, mv?: last move or removal}
@@ -347,6 +348,7 @@
       setUser(u);
       if (!u) return { cloud: false };
       const r = await sync({ full: true, get apply() { return !st.bootLate; } });
+      await boardPull();
       return { cloud: true, changed: r.changed };
     })();
     work.catch(() => {});
@@ -393,6 +395,7 @@
     setUser(u); ui('Syncing your progress…');
     // the game already read its saves: merge into localStorage, then restart so the game loads them
     const r = await sync({ full: true, apply: true });
+    await boardPull();
     if (r.changed) { ui('Cloud progress loaded, restarting…'); setTimeout(() => location.reload(), 600); }
   }
   // Sign out: progress is safe in the account, so it leaves this device (the next guest, or another
@@ -405,6 +408,7 @@
     const { U } = await loadSdk();
     await U.signOut(st.auth);
     for (const k of PROGRESS_KEYS) LS.del(k);
+    LS.del(BOARD_NAME_KEY); // the next player on this device types their own name
     meta.keys = {}; meta.fog = {}; setUser(null);
     location.reload();
   }
@@ -463,6 +467,8 @@
   let box = null, accOpen = false, accNews = '';
   function ui(msg) {
     if (!FB) return;
+    st.note = msg || '';
+    if (window.__WD_NAME_SYNC) window.__WD_NAME_SYNC(); // the name window offers sign-in too
     if (!box) {
       const card = document.querySelector('#menu .card');
       if (!card) return;
@@ -532,13 +538,25 @@
   // ---------------------------------------------------------------- leaderboards
   // leaderboard/{uid} = { name, km, districts, drift, earned, streets, at }: one public row per signed-in
   // player, written from the local career save (sync + when the board opens), readable by every signed-in
-  // player. The name is a nickname the player picks (default "Driver XXXX"), never the Google name.
+  // player. The name is the one the player typed at the first start (index.html "player name"; two players may have the
+  // same one), never the Google name. "Driver XXXX" is only left for old saves that have not been asked yet.
   // Rules: firestore.rules (owner writes only their row, numbers checked).
   const BOARD_FIELDS = ['km', 'districts', 'drift', 'earned', 'streets'];
   const BOARD_NAME_KEY = 'wd-board-name';
   function boardName() {
     const n = (LS.get(BOARD_NAME_KEY) || '').trim();
     return n || (st.user ? 'Driver ' + st.user.uid.slice(0, 4).toUpperCase() : 'Driver');
+  }
+  const NAME_MAX = 16;
+  const pickedName = () => (LS.get(BOARD_NAME_KEY) || '').trim();
+  // another device may have picked the name already
+  async function boardPull() {
+    if (!st.user || pickedName()) return;
+    try {
+      const { F } = await loadSdk();
+      const d = await F.getDoc(F.doc(st.db, 'leaderboard', st.user.uid)), n = d.exists() && d.data().name;
+      if (n && !/^Driver [0-9A-Z]{4}$/.test(n) && !pickedName()) { LS.set(BOARD_NAME_KEY, String(n).slice(0, 20)); ui(); }
+    } catch (e) { /* offline, or rules not published yet */ }
   }
   function boardRow() {
     const c = parse(LS.get('wd-career-v1')), s = (c && c.stats) || {};
@@ -549,9 +567,7 @@
   async function boardPush(force) {
     if (!st.user) return false;
     const { F } = await loadSdk();
-    if (!LS.get(BOARD_NAME_KEY) && !boardSent) { // another device may have picked the nickname already
-      try { const d = await F.getDoc(F.doc(st.db, 'leaderboard', st.user.uid)); const n = d.exists() && d.data().name; if (n && !/^Driver [0-9A-Z]{4}$/.test(n)) LS.set(BOARD_NAME_KEY, String(n).slice(0, 20)); } catch (e) { /* rules not published yet */ }
-    }
+    if (!boardSent) await boardPull();
     const row = boardRow(), h = fnv(JSON.stringify(row));
     if (!force && h === boardSent) return true;
     await F.setDoc(F.doc(st.db, 'leaderboard', st.user.uid), Object.assign(row, { at: Date.now() }));
@@ -571,8 +587,8 @@
     return { signedIn: true, rows, me: boardRow(), pushErr: pushErr ? String(pushErr.code || pushErr.message || pushErr) : '' };
   }
   function boardSetName(name) {
-    const n = String(name || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 20);
-    if (n.length < 2) return false;
+    const n = String(name || '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._'-]/gu, '').replace(/ {2,}/g, ' ').trim().slice(0, NAME_MAX).trim();
+    if ([...n].length < 2 || !/[\p{L}\p{N}]/u.test(n)) return false; // the published rules want 2 characters
     LS.set(BOARD_NAME_KEY, n);
     boardPush(true).catch(() => {});
     return n;
@@ -582,11 +598,11 @@
     enabled: !!FB,
     get guest() { return guest; },
     get user() { return st.user ? { uid: st.user.uid, name: meta.name } : null; },
-    get state() { return { lastSync: st.lastSync, newer: st.newer, err: st.err, busy: !!st.busy, bootLate: st.bootLate }; },
+    get state() { return { lastSync: st.lastSync, newer: st.newer, err: st.err, busy: !!st.busy, bootLate: st.bootLate, note: st.note || '' }; },
     signIn, signOut, wipe,
     sync: () => sync({ full: false, apply: false }),
     keys: SAVE_KEYS,
-    board: { fields: BOARD_FIELDS, top: boardTop, push: boardPush, name: boardName, setName: boardSetName },
+    board: { fields: BOARD_FIELDS, top: boardTop, push: boardPush, name: boardName, setName: boardSetName, get picked() { return pickedName(); } },
     // tests only (Firebase emulator): sign in with a fake Google account
     async _testSignIn(sub, name) {
       const { U } = await loadSdk();

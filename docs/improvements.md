@@ -9,6 +9,12 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Mapillary was removed on 2026-12-15 (not used in gameplay).
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
+## Player name at the first start (Matej 2026-12-29)
+- Matej: "at beginning user has to define name but no unique names, multiple players can have same name".
+- Before: two names (leaderboards, friends), neither asked at the start, guests were "Guest XXXX". Now one name, see docs/cloud-saves.md "Player name". A friend's link asks for the name first, then for the request.
+- Claude's choices, Matej has not confirmed them: existing players without a name are asked once, 2 to 16 characters, sign-in offered in the window, no filter for rude names.
+- Tests that open the game must set `wd-board-name` first, or the name window lies over the main screen. Test: world-drive-tests/name/name.cjs.
+
 ## Cars with a job, post rounds, towing (Matej 2026-12-28)
 - Matej: "Implement idea 3 as well as other jobs, like postal service (deliver 3-5 packages) and towing cars with right category car".
 - `JOB_KIND` has one row per kind: level, class, pay, texts, `gentle` (slides, jumps, bumps from 3 m/s cost a star), `pace` (speed bonus). It is copied to the explorer worker, so no functions in it. How a job is laid out: `jobPlan(kind)`.
