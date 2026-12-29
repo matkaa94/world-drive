@@ -1081,6 +1081,7 @@
     .map-win .win-h { position: relative; z-index: 2; } #drive-map-el .leaflet-bar a, .wd-dist-fit { color: var(--ink); border-color: var(--line); }
 
     #drive-pin { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .win-f #drive-eta { color: #9ad8ff; font-size: 15px; font-variant-numeric: tabular-nums; }
+    .win-f .seg button { min-height: 42px; } #drive-map .win-f > div:first-child { flex: 1; }
     #drive-btns { flex: none; display: flex; gap: 8px; } #drive-map:not(.has-dest) #drive-btns, #drive-map.has-dest .win-f .muted { display: none; }
 
     .addr-list button.addr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; } .addr b, .addr span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .addr span { grid-row: 2; font-size: 12px; color: var(--muted); } .addr em { grid-area: 1 / 2 / 3 / 3; align-self: center; font-style: normal; font-size: 13px; color: #9ad8ff; }
@@ -1400,7 +1401,7 @@
         <div id="map-search"><input id="map-q" type="text" placeholder="Search address or place" aria-label="Search address or place" autocomplete="off" enterkeyhint="search" /><button id="map-find" type="button" aria-label="Search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button><ul id="map-results" class="addr-list" aria-live="polite" hidden></ul></div>
         <div class="map-modes"><button type="button" data-mm="2d" class="on">2D</button><button type="button" data-mm="3d">3D</button></div><button type="button" class="mf-btn" id="map-filter-btn" aria-expanded="false" aria-controls="map-filter">Filter</button><button type="button" class="win-x" id="drive-map-close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span>Close</span></button></header>
       <div class="win-b"><div id="drive-map-el"></div></div>
-      <footer class="win-f"><div><p id="drive-pin">No destination set</p><p id="drive-eta" role="status" hidden></p><p class="muted">Tap the map to set a destination.</p></div><div id="drive-btns"><button id="drive-map-clear" type="button">Clear destination</button><button id="drive-map-go" class="primary" type="button">Drive there</button></div></footer>
+      <footer class="win-f"><div><p id="drive-pin">No destination set</p><p id="drive-eta" role="status" hidden></p><p class="muted">Tap the map to set a destination.</p></div><div id="gps-mode" class="seg" role="group" aria-label="Kind of route"><button type="button" data-gm="legal" title="Obeys one-way streets and turn bans">Legal</button><button type="button" data-gm="fast" title="The quickest way, also against one-way streets">Fastest</button></div><div id="drive-btns"><button id="drive-map-clear" type="button">Clear destination</button><button id="drive-map-go" class="primary" type="button">Drive there</button></div></footer>
     </div>
     <div id="map3d-layer" hidden><canvas id="map3d-dist"></canvas><canvas id="map3d-labels"></canvas><div id="map3d-load" role="status" hidden><i aria-hidden="true"></i><span></span></div></div>
     <div id="map3d-ctl"><button type="button" id="map3d-rot-l" title="Rotate" aria-label="Rotate left"><svg class="ic" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button><button type="button" id="map3d-rot-r" title="Rotate" aria-label="Rotate right"><svg class="ic" aria-hidden="true"><use href="#i-rotate-cw"/></svg></button><button type="button" id="map3d-in">+</button><button type="button" id="map3d-out">−</button><button type="button" id="map3d-center">Car</button></div>
@@ -1952,9 +1953,16 @@ function parseColour(raw, fallback) {
   return named[s.replace(/[^a-z]/g, '')] || fallback;
 }
 
+// One-way: 1 = along the points, -1 = against them, 0 = both ways. Roundabouts and motorways are one-way without a tag.
+function owDir(tags) {
+  const o = String(tags.oneway || '');
+  if (o === 'yes' || o === 'true' || o === '1') return 1;
+  if (o === '-1' || o === 'reverse') return -1;
+  return !o && (tags.junction === 'roundabout' || tags.junction === 'circular' || tags.highway === 'motorway') ? 1 : 0;
+}
 function roadMeta(tags) {
   const hw = tags.highway;
-  const ow = tags.oneway === 'yes' || tags.oneway === 'true' || tags.oneway === '1' || tags.oneway === '-1';
+  const ow = owDir(tags);
   let lanes = parseInt(String(tags.lanes || '').split(';')[0], 10);
   if (!(lanes >= 1)) {
     if (ow) lanes = ({ motorway: 2, trunk: 2, primary: 2, secondary: 1, tertiary: 1, residential: 1, unclassified: 1, living_street: 1, service: 1, motorway_link: 1, trunk_link: 1, primary_link: 1, secondary_link: 1, tertiary_link: 1 })[hw] || 1;
@@ -2167,6 +2175,7 @@ const settings = {
   steerSide: (() => { try { return localStorage.getItem('wd-steer-side') === 'right' ? 'right' : 'left'; } catch { return 'left'; } })(),
   autoFs: (() => { try { return localStorage.getItem('wd-autofs') === 'off' ? 'off' : 'on'; } catch { return 'on'; } })(),
   newBuildings: (() => { try { return localStorage.getItem('wd-buildings') !== 'old'; } catch { return true; } })(),
+  gpsRoute: (() => { try { return localStorage.getItem('wd-gps-route') === 'fast' ? 'fast' : 'legal'; } catch { return 'legal'; } })(),
   perfHud: (() => { try { return localStorage.getItem('wd-perf-hud') === 'on'; } catch { return false; } })()
 };
 // Residential kit swap (AABB-placed Kenney/procedural houses instead of OSM footprints) is off by default:
@@ -6233,7 +6242,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p20:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p21:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -8752,8 +8761,14 @@ function raceTags(tags){
   var o={}; for (var k in tags) if (k!=='highway') o[k]=tags[k];
   return o;
 }
+function owDir(tags){ // see the one outside the worker
+  var o=String(tags.oneway||'');
+  if (o==='yes'||o==='true'||o==='1') return 1;
+  if (o==='-1'||o==='reverse') return -1;
+  return !o && (tags.junction==='roundabout'||tags.junction==='circular'||tags.highway==='motorway') ? 1 : 0;
+}
 function roadMeta(tags){
-  var hw=tags.highway, ow=tags.oneway==='yes'||tags.oneway==='true'||tags.oneway==='1'||tags.oneway==='-1';
+  var hw=tags.highway, ow=owDir(tags);
   var lanes=parseInt(String(tags.lanes||'').split(';')[0],10);
   if(!(lanes>=1)){
     if(ow) lanes=({motorway:2,trunk:2,primary:2,secondary:1,tertiary:1,residential:1,unclassified:1,living_street:1,service:1,motorway_link:1,trunk_link:1,primary_link:1,secondary_link:1,tertiary_link:1})[hw]||1;
@@ -8762,7 +8777,7 @@ function roadMeta(tags){
   if(hw==='raceway') lanes=1;
   var w=parseFloat(String(tags.width||'').replace(',','.').split(';')[0]);
   var wt=w>=2&&w<=30 ? 1 : 0; // a measured width
-  if(!wt) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
+  if(!wt) w=+((ow&&!tags.oneway&&!tags.lanes&&hw!=='motorway'?2:lanes)*(LANE_W[hw]||3.2)).toFixed(2); // one wide lane around a roundabout
   var ms=limitKmh(tags.maxspeed);
   var lf=parseInt(String(tags['lanes:forward']||'').split(';')[0],10);
   var lb=parseInt(String(tags['lanes:backward']||'').split(';')[0],10);
@@ -8897,7 +8912,7 @@ function roadExtra(row, tags){
   if (/rural|motorway|trunk/.test(zn)) row._zone=1; else if (/urban|zone|living_street|walk/.test(zn)) row._zone=2;
   var sd=String(tags.sidewalk||tags['sidewalk:both']||'').toLowerCase();
   if (sd==='no'||sd==='none'||sd==='separate') row._sw=0;
-  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes'){ row._sw=1; row._sd=sd==='left'?1:sd==='right'?2:0; }
+  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes'){ row._sw=1; row._sd=sd==='left'?1:sd==='right'?2:0; if (row._sd && owDir(tags)<0) row._sd=3-row._sd; }
   else if ((tags['sidewalk:left']==='no'||tags['sidewalk:left']==='separate') && (tags['sidewalk:right']==='no'||tags['sidewalk:right']==='separate')) row._sw=0;
   var lt=String(tags.lit||'').toLowerCase();
   if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
@@ -8938,6 +8953,7 @@ function classify(tags, pts, b,r,w,p,tr, osmId){
     var sp=keepRoadPts(pts);
     if (sp.length>=4){
       var m=roadMeta(tags);
+      if (owDir(tags)<0) for (var ra=0, rb=sp.length-2; ra<rb; ra+=2, rb-=2){ var rx=sp[ra], rz=sp[ra+1]; sp[ra]=sp[rb]; sp[ra+1]=sp[rb+1]; sp[rb]=rx; sp[rb+1]=rz; } // points run with the traffic
       var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
       row._id=osmId; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb; if (m.wt) row._wt=1;
       roadExtra(row, tags);
@@ -10096,8 +10112,14 @@ function raceTags(tags){
   var o={}; for (var k in tags) if (k!=='highway') o[k]=tags[k];
   return o;
 }
+function owDir(tags){ // see the one outside the worker
+  var o=String(tags.oneway||'');
+  if (o==='yes'||o==='true'||o==='1') return 1;
+  if (o==='-1'||o==='reverse') return -1;
+  return !o && (tags.junction==='roundabout'||tags.junction==='circular'||tags.highway==='motorway') ? 1 : 0;
+}
 function roadMeta(tags){
-  var hw=tags.highway, ow=tags.oneway==='yes'||tags.oneway==='true'||tags.oneway==='1'||tags.oneway==='-1';
+  var hw=tags.highway, ow=owDir(tags);
   var lanes=parseInt(String(tags.lanes||'').split(';')[0],10);
   if(!(lanes>=1)){
     if(ow) lanes=({motorway:2,trunk:2,primary:2,secondary:1,tertiary:1,residential:1,unclassified:1,living_street:1,service:1,motorway_link:1,trunk_link:1,primary_link:1,secondary_link:1,tertiary_link:1})[hw]||1;
@@ -10106,7 +10128,7 @@ function roadMeta(tags){
   if(hw==='raceway') lanes=1;
   var w=parseFloat(String(tags.width||'').replace(',','.').split(';')[0]);
   var wt=w>=2&&w<=30 ? 1 : 0; // a measured width
-  if(!wt) w=+(lanes*(LANE_W[hw]||3.2)).toFixed(2);
+  if(!wt) w=+((ow&&!tags.oneway&&!tags.lanes&&hw!=='motorway'?2:lanes)*(LANE_W[hw]||3.2)).toFixed(2); // one wide lane around a roundabout
   var ms=limitKmh(tags.maxspeed);
   var lf=parseInt(String(tags['lanes:forward']||'').split(';')[0],10);
   var lb=parseInt(String(tags['lanes:backward']||'').split(';')[0],10);
@@ -10826,7 +10848,7 @@ function roadExtra(row, tags){
   if (/rural|motorway|trunk/.test(zn)) row._zone=1; else if (/urban|zone|living_street|walk/.test(zn)) row._zone=2;
   var sd=String(tags.sidewalk||tags['sidewalk:both']||'').toLowerCase();
   if (sd==='no'||sd==='none'||sd==='separate') row._sw=0;
-  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes'){ row._sw=1; row._sd=sd==='left'?1:sd==='right'?2:0; }
+  else if (sd==='both'||sd==='left'||sd==='right'||sd==='yes'){ row._sw=1; row._sd=sd==='left'?1:sd==='right'?2:0; if (row._sd && owDir(tags)<0) row._sd=3-row._sd; }
   else if ((tags['sidewalk:left']==='no'||tags['sidewalk:left']==='separate') && (tags['sidewalk:right']==='no'||tags['sidewalk:right']==='separate')) row._sw=0;
   var lt=String(tags.lit||'').toLowerCase();
   if (lt==='no'||lt==='disused') row._lit=0; else if (lt) row._lit=1;
@@ -11004,6 +11026,7 @@ function fromOverpass(json){
       var sp=keepRoadPts(pts);
       if (sp.length>=4){
         var m=roadMeta(tags);
+        if (owDir(tags)<0) for (var ra=0, rb=sp.length-2; ra<rb; ra+=2, rb-=2){ var rx=sp[ra], rz=sp[ra+1]; sp[ra]=sp[rb]; sp[ra+1]=sp[rb+1]; sp[rb]=rx; sp[rb+1]=rz; } // points run with the traffic
         var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
         row._id=el.id; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb; if (m.wt) row._wt=1;
         roadExtra(row, tags);
@@ -28446,7 +28469,11 @@ function navKey(x, z, snap) {
   return Math.round(x / snap) + ',' + Math.round(z / snap);
 }
 
-function buildNavGraph() {
+// fast = the "Fastest" route: one-way streets count both ways (a step against the traffic is marked wrong), no turn bans,
+// and the quickest way wins instead of the shortest. Motorways stay one-way.
+const gpsFast = () => settings.gpsRoute === 'fast';
+const NAV_KEEP_OW = /^motorway/;
+function buildNavGraph(fast) {
   const SNAP = 8;
   const nodes = new Map();
   function node(x, z) {
@@ -28459,11 +28486,11 @@ function buildNavGraph() {
   function link(a, b, c, name, ow, v) {
     if (a.k === b.k || !(c > 0.4)) return;
     a.e.push({ to: b.k, c, name, v });
-    if (!ow) b.e.push({ to: a.k, c, name, v });
+    if (!ow || fast && ow !== 2) b.e.push({ to: a.k, c, name, v, wrong: !!ow });
   }
   const roads = collectNavRoads();
   for (const row of roads) {
-    const ow = !!row[2];
+    const ow = row[2] ? NAV_KEEP_OW.test(row._hw) ? 2 : 1 : 0;
     const name = roadName(row), v = postedMs(row);
     for (let i = 7; i < row.length; i += 2) {
       const a = node(row[i - 2], row[i - 1]);
@@ -28471,7 +28498,7 @@ function buildNavGraph() {
       link(a, b, Math.hypot(row[i] - row[i - 2], row[i + 1] - row[i - 1]), name, ow, v);
     }
   }
-  return { nodes, SNAP, roads };
+  return { nodes, SNAP, roads, fast: !!fast };
 }
 
 function nearestNav(x, z, g) {
@@ -28532,6 +28559,8 @@ function astarNav(g, sk, ek) {
     return [{ x: n.x, z: n.z, name: '' }];
   }
   const goal = nodes.get(ek);
+  let top = 1; // metres per unit of cost at best: 1 = the cost is the length, in fast mode it is seconds
+  if (g.fast) for (const n of nodes.values()) for (const e of n.e) top = Math.max(top, etaMs(e.v));
   const open = [[0, sk]];
   const came = new Map();
   const gsc = new Map([[sk, 0]]);
@@ -28550,12 +28579,12 @@ function astarNav(g, sk, ek) {
     for (const e of n.e) {
       const t = nodes.get(e.to);
       if (!t) continue;
-      if (restrictedTurn(prev, n, t)) continue;
-      const ng = gs + e.c;
+      if (!g.fast && restrictedTurn(prev, n, t)) continue;
+      const ng = gs + (g.fast ? e.c / etaMs(e.v) + (prev && etaCorner(prev, n, t) ? ETA_TURN_S : 0) : e.c);
       if (ng >= (gsc.has(e.to) ? gsc.get(e.to) : 1e15)) continue;
       gsc.set(e.to, ng);
-      came.set(e.to, { prev: k, name: e.name, v: e.v });
-      open.push([ng + Math.hypot(t.x - goal.x, t.z - goal.z), e.to]);
+      came.set(e.to, { prev: k, name: e.name, v: e.v, wrong: e.wrong });
+      open.push([ng + Math.hypot(t.x - goal.x, t.z - goal.z) / top, e.to]);
     }
   }
   if (!came.has(ek)) return null;
@@ -28566,6 +28595,7 @@ function astarNav(g, sk, ek) {
     const c = came.get(cur);
     if (!c) break;
     path[path.length - 1].v = c.v; // speed limit on the way to this point
+    if (c.wrong) path[path.length - 1].wrong = true; // against the one-way direction
     cur = c.prev;
     const n = nodes.get(cur);
     path.push({ x: n.x, z: n.z, name: c.name || '' });
@@ -28578,20 +28608,21 @@ function attachNavHit(g, hit) {
   const k = navKey(hit.x, hit.z, g.SNAP);
   if (!g.nodes.has(k)) g.nodes.set(k, { k, x: hit.x, z: hit.z, e: [] });
   const row = hit.row;
-  const ow = !!row[2];
+  const ow = !!row[2], back = g.fast && !NAV_KEEP_OW.test(row._hw);
   const i = hit.i;
   const aN = navKey(row[i - 2], row[i - 1], g.SNAP);
   const bN = navKey(row[i], row[i + 1], g.SNAP);
   const name = roadName(row), v = postedMs(row);
-  function conn(fromK, toK, c) {
+  function conn(fromK, toK, c, wrong) {
     if (!g.nodes.has(fromK) || !g.nodes.has(toK) || fromK === toK || !(c > 0.2)) return;
-    g.nodes.get(fromK).e.push({ to: toK, c, name, v });
+    g.nodes.get(fromK).e.push({ to: toK, c, name, v, wrong: !!wrong });
   }
   const ca = Math.hypot(hit.x - row[i - 2], hit.z - row[i - 1]);
   const cb = Math.hypot(hit.x - row[i], hit.z - row[i + 1]);
   if (ow) {
     conn(aN, k, ca);
     conn(k, bN, cb);
+    if (back) { conn(k, aN, ca, true); conn(bN, k, cb, true); }
   } else {
     conn(aN, k, ca); conn(k, aN, ca);
     conn(bN, k, cb); conn(k, bN, cb);
@@ -28599,8 +28630,8 @@ function attachNavHit(g, hit) {
   return k;
 }
 
-function routeGps(x, z, dx, dz) {
-  const g = buildNavGraph();
+function routeGps(x, z, dx, dz, fast) {
+  const g = buildNavGraph(fast);
   if (!g.roads.length) return null;
   const a = nearestNav(x, z, g);
   const b = nearestNav(dx, dz, g);
@@ -28624,6 +28655,8 @@ function fmtGpsM(m) {
 // there to the end (rm, rt). Our own routes have the speed limit (v) of each piece instead of a time.
 const ETA_PACE = 0.8;   // nobody averages the limit itself: bends, lights, other cars
 const ETA_TURN_S = 4;   // slowing down for a corner
+const etaMs = (v) => (v || 50) / 3.6 * ETA_PACE;
+const etaCorner = (a, p, b) => Math.cos(gpsHeading(p.x, p.z, b.x, b.z) - gpsHeading(a.x, a.z, p.x, p.z)) < 0.7;
 function routeSums(path) {
   let rm = 0, rt = 0;
   for (let i = path.length - 1; i >= 0; i--) {
@@ -28632,8 +28665,8 @@ function routeSums(path) {
     if (!a) break;
     if (p.m === undefined) p.m = Math.hypot(p.x - a.x, p.z - a.z);
     if (p.t === undefined) {
-      p.t = p.m / ((p.v || 50) / 3.6 * ETA_PACE);
-      if (b && p.m > 0 && Math.cos(gpsHeading(p.x, p.z, b.x, b.z) - gpsHeading(a.x, a.z, p.x, p.z)) < 0.7) p.t += ETA_TURN_S;
+      p.t = p.m / etaMs(p.v);
+      if (b && p.m > 0 && etaCorner(a, p, b)) p.t += ETA_TURN_S;
     }
     rm += p.m; rt += p.t;
   }
@@ -28714,6 +28747,7 @@ function requestOsrmRoute() {
     if (gps.edge || !hit || hit.d > GPS_OFF_M) {
       gps.edge = false;
       setGpsPath(line);
+      gpsQuicker();
       updateGpsNav(false);
       syncDriveMapGps(true);
     } else if (mapOpen) syncDriveMapGps(true);
@@ -28725,6 +28759,28 @@ function requestOsrmRoute() {
     if (mapOpen) syncDriveMapGps(false);
     console.warn('route', err);
   });
+}
+
+// Fastest route to a far target: OSRM only knows the legal way, so the part through the loaded streets is planned again
+// here, up to where the line leaves them. Again every GPS_QUICK_M, because new streets have come in by then.
+const GPS_QUICK_M = 400;
+let gpsQuickAt = 0; // metres that were left at the last try
+function gpsQuicker() {
+  gpsQuickAt = gps.remain = (routeLeft() || { m: 0 }).m;
+  if (!gpsFast() || TT.run || gps.edge || gps.none) return;
+  const way = gpsAhead();
+  let i = 0;
+  while (i + 1 < way.length && gpsQuickAt - way[i + 1].rm < 3000 && chunkIndex.has(Math.floor(way[i + 1].x / CHUNK) + ',' + Math.floor(way[i + 1].z / CHUNK))) i++;
+  if (i < 2 || gpsQuickAt - way[i].rm < 60) return;
+  const f = routeGps(drive.x, drive.z, way[i].x, way[i].z, true), end = f && f[f.length - 1];
+  if (!end || Math.hypot(end.x - way[i].x, end.z - way[i].z) > 12) return;
+  routeSums(f);
+  if (f[0].rt < routeLeft().s - way[i].rt - 3) setGpsPath(f.concat(way.slice(i + 1)));
+}
+function setGpsRoute(kind) {
+  settings.gpsRoute = kind === 'fast' ? 'fast' : 'legal';
+  try { localStorage.setItem('wd-gps-route', settings.gpsRoute); } catch { /* storage off */ }
+  if (gps.dest && !TT.run) planGps(); else gpsMapLine();
 }
 
 function updateGpsNav(forceReroute) {
@@ -28739,7 +28795,7 @@ function updateGpsNav(forceReroute) {
   if (gps.none && !gpsFar()) { gps.none = false; gps.fail = ''; } // the player found a way there after all
   if (!TT.run && !gps.none && (forceReroute || ((!hit || hit.d > GPS_OFF_M) && now - gpsRerouteAt > 900))) {
     gpsRerouteAt = now;
-    const fresh = routeGps(drive.x, drive.z, gps.dest.x, gps.dest.z);
+    const fresh = routeGps(drive.x, drive.z, gps.dest.x, gps.dest.z, gpsFast());
     if (fresh) { setGpsPath(fresh); gps.edge = gpsFar(); }
     else {
       if (!gps.path.length) setGpsPath(gps.osrm);
@@ -28750,6 +28806,7 @@ function updateGpsNav(forceReroute) {
     syncDriveMapGps();
   }
   if (gps.edge && !gps.wait && !TT.run && now - gpsOsrmAt > 10000) { if (gpsFar()) requestOsrmRoute(); else gps.edge = false; }
+  if (gpsFast() && hit && hit.d <= GPS_OFF_M && gps.at && Math.abs(gpsQuickAt - gps.remain) > GPS_QUICK_M) { gpsQuicker(); hit = locateOnRoute(); }
   // Forget the part already driven, so it can never show up again when the car comes back to the route.
   if (hit && hit.d <= GPS_OFF_M) {
     if (hit.i > 1) { gps.path = gps.path.slice(hit.i - 1); hit.i = 1; }
@@ -28827,7 +28884,7 @@ function gpsRoadEnd() {
   if (!e || !(gps.remain < 15) || Math.hypot(drive.x - e.x, drive.z - e.z) > 12) return false;
   if (!chunkIndex.has(Math.floor(d.x / CHUNK) + ',' + Math.floor(d.z / CHUNK)) || now - gpsEndAt < 1000) return false;
   gpsEndAt = now;
-  const fresh = routeGps(drive.x, drive.z, d.x, d.z); // streets loaded since then may lead closer
+  const fresh = routeGps(drive.x, drive.z, d.x, d.z, gpsFast()); // streets loaded since then may lead closer
   let m = 0; // no way on from here (one-way streets): this is as close as it gets
   for (let i = 1; fresh && i < fresh.length; i++) m += Math.hypot(fresh[i].x - fresh[i - 1].x, fresh[i].z - fresh[i - 1].z);
   const f = fresh && fresh[fresh.length - 1], left = Math.hypot(e.x - d.x, e.z - d.z);
@@ -28855,8 +28912,12 @@ function setGpsDest(lat, lon, label, fuel) {
   const w = latLonToWorld(lat, lon);
   gps.dest = { lat, lon, x: w.x, z: w.z, label: label || placeLabel(lat, lon, 'Pin'), fuel: !!fuel };
   gps.arrived = false;
+  planGps();
+}
+// Plans the way to the destination from where the car is now: a new destination, or the other kind of route.
+function planGps() {
   gps.osrm = null; gps.none = gps.wait = false; gps.fail = '';
-  setGpsPath(routeGps(drive.x, drive.z, w.x, w.z));
+  setGpsPath(routeGps(drive.x, drive.z, gps.dest.x, gps.dest.z, gpsFast()));
   gps.edge = gps.path.length > 0 && gpsFar(); // only up to the edge of the loaded roads until OSRM answers
   gpsRerouteAt = performance.now();
   if (playMode === 'stream') requestOsrmRoute();
@@ -30197,11 +30258,12 @@ function gpsMapLine() {
   const el = $('drive-eta'); el.hidden = !on;
   if (on) {
     const air = airM(gps.dest.lat, gps.dest.lon);
-    el.textContent = left ? fmtDist(left.m) + ' · about ' + fmtDrive(left.s) + ' at the speed limits'
+    el.textContent = left ? fmtDist(left.m) + ' · about ' + fmtDrive(left.s) + ' at the speed limits' + (gpsAhead().some((p) => p.wrong) ? ', partly against one-way streets' : '')
       : gps.none || (gps.fail && !gps.wait) ? gps.fail + '. ' + fmtDist(air) + ' in a straight line.'
       : gps.wait ? 'Finding the way…' : air < 60 ? 'You are there' : 'No street leads there. ' + fmtDist(air) + ' in a straight line.';
   }
   $('drive-map').classList.toggle('has-dest', on);
+  for (const b of $('gps-mode').children) { const me = b.dataset.gm === settings.gpsRoute; b.classList.toggle('on', me); b.setAttribute('aria-pressed', me); }
 }
 // straight line from the car in real metres (the game's flat map stretches far away)
 function airM(lat, lon) {
@@ -30808,7 +30870,7 @@ function map3dSyncIcons() {
 }
 function map3dRoute() {
   const o = map3d.objs, path = gpsAhead();
-  const W = Math.max(5, Math.round(map3d.dist / 60) / 4), key = W + ':' + M3.hVer + ':' + path.length + ':' + (path[0] ? path[0].x.toFixed(0) + ',' + path[0].z.toFixed(0) : '') + ':' + (path.length ? path[path.length - 1].x.toFixed(0) : '');
+  const W = Math.max(5, Math.round(map3d.dist / 60) / 4), key = W + ':' + M3.hVer + ':' + path.length + ':' + (path[0] ? path[0].x.toFixed(0) + ',' + path[0].z.toFixed(0) : '') + ':' + (path[1] ? Math.round(path[1].rm) : '') + ':' + (path.length ? path[path.length - 1].x.toFixed(0) : '');
   if (key === map3d.routeKey) return;
   map3d.routeKey = key;
   const pos = [], idx = [];
@@ -31153,6 +31215,7 @@ window.__WD_MAP3D_STREET = (cx, cy) => { const r = map3dStreet(cx, cy); return r
 
 $('drive-map-close').onclick = () => closeDriveMap();
 $('drive-map-clear').onclick = () => clearGps();
+for (const b of $('gps-mode').children) b.onclick = () => setGpsRoute(b.dataset.gm);
 $('drive-map-go').onclick = () => closeDriveMap();
 $('btn-golden').onclick = () => { if (invUse('orpass')) gmMenuSync(); };
 // The map picker serves three jobs: the first home garage, a trip with a ticket, and a new area for an explorer.
@@ -32480,10 +32543,28 @@ window.__WD_GPS = function () {
     turnM: gps.turnM != null ? +Number(gps.turnM).toFixed(1) : null,
     arrived: !!gps.arrived,
     pts: (gps.path || []).length,
-    left: routeLeft(), edge: gps.edge, none: gps.none, fail: gps.fail,
+    left: routeLeft(), wrong: gpsAhead().filter((p) => p.wrong).length, edge: gps.edge, none: gps.none, fail: gps.fail,
     ahead: gpsAhead().map((p) => [+p.x.toFixed(1), +p.z.toFixed(1)]),
     through: collectNavRoads().length
   };
+};
+window.__WD_GPS_ROUTE = (kind) => { setGpsRoute(kind); return window.__WD_GPS(); };
+// metres of the route that run along no loaded street (none) or only against one-way streets (wrong)
+window.__WD_GPS_AUDIT = () => {
+  const p = gpsAhead(), rows = collectNavRoads(), o = { m: 0, wrong: 0, none: 0, at: [] };
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i], L = Math.hypot(b.x - a.x, b.z - a.z), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+    if (L < 3) continue;
+    let ok = false, bad = null;
+    for (const r of rows) for (let q = 7; q < r.length && !ok; q += 2) {
+      if (distToSeg(mx, mz, r[q - 2], r[q - 1], r[q], r[q + 1]).d > 5) continue;
+      const dx = r[q] - r[q - 2], dz = r[q + 1] - r[q - 1], c = (dx * (b.x - a.x) + dz * (b.z - a.z)) / (L * Math.hypot(dx, dz) || 1);
+      if (Math.abs(c) < 0.85) continue;
+      if (!r[2] || c > 0) ok = true; else bad = r;
+    }
+    o.m += L; if (!ok) { o[bad ? 'wrong' : 'none'] += L; if (bad && o.at.length < 5) o.at.push([roadName(bad), Math.round(L), !!b.wrong]); }
+  }
+  return o;
 };
 window.__WD_GPS_TICK = () => { updateGpsNav(false); gpsArrive(); drawMinimap(); return window.__WD_GPS(); };
 window.__WD_BOOT = true;
