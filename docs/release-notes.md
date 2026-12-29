@@ -10,7 +10,12 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · All World cars rebuilt
+## Next · One skill for all idle explorers
+- "Idle explorer", "Explorer crew" and "Explorer jobs" are one skill now: "Idle explorers" in the Explorer branch. Hire and upgrade all three explorers there and unlock their jobs.
+- Everything you learned stays learned, and every step still costs 1 skill point.
+- From there, one button takes you to the page where you give them orders.
+
+## 2.69 · 2026-12-29 · All World cars rebuilt
 
 - All 16 Universal cars have new bodies: rounder, with taller roofs, real wheel arches and better proportions. SUVs now stand tall, saloons and sports cars have cleaner lines. Your paint, parts and number plate stay as they are.
 - New pictures of these cars on the main screen and at the dealer.
