@@ -10,7 +10,17 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · One skill for all idle explorers
+## Next · Career stats in groups
+- Career, Driver: the career stats are sorted into seven groups: Exploring, Jobs, Challenges, Stunts, Careful driving, Speed cameras, and Money and fuel. Tap one to open or close it.
+- Each group shows its most important numbers while it is closed.
+
+## 2.73 · 2026-12-29 · Arrows for one-way streets
+- The small map and the big M map show arrows on one-way streets, so you see which way to go before you turn in. Streets you have not explored yet have them too.
+- Some one-way streets pointed the wrong way in the game: the arrows on the road, the traffic and the route. They follow the real direction now.
+- Roundabouts and motorways are always one-way now. Some counted as two-way before.
+- The game downloads its map data once more after this update.
+
+## 2.72 · 2026-12-29 · One skill for all idle explorers
 - "Idle explorer", "Explorer crew" and "Explorer jobs" are one skill now: "Idle explorers" in the Explorer branch. Hire and upgrade all three explorers there and unlock their jobs.
 - Everything you learned stays learned, and every step still costs 1 skill point.
 - From there, one button takes you to the page where you give them orders.

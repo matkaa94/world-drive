@@ -328,6 +328,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - Top bar (`distHud`): district, city, country and world take turns every 6 s (`DIST_LV`). The levels lie on top of each other, so the bar does not move.
 - `distLevel(k)` is the one source for top bar and profile. District % = streets, the others = uncovered map area. Km = streets discovered in the visited districts (`distStreetKm`), a finished district counts in full.
 - Country: looked up once per state (Nominatim, zoom 3) and saved as `DIST.a[state].cc`. Its area comes from `COUNTRY_KM2` (Wikidata), no country outlines are loaded. City = town of the district, or the city above it for boroughs that are towns of their own (`CITY_OF_TOWNS`: add a city there).
+- Career stats (Matej 2026-12-29: "too much stats and confusing"): `groups` in `renderCareer`, all closed at first, `statOpen` keeps what is open. A new stat goes into one of the groups, never beside them.
 - Explored places (Career, Driver; Matej 2026-12-29): `distPlaces` groups continent > country > city > district, own place first and open, only visited districts. Continents: `CONTINENT`. A district whose country is not known yet stands under "Other places" until `distUpper` has asked for it. Villages (district = town) stand under "Towns and villages".
 - `fogAreaKm2` counts per 64x64 block and remembers it (`FOG.areaN`): 3,600 blocks take 1 ms. Code that changes fog cells must go through `fogSet`.
 - Change since yesterday: `coverChange`, saved on the device in `wd-cover-v1`. "Yesterday" = the last value before today. `coverShow` 0/1/2 = none / beside the % / also beside the km.
@@ -1421,3 +1422,9 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - `#mm-friends` under the player count: one request with Accept first, then friends online (2 on phones, 4 on PC). Location = town, or the race course. `FR` = saved list, `frs` = what is live, `frTick` / `frRead` / `frMenu` / `invSync` in `index.html`, "friends" in `live.js`.
 - Replaces the friend groups above (one idea of "friends" is enough). A declined player is hidden for 7 days.
 - Checked with three browsers: request by link and by code, accept, decline, both asked, remove, last seen, restart, private race lobby, two lobbies at the same moment.
+
+## One-way arrows on the maps (2026-12-29, Matej: "on minimap include arrows for one way streets")
+- [x] `onewayMarksOf(data, big)` works the arrows out once per map square (about every 80 m, M map 130 m), `drawOnewayMarks` paints them into the stored minimap picture (`minimapLayer`), above the fog. Always on, no filter entry. Not on the 2D and 3D map.
+- [x] `oneWayTags` (both map workers): `oneway=-1` ways were never turned round, so road arrows, traffic and routes went against the real direction. Now a street row with `row[2]` = 1 always runs in the direction of its points. Roundabouts and motorways without a oneway tag count as one-way.
+- Device cache key p21.
+- Checked in Manhattan and Milan (roundabout without a tag) and with made-up ways in both workers. FPS on a real phone not measured. Hook: `__WD_ONEWAY(wayId)`.

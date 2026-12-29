@@ -124,6 +124,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Driving beside a street counts — pavement, grass or field up to 20 m from the street uncovers it too; streets on a bridge above or in a tunnel below do not count (December 2026)
 - [x] Districts — real city districts and villages from OSM, each with its own % uncovered and a bonus when you finish it; world, state and town % on your profile
 - [x] Coverage from district to world — the top bar takes turns between district, city, country and world, with the % uncovered, the length of discovered streets and the gain since yesterday (December 2026)
+- [x] Career stats in groups — seven groups to open and close instead of one long wall of numbers (December 2026)
 - [x] Explored places, sorted — your districts by continent, country and city, with the place where you are on top (December 2026)
 - [x] Km or miles — choose your units in Settings, for distances, speed and areas in the whole game (December 2026)
 - [x] Food delivery — pick up at real cafés and restaurants, deliver to real addresses
@@ -145,6 +146,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Map filter — choose what your maps show: sights by fame, found sights, fuel, repair, dealers, garages and road works; "Best sights" leaves only the famous ones (December 2026)
 - [x] Building types on the maps — restaurants, cafés, hotels, hospitals, schools, shops and ten more kinds, each with its own icon; tap one for its name and a route. Off at first, switch them on in the map filter (December 2026)
 - [x] Other players and speed cameras on the maps — on the small map, the M map and the big 2D and 3D map, with their own section in the map filter. Off at first (December 2026)
+- [x] One-way arrows — the small map and the M map show which way one-way streets go, also where you have not been yet (December 2026)
 - [x] Home garage — your first start becomes your home garage, marked on the minimap, maps and in the world; you can choose another garage as home at any time (December 2026)
 - [x] Garages and fast travel — the Tycoon skill "New garage" adds a garage where you stand; start at any garage (pick it from a dropdown on the main screen) or fast travel between them (December 2026)
 - [x] Manage your garages — move one garage a day to where your car stands, or remove it and build a new one elsewhere (December 2026)

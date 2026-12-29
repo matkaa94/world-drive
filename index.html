@@ -6235,7 +6235,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p20:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p21:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -6425,6 +6425,22 @@ function camRows(els, project) {
   }
   return Object.keys(cams).map(function (k) { return cams[k].slice(); });
 }
+// One-way streets always run in the direction of their points: a way tagged against its drawing direction (oneway=-1) is
+// turned round (_rev, see where its points are read), roundabouts and motorways are one-way without a tag (OSM rule).
+// Used by both map workers via toString.
+function oneWayTags(tags) {
+  var ow = tags.oneway, rev = ow === '-1' || ow === 'reverse', o, k;
+  if (!HW_OK[tags.highway] || !(rev || !ow && (tags.junction === 'roundabout' || tags.highway === 'motorway'))) return tags;
+  o = {}; for (k in tags) o[k] = tags[k];
+  o.oneway = 'yes';
+  if (rev) {
+    o._rev = 1;
+    [['lanes:forward', 'lanes:backward'], ['sidewalk:left', 'sidewalk:right']].forEach(function (q) { o[q[0]] = tags[q[1]]; o[q[1]] = tags[q[0]]; });
+    if (tags.sidewalk === 'left') o.sidewalk = 'right'; else if (tags.sidewalk === 'right') o.sidewalk = 'left';
+  }
+  return o;
+}
+function revPts(pts) { var out = [], i; for (i = pts.length - 2; i >= 0; i -= 2) out.push(pts[i], pts[i + 1]); return out; }
 // A shipped map square (assets/courses, format in tools/tracks/map.py) in the shape of osmXmlToJson. Runs in the worker.
 function courseJson(o) {
   var T = o.t, geo = {}, out = [];
@@ -8676,6 +8692,8 @@ ${mpRings.toString()}
 ${streetObjRow.toString()}
 ${limitKmh.toString()}
 ${camRows.toString()}
+${oneWayTags.toString()}
+${revPts.toString()}
 self.onmessage = function(ev){
   var msg = ev.data;
   try {
@@ -8798,7 +8816,7 @@ function fromOverpass(json, o){
   var fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], xo=[];
   var els = (json && json.elements) || [];
   for (var i=0;i<els.length;i++){
-    var el=els[i], tags=raceTags(el.tags||{});
+    var el=els[i], tags=oneWayTags(raceTags(el.tags||{}));
     if ((tags.building || tags['building:part']) && isBuried(tags)) continue;
     if (el.type==='relation' && (tags.type==='restriction' || tags.restriction)){
       packRestriction(el, o, rs); continue;
@@ -8828,6 +8846,7 @@ function fromOverpass(json, o){
     if(!el.geometry || el.geometry.length<2) continue;
     var pts=[];
     for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon, o); pts.push(q[0], q[1]); }
+    if (tags._rev) pts=revPts(pts);
     if (tags.amenity==='shelter'){ var sx=0, sz=0, sn=pts.length/2; for (var si=0;si<pts.length;si+=2){ sx+=pts[si]/sn; sz+=pts[si+1]/sn; } var sh=streetObjRow(tags, +sx.toFixed(1), +sz.toFixed(1), true); if (sh) xo.push(sh); }
     if (tags.highway==='construction' && pts.length>=4){
       var hwL=0, hwN=0, hwAcc=0;
@@ -9437,6 +9456,8 @@ ${osmXmlToJson.toString()}
 ${streetObjRow.toString()}
 ${limitKmh.toString()}
 ${camRows.toString()}
+${oneWayTags.toString()}
+${revPts.toString()}
 ${fetchTextT.toString()}
 var CHUNK = 200;
 var HW_OK = ${JSON.stringify(HW_OK)};
@@ -10838,7 +10859,7 @@ function fromOverpass(json){
   var els=((json&&json.elements)||[]).slice(), ownBld={};
   els.forEach(function(e){ if (e.type==='way' && e.tags && e.tags.building) ownBld[e.id]=1; });
   for (var i=0;i<els.length;i++){
-    var el=els[i], tags=raceTags(el.tags||{});
+    var el=els[i], tags=oneWayTags(raceTags(el.tags||{}));
     // a building relation whose outline is mapped as a house as well: once is enough
     if (el.type==='relation' && tags.type==='building' && (el.members||[]).some(function(m){ return m.role==='outline' && ownBld[m.ref]; })) continue;
     if ((tags.building || tags['building:part']) && isBuried(tags)) continue;
@@ -10919,6 +10940,7 @@ function fromOverpass(json){
       if(!el.geometry||el.geometry.length<2) continue;
       pts=[];
       for (var k=0;k<el.geometry.length;k++){ var q=project(el.geometry[k].lat, el.geometry[k].lon); pts.push(q[0], q[1]); }
+      if (tags._rev) pts=revPts(pts);
     }
     if (tags.amenity==='shelter'){ var sx=0, sz=0, sn=pts.length/2; for (var si=0;si<pts.length;si+=2){ sx+=pts[si]/sn; sz+=pts[si+1]/sn; } var sh=streetObjRow(tags, +sx.toFixed(1), +sz.toFixed(1), true); if (sh) xo.push(sh); }
     if (tags.highway==='construction' && pts.length>=4){
@@ -28335,6 +28357,54 @@ function drawBigMapNorth(ctx, W, hdg) {
   ctx.fillText('N', 0, -r * 0.82 - 0 * u + 0.5);
   ctx.restore();
 }
+// Arrows of one-way streets for the small map and the M map: [x, z, ux, uz], about every 80 m (M map: 130 m)
+// and not on top of each other at a crossing, worked out once per map square. The pieces a street is cut into (fitRoads) are put together again first.
+const onewayMarks = new WeakMap();
+function onewayMarksOf(data, big) {
+  const gap = big ? 130 : 80, sets = onewayMarks.get(data.r) || {}, old = sets[gap]; if (old) return old;
+  const out = [], open = new Map(), key = (row, i) => row._id + ':' + row[i].toFixed(1) + ',' + row[i + 1].toFixed(1);
+  const lines = [];
+  for (const row of data.r) {
+    if (!row[2] || row.length < ROAD_PTS + 4) continue;
+    const a = key(row, ROAD_PTS);
+    let l = open.get(a);
+    if (l) { open.delete(a); for (let i = ROAD_PTS + 2; i < row.length; i++) l.push(row[i]); }
+    else lines.push(l = row.slice(ROAD_PTS));
+    open.set(key(row, row.length - 2), l);
+  }
+  for (const l of lines) {
+    let len = 0; for (let i = 2; i < l.length; i += 2) len += Math.hypot(l[i] - l[i - 2], l[i + 1] - l[i - 1]);
+    if (!(len >= 18)) continue;
+    const step = len / Math.max(1, Math.round(len / gap));
+    let next = step / 2, at = 0;
+    for (let i = 2; i < l.length; i += 2) {
+      const dx = l[i] - l[i - 2], dz = l[i + 1] - l[i - 1], d = Math.hypot(dx, dz);
+      for (; d > 0 && next <= at + d && next < len; next += step) {
+        const k = (next - at) / d, x = l[i - 2] + dx * k, z = l[i - 1] + dz * k, ux = dx / d, uz = dz / d;
+        // same way: not close behind the last one or beside it (two carriageways); across: not on one crossing
+        const near = out.some((q) => {
+          const ax = q[0] - x, az = q[1] - z, same = q[2] * ux + q[3] * uz;
+          return same > 0.7 ? Math.abs(ax * ux + az * uz) < gap * 0.6 && Math.abs(ax * uz - az * ux) < 20 : same > -0.7 && Math.hypot(ax, az) < gap * 0.25;
+        });
+        if (!near) out.push([x, z, ux, uz]);
+      }
+      at += d;
+    }
+  }
+  sets[gap] = out; onewayMarks.set(data.r, sets);
+  return out;
+}
+function drawOnewayMarks(ctx, list, sc, big) {
+  const a = (big ? 3.8 : 4) * miniPin.k, b = a * 0.78;
+  ctx.beginPath();
+  for (const [x, z, ux, uz] of list) {
+    const cx = x * sc, cz = z * sc;
+    ctx.moveTo(cx + ux * a, cz + uz * a); ctx.lineTo(cx - ux * a - uz * b, cz - uz * a + ux * b);
+    ctx.lineTo(cx - ux * a * 0.45, cz - uz * a * 0.45); ctx.lineTo(cx - ux * a + uz * b, cz - uz * a - ux * b); ctx.closePath();
+  }
+  ctx.lineJoin = 'round'; ctx.lineWidth = 1.8 * miniPin.k; ctx.strokeStyle = '#0c1210'; ctx.stroke();
+  ctx.fillStyle = '#e6edf5'; ctx.fill();
+}
 // Streets, buildings, explored area and district lines of the minimap, drawn north-up on their own canvas and
 // repainted only twice a second (or when the car nears its edge). They used to be re-drawn building by building
 // 30x a second just to turn them; now the finished picture is turned. Route, pins and car stay live on top.
@@ -28392,6 +28462,10 @@ function minimapLayer(viewR, sc) {
   }
   drawFog(ctx, sc, half * 1.45);
   drawDistrictLines(ctx, sc, reach, bigMap);
+  for (const key of chunks.keys()) { // above the fog: the arrows matter most in streets you do not know yet
+    const data = chunkIndex.get(key), [kx, kz] = key.split(',').map(Number);
+    if (data && data.r && Math.hypot((kx + 0.5) * CHUNK - L.x, (kz + 0.5) * CHUNK - L.z) < reach) drawOnewayMarks(ctx, onewayMarksOf(data, bigMap), sc, bigMap);
+  }
   for (const key of chunks.keys()) {
     const data = chunkIndex.get(key);
     if (!data || !data.xo) continue;
@@ -28488,6 +28562,8 @@ function drawMinimap() {
     if (M.nAt !== at) { if (!M.nAt) { nEl.style.left = nEl.style.top = '0'; nEl.style.right = 'auto'; } M.nAt = at; nEl.style.transform = at; }
   }
 }
+
+window.__WD_ONEWAY = (id) => { const rows = [], seen = new Set(); let marks = 0; for (const d of chunkIndex.values()) { if (!d.r) continue; marks += onewayMarksOf(d).length; for (const q of d.r) if (!seen.has(q)) { seen.add(q); if (q._id === id) rows.push(q.slice(0, 5).concat(worldToLatLon(q[5], q[6]), worldToLatLon(q[q.length - 2], q[q.length - 1]))); } } return { marks, rows }; };
 
 function nearestStreetName(x, z) {
   let best = '', bestD = 28;
