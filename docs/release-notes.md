@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · All World cars rebuilt
+## Next · Arrows for one-way streets
+- The small map and the big M map show arrows on one-way streets, so you see which way to go before you turn in. Streets you have not explored yet have them too.
+- Some one-way streets pointed the wrong way in the game: the arrows on the road, the traffic and the route. They follow the real direction now.
+- Roundabouts and motorways are always one-way now. Some counted as two-way before.
+- The game downloads its map data once more after this update.
+
+## 2.69 · 2026-12-29 · All World cars rebuilt
 
 - All 16 Universal cars have new bodies: rounder, with taller roofs, real wheel arches and better proportions. SUVs now stand tall, saloons and sports cars have cleaner lines. Your paint, parts and number plate stay as they are.
 - New pictures of these cars on the main screen and at the dealer.

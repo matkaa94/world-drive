@@ -1418,3 +1418,9 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - `#mm-friends` under the player count: one request with Accept first, then friends online (2 on phones, 4 on PC). Location = town, or the race course. `FR` = saved list, `frs` = what is live, `frTick` / `frRead` / `frMenu` / `invSync` in `index.html`, "friends" in `live.js`.
 - Replaces the friend groups above (one idea of "friends" is enough). A declined player is hidden for 7 days.
 - Checked with three browsers: request by link and by code, accept, decline, both asked, remove, last seen, restart, private race lobby, two lobbies at the same moment.
+
+## One-way arrows on the maps (2026-12-29, Matej: "on minimap include arrows for one way streets")
+- [x] `onewayMarksOf(data, big)` works the arrows out once per map square (about every 80 m, M map 130 m), `drawOnewayMarks` paints them into the stored minimap picture (`minimapLayer`), above the fog. Always on, no filter entry. Not on the 2D and 3D map.
+- [x] `oneWayTags` (both map workers): `oneway=-1` ways were never turned round, so road arrows, traffic and routes went against the real direction. Now a street row with `row[2]` = 1 always runs in the direction of its points. Roundabouts and motorways without a oneway tag count as one-way.
+- Device cache key p21.
+- Checked in Manhattan and Milan (roundabout without a tag) and with made-up ways in both workers. FPS on a real phone not measured. Hook: `__WD_ONEWAY(wayId)`.

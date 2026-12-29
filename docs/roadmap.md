@@ -144,6 +144,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Map filter — choose what your maps show: sights by fame, found sights, fuel, repair, dealers, garages and road works; "Best sights" leaves only the famous ones (December 2026)
 - [x] Building types on the maps — restaurants, cafés, hotels, hospitals, schools, shops and ten more kinds, each with its own icon; tap one for its name and a route. Off at first, switch them on in the map filter (December 2026)
 - [x] Other players and speed cameras on the maps — on the small map, the M map and the big 2D and 3D map, with their own section in the map filter. Off at first (December 2026)
+- [x] One-way arrows — the small map and the M map show which way one-way streets go, also where you have not been yet (December 2026)
 - [x] Home garage — your first start becomes your home garage, marked on the minimap, maps and in the world; you can choose another garage as home at any time (December 2026)
 - [x] Garages and fast travel — the Tycoon skill "New garage" adds a garage where you stand; start at any garage (pick it from a dropdown on the main screen) or fast travel between them (December 2026)
 - [x] Manage your garages — move one garage a day to where your car stands, or remove it and build a new one elsewhere (December 2026)
