@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Free road on bridges, no flickering houses
+## Next · All World cars rebuilt
+
+- All 16 Universal cars have new bodies: rounder, with taller roofs, real wheel arches and better proportions. SUVs now stand tall, saloons and sports cars have cleaner lines. Your paint, parts and number plate stay as they are.
+- New pictures of these cars on the main screen and at the dealer.
+- Spoilers sit on the tail again on cars with a very low roof.
+
+## 2.68 · 2026-12-29 · Free road on bridges, no flickering houses
 - Raised roads are clear: houses no longer stand across the lanes or cover the car with their roof. Where a road on a bridge runs through or over a house, the house is now open there, worldwide.
 - Metro halls and other places that lie under the ground are no longer drawn as houses on the street.
 - Tall buildings no longer flicker between two window patterns.

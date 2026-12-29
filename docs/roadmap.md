@@ -85,6 +85,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] 46 cars — our own range with made-up names, from the Parade 34X mini truck (120 km/h) to the Overdrive 48S (342 km/h), with spinning and steering wheels, headlights, brake lights and dents; pick yours on the main screen (Dec 2026)
 - [x] Car lines for Europe, Asia and America — ten own designs each in the style of the continent, from small to big, with two one-offs per line; the dealer sorts them by region (December 2026)
 - [x] Car dealer — start with the slowest car and buy better ones with career money at real car dealers on the map (Dec 2026)
+- [x] Rebuilt World cars — new bodies for all 16 Universal cars, rounder, with taller roofs and better proportions (December 2026)
 - [x] Rounder cars on springs — all cars and traffic have softer shapes; the body leans in bends, dips when you brake and shakes after a crash (December 2026)
 - [x] Mileage — every car you own and every idle explorer keeps an own km count, added up across your devices (Dec 2026)
 - [x] Km per day — a bar for every day with your own km and each idle explorer in his own colour, for 7 or 30 days (Dec 2026)

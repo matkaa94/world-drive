@@ -9,6 +9,13 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Mapillary was removed on 2026-12-15 (not used in gameplay).
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
+## World cars rebuilt on measured shapes (Matej 2026-12-29)
+
+- [x] All 16 Universal cars rebuilt from their concept sheets with `tools/cars/kit/scan.py`, details in docs/car-pipeline.md "Bodies from a measured shape".
+- [ ] Phone check: files are 180 to 260 KB instead of 150 to 200 KB, 14,000 to 19,000 triangles.
+- [ ] Surge 44S and Overdrive 48S are the two closest to real super cars: look at them again before a commercial launch.
+- [ ] The 30 regional cars have no concept sheets yet, so they keep their bodies.
+
 ## Houses on raised roads, flickering houses (Matej 2026-12-29)
 Report (video): "On beginning one building is flickering and later on you see i drive trough buildings and shortly disappear below street."
 - **Under the ground** (`isBuried`, both parsers): metro halls, crypts and underground car parks (`location=underground`, or a negative layer on something only described as underground) were drawn as houses 10.5 m high. Now left out. A plain `layer=-1` stays: in the test data most of those are ordinary houses below a viaduct or on a slope.

@@ -329,3 +329,12 @@ studies. For low-poly traffic, a reduced version of the Blender cars will look b
 - Signs: `signs()` in faces.py, same outlines as `BRAND_SIGN` in index.html. Valdren two uneven bars, Hoshira half a sun over a line, Dakhorn a keystone with a slot. Universal has a U in the menus, nothing on the cars.
 - Saves and online players use the car id, so a brand can be renamed: change the lists, rebuild the regional cars, traffic.glb and the menu pictures if the letters change.
 - Names web-searched only (no car maker found), no trademark register checked. "Universal" is a common word and some parts and tyre firms use it, so it can hardly be protected.
+
+### Bodies from a measured shape (2026-12-29)
+
+- **What:** the 16 Universal cars. A rough 3D shape is made from the concept sheet with TRELLIS.2 (MIT licence, shape only, never shipped). `scan.py` measures it into four height maps (`scans/<id>.npz`: side, top, front, rear) and builds our own clean body from them. Wheels, arches, windows, lamps, grille and parts are ours; the shape only gives the skin. Never use a generator whose licence excludes the EU.
+- **Settings:** `SCAN` in `specs.py`, on top of the old spec of the car. `size` (width `None` = measured), `axle_u` and `wheel_d` from the shape, `ws` / `rw` / `glass` windows, `masks` = boxes left out of a map (bonnet scoops, wings, exhaust housings), `rim` / `rim_r` smooth the nose / tail edge, `bumper_f` / `bumper_r` black bumper up to that height, `well` = how far the wing above a wheel is evened out (small for low bonnets).
+- **Measure a new shape:** `python scan.py shape.npz scans/<id>.npz`, then `build.py <id> --glb raw.glb`, gltfpack as usual. Put nose, size and wheel radius into `add(...)` in index.html, the plate line into `PLATE_AT` in carlook.js, run gen.js for the pictures.
+- **Traps:** wheel wells are cut with a boolean. If the cutters stay on the car (black drums over the wheels), scan.py tries the next solver and prints `WELLS`. A tail plate between low lamps needs a hand-set height. Look at every car with plates and parts, front and rear.
+- **Quartermile:** now in `specs.py` like the others, `tools/cars/quartermile/build.py` is only history. Its file name stays `orvan-quartermile-48v8.glb`.
+- `carparts.js`: a boot lid counts as one when it lies 0.3 m or a fifth of the car's height below the roof, else wings of low cars land on the rear window.
