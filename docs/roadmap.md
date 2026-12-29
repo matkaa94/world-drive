@@ -49,6 +49,8 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Walls on bridges — a visible wall on both sides that holds the car all the time, open where a slip road joins; a car that falls from above lands on the bridge (December 2026)
 - [x] Even motorways and main roads — no waves, steps or jagged edges from rough height data (December 2026)
 - [x] No houses across tunnel roads — where a house stands on top of a tunnel entrance, the road runs through a real opening under it (December 2026)
+- [x] No houses on raised roads — where a road on a bridge runs through or over a house, the house is open there; metro halls under the ground no longer stand on the street (December 2026)
+- [x] No flickering houses — where two walls of a tall building lie in the same place, only one is drawn (December 2026)
 - [x] Garages and fuel stations off the road — they stand along their street, facing it, and keep clear of the lanes (December 2026)
 - [x] Elevated motorways — they stay up where they split or join, and cars above or below you are on their own level (December 2026)
 

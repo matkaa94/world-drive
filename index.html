@@ -4761,11 +4761,30 @@ function drapeGeometry(geo) {
     const an = geo.userData.anc; // water shore strip: every vertex at the height of its bank vertex
     for (let i = 0; i < pos.count; i++) arr[i * 3 + 1] = by[i] + groundY(an[i * 2], an[i * 2 + 1]);
   } else for (let i = 0; i < pos.count; i++) arr[i * 3 + 1] = by[i] + groundY(arr[i * 3], arr[i * 3 + 2]);
+  if (geo.userData.deck) overToDeck(geo, arr, by);
   pos.needsUpdate = true;
   if (!geo.getAttribute('normal')) geo.computeVertexNormals();
   sphereOf(geo);
 }
 
+// Railway decks, canopies and pieces of houses (old building style) that cross a raised road: under its deck when there is room
+// for them, else over the cars
+function overToDeck(geo, arr, by) {
+  if (!bridgeGeos.has(geo)) { bridgeGeos.add(geo); geo.addEventListener('dispose', forgetBridgeGeo); }
+  for (const [v0, v1, row] of geo.userData.deck) {
+    const p = row.slice(3), y0 = +row[0], y1 = +row[1]; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, lo = 1e9, hi = -1e9, g = 1e9, gh = -1e9;
+    for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); const y = groundY(p[i], p[i + 1]); g = Math.min(g, y); gh = Math.max(gh, y); }
+    const nx = Math.min(24, Math.max(2, Math.ceil((x1 - x0) / 2))), nz = Math.min(24, Math.max(2, Math.ceil((z1 - z0) / 2)));
+    for (let a = 0; a <= nx; a++) for (let b = 0; b <= nz; b++) {
+      const x = x0 + (x1 - x0) * a / nx, z = z0 + (z1 - z0) * b / nz, d = inPts(p, x, z) && bridgeDeckAt(x, z, 0);
+      if (d) { lo = Math.min(lo, d.y); hi = Math.max(hi, d.y); }
+    }
+    if (hi < -1e8 || gh + y1 < lo - 1.4 || g + y0 > hi + 4.6) continue; // not in the way
+    const under = g + (y0 + y1) / 2 < hi && lo - 1.4 - (y0 > 0.1 ? Math.min(1.2, y1 - y0) : 0) > g + 2.4, dy = under ? lo - 1.4 - gh - y1 : hi + DECK_ROOM - g - y0;
+    if (!under && y0 < 0.1) continue; // a pier
+    for (let i = v0; i < v1; i++) if (by[i] > 0.1) arr[i * 3 + 1] += dy;
+  }
+}
 function drapeInstanced(mesh) {
   const dummy = new THREE.Object3D();
   for (let i = 0; i < mesh.count; i++) {
@@ -6214,7 +6233,7 @@ function retryFailedSpawn() {
 }
 
 function osmCacheKey(chunkKey) {
-  return 'p19:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
+  return 'p20:' + ORIGIN.lat.toFixed(5) + ',' + ORIGIN.lon.toFixed(5) + ':' + chunkKey;
 }
 
 function openOsmDb() {
@@ -8650,6 +8669,7 @@ function workerSrc() {
 var MAX_BLD = ${MAX_BLD};
 ${fitRoads.toString()}
 ${bldTags.toString()}
+${isBuried.toString()}
 ${mpRings.toString()}
 ${streetObjRow.toString()}
 ${limitKmh.toString()}
@@ -8777,6 +8797,7 @@ function fromOverpass(json, o){
   var els = (json && json.elements) || [];
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=raceTags(el.tags||{});
+    if ((tags.building || tags['building:part']) && isBuried(tags)) continue;
     if (el.type==='relation' && (tags.type==='restriction' || tags.restriction)){
       packRestriction(el, o, rs); continue;
     }
@@ -9401,6 +9422,7 @@ ${bldInside.toString()}
 ${bldBridgeHoles.toString()}
 ${bldArrays.toString()}
 ${bldTags.toString()}
+${isBuried.toString()}
 ${bldKin.toString()}
 var OPEN_BLD = /^(roof|carport|bridge|canopy|no|balcony|steps|stairs)$/;
 var BLD2 = (${bldMesher.toString()})(${JSON.stringify(BUILDING_LAYERS)}, ${JSON.stringify(STYLE_GRID)}, { earClip: bldEarClip, bridge: bldBridgeHoles, inside: bldInside, obb: bldObb });
@@ -10552,10 +10574,44 @@ function cutHalf(pts, nx, nz, c){
   }
   return out;
 }
-function carvePassages(b, passW, ov){
+// Roads on a bridge that run through, over or along a house (decks). OSM draws many houses with the bridge inside their
+// outline, or low houses below it, and the house stood as a solid block across the lanes or its roof lay on them. The
+// house is cut open along the deck. What stands below it stays as a low piece (_bt.dk 1: the main thread knows how high
+// the deck is and presses it down under the deck); a passage that is mapped as one keeps the storeys above the road
+// (_bt.dk 2, lifted to DECK_ROOM over the deck). Floors that are mapped as raised (ov) are taken as passing over the road.
+var DECK_LOW = 6;
+function deckPiece(row, k){ var t={}; for (var f in row._bt||{}) t[f]=row._bt[f]; if (t.s==null) t.s=Math.abs(Math.round(row[3]*7.3)*31+Math.round(row[4]*7.3))%99991; t.rs='flat'; delete t.rh; delete t.h; delete t.l; t.dk=k; return t; }
+function carveDecks(b, bparts, ov, r){
+  var decks=[]; r.forEach(function(row){ if (row._br && row._tun!==2) decks.push({ pts:simp(row.slice(5),0.4,500), w:row[0], deck:1, over:row._tun===1 }); });
+  if (!decks.length) return;
+  var low=[];
+  carvePassages(b, decks, ov, low); carvePassages(bparts, decks, ov, low);
+  // raised pieces that start near the height of a deck: cut the same way, the piece over the road is lifted
+  var up=[], rest=[];
+  for (var i=ov.length-1;i>=0;i--){ var row=ov[i]; if (row._bt && !row._bt.dk && row[0]>=2 && row[0]<=12 && decks.some(function(q){ return deckIn(row, q)>0.9; })){ var u=[row[1],row[2],0].concat(row.slice(3)); u._bt=row._bt; u._base=row[0]; up.push(u); ov.splice(i,1); } }
+  if (up.length){
+    carvePassages(up, decks, ov, rest);
+    up.concat(rest).forEach(function(u2){ if (u2._drop) return; var o=[u2._base, u2[0], u2[1]].concat(u2.slice(3)); o._bt=u2._bt; ov.push(o); });
+  }
+  // body and parts of one house lie on top of each other: one low piece per place
+  low.sort(function(p,q){ return area(q)-area(p); });
+  var kept=[];
+  low.forEach(function(row){
+    var p=row.slice(3), n=p.length/2, x=0, z=0; for (var i=0;i<p.length;i+=2){ x+=p[i]/n; z+=p[i+1]/n; }
+    if (kept.some(function(q){ return ptInPoly(q, x, z); })) return;
+    kept.push(p); b.push(row);
+  });
+}
+// metres of a road inside an outline: its middle line or one of its edges
+function deckIn(row, q){
+  var m=0, p=q.pts, pts=row.slice(3);
+  for (var i=2;i<p.length;i+=2){ var L=Math.hypot(p[i]-p[i-2],p[i+1]-p[i-1]), n=Math.max(1,Math.ceil(L/1.5)); for (var k=0;k<n;k++){ var t=(k+0.5)/n, x=p[i-2]+(p[i]-p[i-2])*t, z=p[i-1]+(p[i+1]-p[i-1])*t, nx=-(p[i+1]-p[i-1])/(L||1)*q.w/2, nz=(p[i]-p[i-2])/(L||1)*q.w/2; if (ptInPoly(pts, x, z) || ptInPoly(pts, x+nx, z+nz) || ptInPoly(pts, x-nx, z-nz)) m+=L/n; } }
+  return m;
+}
+function carvePassages(b, passW, ov, low){
   var segs=[];
   passW.forEach(function(pw){
-    var p=pw.pts, hw=Math.max(1.6, pw.w/2+0.8);
+    var p=pw.pts, hw=Math.max(1.6, pw.w/2+(pw.deck?1.2:0.8));
     for (var i=2;i<p.length;i+=2){
       var ax=p[i-2], az=p[i-1], bx=p[i], bz=p[i+1], L=Math.hypot(bx-ax,bz-az); if (L<0.5) continue;
       var ux=(bx-ax)/L, uz=(bz-az)/L, e=2;
@@ -10565,7 +10621,7 @@ function carvePassages(b, passW, ov){
       var sa=(q[0]*q[3]-q[2]*q[1])+(q[2]*q[5]-q[4]*q[3])+(q[4]*q[7]-q[6]*q[5])+(q[6]*q[1]-q[0]*q[7]);
       if (sa<0){ q=[q[6],q[7],q[4],q[5],q[2],q[3],q[0],q[1]]; }   // counter-clockwise (area() is unsigned)
       var mh=pw.mh>2 && pw.mh<8 ? pw.mh+0.4 : 4.2;
-      segs.push({auto:pw.auto, a:[p[i-2],p[i-1],p[i],p[i+1]], hw:hw, q:q, x0:Math.min(q[0],q[2],q[4],q[6]), x1:Math.max(q[0],q[2],q[4],q[6]), z0:Math.min(q[1],q[3],q[5],q[7]), z1:Math.max(q[1],q[3],q[5],q[7]), clear:mh});
+      segs.push({auto:pw.auto, deck:pw.deck, over:pw.over, a:[p[i-2],p[i-1],p[i],p[i+1]], hw:hw, q:q, x0:Math.min(q[0],q[2],q[4],q[6]), x1:Math.max(q[0],q[2],q[4],q[6]), z0:Math.min(q[1],q[3],q[5],q[7]), z1:Math.max(q[1],q[3],q[5],q[7]), clear:mh});
     }
   });
   if (!segs.length) return;
@@ -10607,6 +10663,14 @@ function carvePassages(b, passW, ov){
         cut=true;
         outs.forEach(function(o2){ if (Math.abs(area(o2))>=4) next.push(o2); });
         var top=+row[0], base=Math.min(sg.clear, top*0.75);
+        if (sg.deck){
+          rest.forEach(function(r4){
+            if (area(r4)<6) return;
+            var lo=[row._base ? top : Math.min(top, DECK_LOW), row[1], 0].concat(r4); lo._bt=deckPiece(row, row._base ? 2 : 1); lo._base=row._base; low.push(lo);
+            if (sg.over && top>8 && !row._base){ ov.push([4.8, top, row[1]].concat(r4)); ov[ov.length-1]._bt=deckPiece(row, 2); }
+          });
+          continue;
+        }
         if (span && top-base>=0.8) rest.forEach(function(r3){ ov.push([+base.toFixed(1), top, row[1]].concat(r3)); if (row._bt) ov[ov.length-1]._bt=row._bt; });
       }
       if (ok) polys=next;
@@ -10614,7 +10678,16 @@ function carvePassages(b, passW, ov){
     if (!cut) continue;
     if (!polys.length){ row._drop=1; continue; }
     polys.sort(function(a,c2){ return Math.abs(area(c2))-Math.abs(area(a)); });
-    var keepProps={_lay:row._lay, _civ:row._civ, _hasParts:row._hasParts, _bt:row._bt};
+    if (low && !row._base){ // what is left of the outline beside a deck is the edge of a terrace, not a wall as high as the house
+      var a0=area(row.slice(3)); polys=polys.filter(function(q2){
+        var per=0; for (var w2=0,w3=q2.length-2;w2<q2.length;w3=w2,w2+=2) per+=Math.hypot(q2[w2]-q2[w3],q2[w2+1]-q2[w3+1]);
+        if (area(q2)>a0*0.2 || 2*area(q2)>5*per) return true;
+        if (area(q2)>=6){ var lo2=[Math.min(+row[0], DECK_LOW), row[1], 0].concat(q2); lo2._bt=deckPiece(row, 1); low.push(lo2); }
+        return false;
+      });
+      if (!polys.length){ row._drop=1; continue; }
+    }
+    var keepProps={_lay:row._lay, _civ:row._civ, _hasParts:row._hasParts, _bt:row._bt, _base:row._base};
     var nr0=head.concat(polys[0]); nr0[2]=0;
     for (var kp in keepProps) if (keepProps[kp]) nr0[kp]=keepProps[kp];
     b[bi]=nr0;
@@ -10669,11 +10742,45 @@ function segRoadDist(x, z, roads){
 // Railway bridges (U6 Gürtel/Erlaa viaduct, S-Bahn bridges): concrete deck in <=16 m pieces (each
 // follows the ground below), piers every ~24 m kept clear of the streets, abutments at free ends.
 // Viaducts and bridges over a street get the deck at 6.6 m; short ones over a path or stream 3.6 m.
+function crossDeck(p, row){ // does a line cross the middle line of a road?
+  for (var i=2;i<p.length;i+=2) for (var k=7;k<row.length;k+=2){
+    var ax=p[i-2], az=p[i-1], bx=p[i], bz=p[i+1], cx=row[k-2], cz=row[k-1], dx=row[k], dz=row[k+1];
+    if (Math.max(ax,bx)<Math.min(cx,dx) || Math.min(ax,bx)>Math.max(cx,dx) || Math.max(az,bz)<Math.min(cz,dz) || Math.min(az,bz)>Math.max(cz,dz)) continue;
+    var s1=(bx-ax)*(cz-az)-(bz-az)*(cx-ax), s2=(bx-ax)*(dz-az)-(bz-az)*(dx-ax), s3=(dx-cx)*(az-cz)-(dz-cz)*(ax-cx), s4=(dx-cx)*(bz-cz)-(dz-cz)*(bx-cx);
+    if (s1*s2<0 && s3*s4<0) return true;
+  }
+  return false;
+}
+// Raised slabs that are no houses (railway decks, canopies) in the way of a raised road: marked here, moved under or over
+// the deck by the main thread (overToDeck).
+function markDecks(ov, r){
+  var S=[]; r.forEach(function(row){ if (row._br && row._tun!==2) for (var i=7;i<row.length;i+=2) S.push([row[i-2],row[i-1],row[i],row[i+1],row[0]/2+0.6]); });
+  if (S.length) ov.forEach(function(row){
+    if (row._bt || row[1]<2.4) return;
+    var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9, p=row.slice(3); for (var i=0;i<p.length;i+=2){ x0=Math.min(x0,p[i]); x1=Math.max(x1,p[i]); z0=Math.min(z0,p[i+1]); z1=Math.max(z1,p[i+1]); }
+    for (var k=0;k<S.length;k++){
+      var q=S[k], w=q[4]; if (Math.min(q[0],q[2])-w>x1 || Math.max(q[0],q[2])+w<x0 || Math.min(q[1],q[3])-w>z1 || Math.max(q[1],q[3])+w<z0) continue;
+      var L=Math.hypot(q[2]-q[0],q[3]-q[1])||1, n=Math.max(1,Math.ceil(L)), nx=-(q[3]-q[1])/L*w, nz=(q[2]-q[0])/L*w;
+      for (var t=0;t<=n;t++) for (var d=-1;d<=1;d++) if (ptInPoly(p, q[0]+(q[2]-q[0])*t/n+nx*d, q[1]+(q[3]-q[1])*t/n+nz*d)){ row._dk=1; return; }
+    }
+  });
+}
 function railViaducts(list, roads, ov){
   if (!list.length) return;
   var ek=function(x,z){ return Math.round(x)+','+Math.round(z); }, ends={};
   list.forEach(function(br){ var p=br.pts, a=ek(p[0],p[1]), c=ek(p[p.length-2],p[p.length-1]); ends[a]=(ends[a]||0)+1; ends[c]=(ends[c]||0)+1; });
   var COL=0xa9a59c, HW=2.4;
+  // a railway above a raised road (its layer says so) needs a second level, and so do the bridges it goes on over
+  var rb=roads.filter(function(q){ return q._br && (q._lay||1)<8; });
+  if (rb.length){
+    var hi={}, more=true;
+    list.forEach(function(br){ br.high=rb.some(function(q){ return br.lay>(q._lay||1) && crossDeck(br.pts, q); }); });
+    while (more){
+      more=false;
+      list.forEach(function(br){ var p=br.pts; if (br.high){ hi[ek(p[0],p[1])]=1; hi[ek(p[p.length-2],p[p.length-1])]=1; } });
+      list.forEach(function(br){ var p=br.pts; if (!br.high && br.lay>1 && (hi[ek(p[0],p[1])] || hi[ek(p[p.length-2],p[p.length-1])])) br.high=more=true; });
+    }
+  }
   list.forEach(function(br){
     var p=br.pts, L=0;
     for (var i=2;i<p.length;i+=2) L+=Math.hypot(p[i]-p[i-2], p[i+1]-p[i-1]);
@@ -10682,7 +10789,7 @@ function railViaducts(list, roads, ov){
       var ax=p[j-2], az=p[j-1], bx=p[j], bz=p[j+1], sl=Math.hypot(bx-ax,bz-az), n=Math.max(1,Math.ceil(sl/4));
       for (var s=0;s<=n;s++) if (segRoadDist(ax+(bx-ax)*s/n, az+(bz-az)*s/n, roads)<0.5){ overRoad=true; break; }
     }
-    var top = (overRoad || L>=80) ? 6.6 : 3.6, bot = top-1.2;
+    var top = br.high ? 13.2 : (overRoad || L>=80) ? 6.6 : 3.6, bot = top-1.2;
     var acc=0;
     for (var q=2;q<p.length;q+=2){
       var x0=p[q-2], z0=p[q-1], x1=p[q], z1=p[q+1], sl2=Math.hypot(x1-x0,z1-z0); if (sl2<0.3) continue;
@@ -10726,9 +10833,13 @@ function roadExtra(row, tags){
 }
 function fromOverpass(json){
   var b=[], r=[], w=[], p=[], t=[], tr=[], fw=[], sw=[], pk=[], lp=[], zb=[], sg=[], drv=[], plat=[], rs=[], fu=[], bh=[], pf=[], mp=[], bparts=[], xo=[], ov=[], railBr=[], passW=[], elevParts=[], wood=[], wHole=[], rivers=[], lakes=[], flows=[];
-  var els=((json&&json.elements)||[]).slice();
+  var els=((json&&json.elements)||[]).slice(), ownBld={};
+  els.forEach(function(e){ if (e.type==='way' && e.tags && e.tags.building) ownBld[e.id]=1; });
   for (var i=0;i<els.length;i++){
     var el=els[i], tags=raceTags(el.tags||{});
+    // a building relation whose outline is mapped as a house as well: once is enough
+    if (el.type==='relation' && tags.type==='building' && (el.members||[]).some(function(m){ return m.role==='outline' && ownBld[m.ref]; })) continue;
+    if ((tags.building || tags['building:part']) && isBuried(tags)) continue;
     metricHeights(tags);
     var mr0=placeRow(el, tags, project); if (mr0) mp.push(mr0);
     if (el.type==='relation' && isWaterArea(tags)){
@@ -10846,7 +10957,7 @@ function fromOverpass(json){
       pf.push({k:'repair', n:tags.name||tags.brand||'', cx:rx/rn, cz:rz/rn});
     }
     var isBr = tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned';
-    if (isBr && RAIL_BR[tags.railway] && pts.length>=4) railBr.push({pts:pts, sub:tags.railway});
+    if (isBr && RAIL_BR[tags.railway] && pts.length>=4) railBr.push({pts:pts, sub:tags.railway, lay:layerOf(tags)});
     if (!tags.building && tags['building:part'] && tags['building:part']!=='no'){
       // OSM Simple 3D Buildings: parts carry the real shape of landmarks (Stephansdom: Südturm 138 m,
       // nave roof 60 m, chapels …). Drawn instead of the plain outline (see below).
@@ -10896,7 +11007,7 @@ function fromOverpass(json){
         var row=[m.w, m.lanes, m.ow, m.ms, (tags.name || tags.highway)].concat(sp);
         row._id=el.id; row._name=tags.name||''; row._lf=m.lf; row._lb=m.lb; if (m.wt) row._wt=1;
         roadExtra(row, tags);
-        if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') row._br=1;
+        if (tags.bridge && tags.bridge!=='no' && tags.bridge!=='abandoned') { row._br=1; row._lay=layerOf(tags); }
         if (tags.tunnel && tags.tunnel!=='no') row._tun=isPassage(tags)||tags.tunnel==='avalanche_protector'||tags.highway==='raceway' ? 1 : 2; // 2 = a real road tunnel (race tracks have their own underpasses, see buildDips)
         if (isPassage(tags)) passW.push({ pts: sp, w: m.w, mh: parseFloat(tags.maxheight), row: row });
         var sv=String(tags.service||'');
@@ -10966,6 +11077,8 @@ function fromOverpass(json){
     if (row._tun!==1 || row._wt || row._hw==='raceway') return;
     [[5,6],[row.length-2,row.length-1]].forEach(function(e){ whole.forEach(function(o){ if (o===row || o._tun || o._br) return; if (o[5]===row[e[0]]&&o[6]===row[e[1]] || o[o.length-2]===row[e[0]]&&o[o.length-1]===row[e[1]]) row[0]=Math.max(2.6, Math.min(row[0], fitW[o._id])); }); });
   });
+  carveDecks(b, bparts, ov, r);
+  passW=passW.filter(function(q){ return !(q.row && q.row._br); });
   passW.forEach(function(q){ if (q.row) q.w=q.row[0]; });
   whole.forEach(function(row){ if (!row._br && !row._tun) passW.push({ pts: row.slice(5), w: row[0], auto: 1 }); });
   if (passW.length){
@@ -10981,6 +11094,7 @@ function fromOverpass(json){
   }
   railViaducts(railBr, r, ov);
   holdUp(b, bparts, ov, [], r, true);
+  markDecks(ov, r);
   if (bparts.length){
     bparts.forEach(function(pr){ b.push(pr); });
   }
@@ -13304,9 +13418,10 @@ function disposeChunk(key) {
 // Member ways can be split anywhere; join them end to end.
 function mpRings(el, proj) {
   var outer = [], inner = [];
-  var mems = el.members || [];
+  var mems = el.members || [], bld = (el.tags || {}).type === 'building'; // its parts are houses of their own, only the outline is the ring
   for (var i = 0; i < mems.length; i++) {
     var m = mems[i];
+    if (bld && m.role !== 'outline') continue;
     if (m.type !== 'way' || !m.geometry || m.geometry.length < 2) continue;
     var pts = [];
     for (var k = 0; k < m.geometry.length; k++) { var q = proj(m.geometry[k].lat, m.geometry[k].lon); pts.push(q[0], q[1]); }
@@ -13418,6 +13533,16 @@ function bldInside(pts, x, z) {
     if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-9) + xi)) c = !c;
   }
   return c;
+}
+// A building that lies under the ground (metro halls, crypts, underground car parks: location=underground, or
+// a negative layer on something that is only described as underground) is not there for a driver. They were
+// drawn as 10.5 m high houses on the street. A plain layer=-1 stays: mappers also put it on ordinary houses
+// below a viaduct or beside a slope.
+function isBuried(tags) {
+  if (tags.location==='underground') return true;
+  if (tags.location==='surface' || parseFloat(tags.height)>0 || parseFloat(tags['building:levels'])>0) return false;
+  var under=parseFloat(tags.layer)<0;
+  return tags.underground==='yes' || parseFloat(tags.layer)<=-2 || under && (tags.parking==='underground' || /^-[\d.]+(;-[\d.]+)*$/.test(String(tags.level||'').replace(/\s/g,'')));
 }
 // The few OSM tags the building scheme reads (buildings.js), in short form on the building's row: s number that
 // picks its look (from the OSM id, so a house looks the same in every session and for every player), ty type,
@@ -13622,7 +13747,7 @@ function bldArrays(rows, wantRoofs, holes) {
   });
   const W = { pos: [], nor: [], uv: [], col: [], bid: [] };
   const R = { pos: [], nor: [], col: [], bid: [] };
-  const foot = [];
+  const foot = [], deck = [];
   const FLOOR = 3.2, BAY = 3.2, TEX = 8; // texture = 8×8 window bays
   const tri = (A, ax, ay, az, bx, by, bz, cx, cy, cz, c0, c1, c2, uvs) => {
     A.pos.push(ax, ay, az, bx, by, bz, cx, cy, cz);
@@ -13677,6 +13802,7 @@ function bldArrays(rows, wantRoofs, holes) {
     }
     nB++;
     foot.push(pts.slice());
+    if (row._bt && row._bt.dk) deck.push([foot.length - 1, row._bt.dk, 0, h]);
     const facade = bldLin(bldFacade(row[1] | 0, cx, cz));
     const base = shade(facade, 0.62);
     const mid = shade(facade, 0.9);
@@ -13784,6 +13910,7 @@ function bldArrays(rows, wantRoofs, holes) {
   return {
     n: nB,
     foot,
+    deck,
     wall: { pos: new Float32Array(W.pos), nor: new Float32Array(W.nor), uv: new Float32Array(W.uv), col: new Float32Array(W.col), bid: new Uint32Array(W.bid) },
     roof: { pos: new Float32Array(R.pos), nor: new Float32Array(R.nor), col: new Float32Array(R.col), bid: new Uint32Array(R.bid) }
   };
@@ -13803,7 +13930,7 @@ function addBuildingMeshes(group, arr) {
     geo.setAttribute('normal', new THREE.BufferAttribute(a.nor, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(a.col, 3));
     if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(a.uv, 2));
-    geo.userData.bld = { bid: a.bid, foot: arr.foot };
+    geo.userData.bld = { bid: a.bid, foot: arr.foot, deck: arr.deck };
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = true;
@@ -13841,8 +13968,28 @@ function drapeBuildingGeometry(geo) {
     const b = info.bid[i];
     arr[i * 3 + 1] = by[i] <= 0.001 ? low[b] - 2.5 : by[i] + gys[b];
   }
+  if (info.deck && info.deck.length) drapeToDeck(geo, info, by, low);
   pos.needsUpdate = true;
   sphereOf(geo);
+}
+// Pieces of a house where a raised road runs through it (carveDecks): the part below stays under the deck, the storeys above keep
+// DECK_ROOM free over it. The heights follow the bridge when its other pieces load (redrapeBridge).
+const DECK_ROOM = 5, DECK_SLAB = 1.45;
+function drapeToDeck(geo, info, by, low) {
+  if (!bridgeGeos.has(geo)) { bridgeGeos.add(geo); geo.addEventListener('dispose', forgetBridgeGeo); }
+  const arr = geo.attributes.position.array, D = new Map();
+  for (const [b, kind, y0, y1] of info.deck) {
+    const f = info.foot[b]; let hi = -1e9;
+    for (let i = 0; i < f.length; i += 2) { const d = bridgeDeckAt(f[i], f[i + 1], 8); if (d) hi = Math.max(hi, d.y); }
+    D.set(b, { kind, hi, off: hi > -1e8 && kind === 2 && low[b] + y1 < hi + DECK_ROOM + 1 }); // too low to stand above the road
+  }
+  for (let i = 0; i < by.length; i++) {
+    const b = info.bid[i], q = D.get(b); if (!q || q.hi < -1e8) continue;
+    let y = arr[i * 3 + 1];
+    if (q.kind === 2) y = q.off ? low[b] - 2.5 : Math.max(y, q.hi + DECK_ROOM);
+    else { const d = bridgeDeckAt(arr[i * 3], arr[i * 3 + 2], 8), top = (d ? d.y : q.hi) - DECK_SLAB; if (y > top) y = top < low[b] + 0.5 ? low[b] - 2.5 : top; }
+    arr[i * 3 + 1] = y;
+  }
 }
 
 // New buildings (buildings.js): one body per tile, small details (cornices, balconies, dormers) in a second mesh that far tiles
@@ -13874,7 +14021,7 @@ function addNewBuildings(group, out) {
     geo.setAttribute('buv', new THREE.BufferAttribute(a.uv, 2));
     geo.setAttribute('inf', new THREE.BufferAttribute(a.inf, 4));
     geo.setIndex(new THREE.BufferAttribute(a.idx, 1));
-    geo.userData.bld = { bid: a.bid, foot: out.foot, tops: out.tops };
+    geo.userData.bld = { bid: a.bid, foot: out.foot, tops: out.tops, deck: out.deck };
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, newBldMat());
     if (!detail) group.userData.body = mesh; // findWalls
@@ -14499,7 +14646,7 @@ const OV_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.D
 function meshOverhead(group, rows) {
   if (rows && group.userData.newBld) rows = rows.filter((r) => !r._bt); // drawn with the buildings
   if (!rows || !rows.length) return;
-  const P = [], C = [], I = [], col = new THREE.Color();
+  const P = [], C = [], I = [], col = new THREE.Color(), deck = [];
   for (const row of rows) {
     const y0 = +row[0], y1 = +row[1], n = (row.length - 3) >> 1;
     if (n < 3 || !(y1 > y0)) continue;
@@ -14524,10 +14671,12 @@ function meshOverhead(group, rows) {
       for (const q of pts) put(q.x, y0, q.y, 0.7);
       for (const t of tri) I.push(bot + t[0], bot + t[1], bot + t[2]);
     }
+    if (row._dk || (row._bt && row._bt.dk)) deck.push([v0, P.length / 3, row]);
     if (P.length / 3 - v0 > 60000) break;
   }
   if (!I.length) return;
   const geo = new THREE.BufferGeometry();
+  if (deck.length) geo.userData.deck = deck;
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   geo.setIndex(I);

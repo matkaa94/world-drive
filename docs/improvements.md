@@ -9,6 +9,19 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Mapillary was removed on 2026-12-15 (not used in gameplay).
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
+## Houses on raised roads, flickering houses (Matej 2026-12-29)
+Report (video): "On beginning one building is flickering and later on you see i drive trough buildings and shortly disappear below street."
+- **Under the ground** (`isBuried`, both parsers): metro halls, crypts and underground car parks (`location=underground`, or a negative layer on something only described as underground) were drawn as houses 10.5 m high. Now left out. A plain `layer=-1` stays: in the test data most of those are ordinary houses below a viaduct or on a slope.
+- **Raised road through or over a house** (`carveDecks`, `deckPiece` in the stream worker): the outline is cut along the deck. What stands below stays as a low piece (`_bt.dk` 1), a mapped passage keeps the storeys above (`_bt.dk` 2). Only the main thread knows the height of a deck, so `drapeToDeck` presses the low piece under it (`DECK_SLAB`) and lifts the upper one to `DECK_ROOM`. These meshes are in `bridgeGeos` and follow when the heights settle. Narrow rests of the outline beside the deck become low as well (terrace, not a wall).
+- **Railway decks and canopies** in the way (`markDecks`, `overToDeck`) go under the deck, or over it when there is no room. A railway whose layer is above the road gets a second level of 13.2 m.
+- **Two walls in one plane** (start of `build` in buildings.js): pieces of a tower share outer edges, some houses are mapped twice. The highest piece keeps its wall, others move that edge in by steps of 15 cm, `spans` then leaves out what is hidden. Courtyards count too. Equal roofs end 12 cm lower.
+- **Building relations** (`type=building`): the parts in them were read as outlines of 10.5 m. Only the outline counts, and not when it is mapped as a house itself (`mpRings`, `ownBld`).
+- Measured in the running game, metres of lane with a house or slab in it, before and after: test route 318 -> 0, Moscow 142 -> 0, Osaka 84 -> 8, Genoa 52 -> 0, Hong Kong 20 -> 0, Chicago 6 -> 6 (one bridge end), Tokyo and Bangkok 0.
+- Walls in one plane, m2 before and after: test route 898,000 -> 13,500, Hong Kong 318,000 -> 3,300, Moscow 70,900 -> 2,600, London 65,000 -> 1,900, Chicago 60,600 -> 1,800, San Francisco 50,200 -> 1,100, Shibuya 44,900 -> 500, Vienna 13,600 -> 1,300. Double roofs 42,200 -> 1,500 on the test route. Triangles 6 % fewer there, building a square takes about 5 % longer.
+- Pictures old next to new in seven cities, old building style, bridge walls 500 of 500 rams hold, floating audit 0. FPS in the slowed test the same.
+- Not changed: the old building style (Settings) still has walls in one plane. Seen: people walk on the water above a river tunnel.
+- Tests: world-drive-tests/houses-on-roads. A test page that stops drawing while the map loads can paint the sky light black: reset `skyLight.key` first.
+
 ## Smooth in big cities (Matej 2026-12-29)
 Report (video, Manhattan at night on his phone): "In bigger cities with lots of objects it seems to struggle to keep fps stable." His idea: "Maybe fewer triangles only where the driver cant see? Behind buildings for example."
 - His speed display, 39 readings: 16 to 33 FPS, 850,000 triangles and 220 draws per frame on average. Frame 41 ms = game 20 ms, page 4 ms, waiting for the graphics chip 17 ms. A straight line through the readings: about 20 ms per million triangles. The number of draws hardly matters there, triangles do.
@@ -20,7 +33,7 @@ Report (video, Manhattan at night on his phone): "In bigger cities with lots of 
 - **Shadows**: small street objects throw a shadow only up to 55 m (`SMALL_SHADE`).
 - **Stutters**: spare lamps were switched on during the loading screen, so every shader was built for the wrong number of lamps and again while driving (one stop of 0.6 s). New ground is worked out in small steps (`groundGridRun`, `groundAhead`); the district counter looks up each block once.
 - Measured on Matej's route (same place, old next to new): triangles 707,000 -> 336,000, draws 206 -> 104. Single views: Manhattan 989,000 -> 226,000, Vienna 680,000 -> 195,000, San Francisco 674,000 -> 97,000, Tokyo 931,000 -> 213,000, Amsterdam 768,000 -> 189,000, a village 287,000 -> 76,000.
-- Processor time per frame is only slightly lower (about 0 to 7 % at a four times slowed processor). The gain is on the graphics side. **FPS on a real phone is not measured yet**, a new video with the speed display on will tell.
+- Processor time per frame is only slightly lower (about 0 to 7 % at a four times slowed processor). The gain is on the graphics side. On his phone (video of 2026-12-29, same route): mostly 45 to 60 FPS instead of 16 to 33, with a sharper picture. "Way smoother".
 - Pictures old next to new: seven places by day and night, rain, snow, High graphics on a PC, old building style. Same picture, apart from people and clouds.
 - Rules: a new own model goes through `weld()`. A new vertex attribute must be copied in `slimGeo`. Never switch lamps on in `warmScene`. A new street material joins the list behind 'street'. Anything that must be seen above the houses needs its true height in its part (`c.y1`). Flat areas through `polyGeo` / `addPolys`, not one mesh each.
 - Ideas left: simpler street lamps and trees beyond 250 m (15 to 20 % of the rest), cars behind houses left out, `routeGps` / `rebuildTunnels` / `offerJob` in small steps, minimap turned by CSS.

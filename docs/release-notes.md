@@ -10,7 +10,12 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Smoother big cities
+## Next · Free road on bridges, no flickering houses
+- Raised roads are clear: houses no longer stand across the lanes or cover the car with their roof. Where a road on a bridge runs through or over a house, the house is now open there, worldwide.
+- Metro halls and other places that lie under the ground are no longer drawn as houses on the street.
+- Tall buildings no longer flicker between two window patterns.
+
+## 2.67 · 2026-12-29 · Smoother big cities
 - Big cities with many houses, trees and signs run smoother: the game now skips what is hidden behind buildings or outside your view. In our Manhattan test drive it draws less than half of what it drew before, and the picture looks the same.
 - Fewer stutters when new streets come in, and a short hang early in a drive is gone.
 - Small things like signs and bins far away no longer throw a shadow. Close to the car nothing changes.
