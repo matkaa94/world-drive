@@ -274,6 +274,7 @@ Every finding or idea from play-testing goes here. `[x]` = done and pushed, `[ ]
 - Loading: `evPlan` lists every square on and beside the course (200 m, 90 m for courses over 9 km), `evLoad` builds them all and keeps them until the visit ends. No start, solo or online, before `EV.ready`. Test (software rendering): 22 to 94 s.
 - Checkpoint bug (New York, 14 of 25): while the map was still loading, the time trial skipped its whole step, also the checkpoint test, so a gate crossed in that moment was lost. Then nothing said so, and the turn sign pointed at the finish line. Now it counts; a missed one is reported (`ttMissed`) and R goes back (`ttBack`).
 - Tests: scripted lap with the real car physics on all 16 courses, every checkpoint counted. Not tested: real phones, two real players on the new tracks.
+- Way in races (Matej 2026-12-29): arrow in the arch = straight line to the next checkpoint (`ttArchPut`, `to`). Turn sign: `ttTurns` finds every bend of 32 degrees or more from the course line, because tracks have no corner points; all race types go through `ttStart`.
 
 ## Km per day (Matej 2026-12-24)
 Matej: statistics for each day, own km as a bar and each explorer on top in another colour.
