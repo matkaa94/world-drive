@@ -1436,3 +1436,12 @@ Measured in headless Chromium, 1600 x 900, PC layout, city centre at 110 km/h, g
 - Jobs, fuel search and races keep calling `routeGps` without the last argument, so pay and distances did not change.
 - Far targets: OSRM only knows legal ways. `gpsQuicker()` plans the part through the loaded streets again (up to 3 km), at the start and every 400 m driven.
 - Tests: `__WD_GPS_ROUTE(kind)`, `__WD_GPS().wrong` (points), `__WD_GPS_AUDIT()` (metres of the route against one-way streets, checked against the street rows).
+
+## Which lane to take (2026-12-29, Matej: "on multiple lanes, make like on gps navigation to show which lanes", "soon enough", "above minimap or on top screen")
+- [x] `lanes.js`: `laneFields` (in both map workers) keeps the OSM lane arrows on the street row: `_tl` along the way, `_tb` the other direction, `_rb` roundabout. Letters see the top of the file. Cycle lanes are left out, bus lanes are `X`.
+- `lanePlan(path, reach, env)` walks along the route: where the arrows end and the route leaves the junction, all ways out and all painted directions are sorted from left to right and matched (`pick`), so forks of a few degrees work too. Several map points within 35 m are one junction. When the next junction follows within 150 m, only the lanes on its side stay lit. Without arrows (`guess`): outer lane on the side of the turn. Nothing is shown when every lane will do.
+- `laneTick` (index.html) shows it 20 s ahead, 250 to 1200 m, and keeps it until the junction. Strip `#lane-hud`, first in `HUD_STACK`. Not in races, not on route points with `wrong`.
+- Turn sign: a corner drawn as several small bends within 18 m counts as one turn (it said "straight" where the lanes said "left").
+- Device cache key p22.
+- Checked against OSRM's own lane data on 94 routes in seven cities: 123 of 143 junctions equal; most others differ because one side already thinks of the turn after next. In the running game: Vienna, London, Manhattan, Los Angeles (city and motorway), PC, phone sideways and upright. Work per frame 0.01 to 0.03 ms, up to 2.4 ms when the plan is made again (headless PC). Not tested on a real phone.
+- Hook `__WD_LANES()`. Tests: `/mnt/project-files/world-drive-tests/lanes/`.

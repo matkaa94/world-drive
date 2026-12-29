@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Job stops on the pavement
+## Next · Which lane to take
+- With a route set, a strip under the top bar shows the lanes of the next junction, like a navigation device: the lanes to take are bright and underlined, the others are dim, with the distance next to them.
+- It appears early enough to change lanes: at least 250 m before the junction, and earlier the faster you drive. It also works at motorway exits and splits.
+- The arrows are the real ones from the map. Where the map has none, a street with several lanes shows the outer lane on the side you turn to. Bus lanes are marked.
+- The turn sign no longer misses some rounded corners.
+
+## 2.77 · 2026-12-29 · Job stops on the pavement
 - Passengers, packages and all other job stops now wait on the pavement in front of the place, no longer in the middle of the street. Stop on the road beside the ring, you don't have to drive onto the pavement.
 - The ring and its light are slimmer, so they fit on a pavement and hide less of the road.
 - Job stops are never in a tunnel, on a bridge or on a motorway.

@@ -177,6 +177,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Search on the map — type an address or place on the 2D or 3D map and the way is drawn, with the distance and about how long the drive takes at the speed limits; works for far-away cities too (December 2026)
 - [x] Legal or fastest route — a switch on the map: obey one-way streets and turn bans, or take the quickest way against them; distance and driving time follow your choice (December 2026)
 - [x] GPS — set a destination and follow the route; the line shows only what is still ahead and disappears when you arrive
+- [x] Which lane to take — on streets with several lanes the real lane arrows for the next junction appear under the top bar in time to change lanes, with the right lanes lit up, motorway exits too (December 2026)
 - [x] Phone — see-through touch controls, fullscreen, install as an app
 - [x] One look for every window — loading, map, pause, settings and the driving screen share one design and one set of icons (December 2026)
 - [x] Continue driving — pick up where you stopped last time
