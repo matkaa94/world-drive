@@ -3099,6 +3099,10 @@ function* groundGridRun(ix, iz, now) {
       const x = x0 + i * GRID_C, z = z0 + j * GRID_C;
       let y = raw[(j + GRID_PAD) * N + i + GRID_PAD];
       if (segs && segs.length) y = levelRoads(segs, x, z, y);
+      if (bridgeSegGrid.size) { // a slope beside a bridge must not lie on its deck; streets keep their bed. An open end = not all loaded yet, the deck's height is a guess
+        const d = bridgeDeckAt(x, z, 3.5);
+        if (d && y > d.y + 0.15 && y < d.y + 6 && d.c.ends.every((e) => e.n > 1 || e.gnd) && !(segs && segs.some((g) => { const dx = x - g.ax, dz = z - g.az, s = Math.max(0, Math.min(g.L, dx * g.ux + dz * g.uz)); return Math.hypot(dx - g.ux * s, dz - g.uz * s) < g.hw + 0.5; }))) y = d.y - 0.1;
+      }
       if (ab) y = abutFill(x, z, y);
       h[j * GRID_V + i] = dips.length ? dipCut(x, z, y) : y;
     }
@@ -4379,7 +4383,7 @@ function bridgeDeckAt(x, z, margin, y) {
     if (d.d > hw + (margin || 0)) continue;
     if (y == null && best && d.d >= best.lat) continue;
     const dy = chainDeckY(c, c.cum[i - 1] + Math.hypot(d.x - ax, d.z - az)), ok = y == null || y >= dy - DECK_UNDER;
-    if (!best || (y == null ? true : ok !== best.ok ? ok : ok ? Math.abs(dy - y) < Math.abs(best.y - y) : dy < best.y)) best = { y: dy, lat: d.d, ok, x: d.x, z: d.z, hw };
+    if (!best || (y == null ? true : ok !== best.ok ? ok : ok ? Math.abs(dy - y) < Math.abs(best.y - y) : dy < best.y)) best = { y: dy, lat: d.d, ok, x: d.x, z: d.z, hw, c };
   }
   return best;
 }
@@ -4582,7 +4586,10 @@ function rebuildTunnels() {
   const chains = linkChains([...tunRows.values()], '_tun');
   // an end with neither a street nor another tunnel: the rest is not loaded yet, the road goes on below
   const open = (c, end) => { const e = c.ends[end]; return e.n <= 1 && !e.gnd; };
-  const endY = (c, end) => { const e = c.ends[open(c, end) ? 1 - end : end]; return groundY(e.x, e.z); };
+  if (bridgeDirty) rebuildBridges();
+  const decks = new Map(); // a bridge that leads straight into the tunnel: both meet at the height of the deck, not on the hill beside it
+  for (const b of bridgeChains) for (const q of [0, 1]) if (!decks.has(b.ends[q].k)) decks.set(b.ends[q].k, [b, q ? b.L : 0]);
+  const endY = (c, end) => { const e = c.ends[open(c, end) ? 1 - end : end], g = groundY(e.x, e.z), d = decks.get(e.k); return d ? Math.min(g, chainDeckY(d[0], d[1]) + 0.2) : g; };
   solveJoints(chains, endY);
   const par = chains.map((c, i) => i), find = (i) => par[i] === i ? i : (par[i] = find(par[i])), by = new Map();
   chains.forEach((c, i) => {
