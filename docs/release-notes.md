@@ -10,7 +10,13 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · A car brand for every continent
+## Next · Bridge walls that really hold
+- The walls on bridges hold the car all the time. Before, they stopped working about a second after a part of the map appeared, so you could drive straight through them.
+- Falling or jumping onto a bridge from above, you land on it instead of going through.
+- Streets just below a low bridge: in almost all places you now drive under it instead of being lifted onto it.
+- Fewer walls stand in a lane where a bridge gets wider or two bridges meet.
+
+## 2.65 · 2026-12-29 · A car brand for every continent
 - The cars now come from four made-up brands: Valdren from Europe, Hoshira from Asia, Dakhorn from America and Universal for the 16 World cars. Before, every car was called Orvan.
 - Valdren, Hoshira and Dakhorn cars wear their own sign on the front, in the traffic too. The brand is also shown in the garage and the main menu.
 - The model names stay the same, and so do your cars, your paint and your mileage.
