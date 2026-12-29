@@ -10,7 +10,11 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Your car on the main screen
+## Next · Tidier pause screen
+- The traffic button is gone from the pause screen. You still choose the traffic in Settings.
+- On the phone all pause buttons sit in even pairs and fit without scrolling.
+
+## 2.62 · 2026-12-29 · Your car on the main screen
 - The main screen shows your own cars one at a time, with the paint, wheels and body parts you fitted. Go through them with the arrows left and right, by swiping, or with the arrow keys on PC.
 - Career, Garage, Cars also shows your cars the way you built them.
 
