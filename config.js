@@ -5,6 +5,9 @@ window.WD_CONFIG = {
   // Shared OSM tile cache (Cloudflare Worker URL, see cloud/tile-cache/README.md), e.g.
   // 'https://world-drive-tiles.<your-subdomain>.workers.dev'
   tileCache: 'https://world-drive-tiles.world-drive.workers.dev',
+  // Bug and player reports (report.js): on since 2026-12-29 (rules published). When off,
+  // reports wait on the player's device.
+  reports: true,
   // Google sign-in + cloud saves (Firebase web app config, see docs/cloud-saves.md). Paste the
   // firebaseConfig object from Firebase console → Project settings → Your apps → Web app.
   // Google sign-in button / One Tap: OAuth "Web client (auto created by Google Service)" of the Firebase

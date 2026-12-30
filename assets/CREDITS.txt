@@ -42,3 +42,17 @@ Buildings (buildings.js): windows, doors and roofs are painted by our own code; 
 Live data (full wording in the game under About)
   Map: OpenStreetMap contributors (ODbL). Weather: Open-Meteo.com (CC BY 4.0).
   Heights: Terrain Tiles by Mapzen and others on AWS, https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+Overpass (font of the website, site/fonts/)
+Copyright 2021 The Overpass Project Authors, https://github.com/RedHatOfficial/Overpass
+Licence: SIL Open Font License 1.1 (site/fonts/OFL-overpass.txt)
+
+Race course maps (assets/courses, built by tools/tracks/map.py)
+  © OpenStreetMap contributors, Open Database License 1.0 (opendatacommons.org/licenses/odbl).
+  Extract of the streets, buildings and nature around the 16 race courses. The lines of the race tracks in index.html come from the same data.
+
+Total areas of countries (COUNTRY_KM2 in index.html)
+  Wikidata, property P2046, CC0.
+
+Countries that drive on the left (sides.js, built by tools/sides/build.py)
+  Driving side: Wikidata, property P1622, CC0. Outlines: Natural Earth 1:10m (public domain), from the npm package world-atlas.

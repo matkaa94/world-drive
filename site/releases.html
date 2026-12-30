@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World Drive: release notes</title>
+<meta name="description" content="What changed in every version of World Drive.">
+<link rel="icon" href="img/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="./"><img src="../assets/logo/world-drive-logo-512w.png" width="512" height="187" alt="World Drive"></a>
+  <nav aria-label="Sections"><a href="./">The game</a><a href="progress.html">Done and planned</a></nav>
+  <a class="btn" href="../">Play free</a>
+</div></header>
+
+<div class="wrap page-head">
+  <h1>Release notes</h1>
+  <p class="lead" style="margin-top:14px">What changed in every version of World Drive, newest first. The main screen of the game shows which version you are playing.</p>
+</div>
+
+<div class="wrap" id="list" style="padding-bottom:80px"><p class="lead">Loading…</p></div>
+
+<footer>
+  <div class="wrap">
+    <div><p>Map data © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a>. World Drive is an early test build.</p></div>
+    <div><p><a href="../">Play the game</a><br><a href="./">Website home</a><br><a href="progress.html">Done and planned</a></p></div>
+  </div>
+</footer>
+
+<script>
+// Reads release-notes.md: "## 1.78 · 2026-12-24 · Title" and "- " lines. Versions of one day stand together.
+const QUIET = ['Internal', 'No change', 'Never went live'];
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const day = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const lines = (r) => `<ul>${r.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`;
+fetch('release-notes.md', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((md) => {
+  const days = []; let rel = null;
+  for (const line of md.replace(/<!--[\s\S]*?-->/g, '').split('\n')) {
+    const h = line.match(/^## (.+)$/);
+    if (h) {
+      const [version, date, title] = h[1].split(' · ');
+      rel = { version, title, items: [] };
+      const name = /^\d{4}-\d\d-\d\d$/.test(date) ? day(date) : version;
+      if (!days.length || days[days.length - 1].name !== name) days.push({ name, rels: [] });
+      days[days.length - 1].rels.push(rel);
+    } else if (rel && line.startsWith('- ')) rel.items.push(line.slice(2));
+  }
+  document.getElementById('list').innerHTML = days.map((d) => `<section class="psec" style="padding:0"><h2>${esc(d.name)}</h2>` +
+    d.rels.map((r) => r.title
+      ? `<article class="rel${QUIET.includes(r.title) ? ' quiet' : ''}" id="v${esc(r.version)}"><b class="ver">${esc(r.version)}</b><div><h3>${esc(r.title)}</h3>${lines(r)}</div></article>`
+      : `<article class="rel"><b class="ver"></b><div>${lines(r)}</div></article>`).join('') + '</section>').join('');
+  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+}).catch((e) => { document.getElementById('list').innerHTML = '<p class="lead">Could not load the release notes (' + esc(String(e.message || e)) + ').</p>'; });
+</script>
+</body>
+</html>

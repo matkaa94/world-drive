@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>World Drive: reports</title>
+<link rel="icon" href="img/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="style.css">
+<style>
+  .rep { padding: 18px 0; border-top: 1px solid rgba(130,185,255,.2); } .rep h3 { margin: 0 0 6px; font-size: 16px; } .rep p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 10px; }
+  .rep.done > :not(.act):not(h3) { opacity: .6; } .rep pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; } .rep .pics { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+  .rep img { max-width: 100%; height: 170px; border-radius: 10px; cursor: zoom-in; } .rep img.big { height: auto; cursor: zoom-out; }
+  .act, .pick { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; } .act button, .pick button { min-height: 44px; padding: 8px 16px; border: 1px solid rgba(130,185,255,.35); border-radius: 10px; background: #111b34; color: #eef4ff; font: inherit; font-size: 14px; cursor: pointer; } .pick button[aria-pressed=true] { background: #1c5f9c; }
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="./"><img src="../assets/logo/world-drive-logo-512w.png" width="512" height="187" alt="World Drive"></a>
+</div></header>
+<div class="wrap page-head">
+  <h1>Reports</h1>
+  <p class="lead" id="say" role="status" style="margin-top:14px">Loading…</p>
+  <div class="pick" id="pick" hidden><button type="button" data-f="new" aria-pressed="true">New</button><button type="button" data-f="done" aria-pressed="false">Done</button></div>
+</div>
+<div class="wrap" id="list" style="padding-bottom:80px"></div>
+<script src="../config.js"></script>
+<script type="module">
+// Opened with the private link …/reports.html#key=…; the key stays in this browser and leaves the address at once.
+import { reportsApi } from './reports.js';
+const $ = (id) => document.getElementById(id), KEY = 'wd-reports-key', C = window.WD_CONFIG;
+const m = /^#key=(.+)$/.exec(location.hash);
+if (m) { localStorage.setItem(KEY, decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); }
+const key = localStorage.getItem(KEY), api = key && reportsApi(C.firebase, key, C.reportsEmulator);
+// everything here was typed by strangers: only textContent, never innerHTML
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+let rows = [], filter = 'new';
+const fail = (e) => { $('say').textContent = e.message === 'key' ? 'This link no longer works.' : e.message === 'rules' ? 'The database rules for reports are not published yet.' : 'Could not load the reports (' + e.message + ').'; };
+const btn = (t, fn) => { const b = el('button', t); b.type = 'button'; b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { fail(e); } b.disabled = false; }; return b; };
+function paint() {
+  const now = rows.filter((r) => (r.state === 'done') === (filter === 'done'));
+  $('say').textContent = now.length ? now.length + (filter === 'done' ? ' done' : ' new') + (rows.length >= 200 ? ', only the newest 200 are read' : '') : filter === 'done' ? 'Nothing ticked off yet.' : 'No new reports.';
+  $('pick').hidden = false; $('list').textContent = '';
+  for (const r of now) {
+    const a = el('article', null, 'rep' + (r.state === 'done' ? ' done' : ''));
+    a.append(el('h3', (r.kind === 'player' ? 'Player: ' + (r.whoName || '?') + ', ' + r.why : 'Bug') + ' · ' + new Date(r.at).toLocaleString() + ' · from ' + (r.name || 'no name')));
+    if (r.text) a.append(el('p', r.text));
+    if (r.pics) {
+      const box = el('div', null, 'pics'); a.append(box);
+      api.pics(r.id).then((l) => l.forEach((b, i) => { const im = new Image(); im.alt = 'Picture ' + (i + 1); im.src = 'data:image/jpeg;base64,' + b; im.onclick = () => im.classList.toggle('big'); box.append(im); })).catch(fail);
+    }
+    const d = el('details'); d.append(el('summary', 'Details'), el('pre', r.info + (r.who ? '\nReported player: ' + r.who : '') + '\nReport: ' + r.id)); a.append(d);
+    const act = el('div', null, 'act'), to = r.state === 'done' ? 'new' : 'done';
+    act.append(btn(to === 'done' ? 'Done' : 'Open again', async () => { await api.state(r.id, to); r.state = to; paint(); }));
+    let sure = false; const del = btn('Delete', async () => { if (!sure) { sure = true; del.textContent = 'Really delete?'; return; } await api.remove(r.id); rows = rows.filter((q) => q !== r); paint(); });
+    act.append(del); a.append(act); $('list').append(a);
+  }
+}
+for (const b of $('pick').children) b.onclick = () => { filter = b.dataset.f; for (const q of $('pick').children) q.setAttribute('aria-pressed', String(q === b)); paint(); };
+if (!api) $('say').textContent = 'This page is only for the makers of the game.';
+else api.list().then((l) => { rows = l; paint(); }).catch(fail);
+</script>
+</body>
+</html>

@@ -7,7 +7,11 @@ Axes of the result: metres, Z up, nose +Y (glTF -Z), +X = car's right, origin on
 
 Two outputs from the same spec:
   full  car_root > body, glass, wheel_fl/fr/rl/rr, light_head/tail/brake_l/r   (cars you drive)
-  lite  <id>.paint/.rest/.glass/.white/.red/.wheel, colours in the vertices      (traffic, about 1.5k triangles)
+  lite  <id>.paint/.rest/.glass/.white/.red/.wheel, colours in the vertices      (traffic)
+        near=True: rounded body for the cars around you, near=False: plain body for the ones far away
+
+Soft shapes: the section corners are rounded with fillet(), nose and tail fold over a quarter ellipse (ROUND), and only
+panel gaps, arches and openings keep an edge. Tune roundness there, not in the specs.
 """
 import math
 import bpy, bmesh
@@ -30,15 +34,25 @@ MATS = {  # base colour (linear), metallic, roughness, emission strength
     'yellow': ((0.85, 0.42, 0.01), 0.0, 0.45, 0),
     'red': ((0.55, 0.02, 0.015), 0.0, 0.4, 0),
     'metal': ((0.28, 0.29, 0.31), 0.5, 0.45, 0),
+    'accent': ((0.75, 0.76, 0.77), 0.1, 0.36, 0),
+    'chrome': ((0.72, 0.74, 0.77), 0.95, 0.14, 0),
+    'amber': ((1.0, 0.36, 0.02), 0.0, 0.3, 1.0),
+    'warm': ((1.0, 0.62, 0.25), 0.0, 0.3, 2.0),
+    'smoke': ((0.035, 0.042, 0.052), 0.1, 0.25, 0),
+    'wood': ((0.23, 0.085, 0.026), 0.0, 0.5, 0),
+    'ash': ((0.52, 0.30, 0.13), 0.0, 0.5, 0),
 }
+# cars of the regional lines: these colours share one material each and sit in the corners, so a car stays cheap to draw
+SHARE = {'trim': ('trim', 'smoke', 'red', 'amber', 'yellow', 'white', 'wood', 'ash'), 'chrome': ('chrome', 'metal')}
 ORDER = list(MATS)
 MI = {n: i for i, n in enumerate(ORDER)}
 
 
-def materials(colour=None):
+def materials(colour=None, over={}):
     out = []
     for n, (c, met, rough, em) in MATS.items():
         if n == 'paint' and colour: c = colour
+        if n in over: c = over[n]; met = min(met, .35)   # painted rims show their colour
         m = bpy.data.materials.new(n)
         b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
         b.inputs['Base Color'].default_value = (*c, 1)
@@ -86,6 +100,23 @@ def lines(pts):
             if x <= b: return va + (vb - va) * (x - a) / (b - a)
         return pts[-1][1]
     return f
+
+
+def fillet(pts, cuts):
+    """Round corners of an open line. cuts: {index: (tangent length, segments)}; always gives the same number of points."""
+    out = []
+    for i, p in enumerate(pts):
+        if i not in cuts: out.append(tuple(p)); continue
+        r, n = cuts[i]; p, a, b = Vector(p), Vector(pts[i - 1]), Vector(pts[i + 1])
+        ka = .5 if i - 1 in cuts else .9; kb = .5 if i + 1 in cuts else .9   # neighbours share the piece between them
+        A = p + (a - p) * min(ka, r / max(1e-6, (a - p).length)); B = p + (b - p) * min(kb, r / max(1e-6, (b - p).length))
+        for k in range(n + 1):
+            t = k / n; out.append(tuple(A * (1 - t) ** 2 + p * 2 * t * (1 - t) + B * t * t))
+    return out
+
+
+# rounded nose and tail: how far the fold reaches along the car, how far the end face shrinks at the sides / top (m)
+ROUND = dict(len=.13, side=.085, top=.055)
 
 
 # ---- mesh helpers ----
@@ -167,6 +198,21 @@ def box(size, at, mat, rot=None, taper=None):
     return bm
 
 
+def pod(size, at, mat, rot=None, lite=False):
+    """Mirror housing: rounded shell, flat at the back where the glass sits."""
+    bm = bmesh.new(); m, n = (4, 8) if lite else (6, 14); k = lambda c, e: math.copysign(abs(c) ** e, c); w, d, h = [q / 2 for q in size]; rows = []
+    for i in range(m):
+        a = math.pi / 2 * i / m; r = math.cos(a) ** .55; y = -d + 2 * d * math.sin(a) ** 1.1
+        rows.append([bm.verts.new((w * r * k(math.cos(2 * math.pi * j / n), .62), y, h * r * k(math.sin(2 * math.pi * j / n), .62))) for j in range(n)])
+    for A, B in zip(rows, rows[1:]):
+        for j in range(n): bm.faces.new((A[j], A[(j + 1) % n], B[(j + 1) % n], B[j]))
+    tip = bm.verts.new((0, d, 0)); bm.faces.new(rows[0])
+    for j in range(n): bm.faces.new((rows[-1][j], rows[-1][(j + 1) % n], tip))
+    for v in bm.verts: v.co = (rot @ v.co if rot else v.co) + Vector(at)
+    paint(bm.faces, mat)
+    return bm
+
+
 def prism(pts, x0, x1, mat):
     """Side profile [(y, z)...] pulled across the car from x0 to x1."""
     bm = bmesh.new()
@@ -239,14 +285,17 @@ PLAN = [(0, .86), (.09, .945), (.19, .985), (.36, .955), (.55, .95), (.8, 1.0), 
 
 
 class Car:
-    def __init__(self, spec, lite=False):
+    def __init__(self, spec, lite=False, near=True):
         s = dict(plan=PLAN, crown=.84, crown_drop=.03, shoulder=.10, waist=.965, clear=.17, bowF=.22, bowR=.13, profF=[(.3, .04), (.45, 0), (.6, .05)],
                  profR=[(.25, .12), (.45, 0), (.62, .04)], ws_bow=.12, rw_bow=.07, belt_x=.83, belt_r=None, roof_x=.62, clad=None, sill=.19, arch_gap=.05,
                  arch=0.035, wheel='five', wheel_w=.21, front=[], rear=[], head=[], tail=[], brake=[], extras={}, doors=[], handles=[], mirror='paint',
-                 mirror_u=None, bulge=None, pillars=[], colour=(.5, .5, .5), rw_axis='z', side=[], roof_mat=None, stripe=None)
-        s.update(spec); self.s = s; self.lite = lite
+                 mirror_u=None, bulge=None, pillars=[], colour=(.5, .5, .5), rw_axis='z', side=[], roof_mat=None, stripe=None, float=None, ctree=None)
+        s.update(spec); self.s = s; self.lite = lite; self.soft = near or not lite; self.tree = self.ctree = None
+        self.rl, self.rs, self.rt = [ROUND[k] * s.get('round', 1) if self.soft else 0 for k in ('len', 'side', 'top')]
         self.L, self.W, self.H, self.wb = s['size']
         self.hw = self.W / 2; self.R = s['wheel_d'] / 2
+        tail = (1 - s['roof'][-1][0]) * self.L   # hatchbacks: the cabin stands almost on the tail, so that end folds less
+        self.fold = ((self.rl, self.rs, self.rt), (min(self.rl, max(.05, tail)), self.rs * min(1, .45 + tail * 2), min(self.rt, .012 + tail * .12)))
         self.A = self.wb / 2
         self.N = self.A + s['axle_u'] * self.L; self.T = self.N - self.L
         self.track = self.hw - s['wheel_w'] / 2 - .02
@@ -281,12 +330,16 @@ class Car:
             y += w * (self.s['bowR'] * r ** 2.3 + self.pr(z))
         return Vector((x, y, z))
 
-    def fy(self, x, z):
-        if self.s.get('cast') and getattr(self, 'tree', None):   # lamps on a sloping bonnet: look for the surface from the front
-            hit = self.tree.ray_cast(Vector((x, self.N + 1, z)), Vector((0, -1, 0)))[0]
-            if hit: return hit.y
-        return self.bend((x, self.N, z)).y
-    def ry(self, x, z): return self.bend((x, self.T, z)).y
+    def surf(self, x, z, end):
+        """y of the body seen from the front (end=1) or the back (-1): lamps and trims follow the rounded corners."""
+        y = self.N if end > 0 else self.T
+        if self.tree and (self.soft or (end > 0 and self.s.get('cast'))):
+            hit = self.tree.ray_cast(Vector((x, y + end, z)), Vector((0, -end, 0)))[0]
+            if hit and abs(hit.y - y) < .9: return hit.y
+        return self.bend((x, y, z)).y
+
+    def fy(self, x, z): return self.surf(x, z, 1)
+    def ry(self, x, z): return self.surf(x, z, -1)
 
     def ring(self, u):
         s, hw = self.s, self.hw; y = self.y(u); p = self.plan(u) * hw
@@ -304,7 +357,18 @@ class Car:
             out += [(bx * hw, y, zi + b), (bx * hw + .035, y, zi)]; out[0] = (0, y, zc + b)
         else:
             out += [(xc * .5, y, zc - (zc - zr) * .25)]
-        return out + [(xc, y, zr), (p, y, zs), (p * s['waist'] + .006, y, zb + (zs - zb) * .5), (p * .985, y, zb + .10), (p * .985 - .05, y, zb), (0, y, zb)]
+        out += [(xc, y, zr), (p, y, zs), (p * s['waist'] + .006, y, zb + (zs - zb) * .5), (p * .985, y, zb + .10), (p * .985 - .05, y, zb), (0, y, zb)]
+        if not self.soft: return out
+        n = len(out) - 6; q = 1 if self.lite else 2
+        out = fillet(out, {n: (.10, q + 1), n + 1: (.11, q + 1), n + 2: (.16, q), n + 3: (.07, q)})
+        # fold over the ends
+        e = min(u, 1 - u) * self.L
+        rl, rs, rt = self.fold[u > .5]
+        if e < rl:
+            k = 1 - math.sqrt(max(0, 1 - (1 - e / rl) ** 2)); zm = (zc + zb) / 2; hh = (zc - zb) / 2
+            fx, fz = 1 - k * rs / p, 1 - k * rt / hh
+            out = [(x * fx, y, zm + (z - zm) * (fz if z > zm else 1 - (1 - fz) * .5)) for x, y, z in out]
+        return out
 
     def shell(self, mats):
         s, L, H, hw, lite = self.s, self.L, self.H, self.hw, self.lite
@@ -312,21 +376,37 @@ class Car:
         if lite: us = [0, .05, .12, .2, .32, .5, .68, .8, .9, .96, 1]
         ax = [(self.N - y) / L for y in (self.A, -self.A)]
         for a in ax: us = [u for u in us if min(abs(u - a - d) for d in (-.05, 0, .05)) > .017] + [a - .05, a, a + .05]
+        if self.soft:   # sections on the quarter ellipse of the two ends
+            n = 2 if lite else 4; a, b = [[f[0] / L * (1 - math.sin(math.pi / 2 * k / n)) for k in range(n)] + [0] for f in self.fold]
+            us = [u for u in us if a[0] + .012 < u < 1 - b[0] - .012] + a + [1 - e for e in b]
         us = sorted(set(us)); bm = loft([self.ring(u) for u in us])
         paint(bm.faces, 'paint')
         side = lambda f: abs(f.normal.x) > .55
-        front = lambda f: f.normal.y > .8
-        rear = lambda f: f.normal.y < -.8
+        lim = .30 if self.soft else .8; ce = self.rl * 1.02 + .01
+        front = lambda f: f.normal.y > lim and (not self.soft or f.calc_center_median().y > self.N - ce)
+        rear = lambda f: f.normal.y < -lim and (not self.soft or f.calc_center_median().y < self.T + ce)
+        cap = lambda f: abs(f.normal.y) > .98
         top = lambda f: f.normal.z > .5
         xs = (-.8, -.6, -.3, 0, .3, .6, .8) if not lite else (-.72, -.36, 0, .36, .72)
-        for test, u, prof in ((front, 0, s['profF']), (rear, 1, s['profR'])):
+        for test_, u, prof in ((front, 0, s['profF']), (rear, 1, s['profR'])):
+            test = (lambda f, t=test_: t(f) and cap(f)) if self.soft else test_
             for x in xs: cut(bm, [f for f in bm.faces if test(f)], (x * hw, 0, 0), (1, 0, 0))
             z0, z1 = self.zb(u), self.zc(u) - self.cdrop(u); n = 7 if not lite else 4
             zs = [z * H for z, _ in prof if z0 + .02 < z * H < z1 - .015]   # the corners of the profile are always there
             zs += [z for z in (z0 + (z1 - z0) * k / n for k in range(1, n)) if all(abs(z - q) > .035 for q in zs)]
             for z in zs: cut(bm, [f for f in bm.faces if test(f)], (0, 0, z), (0, 0, 1))
+        if self.soft or s.get('cast'):   # plain skin before anything is cut in: the lamps sit on this
+            t = bm.copy()
+            for v in t.verts: v.co = self.bend(v.co)
+            t.normal_update(); self.tree = BVHTree.FromBMesh(t); t.free()
         if s['stripe']:
-            for a, b in s['stripe']: paint(region(bm, [(a, 9), (b, 9), (b, -9), (a, -9)], 'z', top), 'paint_2')
+            for a, b in s['stripe']: paint(region(bm, [(a, 9), (b, 9), (b, -9), (a, -9)], 'z', top), s.get('stripe_mat', 'paint_2'))
+        if s.get('bed'):   # open load bed: u front, u rear, half width, depth (m)
+            a, b, x, d = s['bed']
+            fs = region(bm, [(-x * hw, self.y(a)), (x * hw, self.y(a)), (x * hw, self.y(b)), (-x * hw, self.y(b))], 'z', top)
+            inset(bm, fs, .035, .012, 'trim', 'trim'); inset(bm, fs, .004, -d, 'trim', 'trim')
+        if s.get('two_tone'):   # second colour below a line
+            paint(region(bm, [(9, s['two_tone'] * H), (-9, s['two_tone'] * H), (-9, 0), (9, 0)], 'x', lambda f: f.normal.z < .7 and f.material_index == MI['paint']), 'accent')
         # openings in the nose and tail: symmetric ('slot', x_top, z_top, x_bottom, z_bottom, depth) or a mirrored pair
         for test, feats, yy in ((front, s['front'], 0), (rear, s['rear'], 1)):
             for f in feats:
@@ -356,7 +436,7 @@ class Car:
         if not lite:
             for u, lean in s['doors']:
                 a = self.y(u); z1 = self.zc(u) + .02
-                paint(region(bm, [(a, s['sill'] * H), (a - .007, s['sill'] * H), (a - .007 + lean, z1), (a + lean, z1)], 'x', lambda f: abs(f.normal.x) > .8), 'trim')
+                paint(region(bm, [(a, s['sill'] * H), (a - .007, s['sill'] * H), (a - .007 + lean, z1), (a + lean, z1)], 'x', lambda f: abs(f.normal.x) > (.35 if self.soft else .8)), 'trim')
         # arches: raised ring, black when the car has cladding
         for ya in (self.A, -self.A):
             wide = self.arch_r + (c['arch'] if c else s['arch'])
@@ -366,10 +446,10 @@ class Car:
                 n = 24 if not lite else 10
                 ring = [(ya + wide * math.cos(2 * math.pi * k / n), self.R + .01 + wide * math.sin(2 * math.pi * k / n)) for k in range(n)]
             for sg in (-1, 1):
-                fs = region(bm, ring, 'x', lambda f, sg=sg: f.normal.x * sg > .8)
+                fs = region(bm, ring, 'x', lambda f, sg=sg: f.normal.x * sg > (.45 if self.soft else .8))
                 inset(bm, fs, .012, .012 if not c else .022, 'trim' if c else None, 'trim' if c else 'paint')
         for v in bm.verts: v.co = self.bend(v.co)
-        ob = obj('shell', bm, mats, sharp=s.get('sharp', 38))
+        ob = obj('shell', bm, mats, sharp=38 if self.soft else s.get('sharp', 38))
         wells = []
         for ya in (self.A, -self.A):
             for sg in (-1, 1):
@@ -381,12 +461,14 @@ class Car:
         cu = obj('CUT', merge(wells), mats)
         m = ob.modifiers.new('Wells', 'BOOLEAN'); m.object = cu; m.solver = 'EXACT'; m.operation = 'DIFFERENCE'
         dg = bpy.context.evaluated_depsgraph_get()
-        if len(ob.evaluated_get(dg).data.polygons) < 50: m.solver = 'MANIFOLD'
+        whole = len(ob.data.polygons) * .6
+        for sv in ('EXACT', 'MANIFOLD', 'FLOAT'):   # a rare sliver makes one solver give up: take the next
+            m.solver = sv; bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+            if len(ob.evaluated_get(dg).data.polygons) > whole: break
+        else: raise RuntimeError('wheel wells failed: ' + s['name'])
         if not lite:
-            b = ob.modifiers.new('Bevel', 'BEVEL'); b.width = .011; b.segments = 1 if s.get('one_bevel') else 2; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(24)
+            b = ob.modifiers.new('Bevel', 'BEVEL'); b.width = .011; b.segments = 1 if s.get('one_bevel') else 2; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(32)
         finish(ob); bpy.data.objects.remove(cu, do_unlink=True)
-        if s.get('cast'):
-            t = bmesh.new(); t.from_mesh(ob.data); self.tree = BVHTree.FromBMesh(t); t.free()
         return ob
 
     def cabin(self, mats):
@@ -402,13 +484,18 @@ class Car:
             zb = min(self.zc(u) - self.cdrop(u) * .6, zr - .02)
             h = zr - zb; crown = min(.028, h * .3)
             xb = max(min(xb, self.plan(u) * s['crown'] * hw - .022), xr + .01)
+            if self.soft and u > .9: xb = min(xb, max(p[0] for p in self.ring(u) if p[2] > zb - .02) - .03); xr = min(xr, xb - .01)
+            if self.soft:   # one soft roof edge instead of two hard ones
+                secs.append(fillet([(0, y, zr), (xr * .5, y, zr - crown * .22), (xr + min(.02, (xb - xr) * .2), y, zr - crown - min(.012, h * .1)),
+                                    (xb, y, zb), (xb, y, zb - .12), (0, y, zb - .12)], {2: (min(.15, h * .55), 2 if lite else 4)}))
+                continue
             secs.append([(0, y, zr), (xr * .55, y, zr - crown * .3), (xr, y, zr - crown), (xr + min(.045, (xb - xr) * .4), y, zr - crown - min(.05, h * .25)),
                          (xb, y, zb), (xb, y, zb - .12), (0, y, zb - .12)])
         bm = loft(secs)
         paint(bm.faces, 'paint')
-        up = lambda f: f.normal.z > .22 and abs(f.normal.x) < .45
+        up = lambda f: f.normal.z > .22 and abs(f.normal.x) < (.72 if self.soft else .45)
         if s['stripe']:
-            for a, b in s['stripe']: paint(region(bm, [(a, 9), (b, 9), (b, -9), (a, -9)], 'z', up), 'paint_2')
+            for a, b in s['stripe']: paint(region(bm, [(a, 9), (b, 9), (b, -9), (a, -9)], 'z', up), s.get('stripe_mat', 'paint_2'))
         fr = .016 if not lite else .012
         a, b, xa, xc = s['ws']
         fs = region(bm, [(-xa * hw, self.y(a)), (xa * hw, self.y(a)), (xc * hw, self.y(b)), (-xc * hw, self.y(b))], 'z', lambda f: up(f) and f.normal.y > .1)
@@ -427,12 +514,19 @@ class Car:
                 yb, yt = self.y(ub), self.y(ut)
                 paint(region(bm, [(yb + w / 2, .3 * H), (yb - w / 2, .3 * H), (yt - w / 2, 1.1 * H), (yt + w / 2, 1.1 * H)], 'x',
                              lambda f: f.normal.x * sg > .45 and f.material_index == MI['glass']), s.get('pillar_mat', 'trim'))
+        if s['float']:   # dark rear pillar: the roof seems to float
+            for sg in (-1, 1): paint(region(bm, [(self.y(u), z * H) for u, z in s['float']], 'x', lambda f: f.normal.x * sg > .3 and f.material_index == MI['paint']), 'trim')
+        if s['roof_mat']:
+            z0 = s.get('roof_line', .90) * H
+            fs = [f for f in bm.faces if f.material_index == MI['paint']]
+            cut(bm, fs, (0, 0, z0), (0, 0, 1)); paint([f for f in bm.faces if f.material_index == MI['paint'] and f.calc_center_median().z > z0], s['roof_mat'])
         ym = self.y(u0 + .16); ye = self.y(u1 - .16)
         for v in bm.verts:
             r = (abs(v.co.x) / (.72 * hw)) ** 2; y = v.co.y
             v.co.y -= smooth((y - ym) / .3) * s['ws_bow'] * r
             v.co.y += smooth((ye - y) / .4) * s['rw_bow'] * r
-        ob = obj('cabin', bm, mats, bevel=0 if lite else .009, seg=2, angle=26, sharp=s.get('sharp', 38))
+        self.ctree = BVHTree.FromBMesh(bm)
+        ob = obj('cabin', bm, mats, bevel=0 if lite else .009, seg=2, angle=32, sharp=38 if self.soft else s.get('sharp', 38))
         if lite: ob['lite'] = 7.0
         return finish(ob)
 
@@ -440,7 +534,9 @@ class Car:
     def strip(self, end, x0, x1, z0, z1, mat, out=.004, depth=.03, n=None, slant=0):
         """Box strip on the nose ('f') or tail ('r'); x in half widths, z in heights; slant = extra height at the outer end."""
         hw, H = self.hw, self.H; fn = self.fy if end == 'f' else self.ry; d = 1 if end == 'f' else -1
-        n = n or max(1, math.ceil(abs(x1 - x0) * (7 if not self.lite else 3)))
+        if self.tree and not self.lite: return self.skin_strip(d, x0, x1, z0, z1, mat, out, depth, n, slant)
+        n = n or max(1, math.ceil(abs(x1 - x0) * (12 if not self.lite else 8 if self.soft else 3)))
+        if self.soft: out += .014 if self.lite else .003 if out <= 0 else .006; depth += .02   # facets are longer than the lamps are thin: keep the strip clear of them
         bm = bmesh.new(); rows = []; far = max(abs(x0), abs(x1)); near = min(abs(x0), abs(x1)) if x0 * x1 > 0 else 0
         for k in range(n + 1):
             x = (x0 + (x1 - x0) * k / n); sl = slant * (abs(x) - near) / max(1e-6, far - near); X = x * hw
@@ -448,6 +544,116 @@ class Car:
             rows.append([bm.verts.new(p) for p in ((X, ya, a), (X, yb, b), (X, yb - d * depth, b), (X, ya - d * depth, a))])
         for a, b in zip(rows, rows[1:]):
             for i in range(4): bm.faces.new((a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]))
+        bm.faces.new(rows[0]); bm.faces.new(rows[-1][::-1])
+        paint(bm.faces, mat)
+        return bm
+
+    def skin_strip(self, d, x0, x1, z0, z1, mat, out, depth, n, slant):
+        """Strip laid on the finished skin: a fine grid pushed out along the surface normal, so it follows rounded corners."""
+        hw, H = self.hw, self.H; bm = bmesh.new(); out = out + .006 if out > -.01 else out
+        nx = n or max(1, math.ceil(abs(x1 - x0) * hw / (.075 if (z1 - z0) * H < .032 else .035))); nz = max(1, math.ceil((z1 - z0) * H / .035)); y0 = self.N if d > 0 else self.T
+        far = max(abs(x0), abs(x1)); near = min(abs(x0), abs(x1)) if x0 * x1 > 0 else 0; lo = self.zb(0 if d > 0 else 1) + .035
+        def at(x, z):
+            X = x * hw
+            for k in range(12):
+                hit, no = self.tree.ray_cast(Vector((X, y0 + d, max(z, lo))), Vector((0, -d, 0)))[:2]
+                if hit and abs(hit.y - y0) < .8: break
+                X *= .985
+            else: return Vector((X, y0, z)), Vector((0, d, 0))
+            if z < lo: no = Vector((no.x, no.y, 0)).normalized()
+            return Vector((hit.x, hit.y, z)), no
+        F = []; B = []
+        for i in range(nx + 1):
+            x = x0 + (x1 - x0) * i / nx; sl = slant * (abs(x) - near) / max(1e-6, far - near); f = []; b = []
+            for j in range(nz + 1):
+                p, no = at(x, (z0 + sl + (z1 - z0) * j / nz) * H); f.append(bm.verts.new(p + no * out))
+                b.append(bm.verts.new(p + no * out - (no * depth if depth < .07 else Vector((no.x * .06, d * depth, 0)))))
+            if out > .03:   # bumpers and lips: one clean upright band, not every ripple of the skin
+                cs = [at(x, (z0 + sl + (z1 - z0) * j / 4) * H) for j in range(5)]; p, no = max(cs, key=lambda q: q[0].y * d); m = Vector((sum(q[1].x for q in cs) / 5, sum(q[1].y for q in cs) / 5, 0)).normalized()
+                for j in range(nz + 1):
+                    q = Vector((p.x, p.y, (z0 + sl + (z1 - z0) * j / nz) * H)) + m * out; f[j].co = q; b[j].co = q - (m * depth if depth < .07 else Vector((m.x * .06, d * depth, 0)))
+            F.append(f); B.append(b)
+        if out > .03 and nx > 4:   # even out the plan of the band
+            for G in (F, B):
+                for _ in range(3):
+                    ys = [[v.co.copy() for v in c] for c in G]
+                    for i in range(1, nx):
+                        for j in range(nz + 1): G[i][j].co = Vector(((ys[i - 1][j].x + 2 * ys[i][j].x + ys[i + 1][j].x) / 4, (ys[i - 1][j].y + 2 * ys[i][j].y + ys[i + 1][j].y) / 4, ys[i][j].z))
+        for i in range(nx):
+            for j in range(nz):
+                bm.faces.new((F[i][j], F[i + 1][j], F[i + 1][j + 1], F[i][j + 1])); bm.faces.new((B[i][j], B[i][j + 1], B[i + 1][j + 1], B[i + 1][j]))
+            bm.faces.new((F[i][0], B[i][0], B[i + 1][0], F[i + 1][0])); bm.faces.new((F[i][nz], F[i + 1][nz], B[i + 1][nz], B[i][nz]))
+        for i in (0, nx):
+            for j in range(nz): bm.faces.new((F[i][j], F[i][j + 1], B[i][j + 1], B[i][j]))
+        paint(bm.faces, mat)
+        return bm
+
+    def skin_at(self, end, x, z):
+        """Point and outward normal of the plain skin on the nose ('f') or tail ('r'); x in half widths, z in heights."""
+        d = 1 if end == 'f' else -1; X, Z = x * self.hw, z * self.H
+        if not self.tree:
+            y = (self.fy if d > 0 else self.ry)(X, Z); return Vector((X, y, Z)), Vector((0, d, 0))
+        y0 = self.N if d > 0 else self.T; Z = max(Z, self.zb(0 if d > 0 else 1) + .02)
+        for k in range(14):
+            hit, no = self.tree.ray_cast(Vector((X, y0 + d, Z)), Vector((0, -d, 0)))[:2]
+            if hit and abs(hit.y - y0) < .8: return Vector((hit.x, hit.y, Z)), no
+            X *= .985
+        return Vector((X, y0, Z)), Vector((0, d, 0))
+
+    def ribbon(self, end, pts, w, mat, out=.008, depth=.03, closed=False, step=.07):
+        """Flat strip of w metres along a line of (x, z) points on the nose or tail, with mitred corners: frames, light hooks, letters."""
+        hw, H = self.hw, self.H; q = [Vector((x * hw, z * H)) for x, z in pts]; n = len(q); step = step if not self.lite else .30; bm = bmesh.new(); rows = []
+        dirs = [(q[(i + 1) % n] - q[i]).normalized() for i in range(n if closed else n - 1)]
+        def side(i):
+            a = dirs[i - 1] if closed or i > 0 else dirs[0]; b = dirs[i % len(dirs)] if closed or i < n - 1 else dirs[-1]
+            na, nb = Vector((-a.y, a.x)), Vector((-b.y, b.x)); m = (na + nb).normalized() if (na + nb).length > .2 else na
+            return m * min(2.2, 1 / max(.35, m.dot(na)))
+        seq = []
+        for i in range(n if closed else n - 1):
+            a, b = q[i], q[(i + 1) % n]; sa, sb = side(i), side((i + 1) % n if closed else i + 1); k = max(1, math.ceil((b - a).length / step))
+            seq += [(a + (b - a) * t / k, sa + (sb - sa) * t / k) for t in range(k)]
+        if not closed: seq.append((q[-1], side(n - 1)))
+        for c, s in seq:
+            f = []; b = []
+            for g in (-.5, .5):
+                e = c + s * w * g; p, no = self.skin_at(end, e.x / hw, e.y / H); f.append(bm.verts.new(p + no * out)); b.append(bm.verts.new(p + no * (out - depth)))
+            rows.append((f[0], f[1], b[1], b[0]))
+        for a, b in list(zip(rows, rows[1:])) + ([(rows[-1], rows[0])] if closed else []):
+            for i in range(3 if self.lite else 4): bm.faces.new((a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i])) if not (self.lite and i == 2) else None
+        if not closed and not self.lite: bm.faces.new(rows[0]); bm.faces.new(rows[-1][::-1])
+        paint(bm.faces, mat)
+        return bm
+
+    def patch(self, end, pts, mat, out=.004, depth=.02, step=.09):
+        """Flat plate with any outline of (x, z) points laid on the nose or tail: lamp housings, lamps, dark panels."""
+        hw, H = self.hw, self.H; bm = bmesh.new(); step = step if not self.lite else .40; q = [(x * hw, z * H) for x, z in pts]
+        bm.faces.new([bm.verts.new((x, 0, z)) for x, z in q])
+        for ax in (0, 2):
+            v = [p[ax // 2] for p in q]; k = math.floor((max(v) - min(v)) / step)
+            for i in range(1, k + 1):
+                co = Vector((0, 0, 0)); co[ax] = min(v) + (max(v) - min(v)) * i / (k + 1); no = Vector((0, 0, 0)); no[ax] = 1; cut(bm, list(bm.faces), co, no)
+        rim = [e for e in bm.edges if e.is_boundary]; F = {}; B = {}
+        for v in list(bm.verts):
+            p, no = self.skin_at(end, v.co.x / hw, v.co.z / H); F[v] = p + no * out; B[v] = p + no * (out - depth)
+        r = bmesh.ops.extrude_edge_only(bm, edges=rim); new = [v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)]
+        old = {tuple(round(c, 6) for c in v.co): v for v in F}
+        for v in new: v.co = B[old[tuple(round(c, 6) for c in v.co)]]
+        for v, p in F.items(): v.co = p
+        paint(bm.faces, mat)
+        return bm
+
+    def ducktail(self, half, h, mat):
+        """Boot spoiler that grows out of the deck and fades away towards its ends."""
+        n = 6 if self.lite else 16; bm = bmesh.new(); rows = []; rl = self.fold[1][0]
+        for k in range(n + 1):
+            t = -1 + 2 * k / n; X = t * half * self.hw; f = (1 - abs(t) ** 6) ** .5; row = []
+            for back, up in ((.24, -.012), (.10, h * .55 + .004), (.0, h + .012), (-.012, h + .004), (.012, -.05)):
+                y = self.T + rl * .45 + back; u = (self.N - y) / self.L
+                q = self.bend((X, y, 0)); z = self.zc(min(u, 1 - rl / self.L)) - self.cdrop(u) * (X / (self.plan(u) * self.s['crown'] * self.hw)) ** 2
+                row.append(bm.verts.new((X, q.y, z - .012 + (up + .012) * f if up > 0 else z + up)))
+            rows.append(row)
+        for a, b in zip(rows, rows[1:]):
+            for i in range(5): bm.faces.new((a[i], a[(i + 1) % 5], b[(i + 1) % 5], b[i]))
         bm.faces.new(rows[0]); bm.faces.new(rows[-1][::-1])
         paint(bm.faces, mat)
         return bm
@@ -517,11 +723,23 @@ class Car:
         if 'scoop' in e:
             a, b, x, h = e['scoop']; za, zb = self.zc(a), self.zc(b)
             if s['bulge']: za += s['bulge'][1] * .8; zb += s['bulge'][1]
-            P.append(prism([(self.y(a), za - .02), (self.y(a), za + h), (self.y(a + (b - a) * .5), (za + zb) / 2 + h * .95), (self.y(b), zb - .01)], -x * hw, x * hw, 'paint'))
-            P.append(box((x * hw * 1.8, .02, h * .62), (0, self.y(a) + .004, za + h * .5), 'trim'))
+            if self.soft:   # one soft hump with a dark mouth
+                bm = bmesh.new(); rows = []; n = 6 if lite else 14
+                for t in (0, .1, .3, .6, .85, 1):
+                    zz = za + (zb - za) * t; hh = h * (1 - t ** 2.2); yy = self.y(a + (b - a) * t) - (.02 if t == .1 else 0)
+                    rows.append([bm.verts.new((X * x * hw, yy, zz - .03 + (hh + .03) * (1 - abs(X) ** 5) ** .45)) for X in (-math.cos(math.pi * k / n) for k in range(n + 1))])
+                for A, B in zip(rows, rows[1:]):
+                    for k in range(n): bm.faces.new((A[k], A[k + 1], B[k + 1], B[k]))
+                paint(bm.faces, 'paint'); P.append(bm)
+                m = bmesh.new(); m.faces.new([m.verts.new((X * x * hw, self.y(a) - .006, za - .03 + (h + .024) * (1 - abs(X) ** 5) ** .45)) for X in (-math.cos(math.pi * k / n) for k in range(n + 1))])
+                paint(m.faces, 'trim'); P.append(m)
+            else:
+                P.append(prism([(self.y(a), za - .02), (self.y(a), za + h), (self.y(a + (b - a) * .5), (za + zb) / 2 + h * .95), (self.y(b), zb - .01)], -x * hw, x * hw, 'paint'))
+                P.append(box((x * hw * 1.8, .02, h * .62), (0, self.y(a) + .004, za + h * .5), 'trim'))
         if 'lip' in e:    # boot spoiler: u, half width, height, material
             u, x, h, mat = e['lip']; z = self.zc(1); yy = self.y(u); c0 = self.ry(0, z) + .015
-            P.append(self.strip('r', -x, x, z / H - .012, z / H + h / H, mat, out=.0, depth=.10))
+            if self.soft: P.append(self.ducktail(x, h, mat))
+            else: P.append(self.strip('r', -x, x, z / H - .012, z / H + h / H, mat, out=.0, depth=.10))
         if 'roofspoiler' in e:
             u, d, mat = e['roofspoiler']; z = self.roof(u); x = self.xr(u) * hw * .96
             P.append(prism([(self.y(u) + .10, z - .005), (self.y(u) - d, z - .028), (self.y(u) - d + .02, z - .052), (self.y(u) + .06, z - .06)], -x, x, mat))
@@ -541,7 +759,8 @@ class Car:
         for sg in (-1, 1):
             big = 1.18 if s['clad'] else 1
             if not lite: P.append(box((.09, .05, .05), (sg * (xm + .025), ymr + .02, zm - .055), 'trim', Matrix.Rotation(sg * .5, 3, 'Y')))
-            P.append(box((.165 * big, .10, .11 * big), (sg * (xm + .115), ymr, zm), s['mirror'], Matrix.Rotation(-sg * .18, 3, 'Z'), (.86, .8)))
+            if self.soft: P.append(pod((.165 * big, .12, .115 * big), (sg * (xm + .115), ymr, zm), s['mirror'], Matrix.Rotation(-sg * .18, 3, 'Z'), lite))
+            else: P.append(box((.165 * big, .10, .11 * big), (sg * (xm + .115), ymr, zm), s['mirror'], Matrix.Rotation(-sg * .18, 3, 'Z'), (.86, .8)))
             if not lite:
                 for u, z in s['handles']: P.append(box((.014, .17, .024), (sg * (self.plan(u) * hw * (.75 + .25 * s['waist']) + .003), self.y(u), z * H), e.get('handle', 'trim')))
         for fn in e.get('custom', []): P += fn(self)
@@ -557,8 +776,11 @@ class Car:
             if it[0] == 'disc':
                 _, x, z, r = it; out.append(self.disc(end, sg * x, z, r, mat, out=.010))
             elif it[0] == 'pillar': out.append(self.pillar_lamp(sg, *it[1:], mat))
+            elif it[0] == 'line': out.append(self.ribbon(end, [(sg * x, z) for x, z in it[1]], it[2], mat, out=it[3] if len(it) > 3 else .012))
+            elif it[0] == 'ring': out.append(self.ribbon(end, [(sg * it[1] + it[3] * math.cos(math.pi / 6 * k) / self.hw, it[2] + it[3] * math.sin(math.pi / 6 * k) / self.H) for k in range(12)], it[4], mat, out=it[5], closed=True))
+            elif it[0] == 'poly': out.append(self.patch(end, [(sg * x, z) for x, z in it[1]], mat, out=it[2] if len(it) > 2 else .010, step=it[3] if len(it) > 3 else .09))
             else:
-                x0, x1, z0, z1 = it[:4]; o = it[4] if len(it) > 4 else .004; sl = it[5] if len(it) > 5 else 0
+                x0, x1, z0, z1 = it[:4]; o = max(.004, it[4] if len(it) > 4 else .004); sl = it[5] if len(it) > 5 else 0
                 out.append(self.strip(end, sg * x0, sg * x1, z0, z1, mat, out=o, depth=.02 if o < 0 else .035, slant=sl))
         return out
 
@@ -582,12 +804,14 @@ def spin(prof, mat, n):
     return bm
 
 
-def wheel(name, mats, o, R, W, style='five', rim_ratio=.74):
+def wheel(name, mats, o, R, W, style='five', rim_ratio=.74, white=False):
     """Tyre, rim and spokes; hub centre at the object origin, spins around local X; o = +1 right side, -1 left side."""
     h = W / 2; q = R * rim_ratio; S = q / .262; P = []
-    P.append(spin([(o * h * .80, q), (o * h, q + .022), (o * h, R - .03), (o * h * .82, R), (-o * h * .82, R), (-o * h, R - .03), (-o * h, q)], 'tyre', 28))
-    P.append(spin([(o * h * .80, q + .002), (o * h * .86, q - .006), (o * h * .70, q - .024), (-o * h * .6, q - .037), (-o * h * .9, q)], 'rim', 28))
+    sh = [(h * (.74 + .26 * math.cos(a)), R - .045 + .045 * math.sin(a)) for a in (0, .5, 1.05, math.pi / 2)]   # round tyre shoulder
+    P.append(spin([(o * h * .80, q), (o * h * .94, q + .012), *[(o * x, r) for x, r in sh], *[(-o * x, r) for x, r in sh[::-1]], (-o * h, q)], 'tyre', 36))
+    P.append(spin([(o * h * .80, q + .002), (o * h * .86, q - .006), (o * h * .70, q - .024), (-o * h * .6, q - .037), (-o * h * .9, q)], 'rim', 36))
     P.append(spin([(o * .03, .19 * S), (o * .03, .02)], 'trim', 20))
+    if white: P.append(spin([(o * (h * .955 + .003), q + .014), (o * (h + .003), q + .020 + (R - q) * .38)], 'white', 36))   # white ring on the tyre
     face = o * h * .62
     n, offs, w0, w1, turn = {'five': (5, (0,), .040, .034, 0), 'twin': (5, (-.15, .15), .017, .014, 0), 'six': (6, (0,), .030, .030, 0), 'seven': (7, (0,), .024, .032, 0),
                              'blade': (5, (0,), .028, .058, .10), 'ten': (10, (0,), .013, .012, 0), 'steel': (8, (0,), .030, .040, 0)}[style]
@@ -603,20 +827,19 @@ def wheel(name, mats, o, R, W, style='five', rim_ratio=.74):
     if style == 'steel': P.append(spin([(face + o * .014, q - .012), (face + o * .014, q - .045), (face - o * .02, q - .05)], 'rim', 24))
     cap = .040 if style != 'steel' else .07
     P.append(spin([(face + o * .018, .0001), (face + o * .018, cap), (face + o * .006, cap + .022), (face - o * .034, cap + .026)], 'rim', 15))
-    return finish(obj(name, merge(P), mats, sharp=34))
+    return finish(obj(name, merge(P), mats, sharp=40))
 
 
-def wheel_lite(name, mats, R, W, n=5, rim_ratio=.72, back=False):
+def wheel_lite(name, mats, R, W, n=5, rim_ratio=.72, back=False, near=False):
     """About 90 triangles, right-hand wheel: tyre, flat rim face with painted spokes. The left side uses the same mesh turned round.
     back closes the inside too, for open wheels such as the tractor's."""
-    h = W / 2; q = R * rim_ratio; seg = 12
-    P = [spin([(h * .75, q), (h, R - .035), (h * .8, R), (-h * .8, R)], 'tyre', seg)]
+    h = W / 2; q = R * rim_ratio; seg = 20 if near else 12
+    P = [spin([(h * .75, q), (h, q + (R - q) * .4), (h, R - .04), (h * .86, R - .008), (h * .7, R), (-h * .8, R)] if near else [(h * .75, q), (h, R - .035), (h * .8, R), (-h * .8, R)], 'tyre', seg)]
     bm = bmesh.new(); c = bm.verts.new((h * .5, 0, 0)); m = n * 2
     ring = [bm.verts.new((h * .7, q * 1.04 * math.cos(math.pi * 2 * (k + .5) / m), q * 1.04 * math.sin(math.pi * 2 * (k + .5) / m))) for k in range(m)]
     for k in range(m):
         f = bm.faces.new((c, ring[k], ring[(k + 1) % m])); f.material_index = MI['rim' if k % 2 else 'trim']
-    if back:
-        f = bm.faces.new([bm.verts.new((-h * .7, q * 1.04 * math.cos(-math.pi * 2 * k / seg), q * 1.04 * math.sin(-math.pi * 2 * k / seg))) for k in range(seg)]); f.material_index = MI['trim']
+    if back: P.append(spin([(-h * .7, .001), (-h * .7, q * 1.04), (-h * .5, q * 1.04), (-h * .5, .001)], 'trim', seg))   # closed, so its outside is always the outside
     P.append(bm)
     out = bmesh.new()
     for b in P:
@@ -631,7 +854,7 @@ def split_material(ob, names, new):
     if not any(p.material_index in ids for p in me.polygons): return None
     for o in bpy.context.view_layer.objects: o.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_mode(type='FACE'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')   # by face: a pillar between two windows is not glass
     for p in me.polygons: p.select = p.material_index in ids
     if all(p.select for p in me.polygons): ob.name = me.name = new; return ob
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
@@ -639,15 +862,47 @@ def split_material(ob, names, new):
     return g
 
 
-def build_full(spec):
-    """Every node of a driven car under car_root."""
-    c = Car(spec); mats = materials(spec['colour'])
-    body = join_objects('body', [c.shell(mats), c.cabin(mats), *c.details(mats)])
-    glass = split_material(body, ['glass'], 'glass'); ls = c.lights(mats); wh = []
+def share_colours(ob):
+    """Small plain colours (SHARE) go into the corners of one material: fewer pieces to draw."""
+    me = ob.data; names = [m.name.split('.')[0] for m in me.materials]; where = {n: k for k, v in SHARE.items() for n in v}
+    if not any(names[p.material_index] in where for p in me.polygons): return
+    col = me.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER')
+    for p in me.polygons:
+        n = names[p.material_index]; c = (*MATS[n][0], 1) if n in where else (1, 1, 1, 1)
+        for li in p.loop_indices: col.data[li].color = c
+        if n in where: p.material_index = names.index(where[n])
+
+
+def white_with_corner_colours(mats):
+    for m in mats:
+        if m.name not in SHARE: continue
+        b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); met, rough = (0, .8) if m.name == 'trim' else (.5, .24)   # half metal: bright without a sky to mirror too
+        b.inputs['Metallic'].default_value = met; b.inputs['Roughness'].default_value = rough
+        nt = m.node_tree; b = next(x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'); v = nt.nodes.new('ShaderNodeVertexColor'); v.layer_name = 'Color'; nt.links.new(v.outputs['Color'], b.inputs['Base Color'])
+
+
+def build_full(spec, over={}, parts=(), lift=0, track=0, corner=False):
+    """Every node of a driven car under car_root. parts: functions from parts.py; those with a garage choice of their own
+    become separate nodes (own_e spoiler, own_b front, own_d rear, own_k sides, own_o arches, own_q roof, own_h bonnet),
+    so the game can take them off when the player fits something else. corner: small colours into the corners (SHARE)."""
+    if 'scan' in spec: from scan import ScanCar as Kind   # body measured from a template
+    else: Kind = Car
+    c = Kind(spec); mats = materials(spec['colour'], over)
+    base = [o for o in (c.shell(mats), c.cabin(mats), *c.details(mats)) if o]; own = {}
+    for f in parts: own.setdefault(getattr(f, 'field', ''), []).extend(f(c))
+    fin = lambda n, bms: finish(obj(n, merge(bms), mats, bevel=.005 if n in ('parts', 'own_e') else 0, seg=1, angle=40))
+    if own.get(''): base.append(fin('parts', own['']))
+    body = join_objects('body', base)
+    glass = split_material(body, ['glass'], 'glass'); ls = c.lights(mats); wh = []; extra = [fin('own_' + k, b) for k, b in sorted(own.items()) if k and b]
+    for o in (body, glass, *ls, *extra):
+        if lift: o.data.transform(Matrix.Translation((0, 0, lift)))
     for n, x, y in (('wheel_fl', -1, 1), ('wheel_fr', 1, 1), ('wheel_rl', -1, -1), ('wheel_rr', 1, -1)):
-        w = wheel(n, mats, x, c.R, c.s['wheel_w'], c.s['wheel'], c.s.get('rim_ratio', .74)); w.location = (x * c.track, y * c.A, c.R); wh.append(w)
+        w = wheel(n, mats, x, c.R, c.s['wheel_w'], c.s['wheel'], c.s.get('rim_ratio', .74), c.s.get('whitewall', False)); w.location = (x * (c.track + track), y * c.A, c.R); wh.append(w)
     root = bpy.data.objects.new('car_root', None); bpy.context.scene.collection.objects.link(root)
-    obs = [body, glass, *ls, *wh]
+    obs = [body, glass, *ls, *extra, *wh]
+    if corner:
+        for o in obs: share_colours(o)
+        white_with_corner_colours(mats)
     for o in obs:
         o.parent = root; bpy.context.view_layer.objects.active = o
         for x in bpy.context.view_layer.objects: x.select_set(x == o)
@@ -672,14 +927,19 @@ def export_lite(cid, obs, wheels, mats):
         if g: parts.append(g)
     if ob not in parts: ob.name = ob.data.name = f'{cid}.rest'; parts.append(ob)
     parts.append(wheels)
-    for o in parts: bake_colours(o)
+    for o in parts: o.data.validate(); bake_colours(o)
     return parts
 
 
-def build_lite(cid, spec):
-    c = Car(spec, lite=True); mats = materials(spec['colour'])
-    obs = [c.shell(mats), c.cabin(mats), *c.details(mats), *c.lights(mats)]
-    w = wheel_lite(f'{cid}.wheel', mats, c.R, c.s['wheel_w'], 5 if c.s['wheel'] != 'six' else 6)
-    parts = export_lite(cid, obs, w, mats)
-    info = dict(L=c.L, W=c.W, H=c.H, r=c.R, wheels=[[x * c.track, y * c.A] for y in (1, -1) for x in (-1, 1)])
-    return parts, info
+def build_lite(cid, spec, near=False, over={}, parts=(), lift=0, track=0):
+    """Light traffic copy. over, parts, lift, track: as in build_full, for the regional cars (their faces are drawn on by parts)."""
+    keep = {k: MATS[k] for k in over}; MATS.update({k: (v, *MATS[k][1:]) for k, v in over.items()})   # these colours go into the vertices
+    c = Car(spec, lite=True, near=near); mats = materials(spec['colour'])
+    obs = [c.shell(mats), c.cabin(mats), *c.details(mats), *c.lights(mats)]; bms = [b for f in parts for b in f(c)]
+    if bms: ob = obj('parts', merge(bms), mats, angle=40); obs.append(finish(ob))
+    if lift:
+        for o in obs: o.data.transform(Matrix.Translation((0, 0, lift)))
+    w = wheel_lite(f'{cid}.wheel', mats, c.R, c.s['wheel_w'], 5 if c.s['wheel'] != 'six' else 6, near=near)
+    out = export_lite(cid, obs, w, mats); MATS.update(keep)
+    info = dict(L=c.L, W=c.W + 2 * track, H=c.H + lift, r=c.R, wheels=[[x * (c.track + track), y * c.A] for y in (1, -1) for x in (-1, 1)])
+    return out, info

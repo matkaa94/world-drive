@@ -38,8 +38,29 @@
   const byT = (a, b) => ((b && +b.t) || 0) > ((a && +a.t) || 0) ? b : a;
   // Garage parts of the save that lost the comparison: a part bought on one device disappeared when the
   // other device had more XP. Every part keeps its highest stage per car. Returns win itself if nothing is missing.
+  // Mileage: per car and device the higher counter (every device counts only its own km), per explorer the higher total
+  // (both devices can have paid the same breaks, adding them up would count twice). Returns win itself if nothing is missing.
+  function mergeOdo(win, lose) {
+    const odo = Object.assign({}, win.odo), idle = Object.assign({}, win.idle && win.idle.odo); let more = false, moreIdle = false;
+    for (const [car, o] of Object.entries((lose && lose.odo) || {})) for (const [dev, km] of Object.entries(o || {})) {
+      if ((+km || 0) > (+(odo[car] || {})[dev] || 0)) { odo[car] = Object.assign({}, odo[car], { [dev]: +km }); more = true; }
+    }
+    for (const [n, km] of Object.entries((lose && lose.idle && lose.idle.odo) || {})) if ((+km || 0) > (+idle[n] || 0)) { idle[n] = +km; moreIdle = true; }
+    if (more) win = Object.assign({}, win, { odo });
+    // km per day: {day: {m: {device: km}, x: {explorer: km}}}, the same rule for every number
+    let days = null;
+    for (const [day, d] of Object.entries((lose && lose.days) || {})) for (const p of ['m', 'x']) for (const [id, km] of Object.entries((d && d[p]) || {})) {
+      const own = ((days || win.days || {})[day]) || {};
+      if ((+km || 0) > (+(own[p] || {})[id] || 0)) { days = days || Object.assign({}, win.days); days[day] = Object.assign({}, own, { [p]: Object.assign({}, own[p], { [id]: +km }) }); }
+    }
+    if (days) win = Object.assign({}, win, { days });
+    if ((+(lose && lose.odo0) || 0) > (+win.odo0 || 0)) win = Object.assign({}, win, { odo0: +lose.odo0 }); // km from before the counters
+    return moreIdle ? Object.assign({}, win, { idle: Object.assign({}, win.idle, { odo: idle }) }) : win;
+  }
   function keepParts(win, lose) {
-    const up = Object.assign({}, win.up); let more = false;
+    if (!win) return win;
+    const win0 = win; win = mergeOdo(win, lose);
+    const up = Object.assign({}, win.up); let more = win !== win0;
     for (const car of Object.keys((lose && lose.up) || {})) {
       const o = Object.assign({}, up[car]);
       for (const id of Object.keys(lose.up[car] || {})) if ((lose.up[car][id] | 0) > (o[id] | 0)) { o[id] = lose.up[car][id] | 0; more = true; }
@@ -70,19 +91,8 @@
     } },
     // districts: union of ids, max progress, earliest finish
     'wd-districts-v1': { kind: 'merge', merge: mergeDistricts },
-    // garages (Open Road / garages thread): union by id, newer t wins for the same id
-    'wd-garages-v1': { kind: 'merge', merge: (a, b) => {
-      const m = new Map();
-      for (const g of [...((b && b.list) || []), ...((a && a.list) || [])]) { if (g && g.id != null) m.set(g.id, byT(m.get(g.id), g)); }
-      // exactly one home garage: two devices that each made a home before syncing kept both, and the
-      // newer one replaced Matej's original home (2026-12-16). The OLDEST home stays, the other is dropped
-      // (it would also take a garage slot the player never paid for). Home always first in the list.
-      let list = [...m.values()];
-      const homes = list.filter((g) => g.home).sort((x, y) => (+x.t || 0) - (+y.t || 0));
-      if (homes.length > 1) list = list.filter((g) => !g.home || g === homes[0]);
-      list.sort((x, y) => (y.home ? 1 : 0) - (x.home ? 1 : 0) || (+x.t || 0) - (+y.t || 0));
-      return Object.assign({}, b || {}, a || {}, { v: 1, list });
-    } },
+    // garages: union by id, newer t wins for the same id, removed ones stay removed
+    'wd-garages-v1': { kind: 'merge', merge: mergeGarages },
     // found landmarks: union by id, earliest find kept
     'wd-landmarks-v1': { kind: 'merge', merge: (a, b) => {
       const f = Object.assign({}, (b && b.f) || {});
@@ -107,12 +117,47 @@
       }
       return { v: 1, list: [...m.values()].sort((x, y) => x.t - y.t), rm, w };
     } },
-    // Open Road travel tokens: union of the use log (so two devices can't farm tokens), newest spot
+    // travel tickets: union of the use log and of the tickets from cards (so two devices can't farm tickets)
     'wd-openroad-v1': { kind: 'merge', merge: (a, b) => {
-      const uses = [...new Set([...((a && a.uses) || []), ...((b && b.uses) || [])])].filter(Number.isFinite).sort((x, y) => x - y).slice(-20);
-      return Object.assign({}, b || {}, a || {}, { v: 1, uses, spot: byT(b && b.spot, a && a.spot) || null });
+      const join = (k) => [...new Set([...((a && a[k]) || []), ...((b && b[k]) || [])])].filter(Number.isFinite).sort((x, y) => x - y).slice(-500);
+      return { v: 1, uses: join('uses'), adds: join('adds') };
+    } },
+    // hidden players: per player the newest change
+    'wd-hidden-v1': { kind: 'merge', merge: (a, b) => {
+      const h = Object.assign({}, b && b.h);
+      for (const [c, x] of Object.entries((a && a.h) || {})) if (!h[c] || (+x.t || 0) >= (+h[c].t || 0)) h[c] = x;
+      return { v: 1, h };
+    } },
+    // friends: the older friend code stays (friends know it), per friend the newest change
+    'wd-friends-v1': { kind: 'merge', merge: (a, b) => {
+      const old = !a || !a.code ? b : !b || !b.code ? a : (+b.ct || 0) <= (+a.ct || 0) ? b : a, f = Object.assign({}, b && b.f);
+      for (const [c, x] of Object.entries((a && a.f) || {})) if (!f[c] || (+x.t || 0) >= (+f[c].t || 0)) f[c] = x;
+      const nm = b && b.name && (!a || !a.name || (+b.nt || 0) > (+a.nt || 0)) ? b : a || {}; // the name typed last, on any device
+      return Object.assign({}, b, a, { v: 1, code: (old && old.code) || '', ct: (old && old.ct) || 0, f, name: nm.name || '', nt: +nm.nt || 0 });
     } }
   };
+  // {v:1, list:[{id, lat, lon, h, label, t: last change, c?: built (when t moved on), home?, hs?: chosen as home at}], rm?: {id: removed at}, mv?: last move or removal}
+  function mergeGarages(a, b) {
+    const la = (a && a.list) || [], lb = (b && b.list) || [], m = new Map(), born = (g) => +g.c || +g.t || 0;
+    for (const g of [...lb, ...la]) if (g && g.id != null) m.set(g.id, byT(m.get(g.id), g));
+    // a removed garage must not come back from a device that has not heard of it yet
+    const rm = Object.assign({}, b && b.rm, a && a.rm);
+    let list = [...m.values()].filter((g) => !rm[g.id]);
+    // two devices each removed the garage the other one kept: the one removed last stays, a player always has a garage
+    if (!list.length && m.size) { list = [[...m.values()].sort((x, y) => rm[y.id] - rm[x.id])[0]]; delete rm[list[0].id]; }
+    // exactly one home garage: the one chosen last by the player, else the oldest (2026-12-16: a newer one replaced
+    // Matej's original home). A second home that only one device knows and nobody chose is that device's first start
+    // from before it was signed in: it is dropped, it would take a garage slot the player never paid for.
+    const homes = list.filter((g) => g.home).sort((x, y) => (+y.hs || 0) - (+x.hs || 0) || born(x) - born(y));
+    const both = (g) => la.some((q) => q && q.id === g.id) && lb.some((q) => q && q.id === g.id);
+    if (homes.length > 1) list = list.filter((g) => !g.home || g === homes[0] || g.hs || both(g)).map((g) => { if (!g.home || g === homes[0]) return g; const o = Object.assign({}, g); delete o.home; delete o.hs; return o; });
+    list.sort((x, y) => (y.home ? 1 : 0) - (x.home ? 1 : 0) || born(x) - born(y));
+    if (list.length && !list[0].home) list[0] = Object.assign({}, list[0], { home: true });
+    const out = Object.assign({}, b || {}, a || {}, { v: 1, list }), mv = Math.max(+(a && a.mv) || 0, +(b && b.mv) || 0);
+    if (Object.keys(rm).length) out.rm = rm; else delete out.rm;
+    if (mv) out.mv = mv;
+    return out;
+  }
   function mergeDistricts(a, b) {
     a = a && a.d ? a : { v: 1, start: '', d: {}, a: {} };
     b = b && b.d ? b : { v: 1, start: '', d: {}, a: {} };
@@ -167,10 +212,10 @@
   // Not signed in = guest: progress is NOT saved. The game keeps reading and writing its saves as usual,
   // but for these keys the writes land in memory only (lost on reload). Progress already on the device
   // (from before accounts) is still read, kept untouched, and goes into the account on the first sign-in,
-  // together with what was driven in this guest session. Open Road ticket use stays saved for guests,
+  // together with what was driven in this guest session. Travel ticket use stays saved for guests,
   // or a reload would hand out new tickets.
   const GUEST_KEYS = ['wd-career-v1', 'wd-fog-v1', 'wd-streets-v1', 'wd-districts-v1', 'wd-garages-v1', 'wd-landmarks-v1', 'wd-trials-v1', 'wd-last-spot-v1'];
-  const PROGRESS_KEYS = GUEST_KEYS.concat(['wd-openroad-v1']);
+  const PROGRESS_KEYS = GUEST_KEYS.concat(['wd-openroad-v1', 'wd-friends-v1', 'wd-hidden-v1']);
   const shadow = new Map();
   const GUEST_NO_SAVE = false;
   let guest = !!(GUEST_NO_SAVE && FB && !meta.uid && SP);
@@ -309,6 +354,7 @@
       setUser(u);
       if (!u) return { cloud: false };
       const r = await sync({ full: true, get apply() { return !st.bootLate; } });
+      await boardPull();
       return { cloud: true, changed: r.changed };
     })();
     work.catch(() => {});
@@ -355,6 +401,7 @@
     setUser(u); ui('Syncing your progress…');
     // the game already read its saves: merge into localStorage, then restart so the game loads them
     const r = await sync({ full: true, apply: true });
+    await boardPull();
     if (r.changed) { ui('Cloud progress loaded, restarting…'); setTimeout(() => location.reload(), 600); }
   }
   // Sign out: progress is safe in the account, so it leaves this device (the next guest, or another
@@ -367,6 +414,7 @@
     const { U } = await loadSdk();
     await U.signOut(st.auth);
     for (const k of PROGRESS_KEYS) LS.del(k);
+    LS.del(BOARD_NAME_KEY); // the next player on this device types their own name
     meta.keys = {}; meta.fog = {}; setUser(null);
     location.reload();
   }
@@ -425,6 +473,8 @@
   let box = null, accOpen = false, accNews = '';
   function ui(msg) {
     if (!FB) return;
+    st.note = msg || '';
+    if (window.__WD_NAME_SYNC) window.__WD_NAME_SYNC(); // the name window offers sign-in too
     if (!box) {
       const card = document.querySelector('#menu .card');
       if (!card) return;
@@ -494,13 +544,69 @@
   // ---------------------------------------------------------------- leaderboards
   // leaderboard/{uid} = { name, km, districts, drift, earned, streets, at }: one public row per signed-in
   // player, written from the local career save (sync + when the board opens), readable by every signed-in
-  // player. The name is a nickname the player picks (default "Driver XXXX"), never the Google name.
+  // player. The name is the one the player typed at the first start (index.html "player name"; two players may have the
+  // same one), never the Google name. "Driver XXXX" is only left for old saves that have not been asked yet.
   // Rules: firestore.rules (owner writes only their row, numbers checked).
+  // Rude names (Matej 2026-12-29). Checked when a name is typed AND when a name from another player arrives, because a
+  // changed game could send anything. Real names must pass (Dick, Hancock, Yoshitaka, Pornchai, Cassandra), so:
+  // INSIDE = refused anywhere in a word, only words that no real name contains; ALONE = refused only as a whole word.
+  // Number plates have their own, stricter filter (carlook.js). Test: world-drive-tests/name/rude.cjs.
+  const RUDE_INSIDE = ('fuck fvck nigger nigga faggot cunt bitch whore asshole arsehole dickhead cocksuck blowjob handjob cumshot vagina dildo masturbat wanker wetback douchebag childporn pornhub paedophil pedophil ' +
+    'bigdick smalldick suckmy mydick bullshit shithead shitface shitty bigcock mycock hitler himmler goebbels siegheil heilh neonazi whitepower holocaust auschwitz gaskammer gaschamber killjew killallj gasthej killyourself killurself nsdap ' +
+    'assmunch jigaboo raghead shemale gangbang rimjob footjob deepthroat orgasm jailbait bukkake clitoris daterape apeshit ' +
+    'arschloch hurensohn fotze wichser wixxer schlampe schwuchtel missgeburt schwanzlutsch ficker ficken fickdich scheisse pimmel kinderfick judensau drecksau votze ' +
+    'kurwa kurva kurcina kurac jebem jebote pizda pizdec pierdol skurwysyn jebany dziwka kokotina zmrd zkurv orospu siktir yarrak gotveren aminakoy klootzak kankerhoer kankerlijer godverdomme ' +
+    'hijodeputa hijaputa mierda pendejo gilipolla hijoputa putain enfoire bougnoule niquetamere connard connasse stronzo vaffanculo puttana stronza coglion mignotta caralho filhodaputa madarchod bhenchod behenchod chutiya bhosdi pidor pedercin ' +
+    'пизд ебать ебаны ебанут ебал хуило хуин охуе бляд пидор пидар мудак шлюха гандон гитлер нигер').split(' ');
+  const RUDE_ALONE = ('fuk fck fuc shit ass asses arse anal anus cum cock cocks tits boobs penis pussy pussies slut sluts twat fag fags jizz clit milf hentai incest porn porno sex rape raper rapist nazi nazis kkk kys pedo paedo retard retarded ' +
+    'tranny chink gook paki spic nigra niga bastard wank arsch fick hure huren nutte nutten neger kanake spast spasti titten muschi puta puto putas maricon cabron joder follar salope salaud pute putes merde encule negre batard cazzo merda frocio ' +
+    'foda foder buceta boceta viado porra chuj cipa jebac picka picke jebi supak govno ustasa ustase cetnik tschusch amcik kanker hoer neuken wichse spacko cyka blyat huj kokot kutas ' +
+    'хуй хуи хер сука суки нахуй похуй жопа ебат ебля говно').split(' ');
+  const RUDE_FINE = /scunthorpe|penistone|\bde cock\b/g;
+  const nmPlain = (s) => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/[ßıłøđæ]/g, (c) => ({ ß: 'ss', ı: 'i', ł: 'l', ø: 'o', đ: 'd', æ: 'ae' }[c]));
+  // doubled letters stay doubled (Niger is a country), more of them never help to get past
+  // whole words are stricter about it, a doubled letter makes another word (Rapper, Hurree, Putte)
+  const nmRx = (w, one) => nmPlain(w).replace(/(.)\1/g, '$1{2,}').replace(/([^\d{},+])(?!\{)/g, one ? '(?:$1{3,}|$1)' : '$1+');
+  const RUDE_IN = new RegExp(RUDE_INSIDE.map((w) => nmRx(w)).join('|')), RUDE_ONE = new RegExp('^(?:' + RUDE_ALONE.map((w) => nmRx(w, true)).join('|') + ')$');
+  const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' }, ALIKE = { а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', х: 'x', у: 'y', к: 'k', т: 't', м: 'm', н: 'h', в: 'b', і: 'i', ѕ: 's', ј: 'j' };
+  const rudeSeen = new Map();
+  function nameRude(name) {
+    const raw = String(name || '').slice(0, 40);
+    if (rudeSeen.has(raw)) return rudeSeen.get(raw);
+    let bad = /(^|\D)(1488|8814)(\D|$)/.test(raw.replace(/[ ._'-]/g, ''));
+    const views = [raw, raw.replace(/(\p{Ll})(?=\p{Lu})/gu, '$1 ')].map((s) => nmPlain(s).replace(RUDE_FINE, ''));
+    for (const v of views) for (const x of [v, v.replace(/[авеіѕјкмнорстух]/g, (c) => ALIKE[c])]) for (const y of [x, x.replace(/\d/g, (c) => LEET[c] || c), x.replace(/1/g, 'l').replace(/\d/g, (c) => LEET[c] || c)]) {
+      const parts = y.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+      // letters written one by one ("a s s") count as a word
+      const words = parts.concat(parts.map((p) => p.replace(/^\d+|\d+$/g, '')));
+      let run = '';
+      for (const p of parts.concat('--')) { if ([...p].length === 1) run += p; else { if (run) words.push(run); run = ''; } }
+      if (words.some((w) => RUDE_IN.test(w) || RUDE_ONE.test(w))) bad = true;
+      // split in two ("fu ck you"): only from the start of a word to the end of a word
+      for (let i = 0; i < parts.length && !bad; i++) for (let j = i + 2; j <= parts.length; j++) { const w = parts.slice(i, j).join(''), m = RUDE_IN.exec(w); if (m && (m[0] === w || m[0] + 's' === w)) bad = true; }
+    }
+    if (rudeSeen.size > 2000) rudeSeen.clear();
+    rudeSeen.set(raw, bad);
+    return bad;
+  }
   const BOARD_FIELDS = ['km', 'districts', 'drift', 'earned', 'streets'];
   const BOARD_NAME_KEY = 'wd-board-name';
   function boardName() {
-    const n = (LS.get(BOARD_NAME_KEY) || '').trim();
+    const n = pickedName();
     return n || (st.user ? 'Driver ' + st.user.uid.slice(0, 4).toUpperCase() : 'Driver');
+  }
+  const NAME_MAX = 16;
+  // a rude name from before the filter counts as none: the player is asked again
+  const pickedName = () => { const n = (LS.get(BOARD_NAME_KEY) || '').trim(); return nameRude(n) ? '' : n; };
+  // another device may have picked the name already
+  async function boardPull() {
+    if (!st.user || pickedName()) return;
+    try {
+      const { F } = await loadSdk();
+      const d = await F.getDoc(F.doc(st.db, 'leaderboard', st.user.uid)), n = d.exists() && d.data().name;
+      if (n && !/^Driver [0-9A-Z]{4}$/.test(n) && !pickedName()) { LS.set(BOARD_NAME_KEY, String(n).slice(0, 20)); ui(); }
+    } catch (e) { /* offline, or rules not published yet */ }
   }
   function boardRow() {
     const c = parse(LS.get('wd-career-v1')), s = (c && c.stats) || {};
@@ -511,9 +617,7 @@
   async function boardPush(force) {
     if (!st.user) return false;
     const { F } = await loadSdk();
-    if (!LS.get(BOARD_NAME_KEY) && !boardSent) { // another device may have picked the nickname already
-      try { const d = await F.getDoc(F.doc(st.db, 'leaderboard', st.user.uid)); const n = d.exists() && d.data().name; if (n && !/^Driver [0-9A-Z]{4}$/.test(n)) LS.set(BOARD_NAME_KEY, String(n).slice(0, 20)); } catch (e) { /* rules not published yet */ }
-    }
+    if (!boardSent) await boardPull();
     const row = boardRow(), h = fnv(JSON.stringify(row));
     if (!force && h === boardSent) return true;
     await F.setDoc(F.doc(st.db, 'leaderboard', st.user.uid), Object.assign(row, { at: Date.now() }));
@@ -529,12 +633,12 @@
     try { await boardPush(false); } catch (e) { pushErr = e; }
     const q = F.query(F.collection(st.db, 'leaderboard'), F.orderBy(field, 'desc'), F.limit(n || 20));
     const rows = [];
-    (await F.getDocs(q)).forEach((d) => { const v = d.data(); rows.push({ me: d.id === st.user.uid, name: String(v.name || 'Driver').slice(0, 20), v: +v[field] || 0 }); });
+    (await F.getDocs(q)).forEach((d) => { const v = d.data(); rows.push({ id: d.id, me: d.id === st.user.uid, name: nameRude(v.name) ? 'Driver' : String(v.name || 'Driver').slice(0, 20), v: +v[field] || 0 }); });
     return { signedIn: true, rows, me: boardRow(), pushErr: pushErr ? String(pushErr.code || pushErr.message || pushErr) : '' };
   }
   function boardSetName(name) {
-    const n = String(name || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 20);
-    if (n.length < 2) return false;
+    const n = String(name || '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} ._'-]/gu, '').replace(/ {2,}/g, ' ').trim().slice(0, NAME_MAX).trim();
+    if ([...n].length < 2 || !/[\p{L}\p{N}]/u.test(n) || nameRude(n)) return false; // the published rules want 2 characters
     LS.set(BOARD_NAME_KEY, n);
     boardPush(true).catch(() => {});
     return n;
@@ -544,11 +648,11 @@
     enabled: !!FB,
     get guest() { return guest; },
     get user() { return st.user ? { uid: st.user.uid, name: meta.name } : null; },
-    get state() { return { lastSync: st.lastSync, newer: st.newer, err: st.err, busy: !!st.busy, bootLate: st.bootLate }; },
-    signIn, signOut, wipe,
+    get state() { return { lastSync: st.lastSync, newer: st.newer, err: st.err, busy: !!st.busy, bootLate: st.bootLate, note: st.note || '' }; },
+    signIn, signOut, wipe, rude: nameRude,
     sync: () => sync({ full: false, apply: false }),
     keys: SAVE_KEYS,
-    board: { fields: BOARD_FIELDS, top: boardTop, push: boardPush, name: boardName, setName: boardSetName },
+    board: { fields: BOARD_FIELDS, top: boardTop, push: boardPush, name: boardName, setName: boardSetName, get picked() { return pickedName(); } },
     // tests only (Firebase emulator): sign in with a fake Google account
     async _testSignIn(sub, name) {
       const { U } = await loadSdk();

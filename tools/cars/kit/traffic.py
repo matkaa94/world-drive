@@ -1,7 +1,8 @@
 """
-Light traffic models of every Orvan car plus working vehicles, all in one file with the colours in the vertices:
-  python traffic.py --glb traffic.raw.glb [--blend traffic.blend] [--only hop36,van]
+Light traffic models of the regional Orvan cars (not the one-offs), a cab and a police car for each region, plus working vehicles, all in one file with the colours in the vertices:
+  python traffic.py --glb traffic.raw.glb [--blend traffic.blend] [--only tram43,van]
   npx gltfpack -cc -ce ext -vp 13 -vn 8 -vc 8 -kn -ke -i traffic.raw.glb -o ../../../assets/cars/traffic.glb
+Every vehicle is in the file twice: <id>.* with rounded shapes for the ones near you, <id>far.* plain and light for the rest.
 The nose points to glTF +Z here (the game turns traffic that way). Wheel positions travel in the node extras.
 """
 import argparse, json, math, os, sys
@@ -11,6 +12,7 @@ from mathutils import Matrix, Vector
 import orvan_kit as K
 from orvan_kit import box, prism
 import specs as S
+from regions import C
 
 ap = argparse.ArgumentParser(); ap.add_argument('--glb', required=True); ap.add_argument('--blend'); ap.add_argument('--only'); a = ap.parse_args()
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -21,11 +23,17 @@ def variant(base, custom=(), **over):
     s.setdefault('colour', (.5, .5, .5)); return s
 
 
-V = {k: v for k, v in S.CARS.items()}
-V['taxi'] = variant(S.CARS['way47'], [S.taxi_sign])
-V['police'] = variant(S.CARS['mile49'], [S.lamps(1.0, .56), S.band(.36, .47, 'blue', .22, .74)])
+def light(cid, custom=(), **over):   # a regional car: its face, and up close its spoiler
+    d = C[cid]; over.setdefault('stripe', None); far = list(d['face']); near = far + [p for p in d['parts'] if getattr(p, 'field', '') == 'e']
+    return dict(spec=variant(d['spec'], custom, **over), over=d['over'], lift=d['lift'], track=d['track'], near=near, far=far)
+
+
+V = {k: light(k) for k, d in C.items() if not d['unique']}
+V['taxieu'] = light('prom50', [S.taxi_sign]); V['taxias'] = light('cross46', [S.taxi_sign]); V['taxius'] = light('road49', [S.taxi_sign], roof_mat=None)
+V['poleu'] = light('via48', [S.lamps(.50), S.band(.36, .47, 'blue', .22, .74)]); V['polas'] = light('nmarket46', [S.lamps(.52)], roof_mat=None, two_tone=.38)
+V['polus'] = light('upt52v8', [S.lamps(.50), S.band(.16, .60, 'white', .325, .735)])
 V['van'] = variant(S.VAN)
-V['ambul'] = variant(S.VAN, [S.lamps(1.0, .30), S.lamps(1.0, .93, .6), S.band(.33, .42, 'red', .24, .73)])
+V['ambul'] = variant(S.VAN, [S.lamps(.30), S.lamps(.93, .6), S.band(.33, .42, 'red', .24, .73)])
 
 
 # ---- lorries: a cab, a frame and a load, from side profiles ----
@@ -104,17 +112,31 @@ def export(cid, parts, info):
     print('LITE', cid, t, [(o.name.split('.')[-1], len(o.data.polygons)) for o in parts]); return t
 
 
-only = a.only.split(',') if a.only else None; tot = []
-for cid, spec in V.items():
-    if only and cid not in only: continue
-    parts, info = K.build_lite(cid, spec); info['wheels'] = [[x, y, 1.0] for x, y in info['wheels']]; tot.append(export(cid, parts, info))
-for cid, (W, L, H, cab, r, ax, load, cm) in LORRIES.items():
-    if only and cid not in only: continue
-    m = K.materials((.5, .5, .5)); ob = K.finish(K.obj(cid, K.merge(lorry(W, L, cab, r, ax, load, cm)), m)); w = K.wheel_lite(f'{cid}.wheel', m, r, .30, 6, .60)
-    tot.append(export(cid, K.export_lite(cid, [ob], w, m), dict(L=L, W=W, H=H, r=r, wheels=[[x * (W / 2 - .17), y, 1.0] for y in ax for x in (-1, 1)])))
-if not only or 'tractor' in only:
-    m = K.materials((.5, .5, .5)); ob = K.finish(K.obj('tractor', K.merge(tractor()), m)); w = K.wheel_lite('tractor.wheel', m, .78, .42, 6, .55, back=True)
-    tot.append(export('tractor', K.export_lite('tractor', [ob], w, m), dict(L=3.9, W=2.0, H=2.54, r=.78, wheels=[[-.80, -.80, 1.0], [.80, -.80, 1.0], [-.66, 1.25, .60], [.66, 1.25, .60]])))
-print('AVERAGE', sum(tot) / len(tot), 'of', len(tot))
+def soften(parts, seg=2):
+    """Round the edges of every block, as far as its thinnest side allows."""
+    for b in parts:
+        d = min(max(v.co[k] for v in b.verts) - min(v.co[k] for v in b.verts) for k in range(3))
+        if d < .10: continue
+        b.normal_update(); es = [e for e in b.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .15]; w = min(.11, d * .28)
+        bmesh.ops.bevel(b, geom=es, offset=w, offset_type='OFFSET', segments=seg if w > .05 else 1, profile=.5, affect='EDGES', clamp_overlap=True, material=-1)
+    return parts
+
+
+only = a.only.split(',') if a.only else None; tot = {True: [], False: []}; LEVELS = ((True, ''), (False, 'far'))
+for near, sfx in LEVELS:
+    for cid, spec in V.items():
+        if only and cid not in only: continue
+        if 'near' in spec: parts, info = K.build_lite(cid + sfx, spec['spec'], near, spec['over'], spec['near' if near else 'far'], spec['lift'], spec['track'])
+        else: parts, info = K.build_lite(cid + sfx, spec, near)
+        info['wheels'] = [[x, y, 1.0] for x, y in info['wheels']]; tot[near].append(export(cid + sfx, parts, info))
+    work = {cid: (lorry(W, L, cab, r, ax, load, cm), r, .30, .60, False, dict(L=L, W=W, H=H, r=r, wheels=[[x * (W / 2 - .17), y, 1.0] for y in ax for x in (-1, 1)]))
+            for cid, (W, L, H, cab, r, ax, load, cm) in LORRIES.items()}
+    work['tractor'] = (tractor(), .78, .42, .55, True, dict(L=3.9, W=2.0, H=2.54, r=.78, wheels=[[-.80, -.80, 1.0], [.80, -.80, 1.0], [-.66, 1.25, .60], [.66, 1.25, .60]]))
+    for cid, (parts, r, ww, rim, back, info) in work.items():
+        if only and cid not in only: continue
+        m = K.materials((.5, .5, .5)); ob = K.obj(cid + sfx, K.merge(soften(parts) if near else parts), m, sharp=50 if near else 38)
+        w = K.wheel_lite(f'{cid}{sfx}.wheel', m, r, ww, 6, rim, back=back, near=near)
+        tot[near].append(export(cid + sfx, K.export_lite(cid + sfx, [K.finish(ob)], w, m), info))
+    print('AVERAGE', 'near' if near else 'far', sum(tot[near]) / len(tot[near]), 'of', len(tot[near]))
 if a.blend: bpy.ops.wm.save_as_mainfile(filepath=a.blend)
 bpy.ops.export_scene.gltf(filepath=a.glb, export_format='GLB', export_yup=True, export_apply=False, export_texcoords=False, export_extras=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_materials='NONE')

@@ -77,8 +77,37 @@ Models live in `props.js` (built in code, nothing to download). Rules, from the 
 - **Real size in metres**, origin on the ground at the middle of the foot. Check against a 1.75 m person.
 - **Shape first:** it must be recognisable as a flat silhouette from the driver's seat. No detail smaller than about 2 cm.
 - **Triangles:** 60-250 for anything that stands in every street, up to about 500 for rare or large objects.
+- **No hard edges:** `Kit.box` rounds every box of 6.5 cm or more by itself (`softBox`, 44 triangles, blended normals); use `Kit.plate`, `Kit.dome` and `roundRect` for signs, lids and caps. Leave thin slats and posts as plain boxes.
 - **One material:** vertex colours in the trees' material, so a tile draws all objects together. A second material only for things that light up (lamp lens).
 - **Colours:** anthracite `#4b5259`, zinc `#a9afb4`, wood `#a06f45` / `#8d5f3a`, concrete `#a7a39a`, sign red `#c4122e`, sign blue `#1f5fae`. Bright colour only where the real object has it (container lids, signs, playground). Lamp posts are neutral grey.
 - **Darker toward the ground** (`paint()`): a contact shadow that costs nothing.
 - **Trees:** root flare, a leader through the crown, limbs at different heights turned by the golden angle, smooth bark, crowns lighter on top.
 - **Check before shipping:** the skill's `auditGeometry` on `propParts(name)`; faces of different colours must never lie in the same plane (they flicker).
+
+### Body parts
+- Simple, sturdy shapes that read from the chase camera; black by default, no maker's shapes or names. New part = a function in `BUILD` (carparts.js) that measures the car, never fixed positions.
+
+### Light and surfaces
+- The sky decides: sun, shade, haze and reflections all come from the same sky formula. No fixed sky pictures.
+- Day has a clear sunny and shady side, night is dark with warm lamps and windows. Nothing glows by day.
+- Asphalt is neutral grey, never blue. Greens are calm (grass `#5d8a4a`); the strongest colours belong to cars, signs and shops.
+- Everything touches the ground: a shadow or soft shade under each object.
+
+## Game screens (menus, windows, driving screen)
+
+One look for everything the player reads or taps (CSS tokens in `:root` of `index.html`).
+
+- **Colours:** background `#05070e`, window `#0a1122`, raised box `#111b34`, line `rgba(130,185,255,.2)`, text `#eef4ff`, quiet text `#a9b6cc`.
+- **Meaning:** gold `#f2c14e` = go or spend, one gold button per screen. Blue `#3fb4ff` / `#1c5f9c` = where you are, what is selected or switched on. Green = good, red = bad.
+- **Type:** Inter for everything, Orbitron only for window titles, place names on the trip screens and the car name (its 0 and 7 are hard to read as numbers). Normal sentence case, no wide spacing.
+- **Choosing a car:** always show the picture of the player's own car as built, never a list of names. One big picture, round arrows left and right of the name (44 px or more, never over the car), the position as "3 of 12", no arrows with one car.
+- **Windows:** `.card.win` with `.win-h` (icon, title, way out `.win-x` top right), `.win-b` (scrolls) and `.win-f` (what you chose + main action).
+- **Trip screens** (loading, ready): `.trip`, the car on the planet, progress painted on a road.
+- **Symbols:** level = `.lvl`, a blue highway shield with the number. Skill point = `spIco(n)` / `#i-sp`, a gold road-sign diamond with a star. All other icons are Lucide symbols in the page, never the phone's own emoji: `uiEmo(html)` and `putUi(el, text)` swap an emoji in a text for its icon (table `UI_EMO`).
+- **Settings:** add a `<select>` in a `.set-sec`. With `data-seg` an on/off list becomes a switch, a short list a row of buttons.
+- **Driving controls (phone):** round pedals (`.pedal`, size `--d`) placed around the thumb on Gas, positions from `--gas`, `--brk`, `--hbk` on `#touch-ui`; the other hand = `direction: rtl` on the pedal box. Cyan `--n2o` is only for nitro. An amount that belongs to a button is a ring around that button.
+- **Feedback:** every reward has a sound from `SFX`; reward messages while driving are one see-through line (`.rw`, no tap) through `bannerShow` (they take turns), never a big sign over the road. Teach by doing: one short line (`#coach`), gone once it is done.
+- **Driving screen:** one slim top bar (`#top-bar`) holds what is always there: buttons, turn arrow, street, goal or job, level, money, clock. The road below stays free. Pop-ups are one see-through line under the bar (`HUD_STACK`), scores and warnings go to `#hud-l`, short +XP and money texts to `#hud-r` (`careerPop`). Both side columns swap with `body.phone.steer-right`. Nothing new in the middle of the screen. Lanes for the next junction (`#lane-hud`) hang first under the bar: lit = white with a blue line below, other lanes grey.
+- **Streak badges:** one road-sign shape and colour per streak (wheel nut violet = drift, shield gold = crash-free, round green = steady, orange octagon = wrong way). Border pieces = hits left (left half cars, right half lights and signs, used = red and thinner), filling = time, small tag = value. A new streak uses `badge(id, o)` and gets its own shape and own symbol (`#i-b-…`), never copied from another game. The symbols are small filled pictures that show the scene (drift = car + curved tyre marks, crash = car + tree + boom), white with one or two accent colours; check them at 25 px. Rewards on the side are symbol + number (`POP_SYM`); words only where something must be explained.
+- **Touch:** at least 44 px for a button in a window; hover looks only for a real pointer.
+- **Rarity (cards):** common `#a9b6cc`, rare `#3fb4ff`, epic `#b46cff`, legendary `#f2c14e`. Never by colour alone: badge shape (circle, rounded square, hexagon, star) and 1–4 diamonds say it too. Card back = globe logo on a road lane. Animations only move or fade (transform/opacity), play once, and never put `filter` on the flipping element (it breaks the 3D flip).
