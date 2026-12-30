@@ -10,7 +10,14 @@ Nothing a player would notice: "## Next · Internal" with one line that says so.
 Never write anything here that is not true of the live game.
 -->
 
-## Next · Which lane to take
+## Next · Rivers stay in their bed, better tunnels
+- Rivers, lakes and harbours are flat now. The height data invents hills in wide water, so in places like the East River in New York the water lay over the street and people walked on it.
+- The sea is there: along coasts the game now draws the open sea, it used to be missing.
+- FDR Drive in Manhattan checked metre by metre in both directions, and every fix works in all cities: two tunnels side by side no longer cut into each other, one that runs above the other is really a level higher, holes in the walls where a tunnel splits are closed, and no slip road wall stands across the lanes.
+- No more lane lines on the grass above a tunnel, no trees in the middle of a river, no hill lying on a bridge.
+- Under a very low bridge the camera ducks with you instead of ending up inside it.
+
+## 2.78 · 2026-12-29 · Which lane to take
 - With a route set, a strip under the top bar shows the lanes of the next junction, like a navigation device: the lanes to take are bright and underlined, the others are dim, with the distance next to them.
 - It appears early enough to change lanes: at least 250 m before the junction, and earlier the faster you drive. It also works at motorway exits and splits.
 - The arrows are the real ones from the map. Where the map has none, a street with several lanes shows the outer lane on the side you turn to. Bus lanes are marked.

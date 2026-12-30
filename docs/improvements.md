@@ -9,6 +9,19 @@ Living backlog. New ideas go here. Status: **now** (building), **next**, **later
 - Mapillary was removed on 2026-12-15 (not used in gameplay).
 - Tiles stay **200 m**. A 600 × 600 m window is ~25 KB packed OSM (gzip ~6 KB) plus **~1.1 MB** sat + terrain; kits ~1.86 MB shared. 1000 m Overpass was 1.43 MB / ~38 s — do not ship as default.
 
+## Water over the street, FDR Drive tunnels (Matej 2026-12-29)
+Report (picture): "water over street and people were walking there. Could also be because map is loading and bad internet.. Also after continuing on fdr drive in manhattan after that image, there were a lot of bugs especially in tunnels and streets in buildings".
+- Cause 1: the AWS height tiles have invented hills (up to 13 m) and sea-floor holes (to -270 m) in wide water; water was draped on them. Not the connection: the same when fully loaded.
+- [x] Water at least 20 m wide (`_wd`, `WIDE_WATER`) lies on a level lattice (`waterLattice`, `waterY`), ground under it is pulled below. Bank points beside an invented hill take the lowest land next to them.
+- [x] Sea from `natural=coastline` (`seaRings`, squares without coastline learn it from shared corners `sk`). It was never drawn before.
+- [x] Tunnels: `levelTunnels` (side by side = one height, other `layer` on top = `TUN_STACK` apart, walls share the space with `tunnelHalf`), corners at splits, slip roads coming up in other lanes get no walls there (`onStreet`), a ramp beside the street no longer pulls the car in, bridge straight into tunnel meets at deck height, depth taken again when the river has loaded.
+- [x] Squares with only tunnels or bridges drew these roads on the surface a second time (`meshRoads` fallback): lane lines on the grass.
+- [x] A slope beside a bridge no longer lies on its deck. Camera ducks under low decks.
+- Numbers: 15 cities, 0 street points under water. Water in the test view near E 55th Street: 112 instead of 37,736 triangles. NYC deck points under a hill: 37 of 645 (3.8 m) to 25 (0.2 m, joint edges).
+- [ ] Near E 60th Street the southbound bridge hangs under 2 m above the northbound ramp end (both drawn wider than they are). You pass, but it looks low.
+- [ ] Tokyo expressways: decks with ends that are not loaded yet can lie below the hill for a moment (as before).
+- [ ] Phone FPS not measured.
+
 ## World cars rebuilt on measured shapes (Matej 2026-12-29)
 
 - [x] All 16 Universal cars rebuilt from their concept sheets with `tools/cars/kit/scan.py`, details in docs/car-pipeline.md "Bodies from a measured shape".

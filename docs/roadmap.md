@@ -46,6 +46,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Road numbers — unnamed roads show their real number (B1, A23) instead of nothing
 - [x] Repaired ground and roads — roads, rails and paths lie exactly on the ground worldwide, mountain roads are level from side to side, underground passages are off the street
 - [x] Real road tunnels — drive through the hill, with portals, walls and lamps; city underpasses go below the street (December 2026)
+- [x] Tunnels side by side and on two levels — carriageways next to each other share one height, one above the other gets its own level, splits have closed walls (December 2026)
 - [x] Walls on bridges — a visible wall on both sides that holds the car all the time, open where a slip road joins; a car that falls from above lands on the bridge (December 2026)
 - [x] Even motorways and main roads — no waves, steps or jagged edges from rough height data (December 2026)
 - [x] No houses across tunnel roads — where a house stands on top of a tunnel entrance, the road runs through a real opening under it (December 2026)
@@ -61,6 +62,7 @@ Pinned copy: every change to this file must also refresh /mnt/project-files/worl
 - [x] Night — dark but easy to see in, with headlights that light up the road, glowing street lamps, lit windows and markings that shine back (new light in December 2026, then made brighter)
 - [x] Light from the real sky — shadows on the streets, soft shade under cars, warm sunsets, and reflections that match the weather (December 2026)
 - [x] Realistic water — waves from the real wind, rivers flowing downstream, sky and sun reflections, shoreline foam, rain rings, lakes that freeze after a real cold week
+- [x] Flat rivers and the open sea — wide water is level however wrong the height data is, and coasts have a sea (December 2026)
 
 ### Life in the city
 - [x] Traffic — 37 vehicle types of our own, in many colours, with brake lights, on real lanes, stopping at real traffic lights, STOP and give-way signs
